@@ -4,6 +4,7 @@ import 'package:kormi_hr/core/offline/offline_queue.dart';
 import 'dart:io';
 import 'dart:convert';
 import 'package:file_picker/file_picker.dart';
+import 'package:kormi_hr/core/utils/picked_file.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:kormi_hr/core/services/odoo_session_manager.dart';
@@ -419,13 +420,11 @@ class LeavePageProvider extends ChangeNotifier {
   /// Picks a file to be attached to a leave request.
   Future<void> pickFile() async {
     try {
-      FilePickerResult? result = await FilePicker.platform.pickFiles(
-        type: FileType.any,
-      );
-
-      if (result != null && result.files.single.path != null) {
-        _attachedFile = File(result.files.single.path!);
-        _attachedFileName = result.files.single.name;
+      final picked = await FilePicker.pickFile();
+      final file = await pickedToFile(picked);
+      if (file != null) {
+        _attachedFile = file;
+        _attachedFileName = picked!.name;
         notifyListeners();
       }
     } catch (_) {}

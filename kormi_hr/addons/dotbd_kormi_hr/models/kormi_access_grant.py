@@ -120,6 +120,16 @@ class KormiAccessGrant(models.Model):
         'Approve / Correct Attendance Review',
         help='Approve a flagged punch as recorded, or correct its times, for '
              'the people in the data scope. Every change is audited.')
+    # Read-only windows on Odoo apps a portal user has no rights in. Viewing
+    # never implies acting: no create, submit, approve or refuse comes with it.
+    can_view_expenses = fields.Boolean(
+        'View Scoped Expenses',
+        help='Read the expenses of the people in the data scope (Odoo '
+             'Expenses). Read only.')
+    can_view_approvals = fields.Boolean(
+        'View Scoped Approval Requests',
+        help='Read the Odoo Approvals requests made by the people in the data '
+             'scope (Enterprise). Read only.')
     can_view_payroll_setup = fields.Boolean('View Related Payroll Setup', help='Read the batches, structures and salary rules referenced by payslips inside the payroll scope. Never grants editing.')
     payroll_scope = fields.Selection([('self', 'Own payslips'), ('scope', 'Payslips in data scope')],
         default='self', required=True, string='Payroll Read Scope')
@@ -175,6 +185,11 @@ class KormiAccessGrant(models.Model):
             'scope_type': 'team',
             'can_view_attendance': True,
             'can_edit_attendance': False,
+            'can_view_leave': True,
+            'can_view_review': True,
+            'can_download_reports': True,
+            'can_view_expenses': True,
+            'can_view_approvals': True,
             'can_checkin_mobile': True,
             'can_view_team': True,
             'can_request_leave': True,
@@ -185,6 +200,11 @@ class KormiAccessGrant(models.Model):
             'scope_type': 'team',
             'can_view_attendance': True,
             'can_edit_attendance': True,
+            'can_view_leave': True,
+            'can_view_review': True,
+            'can_download_reports': True,
+            'can_view_expenses': True,
+            'can_view_approvals': True,
             'can_checkin_mobile': True,
             'can_view_team': True,
             'can_request_leave': True,

@@ -1,3 +1,4 @@
+import '../model/today_attendance.dart';
 import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'package:kormi_hr/core/services/rpc_memo.dart';
 import 'package:kormi_hr/core/exceptions/odoo_user_message.dart';
@@ -140,6 +141,7 @@ class DashboardProvider extends ChangeNotifier {
       await fetchLeaveRequestCount();
       await fetchYesterdayWorkingHours();
       await fetchRecentLeave();
+      await fetchToday();
 
       buildDashboardModel();
     } catch (error) {
@@ -152,6 +154,18 @@ class DashboardProvider extends ChangeNotifier {
     isDashboardLoading = false;
     safeNotify();
     startRecentLeaveWatcher();
+  }
+
+  /// Today from the server: first check-in, last check-out, lateness by
+  /// this database's own rules, and the next day off. Null until it loads,
+  /// or on a server whose Kormi module predates the route.
+  TodayAttendance? todayAttendance;
+
+  Future<void> fetchToday() async {
+    final result = await KormiApi.attendanceToday();
+    if (!result.ok) return;
+    todayAttendance = TodayAttendance.fromJson(result.data);
+    safeNotify();
   }
 
   /// This user's employee id, looked up now if nothing has loaded it yet.
@@ -398,6 +412,7 @@ class DashboardProvider extends ChangeNotifier {
         await prefs.remove(_checkOutTimeKey);
         CustomSnackbar.showSuccess(context, "Checked in at $checkInn");
         WorkdayRefreshBus.notify();
+        unawaited(fetchToday());
       }
     } catch (e) {
       if (OfflineCache.isNetworkError(e)) {
@@ -522,6 +537,7 @@ class DashboardProvider extends ChangeNotifier {
         await prefs.remove(_checkInTimeKey);
         CustomSnackbar.showSuccess(context, "Checked Out at $checkOut");
         WorkdayRefreshBus.notify();
+        unawaited(fetchToday());
       }
     } catch (e) {
       if (OfflineCache.isNetworkError(e)) {
@@ -779,6 +795,7 @@ class DashboardProvider extends ChangeNotifier {
           part(fetchLeaveRequestCount),
           part(fetchRecentLeave),
           part(getAttendeeState),
+          part(fetchToday),
         ]);
         buildDashboardModel();
         startClock();
@@ -822,6 +839,7 @@ class DashboardProvider extends ChangeNotifier {
       // Refresh on mismatch too; never optimistically reverse server state.
       if (result.ok || result.error == 'state_mismatch') {
         WorkdayRefreshBus.notify();
+        unawaited(fetchToday());
         await getAttendeeState();
         calculateWorkedHoursTillNow();
       }

@@ -5,6 +5,7 @@ import 'package:hugeicons/hugeicons.dart';
 import 'package:lottie/lottie.dart';
 import 'package:kormi_hr/core/const/all_design.dart';
 import 'package:kormi_hr/features/manager/manager_employees/provider/manager_employees_provider.dart';
+import 'package:kormi_hr/features/manager/manager_employees/widgets/team_overview_panel.dart';
 import 'package:kormi_hr/features/manager/manager_employees/widgets/widget_active_filter_count.dart';
 import 'package:kormi_hr/features/manager/manager_employees/widgets/widget_employee_card.dart';
 import 'package:kormi_hr/features/manager/manager_employees/widgets/widget_employee_card_shimmer.dart';
@@ -48,6 +49,9 @@ class _ManagerEmployeesPageState extends State<ManagerEmployeesPage> {
   Widget build(BuildContext context) {
     final isDarkTheme = Theme.of(context).brightness == Brightness.dark;
     final provider = context.watch<ManagerEmployeesProvider>();
+    final showOverview =
+        provider.activeFilters.isEmpty &&
+        provider.searchEmployeeController.text.trim().isEmpty;
 
     return Scaffold(
       // Ported from mobo_attendance — this list had no way to add an
@@ -167,11 +171,18 @@ class _ManagerEmployeesPageState extends State<ManagerEmployeesPage> {
                       child: ListView.separated(
                         // The trailing row is the spinner; the fetch starts
                         // two rows earlier (see KormiPaging).
+                        // Row 0 is the department / status / gender
+                        // summary, shown only on the unfiltered list.
                         itemCount:
                             provider.employees.length +
-                            (provider.hasMoreEmployees ? 1 : 0),
+                            (provider.hasMoreEmployees ? 1 : 0) +
+                            (showOverview ? 1 : 0),
                         separatorBuilder: (_, __) => const SizedBox(height: 8),
-                        itemBuilder: (context, index) {
+                        itemBuilder: (context, row) {
+                          if (showOverview && row == 0) {
+                            return const TeamOverviewPanel();
+                          }
+                          final index = showOverview ? row - 1 : row;
                           if (provider.hasMoreEmployees &&
                               KormiPaging.shouldLoadMore(
                                 index,

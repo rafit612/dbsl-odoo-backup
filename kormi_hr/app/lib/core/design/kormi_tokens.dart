@@ -1,27 +1,27 @@
 import 'package:flutter/material.dart';
 
-/// Kormi identity. Bright leaf is decorative; deep green is readable on white.
+/// Kormi red with cool neutral surfaces and semantic status colours.
 class KormiColors {
   const KormiColors._();
   static const brand = Color(0xFFD71920);
   static const brandDeep = Color(0xFFAD1118);
   static const brandLift = Color(0xFFFF787D);
   static const accent = Color(0xFF78BE20);
-  static const surface = Color(0xFFF6F8F7);
+  static const surface = Color(0xFFF5F7FB);
   static const surfaceRaised = Colors.white;
-  static const surfaceSunk = Color(0xFFEDF2EF);
-  static const surfaceDark = Color(0xFF111A18);
-  static const surfaceRaisedDark = Color(0xFF1B2723);
-  static const inkStrong = Color(0xFF182321);
-  static const inkBody = Color(0xFF52615B);
-  static const inkMuted = Color(0xFF65736D);
-  static const inkFaint = Color(0xFF91A099);
-  static const inkStrongDark = Color(0xFFF1F6F3);
-  static const inkBodyDark = Color(0xFFBCCAC2);
-  static const inkMutedDark = Color(0xFFA5B8AC);
-  static const border = Color(0xFFDFE7E2);
-  static const borderStrong = Color(0xFFC5D1C9);
-  static const borderDark = Color(0xFF34473D);
+  static const surfaceSunk = Color(0xFFEBEFF5);
+  static const surfaceDark = Color(0xFF111B2B);
+  static const surfaceRaisedDark = Color(0xFF1B293B);
+  static const inkStrong = Color(0xFF19283D);
+  static const inkBody = Color(0xFF52627A);
+  static const inkMuted = Color(0xFF66768B);
+  static const inkFaint = Color(0xFF93A0B2);
+  static const inkStrongDark = Color(0xFFF0F4FA);
+  static const inkBodyDark = Color(0xFFBDCADC);
+  static const inkMutedDark = Color(0xFFA8B9D0);
+  static const border = Color(0xFFE1E7F0);
+  static const borderStrong = Color(0xFFC8D2E0);
+  static const borderDark = Color(0xFF34465F);
   static const brandTint = Color(0xFFFFEFF0);
   static const brandTintStrong = Color(0xFFFFDADC);
   static const onBrand = Colors.white;
@@ -76,7 +76,7 @@ class KormiRadius {
 
   static const double sm = 8;
   static const double md = 12;
-  static const double lg = 16;
+  static const double lg = 20;
 
   /// Cards and sheets. The modern `rounded-2xl` equivalent.
   static const double xl = 24;
@@ -172,7 +172,7 @@ class KormiGradient {
   static const LinearGradient hero = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF16221F), Color(0xFF111A18), Color(0xFF1C1416)],
+    colors: [Color(0xFF16221F), Color(0xFF111B2B), Color(0xFF1C1416)],
     stops: [0, 0.55, 1],
   );
 
@@ -203,10 +203,21 @@ class KormiGradient {
 class KormiDecor {
   const KormiDecor._();
 
-  /// The v2 card: white, 16px radius, hairline border, no heavy shadow.
+  /// Shared card: white, 20px radius and a quiet hairline border.
   static const BoxDecoration card = BoxDecoration(
     color: Colors.white,
     borderRadius: KormiRadius.allLg,
     border: Border.fromBorderSide(BorderSide(color: KormiColors.border)),
   );
+
+  static const BoxDecoration _cardDark = BoxDecoration(
+    color: KormiColors.surfaceRaisedDark,
+    borderRadius: KormiRadius.allLg,
+    border: Border.fromBorderSide(BorderSide(color: KormiColors.borderDark)),
+  );
+
+  /// [card] in the current theme. The const [card] is white, so a screen
+  /// built on it stayed white in dark mode — the leave calendar did.
+  static BoxDecoration cardOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark ? _cardDark : card;
 }

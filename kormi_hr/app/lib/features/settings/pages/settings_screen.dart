@@ -374,8 +374,45 @@ class _SettingsScreenState extends State<SettingsScreen> {
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              // No Appearance/Dark Mode section: kormiDotHRM is light-only by the
-              // owner's decision (see ThemeProvider).
+              // Appearance: follow the phone (default), or always light / dark.
+              SectionCard(
+                title: 'Appearance',
+                icon: HugeIcons.strokeRoundedPaintBoard,
+                children: [
+                  Consumer<ThemeProvider>(
+                    builder: (context, theme, _) => Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: SegmentedButton<ThemeMode>(
+                          showSelectedIcon: false,
+                          segments: const [
+                            ButtonSegment(
+                              value: ThemeMode.system,
+                              icon: Icon(Icons.brightness_auto_rounded),
+                              label: Text('System'),
+                            ),
+                            ButtonSegment(
+                              value: ThemeMode.light,
+                              icon: Icon(Icons.light_mode_rounded),
+                              label: Text('Light'),
+                            ),
+                            ButtonSegment(
+                              value: ThemeMode.dark,
+                              icon: Icon(Icons.dark_mode_rounded),
+                              label: Text('Dark'),
+                            ),
+                          ],
+                          selected: {theme.themeMode},
+                          onSelectionChanged: (choice) =>
+                              theme.setThemeMode(choice.first),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
               SectionCard(
                 title: 'Security',
                 icon: HugeIcons.strokeRoundedSecurity,
@@ -413,12 +450,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       settingsProvider.fetchAvailableLanguages(
                         markManual: true,
                       ),
-                      settingsProvider.fetchAvailableCurrencies(
-                        markManual: true,
-                      ),
-                      settingsProvider.fetchAvailableTimezones(
-                        markManual: true,
-                      ),
+                      settingsProvider.fetchOdooPreferences(),
                     ]);
                     if (mounted) {
                       CustomSnackbar.showInfo(
@@ -459,63 +491,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     valueKey: 'code',
                     lastUpdated: settingsProvider.languagesUpdatedAt,
                   ),
-                  OdooDropdownTile(
+                  _OdooValueTile(
                     title: 'Currency',
-                    subtitle: 'Default currency for transactions',
+                    subtitle: "Your company's currency, set in Odoo",
                     icon: HugeIcons.strokeRoundedDollar01,
-                    selectedValue: settingsProvider.selectedCurrency,
-                    options: settingsProvider.availableCurrencies,
-                    isLoading: settingsProvider.isLoadingCurrencies,
-                    onChanged: (value) async {
-                      try {
-                        await settingsProvider.updateCurrency(value!);
-                        if (mounted) {
-                          CustomSnackbar.showSuccess(
-                            context,
-                            'Currency updated to ${settingsProvider.getCurrencyDisplayName(value)}',
-                          );
-                        }
-                      } catch (e) {
-                        if (mounted) {
-                          CustomSnackbar.showError(
-                            context,
-                            'Failed to update currency: $e',
-                          );
-                        }
-                      }
-                    },
-                    displayKey: 'full_name',
-                    valueKey: 'name',
-                    lastUpdated: settingsProvider.currenciesUpdatedAt,
+                    value: settingsProvider.currencyLabel,
+                    loading: settingsProvider.isLoadingOdooPrefs,
                   ),
-                  OdooDropdownTile(
+                  _OdooValueTile(
                     title: 'Timezone',
-                    subtitle: 'Your local timezone',
+                    subtitle: 'From your Odoo user preferences',
                     icon: HugeIcons.strokeRoundedClock01,
-                    selectedValue: settingsProvider.selectedTimezone,
-                    options: settingsProvider.availableTimezones,
-                    isLoading: settingsProvider.isLoadingTimezones,
-                    onChanged: (value) async {
-                      try {
-                        await settingsProvider.updateTimezone(value!);
-                        if (mounted) {
-                          CustomSnackbar.showSuccess(
-                            context,
-                            'Timezone updated to ${settingsProvider.getTimezoneDisplayName(value)}',
-                          );
-                        }
-                      } catch (e) {
-                        if (mounted) {
-                          CustomSnackbar.showError(
-                            context,
-                            'Failed to update timezone: $e',
-                          );
-                        }
-                      }
-                    },
-                    displayKey: 'name',
-                    valueKey: 'code',
-                    lastUpdated: settingsProvider.timezonesUpdatedAt,
+                    value: settingsProvider.selectedTimezone.isEmpty
+                        ? 'Not set in Odoo'
+                        : settingsProvider.selectedTimezone,
+                    loading: settingsProvider.isLoadingOdooPrefs,
                   ),
                 ],
               ),
@@ -529,6 +519,67 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+/// A Language & Region value that comes from Odoo and cannot be changed in
+/// the app (currency, timezone). Language stays a dropdown.
+class _OdooValueTile extends StatelessWidget {
+  const _OdooValueTile({
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.value,
+    required this.loading,
+  });
+
+  final String title;
+  final String subtitle;
+  final dynamic icon;
+  final String value;
+  final bool loading;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    return ListTile(
+      leading: HugeIcon(
+        icon: icon,
+        color: theme.colorScheme.onSurface,
+        size: 22,
+      ),
+      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w500)),
+      subtitle: Text(subtitle, style: TextStyle(fontSize: 12, color: muted)),
+      trailing: SizedBox(
+        width: MediaQuery.of(context).size.width * .38,
+        child: loading && value.isEmpty
+            ? const Align(
+                alignment: Alignment.centerRight,
+                child: SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+              )
+            : Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  Flexible(
+                    child: Text(
+                      value.isEmpty ? '—' : value,
+                      maxLines: 2,
+                      textAlign: TextAlign.end,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Icon(Icons.lock_outline_rounded, size: 14, color: muted),
+                ],
+              ),
       ),
     );
   }

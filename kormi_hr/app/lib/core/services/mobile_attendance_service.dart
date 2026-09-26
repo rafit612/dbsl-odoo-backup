@@ -1,5 +1,6 @@
 import 'package:geolocator/geolocator.dart';
 import '../api/kormi_api.dart';
+import 'check_in_photo.dart';
 
 /// Captures location only on an explicit attendance action. There is no offline
 /// queue: the server confirms both the state transition and the timestamp.
@@ -28,7 +29,9 @@ class MobileAttendanceService {
           timeLimit: Duration(seconds: 20),
         ),
       );
+      final photo = checkOut ? null : await CheckInPhoto.takeIfWanted();
       return await KormiApi.toggleAttendance(
+        checkInImage: photo,
         latitude: position.latitude,
         longitude: position.longitude,
         accuracy: position.accuracy,

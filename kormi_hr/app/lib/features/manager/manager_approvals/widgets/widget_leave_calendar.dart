@@ -57,7 +57,7 @@ class WidgetLeaveCalendar extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 12),
-      decoration: KormiDecor.card,
+      decoration: KormiDecor.cardOf(context),
       child: Column(
         children: [
           /// ───── Header ─────
@@ -74,7 +74,9 @@ class WidgetLeaveCalendar extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.symmetric(vertical: 13),
                     decoration: BoxDecoration(
-                      color: AppColors.colorF3F3F5,
+                      color: Theme.of(
+                        context,
+                      ).colorScheme.surfaceContainerHighest,
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
@@ -83,7 +85,7 @@ class WidgetLeaveCalendar extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w400,
-                        color: AppColors.color000000,
+                        color: Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
                   ),
@@ -116,7 +118,9 @@ class WidgetLeaveCalendar extends StatelessWidget {
           /// ───── Weekdays ─────
           Container(
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(color: AppColors.colorF8F9FA),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surfaceContainerLow,
+            ),
             child: Row(
               children: days
                   .map(
@@ -127,7 +131,9 @@ class WidgetLeaveCalendar extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.color6A7282,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
                           ),
                         ),
                       ),
@@ -224,7 +230,7 @@ class WidgetLeaveCalendar extends StatelessWidget {
                         return AppColors.colorFFAA00;
 
                       default:
-                        return AppColors.greyShade500Color;
+                        return Theme.of(context).colorScheme.onSurfaceVariant;
                     }
                   }
 
@@ -253,7 +259,7 @@ class WidgetLeaveCalendar extends StatelessWidget {
                                 height: 28,
                                 decoration: BoxDecoration(
                                   color: _isSelected(normalizedDate)
-                                      ? AppColors.white
+                                      ? Theme.of(context).colorScheme.surface
                                       : Colors.transparent,
                                   border: Border.all(
                                     color: _isSelected(normalizedDate)
@@ -272,10 +278,16 @@ class WidgetLeaveCalendar extends StatelessWidget {
                                     fontSize: 16,
                                     fontWeight: FontWeight.w600,
                                     color: _isToday(normalizedDate)
-                                        ? AppColors.blackColor
+                                        ? Theme.of(
+                                            context,
+                                          ).colorScheme.onSurface
                                         : isUnusual
-                                        ? AppColors.greyShade500Color
-                                        : AppColors.blackColor,
+                                        ? Theme.of(
+                                            context,
+                                          ).colorScheme.onSurfaceVariant
+                                        : Theme.of(
+                                            context,
+                                          ).colorScheme.onSurface,
                                   ),
                                 ),
                               ),
@@ -304,7 +316,9 @@ class WidgetLeaveCalendar extends StatelessWidget {
                                 "+${eventsForDay.length - 3}",
                                 style: TextStyle(
                                   fontSize: 8,
-                                  color: AppColors.greyShade500Color,
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurfaceVariant,
                                 ),
                               ),
                             ),
@@ -327,14 +341,17 @@ class WidgetLeaveCalendar extends StatelessWidget {
     required IconData icon,
     required VoidCallback onTap,
   }) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.colorF3F3F5,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: IconButton(
-        icon: Icon(icon, color: AppColors.color000000),
-        onPressed: onTap,
+    // A Builder for the theme: this helper is static and has no context.
+    return Builder(
+      builder: (context) => Container(
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: IconButton(
+          icon: Icon(icon, color: Theme.of(context).colorScheme.onSurface),
+          onPressed: onTap,
+        ),
       ),
     );
   }

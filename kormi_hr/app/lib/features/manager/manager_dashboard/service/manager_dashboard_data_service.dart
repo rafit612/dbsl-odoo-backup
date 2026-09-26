@@ -10,8 +10,13 @@ class ManagerDashboardDataService {
         'model': 'hr.employee.public',
         'method': 'search_count',
         'args': [
+          // A session restored after login can carry an empty company list,
+          // and `company_id in []` matches nobody — Overview read "0
+          // employees" for a team of 61. The allowed companies go in the
+          // context anyway, which Odoo's own rules apply.
           [
-            ['company_id', 'in', session!.allowedCompanyIds],
+            if (session?.allowedCompanyIds.isNotEmpty ?? false)
+              ['company_id', 'in', session!.allowedCompanyIds],
           ],
         ],
         'kwargs': {},

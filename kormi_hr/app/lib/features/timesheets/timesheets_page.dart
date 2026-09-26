@@ -38,7 +38,9 @@ class _TimesheetsPageState extends State<TimesheetsPage> {
   late Future<KormiResult> _future = KormiApi.timesheets();
 
   Future<void> _reload() async {
-    setState(() => _future = KormiApi.timesheets());
+    setState(() {
+      _future = KormiApi.timesheets();
+    });
     await _future;
   }
 

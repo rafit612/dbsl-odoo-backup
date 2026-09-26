@@ -12,8 +12,9 @@ PageRoute<T> slidingPageTransitionRL<T>(BuildContext context, Widget page) {
     transitionDuration: const Duration(milliseconds: 220),
     reverseTransitionDuration: const Duration(milliseconds: 220),
     transitionsBuilder: (context, animation, secondaryAnimation, child) {
+      if (MediaQuery.disableAnimationsOf(context)) return child;
       final offsetAnimation = Tween<Offset>(
-        begin: const Offset(0.3, 0.0),
+        begin: const Offset(0.06, 0.0),
         end: Offset.zero,
       ).chain(CurveTween(curve: curve)).animate(animation);
 
@@ -37,8 +38,9 @@ PageRoute<T> slidingPageTransitionLR<T>(BuildContext context, Widget page) {
     transitionDuration: const Duration(milliseconds: 220),
     reverseTransitionDuration: const Duration(milliseconds: 220),
     transitionsBuilder: (context, animation, secondaryAnimation, child) {
+      if (MediaQuery.disableAnimationsOf(context)) return child;
       final offsetAnimation = Tween<Offset>(
-        begin: const Offset(-0.3, 0.0),
+        begin: const Offset(-0.06, 0.0),
         end: Offset.zero,
       ).chain(CurveTween(curve: curve)).animate(animation);
 
@@ -69,4 +71,31 @@ PageRoute<T> dynamicRoute<T>(
   return fromLeft
       ? slidingPageTransitionLR<T>(context, page)
       : slidingPageTransitionRL<T>(context, page);
+}
+
+/// Shared route motion for Material screens; preserves native iOS navigation.
+class KormiPageTransitionsBuilder extends PageTransitionsBuilder {
+  const KormiPageTransitionsBuilder();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    if (MediaQuery.disableAnimationsOf(context)) return child;
+    final curved = animation.drive(CurveTween(curve: Curves.easeOutCubic));
+    return FadeTransition(
+      opacity: curved,
+      child: SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(0.04, 0),
+          end: Offset.zero,
+        ).animate(curved),
+        child: child,
+      ),
+    );
+  }
 }

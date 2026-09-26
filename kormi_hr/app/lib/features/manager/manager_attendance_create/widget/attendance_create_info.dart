@@ -148,8 +148,9 @@ class AttendanceCreateInfo extends StatelessWidget {
               ),
             ),
           ),
-          items: dropdownItems!,
+          items: (filter, loadProps) => dropdownItems!,
           itemAsString: (item) => item['name'] ?? '',
+          compareFn: (item1, item2) => item1 == item2,
           selectedItem: dropdownItems!.firstWhere(
             (e) => e['id'] == selectedId,
             orElse: () => {
@@ -158,9 +159,9 @@ class AttendanceCreateInfo extends StatelessWidget {
                   "${translationService.getCached("Select")} ${translationService.getCached('$label')}",
             },
           ),
-          onChanged: onDropdownChanged,
-          dropdownDecoratorProps: DropDownDecoratorProps(
-            dropdownSearchDecoration: InputDecoration(
+          onSelected: onDropdownChanged,
+          decoratorProps: DropDownDecoratorProps(
+            decoration: InputDecoration(
               errorBorder: InputBorder.none,
               focusedErrorBorder: InputBorder.none,
               hintText:

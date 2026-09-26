@@ -34,6 +34,12 @@ revocable per device, hashed at rest, no custom crypto.
 `session_info`, a `/capabilities` probe, and the grant. Features the backend cannot serve are never
 drawn.
 
+**Every workplace gets what its Odoo can do.** Odoo 18, 19 or 20, Community or Enterprise: the
+app shows what that server really has (Odoo 20 adds check-in photos, polls, favorite chats and
+calendar-day time off). What needs one of our modules — Kormi Chat, Kormi AI, an attendance suite —
+is shown locked with how to get it (WhatsApp +880 1810-025181, rafit@dotbdsolutions.com); About ‣
+What you get lists every feature with the reason for anything missing. See `../FEATURELIST.md`.
+
 ## Source material
 
 Built by reading, on 2026-09-09:

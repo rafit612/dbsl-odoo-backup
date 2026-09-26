@@ -209,9 +209,16 @@ class KormiStatTile extends StatelessWidget {
           onTap: onTap,
           borderRadius: KormiRadius.allLg,
           child: Ink(
+            // A tile that goes somewhere wears its tone on the border and a
+            // chevron, so it reads as a button and not just a number.
             decoration: BoxDecoration(
               borderRadius: KormiRadius.allLg,
-              border: Border.all(color: scheme.outlineVariant),
+              border: onTap == null
+                  ? Border.all(color: scheme.outlineVariant)
+                  : Border.all(
+                      color: accent.withValues(alpha: 0.55),
+                      width: 1.5,
+                    ),
             ),
             child: Padding(
               padding: const EdgeInsets.all(KormiSpace.md),
@@ -219,14 +226,25 @@ class KormiStatTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: accent.withValues(alpha: 0.12),
-                      borderRadius: KormiRadius.allMd,
-                    ),
-                    child: Icon(icon, size: 20, color: accent),
+                  Row(
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: accent.withValues(alpha: 0.12),
+                          borderRadius: KormiRadius.allMd,
+                        ),
+                        child: Icon(icon, size: 20, color: accent),
+                      ),
+                      const Spacer(),
+                      if (onTap != null)
+                        Icon(
+                          Icons.arrow_forward_rounded,
+                          size: 20,
+                          color: accent,
+                        ),
+                    ],
                   ),
                   const SizedBox(height: KormiSpace.sm),
                   Text(

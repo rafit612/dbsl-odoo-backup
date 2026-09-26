@@ -161,6 +161,37 @@ serve is never drawn** — no dead buttons, no failing calls. This replaces the 
 `ModuleValidationService`, which is hardcoded to `stock`/`product` and is wrong for an HR app
 (`mobo_employee/lib/core/services/module_validation_service.dart:36-45`).
 
+Since 2026-09-25 the same answer also carries (all detected from the database, never guessed from
+a version number):
+
+| Key | Meaning |
+|---|---|
+| `platform.version`, `platform.edition` | Odoo 18 / 19 / 20; `community` or `enterprise` (`web_enterprise` installed) |
+| `installed_modules` | the three attendance suites plus `dotbd_kormi_chat` and `dotbd_kormi_ai` |
+| `odoo_features.checkin_photo` | `hr.attendance.in_image` exists **and** the company's "Take Pictures on Check-In" is on |
+| `odoo_features.polls` | `mail.poll` exists |
+| `odoo_features.favorite_channels` | `discuss.channel.member.is_favorite` exists |
+| `odoo_features.leave_count_days_as` | `hr.work.entry.type.count_days_as` exists |
+| `models.recruitment` | `hr.applicant` exists |
+| `models.expenses`, `models.expense_reports` | `hr.expense` exists; `hr.expense.sheet` too (Odoo 18 approves reports) |
+| `models.approvals` | `approval.request` exists (Enterprise Approvals app) |
+| `access.can_use_expenses` / `can_approve_expenses` / `can_see_all_expenses` | linked employee / expense approver groups (or named expense approver) / All Approver or Administrator |
+| `access.can_use_approvals` / `can_review_approvals` / `is_approval_officer` | internal user with the app / approver on any request or officer / Approval Officer or Administrator |
+
+Expenses (`controllers/expenses.py`, `/kormi/api/v1/expenses/*`) and Approvals
+(`controllers/approvals.py`, `/kormi/api/v1/approvals/*`) run with the caller's own rights and
+refuse portal users (`internal_only`). Expense actions go through Odoo's own methods and wizards
+(`action_submit` / `action_approve` / `hr.expense.refuse.wizard` / `hr.expense.approve.duplicate`
+on 19–20; `hr.expense.sheet` on 18). The `kormi_*` fields on `hr.employee` carry
+`groups='hr.group_hr_user'`: without it a non-HR expense approver computing Odoo's own
+`can_approve` prefetched them and hr's public-profile check refused the read.
+
+The app keeps one feature catalogue (`app/lib/features/about/about_data.dart`, `kormiFeatures`):
+each entry names what it needs, and `AboutSnapshot.status()` returns available, or the one reason
+it is not — our missing modules first (they come with WhatsApp / e-mail to get them), then Odoo 20,
+then an Odoo setting, then Enterprise / other Odoo apps. The Chat tab and the AI assistant show
+`ModuleLockedView` when their module answers `endpoint_missing`.
+
 ---
 
 ## 4. Authentication

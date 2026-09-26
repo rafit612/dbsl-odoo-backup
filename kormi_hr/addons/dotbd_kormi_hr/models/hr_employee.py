@@ -5,8 +5,12 @@ from odoo import api, fields, models
 class HrEmployee(models.Model):
     _inherit = 'hr.employee'
 
+    # HR Officers only: without `groups`, a stored field on hr.employee is
+    # prefetched whenever a non-HR user touches an employee (e.g. Odoo's own
+    # expense approval rights) and hr's public-profile check then refuses the
+    # whole read. Our code reads them with sudo().
     kormi_checkin_blocked = fields.Boolean(
-        'Block Kormi Mobile Check-in',
+        'Block Kormi Mobile Check-in', groups='hr.group_hr_user',
         help='Stops this employee checking in from the app, whatever the '
              'global setting says.')
     kormi_grant_ids = fields.One2many(
@@ -15,16 +19,16 @@ class HrEmployee(models.Model):
 
     # ── Geofence (one rule for portal AND internal check-in/out) ────────────
     kormi_allow_remote = fields.Boolean(
-        'Remote Check-in / Check-out',
+        'Remote Check-in / Check-out', groups='hr.group_hr_user',
         help='May check in or out from anywhere. Location and IP address are '
              'still recorded on the attendance.')
     kormi_use_global_fences = fields.Boolean(
-        'Use Global Geofences', default=True,
+        'Use Global Geofences', default=True, groups='hr.group_hr_user',
         help='Also accept check-ins inside the company-wide (global) '
              'geofences, not only this employee\'s own ones.')
     kormi_fence_ids = fields.Many2many(
         'kormi.site', 'kormi_employee_site_rel', 'employee_id', 'site_id',
-        string='Own Geofences',
+        string='Own Geofences', groups='hr.group_hr_user',
         help='Areas where this employee may check in or out.')
 
     def _kormi_allowed_sites(self, extra_sites=None):

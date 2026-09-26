@@ -2453,17 +2453,18 @@ class _ResumeLineDialogState extends State<ResumeLineDialog> {
                       ),
                     ),
 
-                    items: state.resumeTypes,
+                    items: (filter, loadProps) => state.resumeTypes,
                     itemAsString: (item) => item['name'] ?? '',
+                    compareFn: (item1, item2) => item1 == item2,
                     selectedItem: _selectedType,
-                    onChanged: (value) {
+                    onSelected: (value) {
                       setState(() {
                         _selectedType = value;
                         _selectedTypeId = value?['id'];
                       });
                     },
-                    dropdownDecoratorProps: DropDownDecoratorProps(
-                      dropdownSearchDecoration: InputDecoration(
+                    decoratorProps: DropDownDecoratorProps(
+                      decoration: InputDecoration(
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 12,
                           vertical: 8,
@@ -2894,10 +2895,11 @@ class _SkillDialogState extends State<SkillDialog> {
                         ),
                       ),
                     ),
-                    items: state.skillTypes,
+                    items: (filter, loadProps) => state.skillTypes,
                     itemAsString: (item) => item['name'] ?? '',
+                    compareFn: (item1, item2) => item1 == item2,
                     selectedItem: _selectedSkillType,
-                    onChanged: (value) async {
+                    onSelected: (value) async {
                       setState(() {
                         _selectedSkillType = value;
                         _selectedSkillTypeId = value?['id'];
@@ -2935,8 +2937,8 @@ class _SkillDialogState extends State<SkillDialog> {
                         });
                       }
                     },
-                    dropdownDecoratorProps: DropDownDecoratorProps(
-                      dropdownSearchDecoration: InputDecoration(
+                    decoratorProps: DropDownDecoratorProps(
+                      decoration: InputDecoration(
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 12,
                           vertical: 8,
@@ -3023,17 +3025,18 @@ class _SkillDialogState extends State<SkillDialog> {
                         ),
                       ),
                     ),
-                    items: _skills,
+                    items: (filter, loadProps) => _skills,
                     itemAsString: (item) => item['name'] ?? '',
+                    compareFn: (item1, item2) => item1 == item2,
                     selectedItem: _selectedSkill,
-                    onChanged: (value) {
+                    onSelected: (value) {
                       setState(() {
                         _selectedSkill = value;
                         _selectedSkillId = value?['id'];
                       });
                     },
-                    dropdownDecoratorProps: DropDownDecoratorProps(
-                      dropdownSearchDecoration: InputDecoration(
+                    decoratorProps: DropDownDecoratorProps(
+                      decoration: InputDecoration(
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 12,
                           vertical: 8,
@@ -3118,17 +3121,18 @@ class _SkillDialogState extends State<SkillDialog> {
                         ),
                       ),
                     ),
-                    items: _skillLevels,
+                    items: (filter, loadProps) => _skillLevels,
                     itemAsString: (item) => item['name'] ?? '',
+                    compareFn: (item1, item2) => item1 == item2,
                     selectedItem: _selectedSkillLevel,
-                    onChanged: (value) {
+                    onSelected: (value) {
                       setState(() {
                         _selectedSkillLevel = value;
                         _selectedSkillLevelId = value?['id'];
                       });
                     },
-                    dropdownDecoratorProps: DropDownDecoratorProps(
-                      dropdownSearchDecoration: InputDecoration(
+                    decoratorProps: DropDownDecoratorProps(
+                      decoration: InputDecoration(
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 12,
                           vertical: 8,

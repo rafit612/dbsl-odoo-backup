@@ -11,11 +11,40 @@ from ._compat import (
 )
 from .leave_stats import internal_leave_stats_scope, portal_may_view_leave_stats
 from .recruitment import recruitment_access as _recruitment_access
+from .expenses import expense_access as _expense_access
+from .approvals import approvals_access as _approvals_access
 
 _logger = logging.getLogger(__name__)
 
 # Suites are detected at runtime; the module never declares them as
 # dependencies, so it installs and runs with none of them present.
+# Our other apps the phone app works with; missing ones are shown as locked
+# ("Not installed"), with how to get them.
+KORMI_ADDONS = (
+    'dotbd_kormi_chat',
+    'dotbd_kormi_ai',
+)
+
+
+def _odoo_features(env):
+    """Newer Odoo features the app can use, each present only where this
+    database has it (Odoo 20 added all four; 18 and 19 have none)."""
+    Att = env['hr.attendance'] if 'hr.attendance' in env else None
+    company = env.company.sudo()
+    member = env['discuss.channel.member'] if 'discuss.channel.member' in env else None
+    wet = env['hr.work.entry.type'] if 'hr.work.entry.type' in env else None
+    return {
+        # A photo with each check-in, when the company asks for one
+        # (Attendances ‣ Settings ‣ "Take Pictures on Check-In").
+        'checkin_photo': bool(Att is not None and 'in_image' in Att._fields
+                              and getattr(company, 'attendance_capture_check_in', False)),
+        'polls': 'mail.poll' in env,
+        'favorite_channels': bool(member is not None and 'is_favorite' in member._fields),
+        # Time off counted in calendar or working days, per type.
+        'leave_count_days_as': bool(wet is not None and 'count_days_as' in wet._fields),
+    }
+
+
 SUITE_PREFIXES = (
     'dotbd_hr_zkteco_hikvision',           # combined supersedes the singles
     'dotbd_hr_zk_attendance_suite',
@@ -98,6 +127,11 @@ def _internal_access(user, has_suite_group, grant=None):
         'can_view_payroll': has_suite_group('group_dotbd_payroll_visible'),
         # Recruitment (optional app): Interviewer / Officer / Manager groups.
         **_recruitment_access(user),
+        # Expenses (optional app): own expenses, and approving others' with
+        # the Team Approver / All Approver / Administrator groups.
+        **_expense_access(user),
+        # Odoo Approvals (Enterprise app): requests and reviewing them.
+        **_approvals_access(user),
         'is_manager': hr_user or team_attendance or approve_leave or delegated,
     }
 
@@ -404,6 +438,11 @@ class KormiAuthController(http.Controller):
             'devices': 'biometric.device.details' in env,
             'late_checkin': 'late.check.in' in env,
             'leave': 'hr.leave' in env,
+            'recruitment': 'hr.applicant' in env,
+            'expenses': 'hr.expense' in env,
+            # Odoo 18 approves expense reports, 19 and 20 single expenses.
+            'expense_reports': 'hr.expense.sheet' in env,
+            'approvals': 'approval.request' in env,
         }
 
         suite = None
@@ -433,7 +472,8 @@ class KormiAuthController(http.Controller):
         # The About screen reports installation, not inferred model presence:
         # two standalone suites can expose both punch models too.
         installed_names = set(env['ir.module.module'].sudo().search([
-            ('name', 'in', list(SUITE_PREFIXES)), ('state', '=', 'installed'),
+            ('name', 'in', list(SUITE_PREFIXES) + list(KORMI_ADDONS) + ['web_enterprise']),
+            ('state', '=', 'installed'),
         ]).mapped('name'))
         company = (grant.employee_id.company_id if grant else None) if plane == 'portal' else env.company
         company_info = None
@@ -459,7 +499,16 @@ class KormiAuthController(http.Controller):
                 'is_portal': user.has_group('base.group_portal'),
             },
             'suite': suite,
-            'installed_modules': {name: name in installed_names for name in SUITE_PREFIXES},
+            'installed_modules': {name: name in installed_names
+                                  for name in SUITE_PREFIXES + KORMI_ADDONS},
+            # Which Odoo this is, and which of its newer features it has: the
+            # app draws a feature only where the server really offers it
+            # (detected from the models, not guessed from the version).
+            'platform': {
+                'version': release.version_info[0],
+                'edition': 'enterprise' if 'web_enterprise' in installed_names else 'community',
+            },
+            'odoo_features': _odoo_features(env),
             'company': company_info,
             'models': models_present,
             'groups': {
@@ -486,6 +535,11 @@ class KormiAuthController(http.Controller):
                 'can_view_leave_stats': bool(models_present['leave']
                                              and portal_may_view_leave_stats(grant)),
                 'can_view_payroll': bool(grant and grant.can_view_payroll),
+                # Read-only windows (never create, submit or approve).
+                'can_view_expenses': bool(grant and grant.is_manager and grant.can_view_expenses
+                                          and 'hr.expense' in env),
+                'can_view_approvals': bool(grant and grant.is_manager and grant.can_view_approvals
+                                           and 'approval.request' in env),
             } if plane == 'portal' else None,
             # Internal users: what their own Odoo groups allow (see
             # _internal_access). None on the portal plane, where the grant rules.

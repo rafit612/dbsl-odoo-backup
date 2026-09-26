@@ -38,7 +38,7 @@ class _SuiteReportPageState extends State<SuiteReportPage> {
       if (!result.ok) {
         throw StateError(result.message ?? 'Report is unavailable.');
       }
-      final saved = await FilePicker.platform.saveFile(
+      final saved = await FilePicker.saveFile(
         dialogTitle: 'Save attendance report',
         fileName: (result.data['filename'] as String).replaceAll(
           RegExp(r'[/\\]'),

@@ -48,7 +48,6 @@ class WidgetCommonTypeAHead<T> extends StatelessWidget {
           hideOnLoading: false,
           hideOnError: true,
           hideOnUnfocus: false,
-          hideWithKeyboard: false,
           constraints: const BoxConstraints(maxHeight: 220),
           controller: controller,
           debounceDuration: const Duration(milliseconds: 100),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../design/kormi_tokens.dart';
+import '../routing/page_transition.dart';
 
 /// One theme for entry screens, employee and manager features.
 class AppTheme {
@@ -40,19 +41,19 @@ class AppTheme {
       onSurfaceVariant: muted,
       surfaceContainerLowest: page,
       surfaceContainerLow: dark
-          ? const Color(0xFF23332B)
-          : const Color(0xFFEEF3F0),
+          ? const Color(0xFF223249)
+          : const Color(0xFFEDF1F7),
       // fromSeed derives these from the red seed, which made every stat box,
       // menu and container quietly pink. Neutral grey-greens instead.
       surfaceContainer: dark
-          ? const Color(0xFF1E2B27)
-          : const Color(0xFFF1F5F3),
+          ? const Color(0xFF1E2D42)
+          : const Color(0xFFF0F3F8),
       surfaceContainerHigh: dark
-          ? const Color(0xFF243330)
-          : const Color(0xFFECF1EE),
+          ? const Color(0xFF26364C)
+          : const Color(0xFFEAF0F6),
       surfaceContainerHighest: dark
-          ? const Color(0xFF2A3A35)
-          : const Color(0xFFE6ECE8),
+          ? const Color(0xFF2B3D55)
+          : const Color(0xFFE3EAF3),
       // Material 3 tints raised surfaces with the primary colour; with a
       // red primary that is a pink wash on dialogs, sheets and menus.
       surfaceTint: Colors.transparent,
@@ -110,17 +111,25 @@ class AppTheme {
           ),
         );
     final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(20),
     );
     // Redesign v2: things you press are pills, things that hold content are
     // rounded rectangles. One rule, applied by the theme, so every screen —
     // including the ones not rewritten yet — follows it.
     const pill = StadiumBorder();
     OutlineInputBorder inputBorder(Color c) => OutlineInputBorder(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(16),
       borderSide: BorderSide(color: c),
     );
     return base.copyWith(
+      pageTransitionsTheme: PageTransitionsTheme(
+        builders: {
+          ...const PageTransitionsTheme().builders,
+          TargetPlatform.android: const KormiPageTransitionsBuilder(),
+          TargetPlatform.linux: const KormiPageTransitionsBuilder(),
+          TargetPlatform.windows: const KormiPageTransitionsBuilder(),
+        },
+      ),
       textTheme: text,
       primaryTextTheme: text,
       primaryColor: primaryColor,
@@ -144,7 +153,7 @@ class AppTheme {
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(20),
           side: BorderSide(color: border),
         ),
       ),
@@ -208,7 +217,7 @@ class AppTheme {
         backgroundColor: primaryColor,
         foregroundColor: Colors.white,
         elevation: 2,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: surface,

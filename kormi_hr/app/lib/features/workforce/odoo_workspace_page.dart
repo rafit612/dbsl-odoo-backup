@@ -89,7 +89,7 @@ class _OdooWorkspacePageState extends State<OdooWorkspacePage> {
         await request.send(),
       ).timeout(const Duration(seconds: 60));
       if (response.statusCode != 200) throw StateError('Download failed');
-      await FilePicker.platform.saveFile(
+      await FilePicker.saveFile(
         dialogTitle: 'Save report',
         fileName: (name ?? 'odoo-report.pdf').replaceAll(RegExp(r'[/\\]'), '_'),
         bytes: response.bodyBytes,

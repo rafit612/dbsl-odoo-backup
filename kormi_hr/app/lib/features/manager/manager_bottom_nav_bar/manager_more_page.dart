@@ -5,6 +5,7 @@ import '../../../core/design/kormi_tokens.dart';
 import '../../../core/design/kormi_type.dart';
 import '../../../core/design/kormi_ui.dart';
 import '../../about/about_page.dart';
+import '../../ai/ai_assistant_page.dart';
 import '../../about/my_company_page.dart';
 import '../../employee/attendance/page/attendance_page.dart';
 import '../../employee/dashboard/page/dashboard_page.dart';
@@ -14,6 +15,10 @@ import '../../leave_workspace/portal_workspace.dart';
 import '../../profile/pages/profile_screen.dart';
 import '../../payroll/payroll_pages.dart';
 import '../../recruitment/recruitment_pages.dart';
+import '../../ai/ai_features.dart';
+import '../../ai/ai_report_page.dart';
+import '../../expenses/expense_pages.dart';
+import '../../approvals/approval_pages.dart';
 import '../../timesheets/timesheets_page.dart';
 import '../../settings/pages/settings_screen.dart';
 import '../../workforce/workspaces_page.dart';
@@ -102,6 +107,30 @@ class ManagerMorePage extends StatelessWidget {
         const KormiSectionHeader(title: 'Your company'),
         ..._spaced([
           KormiInsightRow(
+            icon: Icons.auto_awesome_rounded,
+            tone: KormiColors.info,
+            title: 'HR Assistant',
+            subtitle: 'Ask about attendance, time off, payroll and people',
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const AiAssistantPage()),
+            ),
+          ),
+          // Only where the AI can write it (hidden otherwise).
+          AiGate(
+            feature: 'report',
+            builder: (context) => KormiInsightRow(
+              icon: Icons.summarize_rounded,
+              tone: const Color(0xFF7C3AED),
+              title: 'Monthly HR report',
+              subtitle: 'Written by AI from your Odoo numbers',
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const AiReportPage()),
+              ),
+            ),
+          ),
+          KormiInsightRow(
             icon: Icons.work_rounded,
             tone: KormiColors.brand,
             title: 'HR workspace',
@@ -112,6 +141,35 @@ class ManagerMorePage extends StatelessWidget {
               MaterialPageRoute(builder: (_) => const WorkspacesPage()),
             ),
           ),
+          if (KormiAccess.canOpenExpenses)
+            KormiInsightRow(
+              icon: Icons.receipt_long_rounded,
+              tone: KormiColors.brand,
+              title: 'Expenses',
+              subtitle: KormiAccess.expensesReadOnly
+                  ? "Your team's expenses (view only)"
+                  : KormiAccess.canApproveExpenses
+                  ? 'Your expenses and the ones to approve'
+                  : 'Receipts, reimbursements and their status',
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const ExpensesPage()),
+              ),
+            ),
+          if (KormiAccess.canOpenApprovals)
+            KormiInsightRow(
+              icon: Icons.approval_rounded,
+              tone: KormiColors.odoo,
+              title: 'Approvals',
+              subtitle: KormiAccess.approvalsReadOnly
+                  ? "Your team's requests (view only)"
+                  : 'Trips, purchases, payments and other requests',
+              trailing: const KormiOdooTag(label: 'Enterprise'),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const ApprovalsPage()),
+              ),
+            ),
           if (KormiAccess.canViewRecruitment)
             KormiInsightRow(
               icon: Icons.person_search_rounded,

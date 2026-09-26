@@ -158,7 +158,7 @@ Widget _attendanceStatusCard() {
       if (emp == null) return const SizedBox.shrink();
       final shiftTime = provider1.getCompanyShiftTime();
       return Container(
-        decoration: KormiDecor.card,
+        decoration: KormiDecor.cardOf(context),
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Row(
@@ -228,7 +228,7 @@ Widget _monthlyOverviewCard() {
 
       if (emp == null)
         return Container(
-          decoration: KormiDecor.card,
+          decoration: KormiDecor.cardOf(context),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 21, vertical: 12),
             child: Column(
@@ -243,7 +243,7 @@ Widget _monthlyOverviewCard() {
         );
       //final hours = provider.hoursToHHMM(emp.hoursLastMonth);
       return Container(
-        decoration: KormiDecor.card,
+        decoration: KormiDecor.cardOf(context),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 21, vertical: 12),
           child: Column(

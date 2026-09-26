@@ -1,10 +1,6 @@
 import 'login_layout.dart';
-import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:hugeicons/hugeicons.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:kormi_hr/core/services/biometric_service.dart';
-import 'package:kormi_hr/core/const/app_colors.dart';
 
 /// App lock screen that prompts for biometric authentication
 /// Displayed when app is locked and biometric authentication is enabled
@@ -95,15 +91,35 @@ class _AppLockScreenState extends State<AppLockScreen> {
   Widget build(BuildContext context) => PopScope(
     canPop: false,
     child: LoginLayout(
-      title: 'Welcome back',
-      subtitle: 'Unlock kormiDotHRM to continue your workday.',
+      title: 'Your workspace is locked',
+      subtitle: 'A moment of privacy. Unlock to pick up where you left off.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Icon(
-            Icons.fingerprint_rounded,
-            size: 72,
-            color: Theme.of(context).colorScheme.secondary,
+          Center(
+            child: AnimatedContainer(
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 300),
+              padding: EdgeInsets.all(_isAuthenticating ? 28 : 22),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Theme.of(context).colorScheme.primaryContainer,
+                border: Border.all(
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.primary.withValues(alpha: 0.16),
+                  width: 8,
+                ),
+              ),
+              child: Icon(
+                _authenticationFailed
+                    ? Icons.lock_reset_rounded
+                    : Icons.fingerprint_rounded,
+                size: 64,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+            ),
           ),
           const SizedBox(height: 24),
           Text(

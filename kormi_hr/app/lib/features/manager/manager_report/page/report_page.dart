@@ -457,7 +457,11 @@ class _ReportViewState extends State<ReportView> {
                       ),
                       child: DropdownButtonHideUnderline(
                         child: DropdownButton2<String>(
-                          value: state.selectedMeasure,
+                          // dropdown_button2 3.x reads the selection from a
+                          // listenable; the bloc state stays the source of truth.
+                          valueListenable: ValueNotifier<String?>(
+                            state.selectedMeasure,
+                          ),
 
                           style: TextStyle(
                             color: isDark ? Colors.white : Colors.black,
@@ -465,7 +469,10 @@ class _ReportViewState extends State<ReportView> {
                           ),
 
                           onChanged: (value) {
-                            if (value != null) {
+                            // 3.x also fires on re-tapping the current item;
+                            // skip that so it doesn't reload the graph.
+                            if (value != null &&
+                                value != state.selectedMeasure) {
                               context.read<ReportBloc>().add(
                                 UpdateMeasure(value),
                               );
@@ -489,7 +496,7 @@ class _ReportViewState extends State<ReportView> {
                           ),
 
                           items: state.availableMeasures.map((measure) {
-                            return DropdownMenuItem<String>(
+                            return DropdownItem<String>(
                               value: measure,
                               child: Transform.translate(
                                 offset: const Offset(-6, 0),
@@ -944,7 +951,7 @@ class ReportChart extends StatelessWidget {
                 return const SizedBox.shrink();
               final name = getXAxisLabel(state.graphData[index]);
               return SideTitleWidget(
-                axisSide: meta.axisSide,
+                meta: meta,
                 child: Text(
                   name,
                   style: TextStyle(
@@ -1097,7 +1104,7 @@ class ReportChart extends StatelessWidget {
               if (index < 0 || index >= state.graphData.length)
                 return const SizedBox.shrink();
               return SideTitleWidget(
-                axisSide: meta.axisSide,
+                meta: meta,
                 child: Text(
                   getXAxisLabel(state.graphData[index]),
                   style: TextStyle(

@@ -82,13 +82,10 @@ class BiometricService {
 
       final bool didAuthenticate = await _localAuth!.authenticate(
         localizedReason: reason,
-        options: const AuthenticationOptions(
-          biometricOnly: false,
 
-          /// Allow PIN/Pattern as fallback
-          stickyAuth: true,
-          useErrorDialogs: true,
-        ),
+        /// Allow PIN/Pattern as fallback
+        biometricOnly: false,
+        persistAcrossBackgrounding: true,
       );
 
       return didAuthenticate;

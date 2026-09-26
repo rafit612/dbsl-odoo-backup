@@ -10,6 +10,8 @@ import '../../leave_workspace/portal_leave_page.dart';
 import '../../../core/design/kormi_navigation.dart';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
+import 'package:kormi_hr/features/chat/data/chat_store.dart';
+import 'package:kormi_hr/features/chat/pages/chat_home_page.dart';
 import 'package:kormi_hr/core/routing/page_transition.dart';
 import 'package:kormi_hr/widgets/snackbar_widgets.dart';
 import 'package:kormi_hr/features/employee/leave/pages/leave_page.dart';
@@ -54,6 +56,7 @@ class _BottonnavbarPageState extends State<BottonnavbarPage> {
     'Home',
     'Attendance',
     'Leave',
+    'Chat',
     'Me',
   ];
 
@@ -108,12 +111,16 @@ class _BottonnavbarPageState extends State<BottonnavbarPage> {
         ? const PortalAttendancePage()
         : AttendancePage(),
     KormiAccess.usesPortalPlane ? const PortalLeavePage() : LeavePage(),
+    const ChatHomePage(),
     const ProfileScreen(),
   ];
 
+  /// "Me" draws its own header, so it has no app bar.
+  static const _meIndex = 4;
+
   void _onItemTapped(int index) {
     setState(() {
-      if (index != 3) {
+      if (index != _meIndex) {
         _vehicleId = null;
         _activityTabIndex = null;
       }
@@ -126,7 +133,7 @@ class _BottonnavbarPageState extends State<BottonnavbarPage> {
     final scaffold = Theme.of(context).scaffoldBackgroundColor;
     final bool isDarkTheme = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      appBar: _currentIndex == 3
+      appBar: _currentIndex == _meIndex
           ? null
           : AppBar(
               surfaceTintColor: Colors.transparent,
@@ -152,16 +159,21 @@ class _BottonnavbarPageState extends State<BottonnavbarPage> {
           child: screens[_currentIndex],
         ),
       ),
-      bottomNavigationBar: KormiNavigation(
-        index: _currentIndex,
-        onChanged: _onItemTapped,
-        labels: const ['Home', 'Attendance', 'Leave', 'Me'],
-        icons: const [
-          Icons.grid_view_rounded,
-          Icons.schedule_rounded,
-          Icons.event_available_outlined,
-          Icons.person_outline_rounded,
-        ],
+      bottomNavigationBar: ValueListenableBuilder<int>(
+        valueListenable: ChatStore.instance.unreadTotal,
+        builder: (_, unread, _) => KormiNavigation(
+          index: _currentIndex,
+          onChanged: _onItemTapped,
+          labels: const ['Home', 'Attendance', 'Leave', 'Chat', 'Me'],
+          icons: const [
+            Icons.grid_view_rounded,
+            Icons.schedule_rounded,
+            Icons.event_available_outlined,
+            Icons.chat_bubble_outline_rounded,
+            Icons.person_outline_rounded,
+          ],
+          badges: [0, 0, 0, unread, 0],
+        ),
       ),
     );
   }

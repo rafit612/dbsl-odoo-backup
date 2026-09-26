@@ -74,6 +74,17 @@ class KormiNotificationService {
     }
   }
 
+  /// The payload of the notification that started the app, if one did.
+  Future<String?> launchPayload() async {
+    if (!_ready) return null;
+    try {
+      final details = await _plugin.getNotificationAppLaunchDetails();
+      return details?.notificationResponse?.payload;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Android 13+ asks once; older Android always allows.
   Future<void> requestPermission() async {
     if (!_ready || _asked) return;
@@ -110,6 +121,49 @@ class KormiNotificationService {
     } catch (error) {
       if (kDebugMode) debugPrint('kormi notifications: show failed: $error');
     }
+  }
+
+  static const _chatDetails = NotificationDetails(
+    android: AndroidNotificationDetails(
+      'kormi_chat',
+      'Chat messages',
+      channelDescription: 'Messages from colleagues',
+      importance: Importance.high,
+      priority: Priority.high,
+      category: AndroidNotificationCategory.message,
+    ),
+    iOS: DarwinNotificationDetails(),
+  );
+
+  /// A chat message. One notification per conversation, replaced by the
+  /// next message, so a busy group does not fill the tray. Tapping it opens
+  /// the chat (payload `chat:<channel id>`).
+  Future<void> showChat({
+    required int channelId,
+    required String title,
+    required String body,
+  }) async {
+    if (!_ready) return;
+    try {
+      await _plugin.show(
+        id: stableId('chat:$channelId'),
+        title: title,
+        body: body,
+        notificationDetails: _chatDetails,
+        payload: 'chat:$channelId',
+      );
+    } catch (error) {
+      if (kDebugMode)
+        debugPrint('kormi notifications: chat show failed: $error');
+    }
+  }
+
+  /// The chat was opened: its notification has been read.
+  Future<void> clearChat(int channelId) async {
+    if (!_ready) return;
+    try {
+      await _plugin.cancel(id: stableId('chat:$channelId'));
+    } catch (_) {}
   }
 
   /// Replace every reminder this app scheduled with [reminders] from the

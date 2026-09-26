@@ -22,7 +22,7 @@ class _WidgetAttendanceCalenderState extends State<WidgetAttendanceCalender> {
     final employeeId = attendanceProvider.attendanceEmployeeModel?.id;
     final focusedDay = attendanceProvider.focusedDay;
     return Container(
-      decoration: KormiDecor.card,
+      decoration: KormiDecor.cardOf(context),
       child: Column(
         children: [
           Padding(
@@ -94,14 +94,16 @@ class _WidgetAttendanceCalenderState extends State<WidgetAttendanceCalender> {
               daysOfWeekVisible: true,
               daysOfWeekHeight: 32,
               daysOfWeekStyle: DaysOfWeekStyle(
-                decoration: BoxDecoration(color: AppColors.colorF8F9FA),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surfaceContainerLow,
+                ),
                 weekdayStyle: TextStyle(
-                  color: AppColors.color6A7282,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
                 ),
                 weekendStyle: TextStyle(
-                  color: AppColors.color6A7282,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
                 ),
@@ -190,7 +192,7 @@ class _CalendarDayContainer extends StatelessWidget {
         calendarDay.isBefore(todayOnly) || calendarDay == todayOnly;
 
     Color bgColor = AppColors.white;
-    Color textColor = AppColors.color000000;
+    Color textColor = Theme.of(context).colorScheme.onSurface;
     final highlight = isToday || isSelected;
     return Padding(
       padding: const EdgeInsets.all(4),
@@ -253,50 +255,56 @@ Widget _monthContainer({
   required VoidCallback onPrevious,
   required VoidCallback onNext,
 }) {
-  return Container(
-    padding: const EdgeInsets.symmetric(vertical: 12),
-    decoration: BoxDecoration(borderRadius: BorderRadius.circular(10)),
-    child: Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Container(
-          decoration: BoxDecoration(
-            color: AppColors.colorF3F3F5,
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: IconButton(
-            icon: const Icon(Icons.chevron_left),
-            onPressed: onPrevious,
-          ),
-        ),
-
-        const SizedBox(width: 10),
-        Expanded(
-          child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 13),
+  // A Builder for the theme: this helper is a top-level function.
+  return Builder(
+    builder: (context) => Container(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(10)),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Container(
             decoration: BoxDecoration(
-              color: AppColors.colorF3F3F5,
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(8),
             ),
-            child: Text(
-              DateFormat('MMMMyyyy').format(focusedDay),
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+            child: IconButton(
+              icon: const Icon(Icons.chevron_left),
+              onPressed: onPrevious,
             ),
           ),
-        ),
-        const SizedBox(width: 10),
-        Container(
-          decoration: BoxDecoration(
-            color: AppColors.colorF3F3F5,
-            borderRadius: BorderRadius.circular(8),
+
+          const SizedBox(width: 10),
+          Expanded(
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 13),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                DateFormat('MMMM yyyy').format(focusedDay),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
           ),
-          child: IconButton(
-            icon: const Icon(Icons.chevron_right),
-            onPressed: onNext,
+          const SizedBox(width: 10),
+          Container(
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: IconButton(
+              icon: const Icon(Icons.chevron_right),
+              onPressed: onNext,
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     ),
   );
 }

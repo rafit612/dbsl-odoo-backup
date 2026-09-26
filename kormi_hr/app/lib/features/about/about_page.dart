@@ -118,10 +118,16 @@ class AboutContent extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 24),
+                FeatureCatalog(
+                  snapshot: snapshot,
+                  checking: checking,
+                  onOpen: onOpen,
+                ),
+                const SizedBox(height: 28),
                 _heading(
                   context,
                   'Connected modules',
-                  'Extend your Odoo workplace with Dot BD attendance modules.',
+                  'Extend your Odoo workplace with Dot BD modules: attendance devices, chat and calls, and AI.',
                 ),
                 if (checking)
                   const Padding(
@@ -155,7 +161,11 @@ class AboutContent extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Icon(
-                            module.id.contains('zkteco_hikvision')
+                            module.id == 'dotbd_kormi_chat'
+                                ? Icons.forum_outlined
+                                : module.id == 'dotbd_kormi_ai'
+                                ? Icons.auto_awesome_outlined
+                                : module.id.contains('zkteco_hikvision')
                                 ? Icons.hub_outlined
                                 : Icons.fingerprint_rounded,
                             color: theme.colorScheme.secondary,
@@ -229,6 +239,8 @@ class AboutContent extends StatelessWidget {
                             ),
                             label: const Text('View on Odoo Apps'),
                           ),
+                          if (!checking && !snapshot.unlocked(module.id))
+                            GetModuleButtons(module: module, onOpen: onOpen),
                         ],
                       ),
                     ),
@@ -341,4 +353,165 @@ class AboutContent extends StatelessWidget {
         icon: Icon(icon, size: 19),
         label: Text(label, softWrap: true),
       );
+}
+
+/// WhatsApp and e-mail for getting a module that is not installed.
+class GetModuleButtons extends StatelessWidget {
+  const GetModuleButtons({
+    super.key,
+    required this.module,
+    required this.onOpen,
+  });
+  final KormiModuleInfo module;
+  final ValueChanged<String> onOpen;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 8),
+    child: Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        FilledButton.icon(
+          onPressed: () => onOpen(kormiWhatsAppLink(module.name)),
+          icon: const Icon(Icons.chat_rounded, size: 18),
+          label: const Text('WhatsApp $kormiSalesWhatsApp'),
+        ),
+        OutlinedButton.icon(
+          onPressed: () => onOpen(kormiEmailLink(module.name)),
+          icon: const Icon(Icons.mail_outline_rounded, size: 18),
+          label: const Text(kormiSalesEmail),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Everything Kormi HR can do, grouped by area: what this workplace has, and
+/// for the rest, exactly why not (Odoo version, edition, an Odoo app, a
+/// setting, or one of our modules — with how to get it).
+class FeatureCatalog extends StatelessWidget {
+  const FeatureCatalog({
+    super.key,
+    required this.snapshot,
+    required this.checking,
+    required this.onOpen,
+  });
+  final AboutSnapshot snapshot;
+  final bool checking;
+  final ValueChanged<String> onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final statuses = {for (final f in kormiFeatures) f: snapshot.status(f)};
+    final have = statuses.values.where((s) => s.available).length;
+    final areas = <String>[
+      for (final f in kormiFeatures)
+        if (!kormiFeatures
+            .takeWhile((g) => g != f)
+            .any((g) => g.area == f.area))
+          f.area,
+    ];
+    final missing = <KormiModuleInfo>{
+      for (final s in statuses.values)
+        if (s.module != null) s.module!,
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('What you get', style: theme.textTheme.titleLarge),
+        const SizedBox(height: 6),
+        Text(
+          checking
+              ? 'Checking your Odoo…'
+              : snapshot.known
+              ? 'Connected to Odoo ${snapshot.odooVersion} · '
+                    '${snapshot.edition == 'enterprise' ? 'Enterprise' : 'Community'}. '
+                    'You have $have of ${kormiFeatures.length} features.'
+              : 'Update the Kormi HR module in Odoo to see which features this workplace has.',
+          style: theme.textTheme.bodySmall,
+        ),
+        const SizedBox(height: 12),
+        for (final area in areas)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: KormiCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(area, style: theme.textTheme.titleMedium),
+                  const SizedBox(height: 8),
+                  for (final f in kormiFeatures.where((f) => f.area == area))
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 5),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            statuses[f]!.available
+                                ? Icons.check_circle_rounded
+                                : Icons.lock_outline_rounded,
+                            size: 18,
+                            color: statuses[f]!.available
+                                ? const Color(0xFF16A34A)
+                                : theme.colorScheme.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  f.title,
+                                  style: theme.textTheme.bodyMedium,
+                                ),
+                                if (!statuses[f]!.available && !checking)
+                                  Text(
+                                    statuses[f]!.reason ?? '',
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: statuses[f]!.module != null
+                                          ? theme.colorScheme.primary
+                                          : theme.colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        if (!checking && missing.isNotEmpty)
+          KormiCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Unlock more', style: theme.textTheme.titleMedium),
+                const SizedBox(height: 6),
+                Text(
+                  'Not installed on your Odoo: ${missing.map((m) => m.name).join(', ')}. '
+                  'Talk to us to add ${missing.length == 1 ? 'it' : 'them'}.',
+                  style: theme.textTheme.bodySmall,
+                ),
+                GetModuleButtons(
+                  module: missing.length == 1
+                      ? missing.first
+                      : KormiModuleInfo(
+                          '',
+                          missing.map((m) => m.name).join(' and '),
+                          '',
+                          const [],
+                        ),
+                  onOpen: onOpen,
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
 }

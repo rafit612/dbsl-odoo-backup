@@ -144,8 +144,9 @@ class EmployeeCreateInfo extends StatelessWidget {
                       ),
                     ),
                   ),
-                  items: dropdownItems!,
+                  items: (filter, loadProps) => dropdownItems!,
                   itemAsString: (item) => item?['name'] ?? '',
+                  compareFn: (item1, item2) => item1 == item2,
                   selectedItem: dropdownItems!.firstWhere(
                     (element) =>
                         (selectedId != null && element['id'] == selectedId) ||
@@ -157,12 +158,12 @@ class EmployeeCreateInfo extends StatelessWidget {
                     },
                   ),
 
-                  onChanged: (val) {
+                  onSelected: (val) {
                     FocusScope.of(context).requestFocus(focusNode);
                     onDropdownChanged?.call(val);
                   },
-                  dropdownDecoratorProps: DropDownDecoratorProps(
-                    dropdownSearchDecoration: InputDecoration(
+                  decoratorProps: DropDownDecoratorProps(
+                    decoration: InputDecoration(
                       errorBorder: InputBorder.none,
                       focusedErrorBorder: InputBorder.none,
                       hintText:
@@ -435,7 +436,8 @@ class EmployeeCreateInfo extends StatelessWidget {
                     ),
                   ),
                 ),
-                items: selection!.map((item) => item['name'] ?? '').toList(),
+                items: (filter, loadProps) =>
+                    selection!.map((item) => item['name'] ?? '').toList(),
                 selectedItem: selection!.firstWhere(
                   (item) => item['id'] == selectedKey,
                   orElse: () => {
@@ -443,7 +445,7 @@ class EmployeeCreateInfo extends StatelessWidget {
                         "${translationService.getCached('Select')} ${translationService.getCached('$label')}",
                   },
                 )['name'],
-                onChanged: (selectedName) {
+                onSelected: (selectedName) {
                   if (onSelectionChanged != null) {
                     final selectedItem = selection!.firstWhere(
                       (item) => item['name'] == selectedName,
@@ -452,8 +454,8 @@ class EmployeeCreateInfo extends StatelessWidget {
                     onSelectionChanged!(selectedItem['id']);
                   }
                 },
-                dropdownDecoratorProps: DropDownDecoratorProps(
-                  dropdownSearchDecoration: InputDecoration(
+                decoratorProps: DropDownDecoratorProps(
+                  decoration: InputDecoration(
                     errorBorder: InputBorder.none,
                     focusedErrorBorder: InputBorder.none,
                     hintText:

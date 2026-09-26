@@ -1,6 +1,7 @@
 import 'package:kormi_hr/core/events/workday_refresh_bus.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:kormi_hr/core/design/kormi_person_avatar.dart';
 import '../../core/api/kormi_api.dart';
 import '../../core/design/kormi_widgets.dart';
 import '../../core/services/connectivity_service.dart';
@@ -118,20 +119,11 @@ class _LiveWorkdaysState extends State<LiveWorkdays>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                widget.team ? 'Live team workdays' : 'Your working time',
-                style: theme.textTheme.titleLarge,
-              ),
-            ),
-            IconButton(
-              onPressed: _loading ? null : () => _load(),
-              tooltip: 'Refresh working time',
-              icon: const Icon(Icons.refresh_rounded),
-            ),
-          ],
+        // No refresh button: this reloads every 30 seconds, on reconnect and
+        // after every check-in or out, and the page pulls to refresh.
+        Text(
+          widget.team ? 'Live team workdays' : 'Your working time',
+          style: theme.textTheme.titleLarge,
         ),
         Text(
           offline
@@ -185,8 +177,10 @@ class _LiveWorkdaysState extends State<LiveWorkdays>
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        row['name'] ?? '',
+                      KormiPersonLabel(
+                        name: '${row['name'] ?? ''}',
+                        employeeId: (row['employee_id'] as num?)?.toInt(),
+                        size: 32,
                         style: theme.textTheme.titleMedium,
                       ),
                       const SizedBox(height: 8),
@@ -205,7 +199,7 @@ class _LiveWorkdaysState extends State<LiveWorkdays>
                             : 'Not checked in'} · Scheduled ${_duration(planned)}',
                       ),
                       Text(
-                        '${row['date']} · ${row['timezone']}${row['late'] == true ? ' · Late' : ''}',
+                        '${row['date']} · ${row['timezone']}${_lateText(row)}',
                         style: theme.textTheme.bodySmall,
                       ),
                     ],
@@ -239,4 +233,15 @@ class LiveWorkdaysPage extends StatelessWidget {
       child: LiveWorkdays(team: true),
     ),
   );
+}
+
+/// " · Late 25 min", from the server's own count (the attendance suite's
+/// rules when installed). Older servers only say late or not.
+String _lateText(Map row) {
+  if (row['late'] != true) return '';
+  final minutes = (row['late_minutes'] as num?)?.toInt();
+  if (minutes == null || minutes <= 0) return ' · Late';
+  final h = minutes ~/ 60;
+  final m = minutes % 60;
+  return h > 0 ? ' · Late ${h}h ${m}m' : ' · Late $m min';
 }

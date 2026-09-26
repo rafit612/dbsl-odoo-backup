@@ -1,5 +1,8 @@
 import '../../../workforce/workspace_shortcuts.dart';
+import 'dart:async';
 import 'package:intl/intl.dart';
+import '../query/attendance_browser.dart' show AttendanceBrowser;
+import '../query/attendance_browser_view.dart';
 import '../../../../core/api/kormi_plane.dart';
 import '../../manager_attendance_form/page/attendance_form_page.dart';
 import '../../manager_attendance_form/bloc/attendance_form_bloc.dart';
@@ -26,15 +29,33 @@ class ManagerAttendancePage extends StatefulWidget {
 }
 
 class _ManagerAttendancePageState extends State<ManagerAttendancePage> {
+  /// The list below: period, filters, groupings and custom ones, opening on
+  /// this month. Replaces the old month/employee-only grouping, which loaded
+  /// every attendance ever recorded before showing anything.
+  final _browser = AttendanceBrowser();
+  final _search = TextEditingController();
+  Timer? _debounce;
+
   @override
   void initState() {
     super.initState();
-    final provider = context.read<ManagerAttendanceProvider>();
-    if (!provider.initialLoadDone) {
-      WidgetsBinding.instance.addPostFrameCallback((_) async {
-        await provider.initialLoad();
-      });
-    }
+    WidgetsBinding.instance.addPostFrameCallback((_) => _browser.start());
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _search.dispose();
+    _browser.dispose();
+    super.dispose();
+  }
+
+  void _onSearch(String text) {
+    _debounce?.cancel();
+    _debounce = Timer(
+      const Duration(milliseconds: 400),
+      () => _browser.setSearch(text),
+    );
   }
 
   @override
@@ -63,8 +84,7 @@ class _ManagerAttendancePageState extends State<ManagerAttendancePage> {
                     ),
                   ),
                 );
-                if (context.mounted)
-                  await context.read<ManagerAttendanceProvider>().refreshPage();
+                if (context.mounted) await _browser.reload();
               },
               child: const HugeIcon(icon: HugeIcons.strokeRoundedAdd01),
             ),
@@ -72,199 +92,36 @@ class _ManagerAttendancePageState extends State<ManagerAttendancePage> {
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
-            ///  SEARCH BAR — NOT inside Consumer
-            WidgetSearchBarPage(
-              leftIcon: HugeIcons.strokeRoundedFilterHorizontal,
-              onTap: () {
-                final provider = context.read<ManagerAttendanceProvider>();
-                provider.prepareDraftFilters();
-                showModalBottomSheet(
-                  context: context,
-                  isScrollControlled: true,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.vertical(
-                      top: Radius.circular(20),
-                    ),
-                  ),
-                  builder: (_) {
-                    return Consumer<ManagerAttendanceProvider>(
-                      builder: (_, provider, __) {
-                        return CommonFilterBottomSheet(
-                          title: "Group attendance",
-                          isDarkTheme:
-                              Theme.of(context).brightness == Brightness.dark,
-                          primaryColor: AppColors.colorE53E5A,
-                          provider: provider,
-                          selectedGroups: provider.draftGroupBy,
-                          onToggle: (value) {
-                            provider.toggleDraftGroupBy(
-                              value == "Month"
-                                  ? AttendanceGroupBy.month
-                                  : AttendanceGroupBy.employee,
-                            );
+            TextField(
+              controller: _search,
+              onChanged: _onSearch,
+              textInputAction: TextInputAction.search,
+              decoration: InputDecoration(
+                hintText: 'Search by employee',
+                prefixIcon: const Icon(Icons.search_rounded),
+                suffixIcon: ValueListenableBuilder<TextEditingValue>(
+                  valueListenable: _search,
+                  builder: (_, value, __) => value.text.isEmpty
+                      ? const SizedBox.shrink()
+                      : IconButton(
+                          icon: const Icon(Icons.close_rounded),
+                          onPressed: () {
+                            _search.clear();
+                            _browser.setSearch('');
                           },
-                          onClear: () async {
-                            await provider.clearAllFilters();
-                          },
-                          onApply: provider.applyDraftFilters,
-                          sections: [
-                            CommonFilterSection(
-                              title: "Group by",
-                              items: ["Month", "Employee"],
-                            ),
-                          ],
-                        );
-                      },
-                    );
-                  },
-                );
-              },
-              rightIcon: HugeIcons.strokeRoundedCancel01,
-              clearfield: context.read<ManagerAttendanceProvider>().clearSearch,
-              iconSize: 20,
-              iconColor: AppColors.color666666,
-              controller: context
-                  .read<ManagerAttendanceProvider>()
-                  .searchController,
-              provider: context.read<ManagerAttendanceProvider>(),
-              isDarkTheme: isDarkTheme,
-              hintText: 'Search by name',
+                        ),
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                isDense: true,
+              ),
             ),
-
             // Dashboard, reports, review, devices… right where attendance is.
             const SizedBox(height: 12),
             const WorkspaceShortcuts(group: ShortcutGroup.attendance),
             const SizedBox(height: 12),
-
-            ///  ONLY THIS PART REBUILDS
-            Expanded(
-              child: Consumer<ManagerAttendanceProvider>(
-                builder: (context, provider, _) {
-                  if (provider.isLoading &&
-                      provider.groupBy.isEmpty &&
-                      provider.modelManagerAttendanceData == null) {
-                    return const WidgetShimmerAttendancePage();
-                  }
-
-                  if (provider.isGroupLoading && provider.groupBy.isNotEmpty) {
-                    return const WidgetShimmerAttendancePage();
-                  }
-
-                  return Column(
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          _buildFilterLabel(provider, isDarkTheme),
-
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 6,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: isDarkTheme
-                                      ? AppColors.whiteColor.withOpacity(.2)
-                                      : AppColors.white,
-                                  borderRadius: BorderRadius.circular(20),
-                                  border: Border.all(
-                                    color: AppColors.whiteColor.withOpacity(.3),
-                                  ),
-                                ),
-                                child: Text(
-                                  provider.pageCountLabel,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: isDarkTheme
-                                        ? AppColors.whiteColor
-                                        : AppColors.greyShade700Color,
-                                    fontWeight: FontWeight.w400,
-                                    letterSpacing: 0,
-                                  ),
-                                ),
-                              ),
-                              InkWell(
-                                onTap: provider.canGoPrev
-                                    ? provider.loadPrevPage
-                                    : null,
-                                child: Icon(
-                                  Icons.chevron_left,
-                                  size: 20,
-                                  color: provider.canGoPrev
-                                      ? AppColors.greyShade700Color
-                                      : AppColors.greyShade400Color,
-                                ),
-                              ),
-
-                              const SizedBox(width: 6),
-
-                              InkWell(
-                                onTap: provider.canGoNext
-                                    ? provider.loadNextPage
-                                    : null,
-                                child: Icon(
-                                  Icons.chevron_right,
-                                  size: 20,
-                                  color: provider.canGoNext
-                                      ? AppColors.greyShade700Color
-                                      : AppColors.greyShade400Color,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      Expanded(
-                        // No card around the list: the month groups are
-                        // cards themselves, and a card inside a card drew
-                        // the double border the redesign removes.
-                        child: Card(
-                          color: Colors.transparent,
-                          elevation: 0,
-                          margin: EdgeInsets.zero,
-                          shape: const RoundedRectangleBorder(
-                            side: BorderSide.none,
-                          ),
-                          child: Padding(
-                            padding: EdgeInsets.zero,
-                            child: RefreshIndicator(
-                              onRefresh: provider.refreshPage,
-                              child: ListView(
-                                physics: const AlwaysScrollableScrollPhysics(),
-                                children: [
-                                  SingleChildScrollView(
-                                    scrollDirection: Axis.horizontal,
-                                    child: SizedBox(
-                                      width:
-                                          MediaQuery.sizeOf(
-                                            context,
-                                          ).width.clamp(0, 1200) -
-                                          64,
-                                      child: Column(
-                                        children: [
-                                          const SizedBox.shrink(),
-                                          const SizedBox(height: 10),
-                                          _buildAttendanceBody(provider),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  );
-                },
-              ),
-            ),
+            Expanded(child: AttendanceBrowserView(browser: _browser)),
           ],
         ),
       ),

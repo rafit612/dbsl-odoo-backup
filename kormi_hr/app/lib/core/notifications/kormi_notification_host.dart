@@ -4,6 +4,9 @@ import '../services/kormi_push_service.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../features/call/call_manager.dart';
+import '../../features/chat/data/chat_store.dart';
+import '../../features/chat/widgets/chat_widgets.dart';
 import '../../features/recruitment/recruitment_pages.dart';
 import '../api/kormi_api.dart';
 import '../api/kormi_plane.dart';
@@ -53,18 +56,53 @@ class _KormiNotificationHostState extends State<KormiNotificationHost>
     WidgetsBinding.instance.addPostFrameCallback((_) => _onSession());
     // A notification tapped in the phone's tray, whether the app was open,
     // in the background or closed, opens the notifications page.
-    _taps = _service.taps.stream.listen((_) => _openWhenSignedIn());
+    // A chat message notification opens that chat instead.
+    _taps = _service.taps.stream.listen(_onTap);
     KormiNotificationCenter.homeReady.addListener(_onHome);
     KormiPushService.onOpened = _openWhenSignedIn;
+    KormiPushService.onOpenChat = _openChat;
   }
 
   StreamSubscription<String?>? _taps;
   bool _openPending = false;
+  int? _chatPending;
+
+  void _onTap(String? payload) {
+    final chat = _chatFrom(payload);
+    if (chat != null) {
+      _openChat(chat);
+    } else {
+      _openWhenSignedIn();
+    }
+  }
+
+  int? _chatFrom(String? payload) =>
+      payload != null && payload.startsWith('chat:')
+      ? int.tryParse(payload.substring(5))
+      : null;
+
+  bool get _homeUp =>
+      _session.hasValidSession &&
+      KormiNotificationCenter.homeReady.value &&
+      navigatorKey.currentState != null;
+
+  void _openChat(int channelId) {
+    if (_homeUp) {
+      _service.clearChat(channelId);
+      unawaited(ChatStore.instance.openChannel(channelId));
+    } else {
+      _chatPending = channelId;
+    }
+  }
 
   /// Home has just appeared: anything held back can be shown now.
   void _onHome() {
     if (!KormiNotificationCenter.homeReady.value || !_active) return;
-    if (_openPending) {
+    final chat = _chatPending;
+    if (chat != null) {
+      _chatPending = null;
+      _openChat(chat);
+    } else if (_openPending) {
       _openPending = false;
       unawaited(KormiNotificationCenter.openPage());
     }
@@ -91,6 +129,7 @@ class _KormiNotificationHostState extends State<KormiNotificationHost>
     _taps?.cancel();
     KormiNotificationCenter.homeReady.removeListener(_onHome);
     KormiPushService.onOpened = null;
+    KormiPushService.onOpenChat = null;
     super.dispose();
   }
 
@@ -112,7 +151,14 @@ class _KormiNotificationHostState extends State<KormiNotificationHost>
       // Offline punches / time-off actions waiting on this phone.
       unawaited(OfflineQueue.instance.start());
       await _service.init();
-      if (await _service.launchedFromTap()) _openPending = true;
+      if (await _service.launchedFromTap()) {
+        final chat = _chatFrom(await _service.launchPayload());
+        if (chat != null) {
+          _chatPending = chat;
+        } else {
+          _openPending = true;
+        }
+      }
       // Let the home screen settle before anything pops up.
       await Future<void>.delayed(const Duration(seconds: 3));
       if (!mounted || !_session.hasValidSession) return;
@@ -125,6 +171,10 @@ class _KormiNotificationHostState extends State<KormiNotificationHost>
       // from its Odoo. After the permission prompt, so the token is asked for
       // once the person has already said yes.
       unawaited(KormiPushService.configureFromServer());
+      // Chat and calls: the websocket, the conversation list, and ringing.
+      unawaited(
+        ChatStore.instance.start().then((_) => CallManager.instance.init()),
+      );
       await _refresh();
       _timer = Timer.periodic(const Duration(minutes: 1), (_) => _refresh());
     } else if (!signedIn && _active) {
@@ -139,6 +189,9 @@ class _KormiNotificationHostState extends State<KormiNotificationHost>
       // Stop this phone being sent the previous person's notifications, and
       // forget the company's Firebase values.
       await KormiPushService.signOut();
+      if (CallManager.instance.busy) await CallManager.instance.hangUp();
+      await ChatStore.instance.stop();
+      resetChatAuth();
     }
   }
 
@@ -153,6 +206,10 @@ class _KormiNotificationHostState extends State<KormiNotificationHost>
       final seenKey = 'kormi_notif_seen|$scope';
       final dismissedKey = 'kormi_reminder_dismissed|$scope';
       final lastSeen = prefs.getInt(seenKey) ?? 0;
+      // Odoo's own inbox has its own numbering ("m<id>"), so its own mark.
+      final inboxKey = 'kormi_notif_inbox_seen|$scope';
+      final inboxSeen = prefs.getInt(inboxKey);
+      var inboxNewest = inboxSeen ?? 0;
       final unread = result.data['unread'];
       if (unread is num) {
         KormiNotificationCenter.unread.value = unread.toInt();
@@ -173,6 +230,25 @@ class _KormiNotificationHostState extends State<KormiNotificationHost>
           .toList();
       var newest = lastSeen;
       for (final n in items) {
+        if (n['source'] == 'odoo') {
+          // Odoo inbox messages go to the phone's tray once; activities are
+          // to-dos on the page, not alerts. On the first poll nothing old is
+          // replayed — the mark just starts at the newest.
+          final raw = '${n['id']}';
+          final inboxId = raw.startsWith('m')
+              ? int.tryParse(raw.substring(1)) ?? 0
+              : 0;
+          if (inboxId > inboxNewest) inboxNewest = inboxId;
+          if (inboxSeen != null && inboxId > inboxSeen && n['read'] != true) {
+            await _service.showNow(
+              key: 'kormi-odoo-$inboxId',
+              title: '${n['title']}',
+              body: '${n['body']}',
+              payload: 'notification:$raw',
+            );
+          }
+          continue;
+        }
         final id = (n['id'] as num?)?.toInt() ?? 0;
         if (id > newest) newest = id;
         if (n['read'] == true) continue;
@@ -214,6 +290,9 @@ class _KormiNotificationHostState extends State<KormiNotificationHost>
         }
       }
       if (newest != lastSeen) await prefs.setInt(seenKey, newest);
+      if (inboxNewest != (inboxSeen ?? -1)) {
+        await prefs.setInt(inboxKey, inboxNewest);
+      }
       await prefs.setStringList(batchesKey, batchesNow.toList());
 
       final reminders = (result.data['reminders'] as List? ?? const [])
@@ -529,10 +608,7 @@ class _SummaryDialog extends StatelessWidget {
           if (more > 0)
             Padding(
               padding: const EdgeInsets.only(top: 4),
-              child: Text(
-                'and $more more',
-                style: theme.textTheme.bodySmall,
-              ),
+              child: Text('and $more more', style: theme.textTheme.bodySmall),
             ),
         ],
       ),

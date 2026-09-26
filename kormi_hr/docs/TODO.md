@@ -414,3 +414,85 @@ on check-in, `out_latitude`/`out_longitude` on check-out, `kormi_source = 'mobil
 - [!] **App identity** — one binary with three shells (recommended), or separate store listings?
 - [!] **Face check-in** — `dotbd_face_attendance` exists in 19.0 and 19.5. In scope for v1?
 - [!] **`json2` on 19.5** — deferred for v1; set a revisit trigger (likely when 18.0 is dropped)
+
+
+## Odoo 20 extras and "what you get" — DONE 2026-09-25 (hr 1.11.3 / 20.0.1.1.3, chat 1.1.10 / 20.0.1.1.10)
+
+- [x] `/capabilities`: Odoo version and edition, Kormi Chat / Kormi AI installed, `odoo_features`
+      (check-in photo, polls, favorite channels, calendar-day time off), Recruitment present.
+- [x] About ‣ What you get: every feature ✓ / 🔒 with the reason; WhatsApp / e-mail for our modules.
+- [x] Chat tab and AI assistant: "Not installed" card with what the module adds and how to get it.
+- [x] Odoo 20: photo at check-in (staff via Odoo's systray route, portal via `/portal/attendance/toggle`,
+      same 20 KB limit as Odoo); polls (create for staff, vote / change / end, live); favorite chats
+      (long-press, shared with Odoo web); calendar-day leave types labelled in the request form.
+- [x] Employee Details: Manager / Coach row no longer overflows with long names.
+- [x] Deployed to dbsl_odoo2 (backups in `~/kormi_backups`, `*_before_kormi_b_20260925_164232`).
+- [ ] Release APK with these changes for the team's phones (the call fixes of 2026-09-25 too).
+- [ ] Kormi AI is not installed on dbsl_odoo2 — decide whether to install it.
+- [ ] Portal users on Odoo 20 cannot start polls (Odoo's rule, kept); they vote.
+- [ ] Enterprise-only Odoo 20 features (payroll dashboard, timesheet assistant, Recruitment matching,
+      Remote Work) are not used by the app yet — only Odoo Payroll is, when installed.
+
+## Expenses and Approvals — DONE 2026-09-25 (hr 1.12.1 / 20.0.1.2.1)
+
+- [x] Expenses for internal users on Odoo 18 / 19 / 20, the Odoo 20 flow everywhere (18 gets a
+      one-expense report made for it): write, receipt from camera / gallery / PDF, submit,
+      approve (duplicate check), refuse with reason, reset, cap to the Odoo 20 job-position limit.
+- [x] Odoo Approvals (Enterprise) for internal users: categories with their own required fields,
+      documents, submit / approve / refuse / withdraw / cancel / back to draft, officers see all.
+- [x] Portal users refused on both (`internal_only`); app flags false for them.
+- [x] Dashboard "Expenses & approvals" tiles on the manager Overview and employee home, each
+      opening its list; More ‣ Expenses / Approvals.
+- [x] About ‣ What you get: Expenses (needs the Odoo app), Approvals (needs Enterprise).
+- [x] Fix: `kormi_*` employee fields now `groups='hr.group_hr_user'` — without it a non-HR
+      expense approver crashed Odoo's own `can_approve` (also in Odoo web).
+- [x] Tests: expenses 13 on 18/19/20 (+18e/19e/20e), approvals 7 on 18e/19e/20e; full suite
+      174/174 (18, 19, 18e, 19e), 167/167 (20). 20e demo DB: 1 unrelated holiday-reminder
+      failure (its demo working calendar has no Friday).
+- [x] Deployed 20.0.1.2.0 to dbsl_odoo2 (backups `*_before_hr120_20260925_185503`); verified live.
+- [x] 20.0.1.2.1 (deployed, backups `*_before_hr121_20260925_190205`): expense categories limited to
+      the current company (Odoo web's domain); list filters Submitted / Approved-to-pay so each
+      dashboard tile opens exactly what it counts.
+- [x] App: `setState(() => _future = …)` returned a Future — debug builds threw and lists did not
+      refresh; fixed in Expenses, Approvals, Recruitment, Timesheets, leave balance strip.
+- [x] UI walk-through on a local Odoo 20: new expense with camera receipt → submit → manager's
+      "To approve" tile → approve; staff sees Reset, not Approve.
+- [ ] dbsl_odoo2 data: 3 expense categories exist twice (Communication, Meals, Mileage — product
+      ids 6/51, 2/47, 4/49); 740 old expenses still "submitted". Owner to decide the clean-up.
+- [ ] Release APK with the Expenses / Approvals screens.
+
+## Search, avatars, Odoo form fields, notifications — DONE 2026-09-25 (hr 1.12.4 / 20.0.1.2.4, deployed)
+
+- [x] Expenses and Approvals lists: Odoo's own search view — search in (expense / employee /
+      department / company), filters in Odoo's sections (OR inside, AND across), group by with
+      counts and totals, Load more everywhere. The app sends filter keys only, never domains.
+- [x] Attendance list: default grouping is Employee only (the Day level under it was dropped).
+- [x] Expense form as in Odoo: Employee (only for those Odoo lets file for others:
+      `filter_for_expense`), Manager (19/20, Odoo's approver domain), Vendor, Included taxes.
+      Each choice is re-checked on the server.
+- [x] Round photos next to names: signed avatar links (`/kormi/api/v1/avatars`, HMAC route on the
+      public allowlist); team board, working hours, working today, attendance dashboard, leave
+      statistics, payslips, expenses, approvals, notifications.
+- [x] Notifications: General = everything (default); Leave, Overtime, Late, Payslips, Approvals,
+      Recruitment tabs shown only where the app exists; Odoo's own inbox (read in app = read in
+      Odoo) and activities (to-dos with due date) merged in; message text cleaned.
+- [ ] Taxes list can show look-alike names ("15%" twice = two different taxes) — consider showing
+      the tax's full name or scope.
+
+## Kormi AI 1.1 — DONE 2026-09-25 (dotbd_kormi_ai 1.1.0 / 20.0.1.1.0, installed on dbsl_odoo2)
+
+- [x] AI model lines with fallback (limit / quota / overload / timeout → rest → next line; all out
+      → warning, stop); per-line Chat / Listen / Speak / Image; Test and Wake buttons.
+- [x] "Add models from an API key": detects Gemini / Groq / OpenAI / Anthropic, reads the key's
+      model list, adds the recommended ones ordered by measured quality, tool-call tested.
+- [x] Knowledge: rules, skills, policies, references (PDF/text), audiences; document search tool;
+      references returned with every answer; strict app-only prompt; anti-echo rule.
+- [x] New tools: expenses, approval requests, company documents.
+- [x] Voice: /ai/transcribe, /ai/speak, /ai/voice; app mic button, Talk live page with animated
+      orb, Bangla/English switch; phone TTS fallback (flutter_tts).
+- [x] Measured on free tiers (2026-09-25): Groq gpt-oss-120b 1–3 s (8k tokens/min limit); Gemini
+      3.6 Flash accurate but 10–30 s with a small daily quota; Flash-Lite quick backups; Groq
+      Whisper large-v3 with a `bn` hint for Bangla; Gemini 3.8 Flash TTS speaks Bangla.
+- [x] dbsl_odoo2: Groq + Gemini keys set up (9 lines), rule "Answer language".
+- [ ] Rotate the Groq / Gemini / OpenAI keys that were pasted in chat; OpenAI key has no credits.
+- [ ] Real-phone test of Talk live (emulator has no real microphone).

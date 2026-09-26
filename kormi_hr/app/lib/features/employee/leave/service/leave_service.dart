@@ -242,6 +242,8 @@ class LeaveService {
             'has_valid_allocation': {},
             'virtual_remaining_leaves': {},
             'requires_allocation': {},
+            // Odoo 20: calendar days (a week off = 7) or working days.
+            if (majorVersion >= 20) 'count_days_as': {},
           },
           'order': 'sequence ASC, id ASC',
         },
@@ -262,7 +264,9 @@ class LeaveService {
 
           return ModelTimeOffType(
             id: map['id'] ?? 0,
-            displayName: map['display_name'] ?? map['name'] ?? '',
+            displayName:
+                '${map['display_name'] ?? map['name'] ?? ''}'
+                '${map['count_days_as'] == 'calendar' ? ' · counted in calendar days' : ''}',
             requiresAllocation: parseBool(map['requires_allocation']),
             employeeRequests: false,
             responsibleIds: [],

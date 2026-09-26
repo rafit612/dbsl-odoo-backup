@@ -14,11 +14,11 @@ class WidgetAttendanceCheckoutCard extends StatelessWidget {
       builder: (context, provider, _) {
         return Container(
           decoration: BoxDecoration(
-            color: AppColors.whiteColor,
+            color: Theme.of(context).colorScheme.surface,
             borderRadius: BorderRadius.circular(12),
             boxShadow: [
               BoxShadow(
-                color: AppColors.color000000.withOpacity(.04),
+                color: Theme.of(context).colorScheme.onSurface.withOpacity(.04),
                 offset: const Offset(3, 11),
                 blurRadius: 8.5,
                 spreadRadius: -3,
@@ -40,7 +40,7 @@ class WidgetAttendanceCheckoutCard extends StatelessWidget {
                   child: HugeIcon(
                     icon: HugeIcons.strokeRoundedCheckmarkCircle04,
                     size: 22,
-                    color: AppColors.color000000,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -93,8 +93,12 @@ class WidgetAttendanceCheckoutCard extends StatelessWidget {
                             style: TextStyle(fontWeight: FontWeight.w700),
                           ),
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: AppColors.color000000,
-                            side: BorderSide(color: AppColors.color000000),
+                            foregroundColor: Theme.of(
+                              context,
+                            ).colorScheme.onSurface,
+                            side: BorderSide(
+                              color: Theme.of(context).colorScheme.onSurface,
+                            ),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(10),
                             ),

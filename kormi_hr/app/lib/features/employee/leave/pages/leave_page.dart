@@ -124,8 +124,7 @@ class _LeavePageState extends State<LeavePage> {
             // The extra row at the end is only the spinner; the fetch itself
             // starts two rows earlier (see KormiPaging).
             itemCount:
-                provider.timeOffList.length +
-                (provider.hasMoreTimeOff ? 1 : 0),
+                provider.timeOffList.length + (provider.hasMoreTimeOff ? 1 : 0),
             separatorBuilder: (_, __) => const SizedBox(height: 12),
             itemBuilder: (context, index) {
               if (provider.hasMoreTimeOff &&

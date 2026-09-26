@@ -148,8 +148,9 @@ class AttendancePersonalInfo extends StatelessWidget {
                           ),
                         ),
                       ),
-                      items: dropdownItems!,
+                      items: (filter, loadProps) => dropdownItems!,
                       itemAsString: (item) => item['name'] ?? '',
+                      compareFn: (item1, item2) => item1 == item2,
                       selectedItem: dropdownItems!.firstWhere(
                         (element) => element['id'] == selectedId,
                         orElse: () => {
@@ -157,9 +158,9 @@ class AttendancePersonalInfo extends StatelessWidget {
                           'name': 'Select an Employee',
                         },
                       ),
-                      onChanged: onDropdownChanged,
-                      dropdownDecoratorProps: DropDownDecoratorProps(
-                        dropdownSearchDecoration: InputDecoration(
+                      onSelected: onDropdownChanged,
+                      decoratorProps: DropDownDecoratorProps(
+                        decoration: InputDecoration(
                           errorBorder: InputBorder.none,
                           focusedErrorBorder: InputBorder.none,
                           hintText:

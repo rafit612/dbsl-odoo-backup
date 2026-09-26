@@ -73,16 +73,9 @@ class PrivateInfoView extends StatelessWidget {
 
   /// Opens file picker and uploads selected work permit document as base64.
   Future<void> _pickAndUploadWorkPermit(BuildContext context) async {
-    FilePickerResult? result = await FilePicker.platform.pickFiles(
-      allowMultiple: false,
-      withData: true,
-    );
-
-    if (result == null || result.files.single.bytes == null) {
-      return;
-    }
-
-    Uint8List fileBytes = result.files.single.bytes!;
+    final picked = await FilePicker.pickFile();
+    if (picked == null) return;
+    Uint8List fileBytes = await picked.readAsBytes();
     String base64File = base64Encode(fileBytes);
 
     context.read<PrivateInfoBloc>().add(

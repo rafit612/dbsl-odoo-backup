@@ -445,8 +445,9 @@ class _WorkInfoPageState extends State<WorkInfoPage> {
                         ),
                       ),
                     ),
-                    items: state.addressList,
+                    items: (filter, loadProps) => state.addressList,
                     itemAsString: (item) => item['name'] ?? '',
+                    compareFn: (item1, item2) => item1 == item2,
                     selectedItem: state.selectedAddressId == null
                         ? null
                         : state.addressList
@@ -456,7 +457,7 @@ class _WorkInfoPageState extends State<WorkInfoPage> {
                                 orElse: () => null,
                               ),
 
-                    onChanged: (value) async {
+                    onSelected: (value) async {
                       if (value?['id'] == null) {
                         context.read<WorkInfoBloc>().add(
                           UpdateSelectedAddressWithDetails(null, null),
@@ -480,8 +481,8 @@ class _WorkInfoPageState extends State<WorkInfoPage> {
                         );
                       }
                     },
-                    dropdownDecoratorProps: DropDownDecoratorProps(
-                      dropdownSearchDecoration: _dropdownDecoration(
+                    decoratorProps: DropDownDecoratorProps(
+                      decoration: _dropdownDecoration(
                         context,
                         "Select Work Address",
                       ),

@@ -15,7 +15,7 @@ class WidgetClockTimelineCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: KormiDecor.card,
+      decoration: KormiDecor.cardOf(context),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Row(

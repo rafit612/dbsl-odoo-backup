@@ -19,6 +19,13 @@ class KormiApi {
 
   static const _base = '/kormi/api/v1';
 
+  /// Any kormi endpoint by path, for feature modules with their own wrapper
+  /// (chat lives in features/chat/data/chat_api.dart).
+  static Future<KormiResult> call(
+    String path, [
+    Map<String, Object?>? params,
+  ]) => _call(path, params);
+
   static Future<KormiResult> _call(
     String path, [
     Map<String, Object?>? params,
@@ -136,15 +143,29 @@ class KormiApi {
 
   /// Leave events for this user plus upcoming holiday / mandatory-day
   /// reminders with the moments to fire (see KormiNotificationService).
+  /// [tab] (`general`, `leave`, `overtime`) narrows the list to one tab of
+  /// the notifications page; `unread_by_tab` always covers all three.
   static Future<KormiResult> notificationsFeed({
     int limit = 30,
     int offset = 0,
-  }) => _call('/notifications/feed', {'limit': limit, 'offset': offset});
+    String? tab,
+  }) => _call('/notifications/feed', {
+    'limit': limit,
+    'offset': offset,
+    if (tab != null) 'tab': tab,
+  });
 
+  /// With [all], marks everything read — or only one tab's, given [tab].
+  /// [ids]: Kormi rows by number, Odoo inbox items as `m<id>`.
   static Future<KormiResult> notificationsRead({
-    List<int> ids = const [],
+    List<Object> ids = const [],
     bool all = false,
-  }) => _call('/notifications/read', {'ids': ids, 'all': all});
+    String? tab,
+  }) => _call('/notifications/read', {
+    'ids': ids,
+    'all': all,
+    if (tab != null) 'tab': tab,
+  });
 
   /// Approve or refuse the leave behind a notification. Internal users only;
   /// the server uses the caller's own Odoo rights.
@@ -206,6 +227,113 @@ class KormiApi {
   /// A CV or other file on an application, base64 in `content`.
   static Future<KormiResult> recruitmentAttachment(int attachmentId) =>
       _call('/recruitment/attachment', {'attachment_id': attachmentId});
+
+  // ── Expenses (internal users; the caller's own Odoo rights) ──────────
+  // Odoo 20 flow everywhere: one expense, submitted and approved on its own
+  // (on Odoo 18 the server makes a one-expense report behind the scenes).
+  static Future<KormiResult> expensesMeta() => _call('/expenses/meta');
+
+  static Future<KormiResult> expensesSummary() => _call('/expenses/summary');
+
+  /// [scope] 'mine' | 'to_approve' | 'all';
+  /// [state] 'draft' | 'submitted' | 'to_pay' | 'open' | 'done'.
+  /// [search] carries Odoo's search view choices (`search`, `search_in`,
+  /// `filters`); with [groupBy] alone the reply is `groups`, with
+  /// [groupValue] too it is that group's rows.
+  static Future<KormiResult> expensesList({
+    String scope = 'mine',
+    String? state,
+    int offset = 0,
+    Map<String, Object?> search = const {},
+    String? groupBy,
+    Object? groupValue,
+    bool openGroup = false,
+  }) => _call('/expenses/list', {
+    'scope': scope,
+    if (state != null) 'state': state,
+    'offset': offset,
+    ...search,
+    if (groupBy != null) 'group_by': groupBy,
+    if (openGroup) 'group_value': groupValue ?? false,
+  });
+
+  static Future<KormiResult> expense(int id) =>
+      _call('/expenses/get', {'expense_id': id});
+
+  /// Create (no [id]) or edit a draft; [receipts] are {name, data (base64),
+  /// mimetype}. With [submit] it goes for approval in the same call.
+  static Future<KormiResult> expenseSave({
+    int? id,
+    required Map<String, Object?> data,
+    List<Map<String, Object?>> receipts = const [],
+    bool submit = false,
+  }) => _call('/expenses/save', {
+    if (id != null) 'expense_id': id,
+    'data': data,
+    'receipts': receipts,
+    'submit': submit,
+  });
+
+  /// [action] submit | delete | approve | refuse | reset | cap.
+  static Future<KormiResult> expenseAct(
+    int id,
+    String action, {
+    String? reason,
+    bool confirmDuplicates = false,
+  }) => _call('/expenses/$action', {
+    'expense_id': id,
+    if (reason != null) 'reason': reason,
+    if (confirmDuplicates) 'confirm_duplicates': true,
+  });
+
+  // ── Approvals (Odoo Enterprise app; internal users) ───────────────────
+  static Future<KormiResult> approvalsMeta() => _call('/approvals/meta');
+
+  static Future<KormiResult> approvalsSummary() => _call('/approvals/summary');
+
+  /// [scope] 'mine' | 'to_review' | 'all' (Approval Officers).
+  static Future<KormiResult> approvalsList({
+    String scope = 'mine',
+    String? status,
+    int offset = 0,
+    Map<String, Object?> search = const {},
+    String? groupBy,
+    Object? groupValue,
+    bool openGroup = false,
+  }) => _call('/approvals/list', {
+    'scope': scope,
+    if (status != null) 'status': status,
+    'offset': offset,
+    ...search,
+    if (groupBy != null) 'group_by': groupBy,
+    if (openGroup) 'group_value': groupValue ?? false,
+  });
+
+  static Future<KormiResult> approval(int id) =>
+      _call('/approvals/get', {'request_id': id});
+
+  static Future<KormiResult> approvalSave({
+    int? id,
+    required Map<String, Object?> data,
+    List<Map<String, Object?>> files = const [],
+    bool submit = false,
+  }) => _call('/approvals/save', {
+    if (id != null) 'request_id': id,
+    'data': data,
+    'files': files,
+    'submit': submit,
+  });
+
+  /// [action] submit | approve | refuse | withdraw | cancel | draft | delete.
+  static Future<KormiResult> approvalAct(
+    int id,
+    String action, {
+    String? reason,
+  }) => _call('/approvals/act', {
+    'request_id': id,
+    'action': action,
+    if (reason != null) 'reason': reason,
+  });
 
   // ── Payroll (Odoo's own or Dot BD — the server picks) ─────────────────
   static Future<KormiResult> payrollOverview() => _call('/payroll/overview');
@@ -280,6 +408,50 @@ class KormiApi {
 
   static Future<KormiResult> profile() => _call('/portal/profile');
 
+  /// Today for the signed-in person: first check-in, last check-out, whether
+  /// they were late under this database's own rules, and the next day off.
+  static Future<KormiResult> attendanceToday() => _call('/attendance/today');
+
+  /// How many of the people this user can see were late today, judged by
+  /// the attendance suite's rules when one is installed.
+  static Future<KormiResult> lateToday() => _call('/workforce/late_today');
+
+  /// The Overview status board: who has not come in, is in, on a break, back,
+  /// gone home, on leave or on overtime — plus monthly trends and this week's
+  /// hours.
+  static Future<KormiResult> workforceBoard() => _call('/workforce/board');
+
+  /// The Team tab's summary: people per department, employment status and
+  /// gender tallies.
+  static Future<KormiResult> teamOverview() => _call('/team/overview');
+
+  /// The employee form's smart buttons for this database (only the ones
+  /// whose module is installed and that the caller may read) and the PDF
+  /// reports its Print menu offers.
+  static Future<KormiResult> employeeSummary(int employeeId) =>
+      _call('/employee/summary', {'employee_id': employeeId});
+
+  /// One of those reports as a PDF: `{filename, content}` in base64.
+  static Future<KormiResult> employeeReport(int employeeId, int reportId) =>
+      _call('/employee/report', {
+        'employee_id': employeeId,
+        'report_id': reportId,
+      });
+
+  /// The records behind one employee smart button (time off, contracts,
+  /// skills, expenses …), a page at a time.
+  static Future<KormiResult> employeeRecords(
+    int employeeId,
+    String kind, {
+    int offset = 0,
+    int limit = 20,
+  }) => _call('/employee/records', {
+    'employee_id': employeeId,
+    'kind': kind,
+    'offset': offset,
+    'limit': limit,
+  });
+
   static Future<KormiResult> attendanceStatus() =>
       _call('/portal/attendance/status');
 
@@ -319,7 +491,9 @@ class KormiApi {
     int? deviceId,
     String? note,
     String? expect,
+    String? checkInImage,
   }) => _call('/portal/attendance/toggle', {
+    if (checkInImage != null) 'check_in_image': checkInImage,
     if (latitude != null) 'latitude': latitude,
     if (longitude != null) 'longitude': longitude,
     if (accuracy != null) 'accuracy': accuracy,

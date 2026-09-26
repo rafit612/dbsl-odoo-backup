@@ -136,8 +136,9 @@ class InfoText extends StatelessWidget {
                           ),
                         ),
                       ),
-                      items: dropdownItems!,
+                      items: (filter, loadProps) => dropdownItems!,
                       itemAsString: (item) => item?['name'] ?? '',
+                      compareFn: (item1, item2) => item1 == item2,
                       selectedItem: dropdownItems!.firstWhere(
                         (element) => element['id'] == selectedId,
                         orElse: () => {
@@ -146,9 +147,9 @@ class InfoText extends StatelessWidget {
                               "${translationService.getCached("Select")} ${translationService.getCached('$label')}",
                         },
                       ),
-                      onChanged: onDropdownChanged,
-                      dropdownDecoratorProps: DropDownDecoratorProps(
-                        dropdownSearchDecoration: InputDecoration(
+                      onSelected: onDropdownChanged,
+                      decoratorProps: DropDownDecoratorProps(
+                        decoration: InputDecoration(
                           errorBorder: InputBorder.none,
                           focusedErrorBorder: InputBorder.none,
                           hintText:
@@ -251,7 +252,7 @@ class InfoText extends StatelessWidget {
                             ),
                           ),
                         ),
-                        items: selection!
+                        items: (filter, loadProps) => selection!
                             .map((item) => item['name'] ?? '')
                             .toList(),
                         selectedItem: selection!.firstWhere(
@@ -261,7 +262,7 @@ class InfoText extends StatelessWidget {
                                 "${translationService.getCached("Select")} ${translationService.getCached('$label')}",
                           },
                         )['name'],
-                        onChanged: (selectedName) {
+                        onSelected: (selectedName) {
                           if (onSelectionChanged != null) {
                             final selectedItem = selection!.firstWhere(
                               (item) => item['name'] == selectedName,
@@ -271,8 +272,8 @@ class InfoText extends StatelessWidget {
                             onSelectionChanged!(selectedItem['id']);
                           }
                         },
-                        dropdownDecoratorProps: DropDownDecoratorProps(
-                          dropdownSearchDecoration: InputDecoration(
+                        decoratorProps: DropDownDecoratorProps(
+                          decoration: InputDecoration(
                             errorBorder: InputBorder.none,
                             focusedErrorBorder: InputBorder.none,
                             hintText:

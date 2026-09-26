@@ -131,8 +131,9 @@ class WorkInfoRow extends StatelessWidget {
                           ),
                         ),
                       ),
-                      items: dropdownItems!,
+                      items: (filter, loadProps) => dropdownItems!,
                       itemAsString: (item) => item?['name'] ?? '',
+                      compareFn: (item1, item2) => item1 == item2,
                       selectedItem: (selectedId == null || selectedId == 0)
                           ? null
                           : dropdownItems!
@@ -142,9 +143,9 @@ class WorkInfoRow extends StatelessWidget {
                                   orElse: () => null,
                                 ),
 
-                      onChanged: onDropdownChanged,
-                      dropdownDecoratorProps: DropDownDecoratorProps(
-                        dropdownSearchDecoration: InputDecoration(
+                      onSelected: onDropdownChanged,
+                      decoratorProps: DropDownDecoratorProps(
+                        decoration: InputDecoration(
                           errorBorder: InputBorder.none,
                           focusedErrorBorder: InputBorder.none,
                           hintText:
@@ -264,14 +265,13 @@ class WorkInfoRow extends StatelessWidget {
                           ),
                         ),
                       ),
-                      items: selection!
-                          .map((item) => item['name'] ?? '')
-                          .toList(),
+                      items: (filter, loadProps) =>
+                          selection!.map((item) => item['name'] ?? '').toList(),
                       selectedItem: selection!.firstWhere(
                         (item) => item['id'] == selectedKey,
                         orElse: () => {'name': 'None'},
                       )['name'],
-                      onChanged: (selectedName) {
+                      onSelected: (selectedName) {
                         if (onSelectionChanged != null) {
                           final selectedItem = selection!.firstWhere(
                             (item) => item['name'] == selectedName,
@@ -279,8 +279,8 @@ class WorkInfoRow extends StatelessWidget {
                           onSelectionChanged!(selectedItem['id']);
                         }
                       },
-                      dropdownDecoratorProps: DropDownDecoratorProps(
-                        dropdownSearchDecoration: InputDecoration(
+                      decoratorProps: DropDownDecoratorProps(
+                        decoration: InputDecoration(
                           errorBorder: InputBorder.none,
                           focusedErrorBorder: InputBorder.none,
                           hintText:

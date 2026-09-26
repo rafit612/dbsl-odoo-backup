@@ -180,8 +180,9 @@ class PrivateInfoRow extends StatelessWidget {
                             ),
                           ),
                         ),
-                        items: dropdownItems!,
+                        items: (filter, loadProps) => dropdownItems!,
                         itemAsString: (item) => item?['name'] ?? '',
+                        compareFn: (item1, item2) => item1 == item2,
                         selectedItem: (selectedId == null || selectedId == 0)
                             ? null
                             : dropdownItems!
@@ -191,12 +192,12 @@ class PrivateInfoRow extends StatelessWidget {
                                     orElse: () => null,
                                   ),
 
-                        onChanged: (val) {
+                        onSelected: (val) {
                           FocusScope.of(context).requestFocus(focusNode);
                           onDropdownChanged?.call(val);
                         },
-                        dropdownDecoratorProps: DropDownDecoratorProps(
-                          dropdownSearchDecoration: InputDecoration(
+                        decoratorProps: DropDownDecoratorProps(
+                          decoration: InputDecoration(
                             errorBorder: InputBorder.none,
                             focusedErrorBorder: InputBorder.none,
                             hintText:
@@ -535,7 +536,7 @@ class PrivateInfoRow extends StatelessWidget {
                             ),
                           ),
                         ),
-                        items: selection!
+                        items: (filter, loadProps) => selection!
                             .map((item) => item['name'] as String? ?? '')
                             .toList(),
 
@@ -548,7 +549,7 @@ class PrivateInfoRow extends StatelessWidget {
                                     orElse: () => null,
                                   ),
 
-                        onChanged: (selectedName) {
+                        onSelected: (selectedName) {
                           if (onSelectionChanged != null) {
                             final selectedItem = selection!.firstWhere(
                               (item) => item['name'] == selectedName,
@@ -558,8 +559,8 @@ class PrivateInfoRow extends StatelessWidget {
                             onSelectionChanged!(selectedItem['id']);
                           }
                         },
-                        dropdownDecoratorProps: DropDownDecoratorProps(
-                          dropdownSearchDecoration: InputDecoration(
+                        decoratorProps: DropDownDecoratorProps(
+                          decoration: InputDecoration(
                             errorBorder: InputBorder.none,
                             focusedErrorBorder: InputBorder.none,
                             hintText:
@@ -676,7 +677,7 @@ class PrivateInfoRow extends StatelessWidget {
                             ),
                           ),
                         ),
-                        items: language!
+                        items: (filter, loadProps) => language!
                             .map((item) => item['name'] as String? ?? '')
                             .toList(),
 
@@ -689,7 +690,7 @@ class PrivateInfoRow extends StatelessWidget {
                                     orElse: () => null,
                                   ),
 
-                        onChanged: (selectedName) {
+                        onSelected: (selectedName) {
                           FocusScope.of(context).requestFocus(focusNode);
                           if (onSelectionChanged != null) {
                             final selectedItem = language!.firstWhere(
@@ -698,8 +699,8 @@ class PrivateInfoRow extends StatelessWidget {
                             onSelectionChanged!(selectedItem['code']);
                           }
                         },
-                        dropdownDecoratorProps: DropDownDecoratorProps(
-                          dropdownSearchDecoration: InputDecoration(
+                        decoratorProps: DropDownDecoratorProps(
+                          decoration: InputDecoration(
                             errorBorder: InputBorder.none,
                             focusedErrorBorder: InputBorder.none,
                             hintText:
@@ -922,19 +923,13 @@ class PrivateInfoRow extends StatelessWidget {
                                     final String fileName =
                                         "work_permit_${employeeName!}.pdf";
 
-                                    final String? savedPath = await FilePicker
-                                        .platform
-                                        .saveFile(
-                                          dialogTitle: "Save Work Permit",
-                                          fileName: fileName,
-                                          bytes: pdfBytes,
-                                          type: FileType.custom,
-                                          allowedExtensions: [
-                                            'pdf',
-                                            'jpg',
-                                            'png',
-                                          ],
-                                        );
+                                    final savedPath = await FilePicker.saveFile(
+                                      dialogTitle: "Save Work Permit",
+                                      fileName: fileName,
+                                      bytes: pdfBytes,
+                                      type: FileType.custom,
+                                      allowedExtensions: ['pdf', 'jpg', 'png'],
+                                    );
 
                                     if (savedPath != null) {
                                       CustomSnackbar.showSuccess(

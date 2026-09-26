@@ -23,3 +23,10 @@ from . import test_leave_stats
 from . import test_attendance_source
 from . import test_pay_time
 from . import test_push
+from . import test_attendance_today
+from . import test_employee_summary
+from . import test_board
+from . import test_team_overview
+from . import test_checkin_photo
+from . import test_expenses
+from . import test_approvals

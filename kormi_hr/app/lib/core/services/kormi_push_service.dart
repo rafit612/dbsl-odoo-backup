@@ -6,6 +6,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../features/chat/chat_push_router.dart';
 import '../api/kormi_api.dart';
 import '../notifications/kormi_notification_service.dart';
 
@@ -35,6 +36,9 @@ class KormiPushService {
   /// the notifications page.
   static void Function()? onOpened;
 
+  /// Called when someone taps a chat message push: opens that chat.
+  static void Function(int channelId)? onOpenChat;
+
   /// True once Firebase is up, which needs a company that has configured it.
   static bool get ready => _ready;
 
@@ -47,6 +51,17 @@ class KormiPushService {
     final options = await _savedOptions();
     if (options == null) return;
     await _start(options);
+  }
+
+  /// Start Firebase in the background isolate that handles a data push
+  /// while the app is closed: no listeners, no registration.
+  static Future<void> startForBackground() async {
+    if (Firebase.apps.isNotEmpty) return;
+    final options = await _savedOptions();
+    if (options == null) return;
+    try {
+      await Firebase.initializeApp(options: options);
+    } catch (_) {}
   }
 
   /// Ask the server this session belongs to for its Firebase values, start
@@ -112,18 +127,26 @@ class KormiPushService {
       KormiApi.pushRegister(token: fresh);
     });
 
+    // Chat and call pushes are data-only; while the app is not in the
+    // foreground this handler rings or shows them.
+    FirebaseMessaging.onBackgroundMessage(kormiFirebaseBackgroundHandler);
+
     // Tapped in the tray while the app was in the background.
-    FirebaseMessaging.onMessageOpenedApp.listen((_) => onOpened?.call());
+    FirebaseMessaging.onMessageOpenedApp.listen(_opened);
     // Tapped while the app was closed: this is the message that started it.
     try {
       final initial = await FirebaseMessaging.instance.getInitialMessage();
-      if (initial != null) onOpened?.call();
+      if (initial != null) _opened(initial);
     } catch (_) {}
 
     // Android draws nothing itself while the app is in the foreground, so a
     // message that arrives now becomes the same local notification the rest
     // of the app shows.
     FirebaseMessaging.onMessage.listen((message) {
+      if (ChatPushRouter.isChatPush(message.data)) {
+        ChatPushRouter.foreground(message.data);
+        return;
+      }
       final notification = message.notification;
       if (notification == null) return;
       KormiNotificationService.instance.showNow(
@@ -133,6 +156,17 @@ class KormiPushService {
         payload: message.data['payload'] as String?,
       );
     });
+  }
+
+  static void _opened(RemoteMessage message) {
+    final channel = int.tryParse('${message.data['channel_id']}');
+    if (message.data['kind'] == 'chat_message' &&
+        channel != null &&
+        onOpenChat != null) {
+      onOpenChat!(channel);
+      return;
+    }
+    onOpened?.call();
   }
 
   static Future<void> _register() async {

@@ -16,7 +16,9 @@ if (keyPropertiesFile.exists()) {
 
 android {
     namespace = "com.dotbdsolutions.kormihr"
-    compileSdk = flutter.compileSdkVersion
+    // 37: the latest permission_handler (13) compiles against it. targetSdk
+    // stays on Flutter's default, which is what changes runtime behaviour.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

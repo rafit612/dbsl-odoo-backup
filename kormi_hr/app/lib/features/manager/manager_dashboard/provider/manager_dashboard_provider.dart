@@ -1,3 +1,6 @@
+import 'package:kormi_hr/features/workforce/team_status_board.dart';
+import 'package:kormi_hr/features/employee/dashboard/model/today_attendance.dart';
+import 'package:kormi_hr/core/api/kormi_api.dart';
 import 'dart:convert';
 import 'package:kormi_hr/core/services/rpc_memo.dart';
 import 'dart:ui';
@@ -50,6 +53,33 @@ class ManagerDashboardProvider extends ChangeNotifier {
 
   bool isCalendarStartHourLoading = false;
   bool isAttendanceWithDayInfoLoading = false;
+
+  /// The manager's own day — they check in too, and Overview showed nothing
+  /// of it.
+  TodayAttendance? myToday;
+
+  Future<void> fetchMyToday() async {
+    try {
+      final result = await KormiApi.attendanceToday();
+      if (result.ok) myToday = TodayAttendance.fromJson(result.data);
+    } catch (_) {}
+  }
+
+  /// Late check-ins today as the server counts them: the attendance suite's
+  /// rules and grace period when installed, Odoo's otherwise. Null on an
+  /// older server, where the count worked out on the phone is used instead.
+  int? serverLateCount;
+
+  Future<void> fetchServerLateCount() async {
+    try {
+      final result = await KormiApi.lateToday();
+      serverLateCount = result.ok
+          ? (result.data['count'] as num?)?.toInt()
+          : null;
+    } catch (_) {
+      serverLateCount = null;
+    }
+  }
 
   Future<void> fetchTodayCalendarStartHours() async {
     isCalendarStartHourLoading = true;
@@ -362,7 +392,11 @@ class ManagerDashboardProvider extends ChangeNotifier {
           fetchTodayCalendarStartHours(),
           fetchAttendanceWithDayInfo(),
           fetchEmployeesWithCalendar(),
+          fetchMyToday(),
+          fetchServerLateCount(),
         ]);
+        // The status board fetches its own data; tell it to.
+        TeamBoardBus.refresh();
         await calculateLateCheckInsForToday();
         setGreetings();
         buildDashboardModel();

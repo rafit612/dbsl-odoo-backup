@@ -18,6 +18,9 @@ class WidgetTimeOffCard extends StatelessWidget {
   final bool isRefusing;
   final String actionName;
 
+  /// Shown under the card (the AI check for requests waiting on a decision).
+  final Widget? footer;
+
   const WidgetTimeOffCard({
     super.key,
     required this.employeeName,
@@ -32,6 +35,7 @@ class WidgetTimeOffCard extends StatelessWidget {
     required this.actionName,
     this.onValidate,
     this.onRefuse,
+    this.footer,
   });
 
   @override
@@ -39,186 +43,195 @@ class WidgetTimeOffCard extends StatelessWidget {
     final lowerCaseStatus = status.toLowerCase();
     return Container(
       padding: const EdgeInsets.all(12),
-      decoration: KormiDecor.card,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          /// ───── Profile Image ─────
-          _profileImage(imageBytes: imageBytes),
+      decoration: KormiDecor.cardOf(context),
+      child: footer == null
+          ? _body(context, lowerCaseStatus)
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [_body(context, lowerCaseStatus), footer!],
+            ),
+    );
+  }
 
-          const SizedBox(width: 12),
+  Widget _body(BuildContext context, String lowerCaseStatus) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        /// ───── Profile Image ─────
+        _profileImage(imageBytes: imageBytes),
 
-          /// ───── Content ─────
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                /// ───── Header ─────
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+        const SizedBox(width: 12),
+
+        /// ───── Content ─────
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              /// ───── Header ─────
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          employeeName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w500,
+                            color: AppColors.color000000,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+
+                        Text(
+                          leaveType,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w400,
+                            color: AppColors.color000000,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(width: 4),
+
+                  _statusChip(status),
+                ],
+              ),
+
+              /// ───── Date Range ─────
+              Text(
+                dateRange,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w400,
+                  color: AppColors.color6A7282,
+                ),
+              ),
+              const SizedBox(height: 8),
+
+              /// ───── Reason ─────
+              RichText(
+                text: TextSpan(
                   children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            employeeName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w500,
-                              color: AppColors.color000000,
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-
-                          Text(
-                            leaveType,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w400,
-                              color: AppColors.color000000,
-                            ),
-                          ),
-                        ],
+                    TextSpan(
+                      text: "Reason: ",
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w400,
+                        color: AppColors.color6A7282,
                       ),
                     ),
-
-                    const SizedBox(width: 4),
-
-                    _statusChip(status),
+                    TextSpan(
+                      text: reason,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w400,
+                        color: AppColors.color6A7282,
+                      ),
+                    ),
                   ],
                 ),
+              ),
 
-                /// ───── Date Range ─────
-                Text(
-                  dateRange,
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w400,
-                    color: AppColors.color6A7282,
-                  ),
-                ),
-                const SizedBox(height: 8),
+              /// ───── Actions ─────
+              !statesss &&
+                      lowerCaseStatus != "approved" &&
+                      lowerCaseStatus != "refused"
+                  ? Row(
+                      children: [
+                        const SizedBox(height: 14),
 
-                /// ───── Reason ─────
-                RichText(
-                  text: TextSpan(
-                    children: [
-                      TextSpan(
-                        text: "Reason: ",
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w400,
-                          color: AppColors.color6A7282,
-                        ),
-                      ),
-                      TextSpan(
-                        text: reason,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w400,
-                          color: AppColors.color6A7282,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                /// ───── Actions ─────
-                !statesss &&
-                        lowerCaseStatus != "approved" &&
-                        lowerCaseStatus != "refused"
-                    ? Row(
-                        children: [
-                          const SizedBox(height: 14),
-
-                          if (lowerCaseStatus == "approved" ||
-                              lowerCaseStatus == "to approve" ||
-                              lowerCaseStatus == "confirm" ||
-                              lowerCaseStatus == "second approval")
-                            Expanded(
-                              child: OutlinedButton(
-                                onPressed: isRefusing ? null : onRefuse,
-                                style: OutlinedButton.styleFrom(
-                                  side: BorderSide(
-                                    color: AppColors.colorC03355,
-                                    width: 1,
-                                  ),
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 12,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
+                        if (lowerCaseStatus == "approved" ||
+                            lowerCaseStatus == "to approve" ||
+                            lowerCaseStatus == "confirm" ||
+                            lowerCaseStatus == "second approval")
+                          Expanded(
+                            child: OutlinedButton(
+                              onPressed: isRefusing ? null : onRefuse,
+                              style: OutlinedButton.styleFrom(
+                                side: BorderSide(
+                                  color: AppColors.colorC03355,
+                                  width: 1,
                                 ),
-                                child: isRefusing
-                                    ? const SizedBox(
-                                        height: 18,
-                                        width: 18,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                        ),
-                                      )
-                                    : Text(
-                                        "Refuse",
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w500,
-                                          color: AppColors.colorC03355,
-                                        ),
-                                      ),
-                              ),
-                            ),
-                          const SizedBox(width: 10),
-                          if (lowerCaseStatus == "to approve" ||
-                              lowerCaseStatus == "confirm" ||
-                              lowerCaseStatus == "second approval" ||
-                              lowerCaseStatus == "refused" ||
-                              lowerCaseStatus == "cancelled")
-                            Expanded(
-                              child: ElevatedButton(
-                                onPressed: isValidating ? null : onValidate,
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: AppColors.colorC03355,
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 12,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                  elevation: 0,
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 12,
                                 ),
-                                child: isValidating
-                                    ? const SizedBox(
-                                        height: 18,
-                                        width: 18,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                          color: Colors.white,
-                                        ),
-                                      )
-                                    : Text(
-                                        actionName,
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w500,
-                                          color: Colors.white,
-                                        ),
-                                      ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
                               ),
+                              child: isRefusing
+                                  ? const SizedBox(
+                                      height: 18,
+                                      width: 18,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    )
+                                  : Text(
+                                      "Refuse",
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w500,
+                                        color: AppColors.colorC03355,
+                                      ),
+                                    ),
                             ),
-                        ],
-                      )
-                    : const SizedBox.shrink(),
-              ],
-            ),
+                          ),
+                        const SizedBox(width: 10),
+                        if (lowerCaseStatus == "to approve" ||
+                            lowerCaseStatus == "confirm" ||
+                            lowerCaseStatus == "second approval" ||
+                            lowerCaseStatus == "refused" ||
+                            lowerCaseStatus == "cancelled")
+                          Expanded(
+                            child: ElevatedButton(
+                              onPressed: isValidating ? null : onValidate,
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppColors.colorC03355,
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 12,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                elevation: 0,
+                              ),
+                              child: isValidating
+                                  ? const SizedBox(
+                                      height: 18,
+                                      width: 18,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: Colors.white,
+                                      ),
+                                    )
+                                  : Text(
+                                      actionName,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w500,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                            ),
+                          ),
+                      ],
+                    )
+                  : const SizedBox.shrink(),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 

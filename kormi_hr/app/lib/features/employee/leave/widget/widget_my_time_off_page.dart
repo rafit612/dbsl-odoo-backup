@@ -28,7 +28,7 @@ class _WidgetMyTimeOffPageState extends State<WidgetMyTimeOffPage> {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: KormiDecor.card,
+      decoration: KormiDecor.cardOf(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

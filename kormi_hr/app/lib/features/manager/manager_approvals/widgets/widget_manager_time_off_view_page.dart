@@ -1,3 +1,4 @@
+import 'package:kormi_hr/features/ai/ai_features.dart';
 import 'package:flutter/material.dart';
 import 'package:lottie/lottie.dart';
 import 'package:kormi_hr/core/services/odoo_session_manager.dart';
@@ -68,7 +69,8 @@ class WidgetManagerTimeOffViewPage extends StatelessWidget {
       separatorBuilder: (_, __) => const SizedBox(height: 10),
       // One extra row while older requests remain: it is the spinner the
       // person sees if they out-scroll the fetch.
-      itemCount: provider.timeOffList.length + (provider.hasMoreTimeOff ? 1 : 0),
+      itemCount:
+          provider.timeOffList.length + (provider.hasMoreTimeOff ? 1 : 0),
       itemBuilder: (context, index) {
         // Ask for the next page a couple of rows early, so it is usually
         // already here by the time the list gets there.
@@ -130,6 +132,10 @@ class WidgetManagerTimeOffViewPage extends StatelessWidget {
           onRefuse: isRefusing ? null : () => provider.refuseTimeOff(item.id),
           isValidating: isValidating,
           isRefusing: isRefusing,
+          // AI: who else is off, the balance, holidays — the manager decides.
+          footer: item.state == 'confirm' || item.state == 'validate1'
+              ? AiCheckPanel(model: 'hr.leave', resId: item.id)
+              : null,
         );
       },
     );

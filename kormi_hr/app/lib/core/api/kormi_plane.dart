@@ -35,6 +35,12 @@ class KormiAccess {
   static Map<String, Object?> _config = const {};
   static Map<String, Object?> _access = const {};
   static Map<String, Object?> _features = const {};
+
+  /// Newer Odoo features this server has (see the backend's odoo_features).
+  static Map<String, Object?> _odooFeatures = const {};
+
+  /// Odoo 20 with "Take Pictures on Check-In" on: check-ins carry a photo.
+  static bool get checkinPhoto => _odooFeatures['checkin_photo'] == true;
   static bool _detected = false;
   static int? _detectedUid;
 
@@ -92,6 +98,37 @@ class KormiAccess {
       _plane != KormiPlane.portal && _access['can_view_recruitment'] == true;
   static bool get canManageRecruitment =>
       _plane != KormiPlane.portal && _access['can_manage_recruitment'] == true;
+
+  /// Expenses (Odoo app, Community). Internal users by their expense
+  /// groups; portal managers only read, within their grant's scope ("View
+  /// Scoped Expenses"). Approving follows Odoo's expense approver groups.
+  static bool get canUseExpenses =>
+      _plane != KormiPlane.portal && _access['can_use_expenses'] == true;
+  static bool get canApproveExpenses =>
+      _plane != KormiPlane.portal && _access['can_approve_expenses'] == true;
+  static bool get canSeeAllExpenses => _plane == KormiPlane.portal
+      ? _grant['can_view_expenses'] == true
+      : _access['can_see_all_expenses'] == true;
+
+  /// Only reading: a portal manager's window on the team's expenses.
+  static bool get expensesReadOnly =>
+      _plane == KormiPlane.portal && _grant['can_view_expenses'] == true;
+
+  /// Any expense screen at all.
+  static bool get canOpenExpenses =>
+      canUseExpenses || canApproveExpenses || canSeeAllExpenses;
+
+  /// Odoo Approvals (Enterprise app): internal users; portal managers read
+  /// their scope's requests ("View Scoped Approval Requests").
+  static bool get canUseApprovals =>
+      _plane != KormiPlane.portal && _access['can_use_approvals'] == true;
+  static bool get approvalsReadOnly =>
+      _plane == KormiPlane.portal && _grant['can_view_approvals'] == true;
+  static bool get canOpenApprovals => canUseApprovals || approvalsReadOnly;
+  static bool get canReviewApprovals =>
+      _plane != KormiPlane.portal && _access['can_review_approvals'] == true;
+  static bool get isApprovalOfficer =>
+      _plane != KormiPlane.portal && _access['is_approval_officer'] == true;
 
   /// True when the server reported what this internal user's groups allow.
   /// False on a plain Odoo without the Kormi module.
@@ -173,6 +210,8 @@ class KormiAccess {
     _features = features is Map
         ? Map<String, Object?>.from(features)
         : const {};
+    final newer = data['odoo_features'];
+    _odooFeatures = newer is Map ? Map<String, Object?>.from(newer) : const {};
     _detected = true;
 
     debugPrint('kormi: plane=${_plane.name} role=$role grant=$hasGrant');
@@ -187,6 +226,7 @@ class KormiAccess {
     _config = const {};
     _access = const {};
     _features = const {};
+    _odooFeatures = const {};
     _detected = false;
     _detectedUid = null;
   }

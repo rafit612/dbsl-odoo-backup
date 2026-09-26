@@ -131,8 +131,9 @@ class PersonalInfo extends StatelessWidget {
                             ),
                           ),
                         ),
-                        items: dropdownItems!,
+                        items: (filter, loadProps) => dropdownItems!,
                         itemAsString: (item) => item?['name'] ?? '',
+                        compareFn: (item1, item2) => item1 == item2,
                         selectedItem: dropdownItems!.firstWhere(
                           (element) => element['id'] == selectedId,
                           orElse: () => {
@@ -141,11 +142,11 @@ class PersonalInfo extends StatelessWidget {
                                 "${translationService.getCached("Select")} ${translationService.getCached("$label")}",
                           },
                         ),
-                        onChanged: (val) {
+                        onSelected: (val) {
                           onDropdownChanged?.call(val);
                         },
-                        dropdownDecoratorProps: DropDownDecoratorProps(
-                          dropdownSearchDecoration: InputDecoration(
+                        decoratorProps: DropDownDecoratorProps(
+                          decoration: InputDecoration(
                             errorBorder: InputBorder.none,
                             focusedErrorBorder: InputBorder.none,
                             hintText:

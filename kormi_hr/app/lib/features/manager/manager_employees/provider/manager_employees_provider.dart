@@ -35,9 +35,8 @@ class ManagerEmployeesProvider extends ChangeNotifier {
     return end > totalRecords ? totalRecords : end;
   }
 
-  String get paginationText => totalRecords == 0
-      ? '0/0'
-      : '1–${employees.length} / $totalRecords';
+  String get paginationText =>
+      totalRecords == 0 ? '0/0' : '1–${employees.length} / $totalRecords';
   int get totalPages =>
       totalRecords == 0 ? 1 : (totalRecords / pageSize).ceil();
 

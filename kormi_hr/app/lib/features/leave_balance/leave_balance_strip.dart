@@ -58,7 +58,9 @@ class LeaveBalanceStripState extends State<LeaveBalanceStrip> {
 
   /// Called by the screen's pull-to-refresh.
   Future<void> reload() async {
-    setState(() => _future = _fetch());
+    setState(() {
+      _future = _fetch();
+    });
     await _future;
   }
 
@@ -87,7 +89,7 @@ class LeaveBalanceStripState extends State<LeaveBalanceStrip> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(KormiSpace.md),
                 decoration: BoxDecoration(
-                  color: KormiColors.surfaceSunk,
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
                   borderRadius: KormiRadius.allLg,
                 ),
                 child: Text(

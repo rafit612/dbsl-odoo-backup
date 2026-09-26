@@ -16,12 +16,16 @@ class KormiNavigation extends StatelessWidget {
     required this.onChanged,
     required this.labels,
     required this.icons,
+    this.badges,
   });
 
   final int index;
   final ValueChanged<int> onChanged;
   final List<String> labels;
   final List<IconData> icons;
+
+  /// Optional count per tab (e.g. unread chats); 0 shows nothing.
+  final List<int>? badges;
 
   @override
   Widget build(BuildContext context) {
@@ -54,6 +58,9 @@ class KormiNavigation extends StatelessWidget {
                     icon: icons[i],
                     label: labels[i],
                     selected: i == index,
+                    badge: badges != null && i < badges!.length
+                        ? badges![i]
+                        : 0,
                     onTap: () => onChanged(i),
                   ),
                 ),
@@ -71,7 +78,10 @@ class _Tab extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onTap,
+    this.badge = 0,
   });
+
+  final int badge;
 
   final IconData icon;
   final String label;
@@ -104,7 +114,11 @@ class _Tab extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 22, color: selected ? active : quiet),
+              Badge(
+                isLabelVisible: badge > 0,
+                label: Text(badge > 99 ? '99+' : '$badge'),
+                child: Icon(icon, size: 22, color: selected ? active : quiet),
+              ),
               const SizedBox(height: 2),
               Text(
                 label,

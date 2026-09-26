@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:kormi_hr/core/design/kormi_person_avatar.dart';
 
 import '../../core/api/kormi_api.dart';
 import '../../core/design/kormi_sheet.dart';
@@ -618,7 +619,7 @@ class _LeaveStatsViewState extends State<LeaveStatsView> {
                       return const SizedBox.shrink();
                     }
                     return SideTitleWidget(
-                      axisSide: meta.axisSide,
+                      meta: meta,
                       child: Text(
                         _monthLabel(months[i]['month']).split(' ').first,
                         style: theme.textTheme.bodySmall,
@@ -685,7 +686,17 @@ class _LeaveStatsViewState extends State<LeaveStatsView> {
           for (final (index, row) in rows.indexed)
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: CircleAvatar(radius: 16, child: Text('${index + 1}')),
+              // The person's photo, with their rank as a small badge.
+              leading: Badge(
+                label: Text('${index + 1}'),
+                alignment: AlignmentDirectional.bottomEnd,
+                offset: const Offset(2, 2),
+                child: KormiPersonAvatar(
+                  name: '${row['name']}',
+                  employeeId: (row['id'] as num?)?.toInt(),
+                  size: 36,
+                ),
+              ),
               title: Text('${row['name']}'),
               subtitle: Text(
                 [

@@ -13,6 +13,8 @@ import 'manager_more_page.dart';
 import '../../../core/api/kormi_plane.dart';
 import '../../../core/design/kormi_navigation.dart';
 import 'package:flutter/material.dart';
+import 'package:kormi_hr/features/chat/data/chat_store.dart';
+import 'package:kormi_hr/features/chat/pages/chat_home_page.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:kormi_hr/core/routing/page_transition.dart';
 import 'package:kormi_hr/features/company/providers/company_provider.dart';
@@ -32,6 +34,7 @@ import 'package:provider/provider.dart';
 import 'package:shimmer/shimmer.dart';
 import '../../../widgets/snackbar_widgets.dart';
 import '../../../shared/providers/clear_provider.dart';
+import '../../ai/ai_features.dart';
 
 class ManagerBottomNavbarPage extends StatefulWidget {
   final int initialIndex;
@@ -87,9 +90,9 @@ class _ManagerBottomNavbarPageState extends State<ManagerBottomNavbarPage> {
     }
     if (KormiAccess.usesPortalPlane) return;
     context.read<ManagerDashboardProvider>().refreshDashboard(isRefresh: true);
-    if (KormiAccess.canViewTeamAttendance) {
-      context.read<ManagerAttendanceProvider>().refreshPage();
-    }
+    // The Attendance tab owns its list and reloads it when opened; the old
+    // provider this used to refresh would fetch every record in the
+    // background for a screen that no longer shows them.
     if (KormiAccess.canManageEmployees) {
       context.read<ManagerEmployeesProvider>().refreshEmployees();
     }
@@ -114,7 +117,9 @@ class _ManagerBottomNavbarPageState extends State<ManagerBottomNavbarPage> {
       'Overview',
       Icons.grid_view_rounded,
       KormiAccess.usesPortalPlane
-          ? const PortalTeamPage(overview: true)
+          // The HR assistant floats here too: external managers ask and
+          // read (only their own check-in and time off are written).
+          ? const AiFloatingBubble(child: PortalTeamPage(overview: true))
           : ManagerDashboardPage(),
     ),
     if (KormiAccess.canViewTeamAttendance)
@@ -125,16 +130,13 @@ class _ManagerBottomNavbarPageState extends State<ManagerBottomNavbarPage> {
             ? const PortalAttendancePage(manager: true)
             : ManagerAttendancePage(),
       ),
-    if (KormiAccess.usesPortalPlane
-        ? KormiAccess.canViewTeam
-        : KormiAccess.canManageEmployees)
-      _ManagerTab(
-        'Team',
-        Icons.people_outline_rounded,
-        KormiAccess.usesPortalPlane
-            ? const PortalTeamPage()
-            : ManagerEmployeesPage(),
-      ),
+    // Chat took Team's place in the bar. Team opens from the Employees card
+    // on Overview; the portal Overview already is the team page.
+    const _ManagerTab(
+      'Chat',
+      Icons.chat_bubble_outline_rounded,
+      ChatHomePage(),
+    ),
     if (KormiAccess.usesPortalPlane
         ? KormiAccess.canApproveLeave || KormiAccess.canRequestLeave
         : KormiAccess.canApproveLeave)
@@ -196,11 +198,15 @@ class _ManagerBottomNavbarPageState extends State<ManagerBottomNavbarPage> {
               label: const Text('Check in / out'),
             )
           : null,
-      bottomNavigationBar: KormiNavigation(
-        index: _currentIndex,
-        onChanged: _onItemTapped,
-        labels: [for (final tab in _tabs) tab.label],
-        icons: [for (final tab in _tabs) tab.icon],
+      bottomNavigationBar: ValueListenableBuilder<int>(
+        valueListenable: ChatStore.instance.unreadTotal,
+        builder: (_, unread, _) => KormiNavigation(
+          index: _currentIndex,
+          onChanged: _onItemTapped,
+          labels: [for (final tab in _tabs) tab.label],
+          icons: [for (final tab in _tabs) tab.icon],
+          badges: [for (final tab in _tabs) tab.label == 'Chat' ? unread : 0],
+        ),
       ),
     );
   }

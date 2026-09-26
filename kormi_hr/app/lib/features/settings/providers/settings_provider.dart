@@ -31,8 +31,14 @@ class SettingsProvider extends ChangeNotifier {
   DateTime? _timezonesUpdatedAt;
 
   String _selectedLanguage = 'en_US';
-  String _selectedCurrency = 'USD';
-  String _selectedTimezone = 'UTC';
+  // Currency and timezone are Odoo's, shown read-only: the company's
+  // currency and the timezone on the user's own Odoo account. Only the
+  // language can be changed from the app.
+  String _selectedCurrency = '';
+  String _currencyName = '';
+  String _selectedTimezone = '';
+  bool _isLoadingOdooPrefs = false;
+  DateTime? _odooPrefsUpdatedAt;
 
   /// Getters
   bool get isLoading => _isLoading;
@@ -58,6 +64,16 @@ class SettingsProvider extends ChangeNotifier {
   String get selectedLanguage => _selectedLanguage;
   String get selectedCurrency => _selectedCurrency;
   String get selectedTimezone => _selectedTimezone;
+  bool get isLoadingOdooPrefs => _isLoadingOdooPrefs;
+  DateTime? get odooPrefsUpdatedAt => _odooPrefsUpdatedAt;
+
+  /// "BDT · Bangladeshi Taka", or '' before Odoo has answered.
+  String get currencyLabel {
+    if (_selectedCurrency.isEmpty) return '';
+    return _currencyName.isEmpty || _currencyName == _selectedCurrency
+        ? _selectedCurrency
+        : '$_selectedCurrency · $_currencyName';
+  }
 
   Future<void> initialize() async {
     await loadLocalSettings();
@@ -75,8 +91,13 @@ class SettingsProvider extends ChangeNotifier {
 
       /// Load Language & Region settings
       _selectedLanguage = prefs.getString('selected_language') ?? 'en_US';
-      _selectedCurrency = prefs.getString('selected_currency') ?? 'USD';
-      _selectedTimezone = prefs.getString('selected_timezone') ?? 'UTC';
+      _selectedCurrency = prefs.getString('selected_currency') ?? '';
+      _currencyName = prefs.getString('selected_currency_name') ?? '';
+      _selectedTimezone = prefs.getString('selected_timezone') ?? '';
+      final prefsTs = prefs.getInt('odoo_prefs_updated_at');
+      if (prefsTs != null && prefsTs > 0) {
+        _odooPrefsUpdatedAt = DateTime.fromMillisecondsSinceEpoch(prefsTs);
+      }
 
       /// Load cached data
       final cachedLangs = prefs.getString('available_languages');
@@ -138,6 +159,13 @@ class SettingsProvider extends ChangeNotifier {
       await prefs.setString('selected_language', _selectedLanguage);
       await prefs.setString('selected_currency', _selectedCurrency);
       await prefs.setString('selected_timezone', _selectedTimezone);
+      await prefs.setString('selected_currency_name', _currencyName);
+      if (_odooPrefsUpdatedAt != null) {
+        await prefs.setInt(
+          'odoo_prefs_updated_at',
+          _odooPrefsUpdatedAt!.millisecondsSinceEpoch,
+        );
+      }
 
       /// Save cached data
       await prefs.setString(
@@ -215,11 +243,71 @@ class SettingsProvider extends ChangeNotifier {
 
   /// Fetch all Language & Region data
   Future<void> fetchAllLanguageRegionData() async {
-    await Future.wait([
-      fetchAvailableLanguages(),
-      fetchAvailableCurrencies(),
-      fetchAvailableTimezones(),
-    ]);
+    await Future.wait([fetchAvailableLanguages(), fetchOdooPreferences()]);
+  }
+
+  /// The user's language and timezone and the company's currency, as Odoo
+  /// has them. Leaves the last known values in place when offline.
+  Future<void> fetchOdooPreferences() async {
+    _isLoadingOdooPrefs = true;
+    notifyListeners();
+    try {
+      final session = await OdooSessionManager.getCurrentSession();
+      if (session == null) return;
+      final users = await OdooSessionManager.callKwWithCompany({
+        'model': 'res.users',
+        'method': 'read',
+        'args': [
+          [session.userId],
+          ['lang', 'tz'],
+        ],
+        'kwargs': {},
+      });
+      if (users is List && users.isNotEmpty) {
+        final me = Map<String, dynamic>.from(users.first as Map);
+        if (me['lang'] is String) _selectedLanguage = me['lang'];
+        _selectedTimezone = me['tz'] is String ? me['tz'] : '';
+      }
+      try {
+        final companies = await OdooSessionManager.callKwWithCompany({
+          'model': 'res.company',
+          'method': 'read',
+          'args': [
+            [session.companyId],
+            ['currency_id'],
+          ],
+          'kwargs': {},
+        });
+        final currency = (companies is List && companies.isNotEmpty)
+            ? (companies.first as Map)['currency_id']
+            : null;
+        if (currency is List && currency.length >= 2) {
+          _selectedCurrency = '${currency[1]}';
+          final rows = await OdooSessionManager.callKwWithCompany({
+            'model': 'res.currency',
+            'method': 'read',
+            'args': [
+              [currency[0]],
+              ['full_name'],
+            ],
+            'kwargs': {},
+          });
+          _currencyName = (rows is List && rows.isNotEmpty)
+              ? '${(rows.first as Map)['full_name'] ?? ''}'
+              : '';
+          if (_currencyName == 'false') _currencyName = '';
+        }
+      } catch (_) {
+        // Some roles cannot read the company; keep what we had.
+      }
+      _odooPrefsUpdatedAt = DateTime.now();
+      await saveLocalSettings();
+    } catch (_) {
+      // Offline or no session: keep the last known values.
+    } finally {
+      _isLoadingOdooPrefs = false;
+      notifyListeners();
+    }
   }
 
   /// Fetch available languages from Odoo

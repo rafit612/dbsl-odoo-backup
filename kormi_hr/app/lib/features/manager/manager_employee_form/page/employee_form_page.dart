@@ -1,3 +1,4 @@
+import '../widgets/employee_smart_buttons.dart';
 import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'dart:convert';
 import 'dart:ui';
@@ -154,19 +155,23 @@ class _EmployeeFormPageState extends State<EmployeeFormPage> {
         GestureDetector(
           onTap: onTap,
           child: Container(
-            height: 54,
-            width: 54,
+            height: 48,
+            width: 48,
             decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surface,
+              color: color.withOpacity(0.10),
               shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  blurRadius: 12,
-                  color: Colors.black.withOpacity(0.08),
-                ),
-              ],
             ),
-            child: HugeIcon(icon: icon, size: 20, color: color),
+            // The icon did not honour its size and filled the whole circle;
+            // a fixed box keeps it at a normal icon size.
+            child: Center(
+              child: SizedBox(
+                width: 22,
+                height: 22,
+                child: FittedBox(
+                  child: HugeIcon(icon: icon, size: 22, color: color),
+                ),
+              ),
+            ),
           ),
         ),
         const SizedBox(height: 6),
@@ -665,78 +670,97 @@ class _EmployeeFormPageState extends State<EmployeeFormPage> {
                                               const SizedBox(height: 20),
 
                                               Row(
-                                                mainAxisSize: MainAxisSize.min,
+                                                // Long names wrap instead of running off the card
+                                                // ("right overflowed by 42 pixels").
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
                                                 children: [
-                                                  Column(
-                                                    mainAxisSize:
-                                                        MainAxisSize.min,
-                                                    crossAxisAlignment:
-                                                        CrossAxisAlignment
-                                                            .start,
-                                                    children: [
-                                                      Text(
-                                                        "Manager",
-                                                        style: TextStyle(
-                                                          color: isDark
-                                                              ? KormiColors
-                                                                    .borderStrong
-                                                              : Colors
-                                                                    .grey[600],
-                                                          fontWeight:
-                                                              FontWeight.w500,
+                                                  Flexible(
+                                                    child: Column(
+                                                      mainAxisSize:
+                                                          MainAxisSize.min,
+                                                      crossAxisAlignment:
+                                                          CrossAxisAlignment
+                                                              .start,
+                                                      children: [
+                                                        Text(
+                                                          "Manager",
+                                                          style: TextStyle(
+                                                            color: isDark
+                                                                ? KormiColors
+                                                                      .borderStrong
+                                                                : Colors
+                                                                      .grey[600],
+                                                            fontWeight:
+                                                                FontWeight.w500,
+                                                          ),
                                                         ),
-                                                      ),
-                                                      const SizedBox(height: 4),
-                                                      Text(
-                                                        _displayName(
-                                                          details['parent_id'],
+                                                        const SizedBox(
+                                                          height: 4,
                                                         ),
-                                                        style: TextStyle(
-                                                          color: isDark
-                                                              ? Colors.white
-                                                              : Colors.black87,
-                                                          fontWeight:
-                                                              FontWeight.bold,
-                                                          fontSize: 14,
+                                                        Text(
+                                                          _displayName(
+                                                            details['parent_id'],
+                                                          ),
+                                                          style: TextStyle(
+                                                            color: isDark
+                                                                ? Colors.white
+                                                                : Colors
+                                                                      .black87,
+                                                            fontWeight:
+                                                                FontWeight.bold,
+                                                            fontSize: 14,
+                                                          ),
+                                                          maxLines: 2,
+                                                          overflow: TextOverflow
+                                                              .ellipsis,
                                                         ),
-                                                      ),
-                                                    ],
+                                                      ],
+                                                    ),
                                                   ),
-                                                  const SizedBox(width: 30),
-                                                  Column(
-                                                    mainAxisSize:
-                                                        MainAxisSize.min,
-                                                    crossAxisAlignment:
-                                                        CrossAxisAlignment
-                                                            .start,
-                                                    children: [
-                                                      Text(
-                                                        "Coach",
-                                                        style: TextStyle(
-                                                          color: isDark
-                                                              ? KormiColors
-                                                                    .borderStrong
-                                                              : Colors
-                                                                    .grey[600],
-                                                          fontWeight:
-                                                              FontWeight.w500,
+                                                  const SizedBox(width: 16),
+                                                  Flexible(
+                                                    child: Column(
+                                                      mainAxisSize:
+                                                          MainAxisSize.min,
+                                                      crossAxisAlignment:
+                                                          CrossAxisAlignment
+                                                              .start,
+                                                      children: [
+                                                        Text(
+                                                          "Coach",
+                                                          style: TextStyle(
+                                                            color: isDark
+                                                                ? KormiColors
+                                                                      .borderStrong
+                                                                : Colors
+                                                                      .grey[600],
+                                                            fontWeight:
+                                                                FontWeight.w500,
+                                                          ),
                                                         ),
-                                                      ),
-                                                      const SizedBox(height: 4),
-                                                      Text(
-                                                        _displayName(
-                                                          details['coach_id'],
+                                                        const SizedBox(
+                                                          height: 4,
                                                         ),
-                                                        style: TextStyle(
-                                                          color: isDark
-                                                              ? Colors.white
-                                                              : Colors.black87,
-                                                          fontWeight:
-                                                              FontWeight.bold,
-                                                          fontSize: 14,
+                                                        Text(
+                                                          _displayName(
+                                                            details['coach_id'],
+                                                          ),
+                                                          style: TextStyle(
+                                                            color: isDark
+                                                                ? Colors.white
+                                                                : Colors
+                                                                      .black87,
+                                                            fontWeight:
+                                                                FontWeight.bold,
+                                                            fontSize: 14,
+                                                          ),
+                                                          maxLines: 2,
+                                                          overflow: TextOverflow
+                                                              .ellipsis,
                                                         ),
-                                                      ),
-                                                    ],
+                                                      ],
+                                                    ),
                                                   ),
                                                 ],
                                               ),
@@ -808,6 +832,18 @@ class _EmployeeFormPageState extends State<EmployeeFormPage> {
                                     ),
                                   ],
                                 ),
+                              ),
+                            ),
+                            // ── Smart buttons and Print, as on Odoo's form ─────────────────
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 16),
+                              child: EmployeeSmartButtons(
+                                employeeId: widget.employeeId,
+                                employeeName:
+                                    state.employeeDetails?['name']
+                                        ?.toString() ??
+                                    widget.employeeName ??
+                                    '',
                               ),
                             ),
                             // ── Resume Section ────────────────────────────────────────────────
@@ -2031,66 +2067,63 @@ class _EmployeeFormPageState extends State<EmployeeFormPage> {
                                       ),
                                     ),
                                   ),
-                                  items: state.resumeTypeList,
+                                  items: (filter, loadProps) =>
+                                      state.resumeTypeList,
                                   itemAsString: (item) => item['name'] ?? '',
+                                  compareFn: (item1, item2) => item1 == item2,
                                   selectedItem: selectedType,
-                                  onChanged: (value) {
+                                  onSelected: (value) {
                                     setDialogState(() {
                                       selectedType = value;
                                       selectedTypeId = value?['id'];
                                     });
                                   },
-                                  dropdownDecoratorProps:
-                                      DropDownDecoratorProps(
-                                        dropdownSearchDecoration:
-                                            InputDecoration(
-                                              contentPadding:
-                                                  const EdgeInsets.symmetric(
-                                                    horizontal: 12,
-                                                    vertical: 8,
-                                                  ),
-                                              hintText: translationService
-                                                  .getCached('Select Type'),
-                                              hintStyle: TextStyle(
-                                                fontWeight: FontWeight.w400,
-                                                color: isDark
-                                                    ? Colors.white54
-                                                    : KormiColors.inkMuted,
-                                                fontStyle: FontStyle.italic,
-                                              ),
-                                              prefixIcon: HugeIcon(
-                                                icon: HugeIcons
-                                                    .strokeRoundedTask01,
-                                                color: isDark
-                                                    ? Colors.white70
-                                                    : KormiColors.inkMuted,
-                                              ),
-                                              border: OutlineInputBorder(
-                                                borderRadius:
-                                                    BorderRadius.circular(8),
-                                              ),
-                                              enabledBorder: OutlineInputBorder(
-                                                borderRadius:
-                                                    BorderRadius.circular(8),
-                                                borderSide: BorderSide(
-                                                  color: isDark
-                                                      ? Colors.white24
-                                                      : Colors.transparent,
-                                                  width: 1.5,
-                                                ),
-                                              ),
-                                              focusedBorder: OutlineInputBorder(
-                                                borderRadius:
-                                                    BorderRadius.circular(8),
-                                                borderSide: BorderSide(
-                                                  color: isDark
-                                                      ? Colors.white
-                                                      : primaryColor,
-                                                  width: 2,
-                                                ),
-                                              ),
-                                            ),
+                                  decoratorProps: DropDownDecoratorProps(
+                                    decoration: InputDecoration(
+                                      contentPadding:
+                                          const EdgeInsets.symmetric(
+                                            horizontal: 12,
+                                            vertical: 8,
+                                          ),
+                                      hintText: translationService.getCached(
+                                        'Select Type',
                                       ),
+                                      hintStyle: TextStyle(
+                                        fontWeight: FontWeight.w400,
+                                        color: isDark
+                                            ? Colors.white54
+                                            : KormiColors.inkMuted,
+                                        fontStyle: FontStyle.italic,
+                                      ),
+                                      prefixIcon: HugeIcon(
+                                        icon: HugeIcons.strokeRoundedTask01,
+                                        color: isDark
+                                            ? Colors.white70
+                                            : KormiColors.inkMuted,
+                                      ),
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      enabledBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(8),
+                                        borderSide: BorderSide(
+                                          color: isDark
+                                              ? Colors.white24
+                                              : Colors.transparent,
+                                          width: 1.5,
+                                        ),
+                                      ),
+                                      focusedBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(8),
+                                        borderSide: BorderSide(
+                                          color: isDark
+                                              ? Colors.white
+                                              : primaryColor,
+                                          width: 2,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
                                 ),
                               ],
                             ),
@@ -2639,66 +2672,63 @@ class _EmployeeFormPageState extends State<EmployeeFormPage> {
                                       ),
                                     ),
                                   ),
-                                  items: state.resumeTypeList,
+                                  items: (filter, loadProps) =>
+                                      state.resumeTypeList,
                                   itemAsString: (item) => item['name'] ?? '',
+                                  compareFn: (item1, item2) => item1 == item2,
                                   selectedItem: selectedType,
-                                  onChanged: (value) {
+                                  onSelected: (value) {
                                     setDialogState(() {
                                       selectedType = value;
                                       selectedTypeId = value?['id'];
                                     });
                                   },
-                                  dropdownDecoratorProps:
-                                      DropDownDecoratorProps(
-                                        dropdownSearchDecoration:
-                                            InputDecoration(
-                                              contentPadding:
-                                                  const EdgeInsets.symmetric(
-                                                    horizontal: 12,
-                                                    vertical: 8,
-                                                  ),
-                                              hintText: translationService
-                                                  .getCached('Select Type'),
-                                              hintStyle: TextStyle(
-                                                fontWeight: FontWeight.w400,
-                                                color: isDark
-                                                    ? Colors.white54
-                                                    : KormiColors.inkMuted,
-                                                fontStyle: FontStyle.italic,
-                                              ),
-                                              prefixIcon: HugeIcon(
-                                                icon: HugeIcons
-                                                    .strokeRoundedTask01,
-                                                color: isDark
-                                                    ? Colors.white70
-                                                    : KormiColors.inkMuted,
-                                              ),
-                                              border: OutlineInputBorder(
-                                                borderRadius:
-                                                    BorderRadius.circular(8),
-                                              ),
-                                              enabledBorder: OutlineInputBorder(
-                                                borderRadius:
-                                                    BorderRadius.circular(8),
-                                                borderSide: BorderSide(
-                                                  color: isDark
-                                                      ? Colors.white24
-                                                      : Colors.transparent,
-                                                  width: 1.5,
-                                                ),
-                                              ),
-                                              focusedBorder: OutlineInputBorder(
-                                                borderRadius:
-                                                    BorderRadius.circular(8),
-                                                borderSide: BorderSide(
-                                                  color: isDark
-                                                      ? Colors.white
-                                                      : primaryColor,
-                                                  width: 2,
-                                                ),
-                                              ),
-                                            ),
+                                  decoratorProps: DropDownDecoratorProps(
+                                    decoration: InputDecoration(
+                                      contentPadding:
+                                          const EdgeInsets.symmetric(
+                                            horizontal: 12,
+                                            vertical: 8,
+                                          ),
+                                      hintText: translationService.getCached(
+                                        'Select Type',
                                       ),
+                                      hintStyle: TextStyle(
+                                        fontWeight: FontWeight.w400,
+                                        color: isDark
+                                            ? Colors.white54
+                                            : KormiColors.inkMuted,
+                                        fontStyle: FontStyle.italic,
+                                      ),
+                                      prefixIcon: HugeIcon(
+                                        icon: HugeIcons.strokeRoundedTask01,
+                                        color: isDark
+                                            ? Colors.white70
+                                            : KormiColors.inkMuted,
+                                      ),
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      enabledBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(8),
+                                        borderSide: BorderSide(
+                                          color: isDark
+                                              ? Colors.white24
+                                              : Colors.transparent,
+                                          width: 1.5,
+                                        ),
+                                      ),
+                                      focusedBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(8),
+                                        borderSide: BorderSide(
+                                          color: isDark
+                                              ? Colors.white
+                                              : primaryColor,
+                                          width: 2,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
                                 ),
                               ],
                             ),
@@ -3428,10 +3458,12 @@ class _EmployeeFormPageState extends State<EmployeeFormPage> {
                                     ),
                                   ),
                                 ),
-                                items: state.skillTypeList,
+                                items: (filter, loadProps) =>
+                                    state.skillTypeList,
                                 itemAsString: (item) => item['name'] ?? '',
+                                compareFn: (item1, item2) => item1 == item2,
                                 selectedItem: selectedSkillType,
-                                onChanged: (value) async {
+                                onSelected: (value) async {
                                   setDialogState(() {
                                     selectedSkillType = value;
                                     selectedSkillTypeId = value?['id'];
@@ -3467,8 +3499,8 @@ class _EmployeeFormPageState extends State<EmployeeFormPage> {
                                     }
                                   });
                                 },
-                                dropdownDecoratorProps: DropDownDecoratorProps(
-                                  dropdownSearchDecoration: InputDecoration(
+                                decoratorProps: DropDownDecoratorProps(
+                                  decoration: InputDecoration(
                                     contentPadding: const EdgeInsets.symmetric(
                                       horizontal: 12,
                                       vertical: 8,
@@ -3578,17 +3610,18 @@ class _EmployeeFormPageState extends State<EmployeeFormPage> {
                                     ),
                                   ),
                                 ),
-                                items: skills,
+                                items: (filter, loadProps) => skills,
                                 itemAsString: (item) => item['name'] ?? '',
+                                compareFn: (item1, item2) => item1 == item2,
                                 selectedItem: selectedSkill,
-                                onChanged: (value) {
+                                onSelected: (value) {
                                   setDialogState(() {
                                     selectedSkill = value;
                                     selectedSkillId = value?['id'];
                                   });
                                 },
-                                dropdownDecoratorProps: DropDownDecoratorProps(
-                                  dropdownSearchDecoration: InputDecoration(
+                                decoratorProps: DropDownDecoratorProps(
+                                  decoration: InputDecoration(
                                     contentPadding: const EdgeInsets.symmetric(
                                       horizontal: 12,
                                       vertical: 8,
@@ -3698,17 +3731,18 @@ class _EmployeeFormPageState extends State<EmployeeFormPage> {
                                     ),
                                   ),
                                 ),
-                                items: skillLevels,
+                                items: (filter, loadProps) => skillLevels,
                                 itemAsString: (item) => item['name'] ?? '',
+                                compareFn: (item1, item2) => item1 == item2,
                                 selectedItem: selectedSkillLevel,
-                                onChanged: (value) {
+                                onSelected: (value) {
                                   setDialogState(() {
                                     selectedSkillLevel = value;
                                     selectedSkillLevelId = value?['id'];
                                   });
                                 },
-                                dropdownDecoratorProps: DropDownDecoratorProps(
-                                  dropdownSearchDecoration: InputDecoration(
+                                decoratorProps: DropDownDecoratorProps(
+                                  decoration: InputDecoration(
                                     contentPadding: const EdgeInsets.symmetric(
                                       horizontal: 12,
                                       vertical: 8,
@@ -4060,10 +4094,12 @@ class _EmployeeFormPageState extends State<EmployeeFormPage> {
                                     ),
                                   ),
                                 ),
-                                items: state.skillTypeList,
+                                items: (filter, loadProps) =>
+                                    state.skillTypeList,
                                 itemAsString: (item) => item['name'] ?? '',
+                                compareFn: (item1, item2) => item1 == item2,
                                 selectedItem: selectedSkillType,
-                                onChanged: (value) async {
+                                onSelected: (value) async {
                                   setDialogState(() {
                                     selectedSkillType = value;
                                     selectedSkillTypeId = value?['id'];
@@ -4099,8 +4135,8 @@ class _EmployeeFormPageState extends State<EmployeeFormPage> {
                                     }
                                   });
                                 },
-                                dropdownDecoratorProps: DropDownDecoratorProps(
-                                  dropdownSearchDecoration: InputDecoration(
+                                decoratorProps: DropDownDecoratorProps(
+                                  decoration: InputDecoration(
                                     contentPadding: const EdgeInsets.symmetric(
                                       horizontal: 12,
                                       vertical: 8,
@@ -4211,17 +4247,18 @@ class _EmployeeFormPageState extends State<EmployeeFormPage> {
                                     ),
                                   ),
                                 ),
-                                items: skills,
+                                items: (filter, loadProps) => skills,
                                 itemAsString: (item) => item['name'] ?? '',
+                                compareFn: (item1, item2) => item1 == item2,
                                 selectedItem: selectedSkill,
-                                onChanged: (value) {
+                                onSelected: (value) {
                                   setDialogState(() {
                                     selectedSkill = value;
                                     selectedSkillId = value?['id'];
                                   });
                                 },
-                                dropdownDecoratorProps: DropDownDecoratorProps(
-                                  dropdownSearchDecoration: InputDecoration(
+                                decoratorProps: DropDownDecoratorProps(
+                                  decoration: InputDecoration(
                                     contentPadding: const EdgeInsets.symmetric(
                                       horizontal: 12,
                                       vertical: 8,
@@ -4306,17 +4343,18 @@ class _EmployeeFormPageState extends State<EmployeeFormPage> {
                                     ),
                                   ),
                                 ),
-                                items: skillLevels,
+                                items: (filter, loadProps) => skillLevels,
                                 itemAsString: (item) => item['name'] ?? '',
+                                compareFn: (item1, item2) => item1 == item2,
                                 selectedItem: selectedSkillLevel,
-                                onChanged: (value) {
+                                onSelected: (value) {
                                   setDialogState(() {
                                     selectedSkillLevel = value;
                                     selectedSkillLevelId = value?['id'];
                                   });
                                 },
-                                dropdownDecoratorProps: DropDownDecoratorProps(
-                                  dropdownSearchDecoration: InputDecoration(
+                                decoratorProps: DropDownDecoratorProps(
+                                  decoration: InputDecoration(
                                     contentPadding: const EdgeInsets.symmetric(
                                       horizontal: 12,
                                       vertical: 8,

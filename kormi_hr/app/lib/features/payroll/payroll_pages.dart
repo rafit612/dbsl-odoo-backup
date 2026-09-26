@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../core/design/kormi_person_avatar.dart';
+import '../ai/ai_features.dart';
 
 import '../../core/api/kormi_api.dart';
 import '../../core/api/kormi_plane.dart';
@@ -272,6 +274,14 @@ class PayslipTile extends StatelessWidget {
       padding: const EdgeInsets.all(KormiSpace.md),
       child: Row(
         children: [
+          if (employee != null) ...[
+            KormiPersonAvatar(
+              name: '$employee',
+              employeeId: (row['employee']['id'] as num?)?.toInt(),
+              size: 36,
+            ),
+            const SizedBox(width: KormiSpace.sm),
+          ],
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -396,6 +406,8 @@ class _PayslipPageState extends State<PayslipPage> {
               ],
               trailing: KormiStatusPill(label: stateLabel, tone: tone),
             ),
+            // AI: what the pay is made of and what changed since last time.
+            AiPayslipExplain(payslipId: widget.payslipId),
             const SizedBox(height: KormiSpace.lg),
             const KormiGroupLabel('Salary'),
             KormiGroup(

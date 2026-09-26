@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:kormi_hr/core/design/kormi_person_avatar.dart';
 
 import '../../core/design/kormi_tokens.dart';
 import '../../core/design/kormi_widgets.dart';
@@ -556,7 +557,10 @@ class _SuiteDashboardPageState extends State<SuiteDashboardPage> {
                   children: [
                     const _NameCell(text: 'Employee', header: true),
                     for (final row in rows)
-                      _NameCell(text: '${row['employee_name']}'),
+                      _NameCell(
+                        text: '${row['employee_name']}',
+                        employeeId: _employeeId(row),
+                      ),
                   ],
                 ),
                 Expanded(
@@ -640,8 +644,10 @@ class _SuiteDashboardPageState extends State<SuiteDashboardPage> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  '${row['employee_name']}',
+                KormiPersonLabel(
+                  name: '${row['employee_name']}',
+                  employeeId: _employeeId(row),
+                  size: 40,
                   style: theme.textTheme.titleLarge,
                 ),
                 Text(
@@ -911,10 +917,17 @@ class _Legend extends StatelessWidget {
   );
 }
 
+int? _employeeId(Map row) {
+  final raw = row['employee_id'];
+  final id = raw is List && raw.isNotEmpty ? raw.first : raw;
+  return id is num ? id.toInt() : null;
+}
+
 class _NameCell extends StatelessWidget {
-  const _NameCell({required this.text, this.header = false});
+  const _NameCell({required this.text, this.header = false, this.employeeId});
   final String text;
   final bool header;
+  final int? employeeId;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -925,16 +938,21 @@ class _NameCell extends StatelessWidget {
     decoration: BoxDecoration(
       border: Border(bottom: BorderSide(color: Theme.of(context).dividerColor)),
     ),
-    child: Text(
-      text,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: header
-          ? Theme.of(
+    child: header
+        ? Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(
               context,
-            ).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700)
-          : Theme.of(context).textTheme.bodySmall,
-    ),
+            ).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700),
+          )
+        : KormiPersonLabel(
+            name: text,
+            employeeId: employeeId,
+            size: 22,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
   );
 }
 

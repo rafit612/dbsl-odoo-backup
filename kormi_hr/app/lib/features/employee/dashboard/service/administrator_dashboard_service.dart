@@ -6,6 +6,7 @@ import 'package:kormi_hr/features/employee/dashboard/model/model_hr_attendance.d
 import 'package:kormi_hr/features/employee/dashboard/model/model_hr_attendance_checkin_checkout.dart';
 import 'package:kormi_hr/features/employee/attendance/model/model_hr_employee.dart';
 import 'package:kormi_hr/features/employee/dashboard/model/model_hr_leave_dashboard.dart';
+import '../../../../core/services/check_in_photo.dart';
 
 class AdministratorDashboardService {
   ///fetch latest leave
@@ -211,10 +212,12 @@ class AdministratorDashboardService {
     double? longitude,
   }) async {
     try {
+      // Odoo 20 takes the photo on this same call when the company asks for it.
+      final photo = await CheckInPhoto.takeIfWanted();
       final response = await OdooSessionManager.safeCallRPC(
         "/hr_attendance/systray_check_in_out",
         "call",
-        _coordinates(latitude, longitude),
+        {..._coordinates(latitude, longitude), 'check_in_image': ?photo},
       );
 
       if (response['attendance_state'] == "checked_in") {

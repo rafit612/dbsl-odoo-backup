@@ -7,7 +7,10 @@ class SecureStorageService {
   SecureStorageService._internal();
 
   final FlutterSecureStorage _storage = const FlutterSecureStorage(
-    aOptions: AndroidOptions(encryptedSharedPreferences: true),
+    // v11 dropped `encryptedSharedPreferences`. It was already a no-op on the
+    // v10 builds we shipped (v10 wrote to its own AES-GCM/RSA-OAEP store,
+    // which is exactly v11's default), so saved logins stay readable.
+    aOptions: AndroidOptions(),
     iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock),
   );
 

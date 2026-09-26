@@ -11,6 +11,7 @@ import '../../core/api/kormi_plane.dart';
 import '../../core/design/kormi_tokens.dart';
 import '../../core/design/kormi_widgets.dart';
 import '../../core/utils/kormi_time.dart';
+import '../ai/ai_features.dart';
 
 /// Recruitment for internal users: job positions, applications by stage, an
 /// application with its CVs, stage moves, evaluation stars and notes.
@@ -82,7 +83,9 @@ class _RecruitmentJobsPageState extends State<RecruitmentJobsPage> {
   late Future<KormiResult> _future = KormiApi.recruitmentJobs();
 
   Future<void> _reload() async {
-    setState(() => _future = KormiApi.recruitmentJobs());
+    setState(() {
+      _future = KormiApi.recruitmentJobs();
+    });
     await _future;
   }
 
@@ -828,6 +831,9 @@ class _RecruitmentApplicantPageState extends State<RecruitmentApplicantPage> {
         section('CV & files', [
           if (files.isEmpty)
             Text('No files attached.', style: theme.textTheme.bodySmall),
+          // AI: CV summary, fit for the job, interview questions.
+          if (files.isNotEmpty)
+            AiApplicantBrief(applicantId: widget.applicantId),
           for (final file in files)
             ListTile(
               contentPadding: EdgeInsets.zero,
