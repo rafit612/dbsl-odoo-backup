@@ -30,7 +30,10 @@ class _ManagerApprovalsPageState extends State<ManagerApprovalsPage> {
     return Consumer<ManagerApprovalsProvider>(
       builder: (context, provider, _) {
         return Scaffold(
-          floatingActionButton: provider.selectedTabIndex == 1
+          // Portal managers only read here; their own requests are made
+          // from More › My time off.
+          floatingActionButton:
+              provider.selectedTabIndex == 1 && !KormiAccess.usesPortalPlane
               ? const WidgetManagerSpeedDial()
               : const SizedBox.shrink(),
           body: Column(

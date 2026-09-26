@@ -411,22 +411,24 @@ class _MonthAttendanceList extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
           child: InkWell(
             borderRadius: BorderRadius.circular(16),
-            onTap: () async {
-              await Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => BlocProvider(
-                    create: (_) => AttendanceFormBloc(),
-                    child: AttendanceFormPage(
-                      attendanceId: record.id,
-                      workingHours:
-                          '${record.workedHours.toStringAsFixed(2)} h',
-                    ),
-                  ),
-                ),
-              );
-              await provider.refreshPage();
-            },
+            onTap: KormiAccess.usesPortalPlane
+                ? null
+                : () async {
+                    await Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => BlocProvider(
+                          create: (_) => AttendanceFormBloc(),
+                          child: AttendanceFormPage(
+                            attendanceId: record.id,
+                            workingHours:
+                                '${record.workedHours.toStringAsFixed(2)} h',
+                          ),
+                        ),
+                      ),
+                    );
+                    await provider.refreshPage();
+                  },
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Column(

@@ -172,6 +172,48 @@ class TestAiActions(HttpCase):
         self.assertTrue(any('only do this for Act Boss' in m for m in reply['missing']), reply)
         self.assertFalse(self.env['hr.attendance'].search([('employee_id', '=', self.worker.id)]))
 
+    # ── arrivals: on time, within the grace period, late ────────────────────
+    def test_arrivals_on_time_grace_late(self):
+        from datetime import datetime, time, timedelta
+        vals = {'name': 'Kormi arrivals day', 'attendance_ids': [(5, 0, 0)] + [
+            (0, 0, {'dayofweek': str(d), 'hour_from': 9, 'hour_to': 17}) for d in range(7)]}
+        if 'name' in self.env['resource.calendar.attendance']._fields:
+            for _, _, line in vals['attendance_ids'][1:]:
+                line['name'] = 'Day %s' % line['dayofweek']
+        if 'tz' in self.env['resource.calendar']._fields:
+            vals['tz'] = 'UTC'
+        calendar = self.env['resource.calendar'].create(vals)
+        # A 10-minute grace, wherever this database keeps it.
+        from odoo.addons.dotbd_kormi_hr.controllers._lateness import installed_suite
+        suite = installed_suite(self.env)
+        if suite:
+            self.env['ir.config_parameter'].sudo().set_param(
+                '%s.late_check_in_after' % suite[0], '10')
+        elif 'overtime_employee_threshold' in self.env.company._fields:
+            self.env.company.overtime_employee_threshold = 10
+        grace = bool(suite) or 'overtime_employee_threshold' in self.env.company._fields
+        day = datetime.utcnow().date() - timedelta(days=1)
+        nine = datetime.combine(day, time(9))
+        people = {}
+        for name, minutes in (('Arr OnTime', 0), ('Arr Grace', 5), ('Arr Late', 40)):
+            emp = self.env['hr.employee'].create({
+                'name': name, 'tz': 'UTC', 'resource_calendar_id': calendar.id,
+                'department_id': self.dev1.id})
+            self.env['hr.attendance'].sudo().create({
+                'employee_id': emp.id, 'check_in': nine + timedelta(minutes=minutes),
+                'check_out': nine + timedelta(hours=8)})
+            people[name] = emp
+        data, reply = self._propose(self.hr, 'arrivals', {
+            'date_from': str(day), 'employee_ids': [e.id for e in people.values()]})
+        got = {r['employee']: r for r in reply['rows']}
+        self.assertEqual(got['Arr OnTime']['verdict'], 'on_time', reply)
+        self.assertEqual(got['Arr OnTime']['first_check_in'], '09:00')
+        self.assertEqual(got['Arr Late']['verdict'], 'late')
+        self.assertEqual(got['Arr Late']['late_by'], '40 min')
+        if grace:
+            self.assertEqual(got['Arr Grace']['verdict'], 'in_grace', got['Arr Grace'])
+            self.assertEqual(got['Arr Late']['past_grace_by'], '30 min')
+
     # ── call: people resolved, the phone places the call ────────────────────
     def test_call_hands_over_to_the_phone(self):
         data, reply = self._propose(self.hr, 'propose_call', {'people': ['Act Buddy'], 'video': False})

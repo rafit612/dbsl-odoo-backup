@@ -119,6 +119,7 @@ def workday(employee, attendance_model, now, suite=None):
         # which put every "in since" six hours out in Dhaka.
         'first_in': (pytz.UTC.localize(first_today.check_in).isoformat()
                      if first_today else None),
+        'scheduled_start': first_start.isoformat() if first_start else None,
         'planned_end': max((b for _, b, _ in intervals), default=end).isoformat(),
         'late_source': verdict['source_label'], 'scheduled': bool(intervals),
         'counting': running and not any(a <= now < b for a, b, _ in lunches),

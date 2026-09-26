@@ -21,3 +21,5 @@ from . import timesheets
 from . import expenses
 from . import approvals
 from . import avatar
+from . import dashboard
+from . import portal_orm

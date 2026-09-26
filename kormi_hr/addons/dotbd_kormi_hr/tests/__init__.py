@@ -11,6 +11,8 @@ from . import test_about_capabilities
 from . import test_workforce
 
 from . import test_workspaces
+from . import test_dashboard
+from . import test_portal_orm
 from . import test_internal_team_scope
 from . import test_geofence_employee
 from . import test_geo_overview

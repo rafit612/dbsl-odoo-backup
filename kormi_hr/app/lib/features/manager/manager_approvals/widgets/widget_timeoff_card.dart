@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:kormi_hr/core/const/all_design.dart';
+import 'package:kormi_hr/core/api/kormi_plane.dart';
 
 class WidgetTimeOffCard extends StatelessWidget {
   final String employeeName;
@@ -143,7 +144,9 @@ class WidgetTimeOffCard extends StatelessWidget {
               ),
 
               /// ───── Actions ─────
-              !statesss &&
+              // External (portal) managers only read the team's time off.
+              !KormiAccess.usesPortalPlane &&
+                      !statesss &&
                       lowerCaseStatus != "approved" &&
                       lowerCaseStatus != "refused"
                   ? Row(

@@ -63,6 +63,18 @@ SPECS = [
     ('late_arrivals',
      'Who arrived late on one day and by how many minutes.',
      _schema({'date': DATE})),
+    ('arrivals',
+     'Arrival timing per employee and day (up to 31 days): scheduled start, first check-in '
+     'and a verdict — on_time (by the start), in_grace (after the start but inside the grace '
+     'period, not counted as late), late (past the grace: minutes late and minutes past the '
+     'grace), absent, on_leave or off_day. Uses the installed attendance suite (ZKTeco, '
+     'Hikvision or both) and its grace period, else Odoo schedules. Use it for "who came on '
+     'time", "who came within grace", "who was late and by how much".',
+     _schema({'date_from': DATE, 'date_to': DATE, 'employee_ids': IDS,
+              'department': {'type': 'string'},
+              'verdict': {'type': 'string', 'enum': ['all', 'on_time', 'in_grace', 'late',
+                                                     'absent', 'on_leave']}},
+             ['date_from'])),
     ('today_overview',
      "Right now: how many are in, on break, gone home, on leave, not in yet, on overtime.",
      _schema({})),
@@ -178,7 +190,10 @@ ALWAYS = ('find_employees', 'search_company_documents', 'remember')
 AREAS = [
     (r'late|lateness|দেরি|লেট|attendance|present|absent|check.?in|check.?out|hours|overtime|'
      r'হাজিরা|উপস্থিত|অনুপস্থিত|ওভারটাইম|ঘণ্টা|today|আজ',
-     ('attendance_report', 'late_arrivals', 'today_overview')),
+     ('attendance_report', 'late_arrivals', 'arrivals', 'today_overview')),
+    (r'on.?time|grace|tolerance|punctual|working (time|hours)|start time|arriv|came|'
+     r'সময়মতো|সময় মত|গ্রেস|টলারেন্স|দেরিতে|এসেছে|আসছে',
+     ('arrivals', 'late_arrivals')),
     (r'leave|time.?off|holiday|vacation|balance|ছুটি|লিভ|ব্যালেন্স',
      ('time_off', 'leave_balance')),
     (r'pay|salary|payslip|wage|বেতন|স্যালারি|পে.?স্লিপ', ('payroll',)),
@@ -222,7 +237,8 @@ REQUIRES = {'expenses': 'hr.expense', 'approval_requests': 'approval.request',
 # Short labels for the references shown under an answer.
 LABELS = {
     'find_employees': 'Employee directory', 'attendance_report': 'Attendance report',
-    'late_arrivals': 'Late arrivals', 'today_overview': "Today's overview",
+    'late_arrivals': 'Late arrivals', 'arrivals': 'Arrival times',
+    'today_overview': "Today's overview",
     'time_off': 'Time off', 'leave_balance': 'Leave balances', 'payroll': 'Payslips',
     'headcount': 'Headcount', 'expenses': 'Expenses', 'approval_requests': 'Approvals',
     'remember': 'Saved to your memory', 'accrual_plan': 'Accrual plans',
@@ -399,6 +415,88 @@ class KormiAiTools(models.AbstractModel):
         icp = self.env['ir.config_parameter'].sudo()
         read = getattr(icp, 'get_str', None) or icp.get_param
         return int(read('%s.late_check_in_after' % suite[0]) or 0)
+
+    def _tool_arrivals(self, date_from=None, date_to=None, employee_ids=None, department=None,
+                       verdict='all'):
+        start, end = self._period(date_from, date_to or date_from)
+        if (end - start).days > 30:
+            start = end - timedelta(days=30)
+        emps, Att = self._people(employee_ids, department)
+        # Each person-day is a schedule lookup: keep a month of a big
+        # workforce from taking minutes (ask for fewer days or people then).
+        shortened = False
+        while emps and (end - start).days > 0 and len(emps) * ((end - start).days + 1) > 1500:
+            start += timedelta(days=1)
+            shortened = True
+        suite = installed_suite(self.env) or False
+        leaves = set()
+        if 'hr.leave' in self.env and emps:
+            for leave in self.env['hr.leave'].sudo().search([
+                    ('employee_id', 'in', emps.ids), ('state', '=', 'validate'),
+                    ('request_date_from', '<=', end), ('request_date_to', '>=', start)]):
+                day = max(leave.request_date_from, start)
+                while day <= min(leave.request_date_to, end):
+                    leaves.add((leave.employee_id.id, day))
+                    day += timedelta(days=1)
+
+        def clock(iso, zone):
+            if not iso:
+                return None
+            return datetime.fromisoformat(iso).astimezone(pytz.timezone(zone)).strftime('%H:%M')
+
+        def span(minutes):
+            h, m = divmod(int(minutes or 0), 60)
+            return ('%dh %dm' % (h, m)) if h else ('%d min' % m)
+
+        rows, counts = [], Counter()
+        today = fields.Date.today()
+        day = start
+        while day <= end and day <= today:
+            moment = (datetime.now(pytz.UTC) if day == today
+                      else pytz.UTC.localize(datetime.combine(day, time(12))))
+            for emp in emps:
+                w = workday(emp, Att, moment, suite=suite)
+                if w['status'] == 'present':
+                    actual, past = w['late_actual_minutes'], w['late_minutes']
+                    kind = 'late' if w['late'] else ('in_grace' if actual > 0 else 'on_time')
+                elif (emp.id, day) in leaves:
+                    kind, actual, past = 'on_leave', 0, 0
+                elif w['status'] == 'absent':
+                    kind, actual, past = 'absent', 0, 0
+                else:
+                    kind, actual, past = 'off_day', 0, 0
+                counts[kind] += 1
+                if verdict not in (None, 'all') and kind != verdict:
+                    continue
+                if kind == 'off_day':
+                    continue
+                row = {'date': str(day), 'employee': emp.name,
+                       'department': emp.department_id.name or '', 'verdict': kind,
+                       'scheduled_start': clock(w.get('scheduled_start'), w['timezone']),
+                       'first_check_in': clock(w.get('first_in'), w['timezone'])}
+                if kind in ('late', 'in_grace'):
+                    row['late_by'] = span(actual)
+                if kind == 'late':
+                    row['past_grace_by'] = span(past)
+                rows.append(row)
+            day += timedelta(days=1)
+        order = {'late': 0, 'in_grace': 1, 'absent': 2, 'on_leave': 3, 'on_time': 4}
+        rows.sort(key=lambda r: (r['date'], order.get(r['verdict'], 9), r['employee']))
+        return {
+            'period': [str(start), str(end)],
+            'rules': suite[1] if suite else 'Odoo working schedule',
+            'grace_minutes': self._grace(suite),
+            'counts': {k: v for k, v in counts.items() if k != 'off_day'},
+            'how_to_show': 'A table grouped by verdict with, for every person, the first '
+                           'check-in time and — for in_grace and late — "late_by" (from the '
+                           'scheduled start) and, for late, "past_grace_by" (what counts as '
+                           'late). Times are each employee\'s local time. Mention the grace '
+                           'period in minutes.',
+            'rows': rows[:MAX_ROWS * 2],
+            'truncated': len(rows) > MAX_ROWS * 2,
+            'shortened': shortened and 'Too many people for the whole period; showing from %s. '
+                         'Ask for fewer days or one department.' % start,
+        }
 
     def _tool_today_overview(self):
         from odoo.addons.dotbd_kormi_hr.controllers.board import KormiBoard

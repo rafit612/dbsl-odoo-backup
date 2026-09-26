@@ -535,6 +535,9 @@ class KormiAuthController(http.Controller):
                 'can_view_leave_stats': bool(models_present['leave']
                                              and portal_may_view_leave_stats(grant)),
                 'can_view_payroll': bool(grant and grant.can_view_payroll),
+                # The team's time off, read only (the manager Time off page).
+                'can_view_leave': bool(grant and grant.is_manager and grant.can_view_leave
+                                       and models_present['leave']),
                 # Read-only windows (never create, submit or approve).
                 'can_view_expenses': bool(grant and grant.is_manager and grant.can_view_expenses
                                           and 'hr.expense' in env),

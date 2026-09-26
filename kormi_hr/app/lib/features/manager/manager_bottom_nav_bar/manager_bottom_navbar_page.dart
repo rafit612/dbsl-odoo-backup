@@ -88,8 +88,8 @@ class _ManagerBottomNavbarPageState extends State<ManagerBottomNavbarPage> {
     if (!KormiAccess.usesPortalPlane) {
       context.read<CompanyProvider>().refreshCompaniesList();
     }
-    if (KormiAccess.usesPortalPlane) return;
     context.read<ManagerDashboardProvider>().refreshDashboard(isRefresh: true);
+    if (KormiAccess.usesPortalPlane) return;
     // The Attendance tab owns its list and reloads it when opened; the old
     // provider this used to refresh would fetch every record in the
     // background for a screen that no longer shows them.
@@ -116,19 +116,16 @@ class _ManagerBottomNavbarPageState extends State<ManagerBottomNavbarPage> {
     _ManagerTab(
       'Overview',
       Icons.grid_view_rounded,
-      KormiAccess.usesPortalPlane
-          // The HR assistant floats here too: external managers ask and
-          // read (only their own check-in and time off are written).
-          ? const AiFloatingBubble(child: PortalTeamPage(overview: true))
-          : ManagerDashboardPage(),
+      // External (portal) managers get the same dashboard, read only: its
+      // numbers come from the server over their grant's people.
+      ManagerDashboardPage(),
     ),
     if (KormiAccess.canViewTeamAttendance)
       _ManagerTab(
         'Attendance',
         Icons.schedule_rounded,
-        KormiAccess.usesPortalPlane
-            ? const PortalAttendancePage(manager: true)
-            : ManagerAttendancePage(),
+        // Portal managers get the same page, read only (no create or edit).
+        ManagerAttendancePage(),
       ),
     // Chat took Team's place in the bar. Team opens from the Employees card
     // on Overview; the portal Overview already is the team page.
@@ -138,12 +135,16 @@ class _ManagerBottomNavbarPageState extends State<ManagerBottomNavbarPage> {
       ChatHomePage(),
     ),
     if (KormiAccess.usesPortalPlane
-        ? KormiAccess.canApproveLeave || KormiAccess.canRequestLeave
+        ? KormiAccess.canViewTeamLeave ||
+              KormiAccess.canApproveLeave ||
+              KormiAccess.canRequestLeave
         : KormiAccess.canApproveLeave)
       _ManagerTab(
         'Approvals',
         Icons.task_alt_rounded,
-        KormiAccess.usesPortalPlane
+        // Portal managers who may see the team's time off get the manager
+        // page read only; their own requests stay under More › My time off.
+        KormiAccess.usesPortalPlane && !KormiAccess.canViewTeamLeave
             ? const PortalLeavePage(manager: true)
             : ManagerApprovalsPage(),
       ),

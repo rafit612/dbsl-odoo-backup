@@ -1,6 +1,7 @@
 import 'package:kormi_hr/features/workforce/team_status_board.dart';
 import 'package:kormi_hr/features/employee/dashboard/model/today_attendance.dart';
 import 'package:kormi_hr/core/api/kormi_api.dart';
+import 'package:kormi_hr/core/api/kormi_plane.dart';
 import 'dart:convert';
 import 'package:kormi_hr/core/services/rpc_memo.dart';
 import 'dart:ui';
@@ -366,6 +367,14 @@ class ManagerDashboardProvider extends ChangeNotifier {
     if (!hasData) clearDashboard();
 
     try {
+      if (KormiAccess.usesPortalPlane) {
+        await _refreshFromServer();
+        loadError = null;
+        isManagerDashboardLoading = false;
+        isManagerDashboardDataLoading = true;
+        safeNotify();
+        return;
+      }
       final session = await OdooSessionManager.getCurrentSession();
       if (session?.userId != null) {
         // None of these depend on each other, so they go out together:
@@ -414,6 +423,34 @@ class ManagerDashboardProvider extends ChangeNotifier {
       isManagerDashboardDataLoading = true;
       safeNotify();
     }
+  }
+
+  /// External (portal) managers cannot read Odoo's HR models directly: the
+  /// same numbers come from the server, counted over the people their grant
+  /// covers. Read only; the tiles and the status board are the same.
+  Future<void> _refreshFromServer() async {
+    final results = await Future.wait([
+      KormiApi.call('/dashboard/summary'),
+      fetchMyToday().then((_) => null),
+      fetchServerLateCount().then((_) => null),
+    ]);
+    final r = results.first;
+    if (r is! KormiResult || !r.ok) {
+      throw Exception(r is KormiResult ? r.displayMessage : 'No answer');
+    }
+    final d = r.data;
+    final user = d['user'] is Map ? d['user'] as Map : const {};
+    userName = '${user['name'] ?? ''}';
+    employeeId = (user['employee_id'] as num?)?.toInt();
+    totalEmployeeCount = _safeInt(d['employees']);
+    todayAttendanceCount = _safeInt(d['present']);
+    totalTodayLeaves = _safeInt(d['on_leave']);
+    totalLeaveRequests = _safeInt(d['pending_requests']);
+    totalLeaveRequestsCountForToday = _safeInt(d['new_requests_today']);
+    lateCheckInCount = serverLateCount ?? 0;
+    TeamBoardBus.refresh();
+    setGreetings();
+    buildDashboardModel();
   }
 
   /// Icon Handle

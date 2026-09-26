@@ -15,6 +15,7 @@ import 'package:kormi_hr/features/manager/manager_employees/page/manager_employe
 import 'package:kormi_hr/features/expenses/work_requests_section.dart';
 import 'package:kormi_hr/features/expenses/expense_pages.dart';
 import 'package:kormi_hr/features/ai/ai_features.dart';
+import '../../../leave_workspace/portal_workspace.dart';
 
 /// Overview: the hero says who and how today looks, four tiles carry the
 /// counts, and the reports below are rows rather than a second grid — a
@@ -199,7 +200,18 @@ class _ManagerDashboardPageState extends State<ManagerDashboardPage> {
                         caption: 'Open the team',
                         tone: KormiColors.info,
                         // Team left the bottom bar for Chat; it lives here now.
-                        onTap: KormiAccess.canManageEmployees
+                        onTap: KormiAccess.usesPortalPlane
+                            // External managers: their team, read only.
+                            ? () => Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => Scaffold(
+                                    appBar: AppBar(title: const Text('Team')),
+                                    body: const PortalTeamPage(),
+                                  ),
+                                ),
+                              )
+                            : KormiAccess.canManageEmployees
                             ? () => Navigator.push(
                                 context,
                                 MaterialPageRoute(
@@ -215,7 +227,9 @@ class _ManagerDashboardPageState extends State<ManagerDashboardPage> {
                         icon: Icons.fact_check_rounded,
                         value: '${overview.leaveRequests}',
                         label: 'Approvals',
-                        caption: 'Waiting for you',
+                        caption: KormiAccess.usesPortalPlane
+                            ? 'Waiting in your team'
+                            : 'Waiting for you',
                         tone: KormiColors.brand,
                       ),
                       KormiStatTile(

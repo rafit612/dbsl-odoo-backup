@@ -45,6 +45,35 @@ class KormiCallKwBridge {
       return _Handled(await _ownContactWrite(payload));
     }
 
+    // The manager screens' other reads (time off, allocations, the leave
+    // calendar, public employee cards, labels) go to the server's read-only
+    // window, which answers exactly as call_kw would — scoped to the grant's
+    // people. Anything that writes is refused there ("view only").
+    const proxied = {
+      'hr.leave',
+      'hr.leave.allocation',
+      'hr.leave.report.calendar',
+      'hr.employee.public',
+      'hr.leave.type',
+      'hr.work.entry.type',
+      'hr.department',
+    };
+    const reads = {
+      'search_read',
+      'search_count',
+      'read',
+      'read_group',
+      'formatted_read_group',
+      'fields_get',
+    };
+    if (proxied.contains(model) ||
+        (model == 'hr.attendance' &&
+            (KormiAccess.isManager
+                ? reads.contains(method)
+                : const {'fields_get', 'read'}.contains(method)))) {
+      return _Handled(await _proxy(model, method, payload));
+    }
+
     const bridged = {'hr.attendance', 'hr.employee'};
     if (!bridged.contains(model)) return null;
 
@@ -65,6 +94,24 @@ class KormiCallKwBridge {
       default:
         throw KormiBridgeUnsupported(model, method);
     }
+  }
+
+  static Future<Object?> _proxy(
+    String model,
+    String method,
+    Map<String, dynamic> payload,
+  ) async {
+    final kwargs = Map<String, dynamic>.from(
+      (payload['kwargs'] as Map?) ?? const {},
+    )..remove('context');
+    final r = await KormiApi.call('/portal/orm', {
+      'model': model,
+      'method': method,
+      'args': payload['args'] ?? const [],
+      'kwargs': kwargs,
+    });
+    if (!r.ok) throw KormiBridgeRefused(r);
+    return r.data['result'];
   }
 
   // ── hr.attendance ───────────────────────────────────────────────────────

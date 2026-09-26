@@ -9,6 +9,7 @@ import '../../manager_attendance_form/page/attendance_form_page.dart';
 import 'attendance_browser.dart';
 import 'attendance_query.dart';
 import '../../../../core/utils/late_text.dart';
+import 'package:kormi_hr/core/api/kormi_plane.dart';
 
 /// The attendance list: a summary line with the filter button, the active
 /// filters as removable chips, and the grouped (or flat) list below.
@@ -258,21 +259,24 @@ class _RowItem extends _Item {
         borderRadius: BorderRadius.circular(14),
         child: InkWell(
           borderRadius: BorderRadius.circular(14),
-          onTap: () async {
-            await Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => BlocProvider(
-                  create: (_) => AttendanceFormBloc(),
-                  child: AttendanceFormPage(
-                    attendanceId: row.id,
-                    workingHours: '${row.workedHours.toStringAsFixed(2)} h',
-                  ),
-                ),
-              ),
-            );
-            await browser.reload();
-          },
+          onTap: KormiAccess.usesPortalPlane
+              ? null
+              : () async {
+                  await Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => BlocProvider(
+                        create: (_) => AttendanceFormBloc(),
+                        child: AttendanceFormPage(
+                          attendanceId: row.id,
+                          workingHours:
+                              '${row.workedHours.toStringAsFixed(2)} h',
+                        ),
+                      ),
+                    ),
+                  );
+                  await browser.reload();
+                },
           child: Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
