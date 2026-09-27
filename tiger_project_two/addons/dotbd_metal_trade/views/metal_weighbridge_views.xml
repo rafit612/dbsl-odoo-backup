@@ -6,40 +6,55 @@
         <field name="arch" type="xml">
             <form string="Weighbridge Ticket">
                 <header>
-                    <button name="action_done" type="object" string="Close Ticket" class="oe_highlight"
-                            invisible="state != 'draft'"/>
+                    <button name="action_weigh_out" type="object" string="Weigh Out" class="oe_highlight"
+                            invisible="state != 'in'"/>
+                    <button name="action_done" type="object" string="Done" class="oe_highlight"
+                            invisible="state != 'out'"/>
+                    <button name="action_back_in" type="object" string="Back to Weighed In" invisible="state != 'out'"/>
                     <button name="action_print" type="object" string="Print"/>
                     <button name="action_draft" type="object" string="Reopen" invisible="state != 'done'"/>
                     <field name="state" widget="statusbar"/>
                 </header>
                 <sheet>
                     <div class="oe_title"><h1><field name="name" readonly="1"/></h1></div>
+                    <div class="alert alert-info" role="status" invisible="state != 'in'">
+                        <i class="fa fa-truck me-1" title="Weigh in"/> Step 1: the lorry has arrived. Type <b>Weight In</b>, then press
+                        <b>Weigh Out</b> when it is back on the scale to leave.
+                    </div>
+                    <div class="alert alert-warning" role="status" invisible="state != 'out'">
+                        <i class="fa fa-balance-scale me-1" title="Weigh out"/> Step 2: the lorry is leaving. Type <b>Weight Out</b>
+                        and press <b>Done</b>.
+                    </div>
                     <group>
                         <group string="Lorry">
                             <field name="date" readonly="state == 'done'"/>
                             <field name="direction" widget="radio" readonly="state == 'done'"/>
-                            <field name="vehicle" readonly="state == 'done'"/>
+                            <field name="vehicle" readonly="state == 'done'" placeholder="e.g. DHK-11-2233"/>
                             <field name="partner_id" readonly="state == 'done'"/>
-                            <field name="goods" readonly="state == 'done'"/>
+                            <field name="goods" readonly="state == 'done'" placeholder="e.g. SS coil"/>
                             <field name="picking_id" readonly="state == 'done'" options="{'no_create': True}"/>
                         </group>
-                        <group string="Weights">
-                            <label for="gross_weight"/>
+                        <group string="Weighings">
+                            <label for="weight_in" string="1. Weight In"/>
                             <div class="o_row">
-                                <field name="gross_weight" readonly="state == 'done'" class="oe_inline"/> kg at
-                                <field name="gross_time" readonly="state == 'done'" class="oe_inline"/>
+                                <field name="weight_in" readonly="state != 'in'" class="oe_inline"/>
+                                <span>kg</span>
+                                <field name="time_in" readonly="state != 'in'" class="oe_inline"/>
                             </div>
-                            <label for="tare_weight"/>
-                            <div class="o_row">
-                                <field name="tare_weight" readonly="state == 'done'" class="oe_inline"/> kg at
-                                <field name="tare_time" readonly="state == 'done'" class="oe_inline"/>
+                            <label for="weight_out" string="2. Weight Out" invisible="state == 'in'"/>
+                            <div class="o_row" invisible="state == 'in'">
+                                <field name="weight_out" readonly="state != 'out'" class="oe_inline"/>
+                                <span>kg</span>
+                                <field name="time_out" readonly="state != 'out'" class="oe_inline"/>
                             </div>
+                            <field name="gross_weight" invisible="not gross_weight"/>
+                            <field name="tare_weight" invisible="not tare_weight"/>
                             <label for="net_weight"/>
                             <div class="o_row">
-                                <h2><field name="net_weight" class="oe_inline"/> kg</h2>
+                                <h2 class="mb-0"><field name="net_weight" class="oe_inline"/> kg</h2>
                             </div>
                             <field name="picking_weight" invisible="not picking_id"/>
-                            <field name="difference" invisible="not picking_id"
+                            <field name="difference" invisible="not picking_id or state == 'in'"
                                    decoration-danger="difference != 0"/>
                         </group>
                     </group>
@@ -57,6 +72,60 @@
         </field>
     </record>
 
+    <record id="view_metal_weighbridge_kanban" model="ir.ui.view">
+        <field name="name">metal.weighbridge.ticket.kanban</field>
+        <field name="model">metal.weighbridge.ticket</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state" quick_create="false" class="o_kanban_small_column">
+                <field name="state"/>
+                <field name="direction"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex justify-content-between">
+                            <field name="vehicle" class="fw-bold fs-5"/>
+                            <span class="badge text-bg-info" invisible="direction != 'in'">In</span>
+                            <span class="badge text-bg-warning" invisible="direction != 'out'">Out</span>
+                        </div>
+                        <div class="text-muted"><field name="name"/> &#8226; <field name="date" widget="datetime"/></div>
+                        <field name="partner_id"/>
+                        <div class="mt-1 small">
+                            In <field name="weight_in"/> kg
+                            <span invisible="not weight_out"> &#8226; Out <field name="weight_out"/> kg</span>
+                        </div>
+                        <footer class="pt-1">
+                            <span class="fw-bold" invisible="not net_weight">Net <field name="net_weight"/> kg</span>
+                            <field name="picking_id" class="text-muted ms-auto"/>
+                        </footer>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_metal_weighbridge_pivot" model="ir.ui.view">
+        <field name="name">metal.weighbridge.ticket.pivot</field>
+        <field name="model">metal.weighbridge.ticket</field>
+        <field name="arch" type="xml">
+            <pivot string="Weighbridge" sample="1">
+                <field name="date" interval="day" type="row"/>
+                <field name="direction" type="col"/>
+                <field name="net_weight" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_metal_weighbridge_graph" model="ir.ui.view">
+        <field name="name">metal.weighbridge.ticket.graph</field>
+        <field name="model">metal.weighbridge.ticket</field>
+        <field name="arch" type="xml">
+            <graph string="Weighbridge" type="bar" stacked="1" sample="1">
+                <field name="date" interval="day"/>
+                <field name="direction"/>
+                <field name="net_weight" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
     <record id="view_metal_weighbridge_list" model="ir.ui.view">
         <field name="name">metal.weighbridge.ticket.list</field>
         <field name="model">metal.weighbridge.ticket</field>
@@ -68,8 +137,10 @@
                 <field name="vehicle"/>
                 <field name="partner_id"/>
                 <field name="goods" optional="show"/>
-                <field name="gross_weight" sum="Gross"/>
-                <field name="tare_weight" sum="Tare"/>
+                <field name="weight_in" sum="In"/>
+                <field name="weight_out" sum="Out"/>
+                <field name="gross_weight" sum="Gross" optional="hide"/>
+                <field name="tare_weight" sum="Tare" optional="hide"/>
                 <field name="net_weight" sum="Net"/>
                 <field name="picking_id" optional="show"/>
                 <field name="difference" optional="hide"/>
@@ -89,13 +160,14 @@
                 <field name="picking_id"/>
                 <filter name="in" string="Coming In" domain="[('direction', '=', 'in')]"/>
                 <filter name="out" string="Going Out" domain="[('direction', '=', 'out')]"/>
-                <filter name="open" string="Still Weighing" domain="[('state', '=', 'draft')]"/>
+                <filter name="open" string="Still on Site" domain="[('state', 'in', ('in', 'out'))]"/>
                 <separator/>
                 <filter name="date" string="Date" date="date"/>
                 <group>
                     <filter name="group_partner" string="Buyer / Seller" context="{'group_by': 'partner_id'}"/>
                     <filter name="group_vehicle" string="Vehicle" context="{'group_by': 'vehicle'}"/>
                     <filter name="group_day" string="Day" context="{'group_by': 'date:day'}"/>
+                    <filter name="group_state" string="Stage" context="{'group_by': 'state'}"/>
                 </group>
             </search>
         </field>
@@ -104,11 +176,11 @@
     <record id="action_metal_weighbridge" model="ir.actions.act_window">
         <field name="name">Weighbridge</field>
         <field name="res_model">metal.weighbridge.ticket</field>
-        <field name="view_mode">list,form</field>
+        <field name="view_mode">kanban,list,form,pivot,graph</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Weigh the first lorry</p>
-            <p>Weigh the lorry loaded and empty: the net weight is the goods. Link it to the receipt or delivery
-               to compare the scale with the paperwork, then print the two copies.</p>
+            <p>Weigh the lorry when it comes in and again when it goes out: the difference is the goods. Link it
+               to the receipt or delivery to compare the scale with the paperwork, then print the two copies.</p>
         </field>
     </record>
 </odoo>

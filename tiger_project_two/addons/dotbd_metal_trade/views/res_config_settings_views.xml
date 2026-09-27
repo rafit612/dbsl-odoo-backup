@@ -33,6 +33,13 @@
                                 <field name="mt_wastage_product_id" options="{'no_create': True}"/>
                             </div>
                         </setting>
+                        <setting id="mt_scrap_locations" string="Where scrapped wastage is booked" company_dependent="1"
+                                 help="Each cutting says whether its scrapped waste is normal or abnormal. Give the normal scrap location a direct cost (COGS) account and the abnormal one an operating expense account, in Inventory → Configuration → Locations.">
+                            <div class="row"><label for="mt_scrap_normal_location_id" class="col-lg-5 o_light_label"/>
+                                <field name="mt_scrap_normal_location_id" options="{'no_create': True}"/></div>
+                            <div class="row"><label for="mt_scrap_abnormal_location_id" class="col-lg-5 o_light_label"/>
+                                <field name="mt_scrap_abnormal_location_id" options="{'no_create': True}"/></div>
+                        </setting>
                     </block>
                     <block title="Letters of Credit" name="metal_lc_setting_container">
                         <setting id="mt_lc_post_entries" string="Book LC charges in accounting" company_dependent="1"

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_metal_workspace" model="ir.actions.report">
+        <field name="name">Order Workspace Queries</field>
+        <field name="model">metal.order.query</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dotbd_metal_trade.report_metal_workspace</field>
+        <field name="report_file">dotbd_metal_trade.report_metal_workspace</field>
+        <field name="print_report_name">'Order Queries'</field>
+        <field name="group_ids" eval="[(4, ref('dotbd_metal_trade.group_order_query'))]"/>
+    </record>
+    <template id="report_metal_workspace">
+        <t t-call="web.html_container"><t t-foreach="docs" t-as="query">
+            <t t-set="company" t-value="query.company_id"/>
+            <t t-set="detail" t-value="query._workspace_report_data()"/>
+            <t t-call="web.external_layout"><div class="page">
+                <h2>Order Workspace · <span t-field="query.name"/></h2>
+                <p>Customer: <span t-field="query.partner_id"/> · Warehouse: <span t-out="detail['warehouse']"/><br/>
+                    Created: <span t-field="query.create_date"/> · Progress: <span t-out="detail['stage'].replace('_', ' ').title()"/>
+                    <t t-if="detail['order']"> · Quotation / Order: <span t-out="detail['order']['name']"/></t>
+                </p>
+                <h3>Products and current stock</h3>
+                <t t-foreach="detail['lines']" t-as="line">
+                    <h5><span t-out="line['code']"/> · <span t-out="line['product']"/></h5>
+                    <p>Asked: <span t-out="line['asked']"/> kg · Ordered: <span t-out="line['ordered']"/> kg · Delivered: <span t-out="line['delivered']"/> kg · Free now in query warehouse: <span t-out="line['free']"/> kg</p>
+                    <table class="table table-sm"><thead><tr><th>Warehouse</th><th>Location</th><th>On hand kg</th><th>Reserved kg</th><th>Free kg</th></tr></thead><tbody><tr t-foreach="line['locations']" t-as="location"><td t-out="location['warehouse']"/><td t-out="location['location']"/><td t-out="location['on_hand']"/><td t-out="location['reserved']"/><td t-out="location['free']"/></tr></tbody></table>
+                    <p t-if="not line['locations']">No internal stock in this company.</p>
+                </t>
+                <h3>Recorded unserved demand</h3>
+                <table class="table table-sm"><thead><tr><th>Product</th><th>Asked kg</th><th>Served at event kg</th><th>Short kg</th><th>Reason</th></tr></thead><tbody><tr t-foreach="detail['shortages']" t-as="short"><td t-out="short['product']"/><td t-out="short['asked']"/><td t-out="short['served']"/><td t-out="short['short']"/><td t-out="short['reason']"/></tr></tbody></table>
+                <p t-if="not detail['shortages']">No shortages recorded.</p>
+                <h3>Inventory and invoices</h3>
+                <p t-foreach="detail['deliveries']" t-as="delivery"><span t-out="delivery['name']"/> · <span t-out="delivery['state']"/> · <span t-out="delivery['from']"/> → <span t-out="delivery['to']"/></p>
+                <p t-foreach="detail['invoices']" t-as="invoice"><span t-out="invoice['name']"/> · <span t-out="invoice['state']"/> · Payment: <span t-out="invoice['payment']"/> · Total: <span t-out="invoice['currency']"/> <span t-out="invoice['total']"/> · Due: <span t-out="invoice['due']"/></p>
+                <p class="text-muted">Free stock excludes reservations. Historical shortage events are separate from delivery progress. Complete means the full requested demand was delivered and invoiced; payment is tracked separately.</p>
+            </div></t>
+        </t></t>
+    </template>
+</odoo>

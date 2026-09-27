@@ -8,6 +8,8 @@ Run (the DB must have dotbd_metal_trade installed and nothing else created):
 
 The script commits at the end, so the database shows the finished scenario for manual browsing.
 """
+from datetime import timedelta
+
 from odoo import Command, fields
 
 RESULTS = []
@@ -369,7 +371,7 @@ check('18.2', 'costs in the goods', (shipment.cost_capitalized, shipment.cost_pe
 check('18.3', 'stock value after landed cost', round(lc2.remaining_value, 2), 823750.0)
 check('18.3', 'cost per kg', round(ss.standard_price, 2), 275.04)
 check('18.3', 'LC deposit', lc2.deposit_total, 75000.0)
-check('18.4', 'booking in accounting is off by default', company.mt_lc_post_entries, False)
+check('18.6', 'booking in accounting is off by default', company.mt_lc_post_entries, False)
 
 # ---------------------------------------------------------------- Part 19: order query and demand not served
 buyer = env['res.partner'].search([('name', '=', 'Northside Builders')])
@@ -417,7 +419,10 @@ delivery_q = order_q.picking_ids
 check('21.2', 'delivered', order_q.order_line.qty_delivered, 2995.0)
 ticket = env['metal.weighbridge.ticket'].create({'picking_id': delivery_q.id, 'vehicle': 'TRK-4471',
                                                  'partner_id': buyer.id, 'goods': 'SS coil',
-                                                 'gross_weight': 14210.0, 'tare_weight': 11200.0})
+                                                 'direction': 'out', 'weight_in': 11200.0})
+check('21.3', 'ticket waits in stage Weighed In', ticket.state, 'in')
+ticket.action_weigh_out()
+ticket.weight_out = 14210.0
 check('21.3', 'net weight / difference', (ticket.net_weight, ticket.difference), (3010.0, 15.0))
 ticket.action_done()
 html = env['ir.actions.report']._render_qweb_html('dotbd_metal_trade.action_report_metal_weighbridge', ticket.ids)[0].decode()
@@ -430,6 +435,72 @@ env['metal.delivery.report'].flush_model()
 check('21.5', 'delivery report WH', (rep_w, rep_c), (2995.0, 3.0))
 board = env['metal.kpi.dashboard'].create({'product_id': ss.id})
 check('21.5', 'KPIs: delivered / low alerts', (board.delivered_qty, board.low_alert_count), (2995.0, 1))
+
+# Dashboard extension: the on-screen summary and PDF use the same filtered records.
+board.analysis_source = 'request'
+check('21.6', 'dashboard grouped requests', sum(r['qty'] for r in board._analysis_rows()), board.asked_qty)
+check('21.6', 'dashboard renders chart and table', '<table' in board.analysis_html, True)
+for grouping in ('customer', 'month', 'state'):
+    board.group_by = grouping
+    check('21.6', 'dashboard grouping ' + grouping, sum(r['qty'] for r in board._analysis_rows()), board.asked_qty)
+report_html = env['ir.actions.report']._render_qweb_html('dotbd_metal_trade.action_report_metal_kpi', board.ids)[0]
+check('21.6', 'dashboard PDF template', b'Metal Trade KPI Dashboard' in report_html, True)
+
+# ---------------------------------------------------------------- Part 23: amendment, cash part, Incoterm, progress, expiry
+lc2.planned_shipment_count = 3
+check('23.1', 'shipment progress (S1 received)', lc2.shipment_progress, '1 / 3 received')
+new_expiry = fields.Date.context_today(lc2) + timedelta(days=90)
+amend_ctx = lc2.action_mt_amend()['context']
+amendment = env['metal.lc.amendment'].with_context(amend_ctx).create({
+    'reason': 'Second shipment delayed by the supplier', 'new_expiry_date': new_expiry, 'charge': 2500.0})
+amendment.action_apply()
+check('23.2', 'amendment applied, expiry extended', (amendment.name, lc2.expiry_date), ('LC-0925-002 / AMD-1', new_expiry))
+check('23.2', 'amendment charge in LC costs', (amendment.charge_line_id.amount, amendment.charge_line_id.state), (2500.0, 'confirmed'))
+lc2.non_lc_value = 50000.0
+env['metal.lc.cash.payment'].create({'lc_id': lc2.id, 'amount': 30000.0, 'method': 'cash', 'reference': 'CASH-1'})
+lc2.invalidate_recordset()
+check('23.3', 'cash part paid / due', (lc2.cash_paid, lc2.cash_due), (30000.0, 20000.0))
+shipment.incoterm_id = env.ref('account.incoterm_CIF')
+freight_line = env['metal.lc.cost.line'].create({'lc_id': lc2.id, 'shipment_id': shipment.id,
+                                                 'cost_type_id': env.ref('dotbd_metal_trade.cost_type_freight').id,
+                                                 'amount_fc': 8000.0})
+try:
+    with env.cr.savepoint():
+        freight_line.action_confirm()
+    blocked = False
+except Exception:
+    blocked = True
+check('23.4', 'CIF: sea freight refused (already in the price)', blocked, True)
+freight_line.unlink()
+lc2.expiry_date = fields.Date.context_today(lc2) + timedelta(days=10)
+check('23.5', 'expiry within 30 days', lc2.expiry_status, 'soon')
+lc2._cron_expiry_warning()
+check('23.5', 'responsible gets a to-do', bool(lc2.activity_ids), True)
+
+# ---------------------------------------------------------------- Step 19.4: Order Workspace
+workspace = env['metal.trade.workspace']
+found = workspace.search_products('SS0001', wh.id)['products']
+check('19.4', 'workspace finds the product by short code', [p['code'] for p in found], ['SS0001'])
+ws_query = env['metal.order.query'].browse(workspace.create_query(buyer.id, wh.id, [{'product_id': ss.id, 'qty': 500.0}])['id'])
+check('19.4', 'workspace query with its demand request', (ws_query.partner_id, len(env['metal.demand.request'].search([('query_id', '=', ws_query.id)]))), (buyer, 1))
+
+# ---------------------------------------------------------------- Steps 18.4-18.5 and 5.5: the accountant's rules
+port_estimate = env['metal.lc.cost.line'].create({
+    'lc_id': lc2.id, 'shipment_id': shipment.id, 'cost_type_id': env.ref('dotbd_metal_trade.cost_type_port_charges').id,
+    'amount_fc': 5000.0, 'provisional': True})
+port_estimate.action_confirm()
+shipment._mt_landed_cost(port_estimate).button_validate()
+port_estimate.final_amount_fc = 5600.0
+port_estimate.action_mt_final_bill()
+check('18.4', 'final bill difference into the goods', (port_estimate.provisional, port_estimate.variance_line_ids.amount,
+                                                       port_estimate.variance_line_ids.state), (False, 600.0, 'capitalized'))
+shipment.amount = 750000.0
+check('18.5', 'margin share of S1 (whole LC value)', shipment.margin_share, 75000.0)
+shipment.action_mt_release_margin()
+lc2.invalidate_recordset()
+check('18.5', 'margin released / still held', (lc2.margin_settled, lc2.refund_amount), (75000.0, 0.0))
+check('5.5', 'bank fees are expenses', env.ref('dotbd_metal_trade.cost_type_bank_charge').capitalize, False)
+check('5.5', 'wastage is normal unless said otherwise', env['metal.process.order'].new({}).wastage_kind, 'normal')
 
 env.cr.commit()
 print('WALKTHROUGH %s: %d checks, %d failed' % ('OK' if all(RESULTS) else 'FAILED', len(RESULTS), RESULTS.count(False)))

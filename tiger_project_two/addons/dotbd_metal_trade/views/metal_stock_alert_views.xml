@@ -4,39 +4,123 @@
         <field name="name">metal.stock.alert.form</field>
         <field name="model">metal.stock.alert</field>
         <field name="arch" type="xml">
-            <form string="Low Stock Alert">
+            <form string="Low Stock Alert" class="o_mt_guided_form">
                 <header>
                     <button name="action_check" type="object" string="Check Now" class="oe_highlight"/>
                     <field name="state" widget="statusbar"/>
                 </header>
                 <sheet>
                     <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
-                    <div class="oe_title"><h1><field name="name" placeholder="e.g. Mother coils at the factory"/></h1></div>
-                    <group>
-                        <group string="Watch">
-                            <field name="product_id"/>
-                            <field name="categ_id" invisible="product_id"/>
-                            <field name="count_uom_id" options="{'no_create': True}"/>
-                        </group>
-                        <group string="Where">
-                            <field name="warehouse_id" options="{'no_create': True}"/>
-                            <field name="location_id" options="{'no_create': True}"/>
-                            <field name="company_id" groups="base.group_multi_company"/>
-                        </group>
-                        <group string="Minimum">
-                            <field name="min_weight"/>
-                            <field name="min_count"/>
-                        </group>
-                        <group string="Now">
-                            <field name="free_weight" decoration-danger="state == 'low'"/>
-                            <field name="free_count" decoration-danger="state == 'low'"/>
-                            <field name="last_alert"/>
-                        </group>
-                    </group>
-                    <group>
-                        <field name="user_ids" widget="many2many_tags"/>
-                        <field name="active" invisible="1"/>
-                    </group>
+                    <div class="oe_title">
+                        <label for="name" string="Alert name"/>
+                        <h1><field name="name" widget="text" class="o_mt_wrap_title" placeholder="e.g. Mother coils at the factory"/></h1>
+                    </div>
+                    <div class="alert alert-danger d-flex align-items-center gap-2" role="alert" invisible="state != 'low' or not status_text">
+                        <i class="fa fa-exclamation-triangle fa-lg" title="Low stock"/><field name="status_text" readonly="1" nolabel="1"/>
+                    </div>
+                    <div class="alert alert-success d-flex align-items-center gap-2" role="status" invisible="state != 'ok' or not status_text">
+                        <i class="fa fa-check-circle fa-lg" title="Enough stock"/><field name="status_text" readonly="1" nolabel="1"/>
+                    </div>
+                    <div class="alert alert-info mb-4" role="status">
+                        <i class="fa fa-info-circle me-1" title="The rule"/><field name="rule_text" readonly="1" nolabel="1" class="d-inline"/>
+                    </div>
+                    <div class="row">
+                        <div class="col-lg-7">
+                            <h4 class="mt-2"><span class="badge rounded-pill text-bg-primary me-2">1</span>What to watch</h4>
+                            <p class="text-muted small mb-1">One product, or a whole category. Pick a form to count only mother coils, coils or pieces.</p>
+                            <group>
+                                <field name="product_id" placeholder="e.g. SS 304 Coil 2.0 mm"/>
+                                <field name="categ_id" invisible="product_id" placeholder="e.g. Stainless Coils"/>
+                                <field name="count_uom_id" options="{'no_create': True}" placeholder="Every form together"/>
+                            </group>
+                            <h4 class="mt-3"><span class="badge rounded-pill text-bg-primary me-2">2</span>Where</h4>
+                            <p class="text-muted small mb-1">A warehouse, or one store / factory location inside it. Leave both empty for the whole company.</p>
+                            <group>
+                                <field name="warehouse_id" options="{'no_create': True}" placeholder="Whole company"/>
+                                <field name="location_id" options="{'no_create': True}" placeholder="Whole warehouse"/>
+                                <field name="company_id" groups="base.group_multi_company"/>
+                            </group>
+                            <h4 class="mt-3"><span class="badge rounded-pill text-bg-primary me-2">3</span>Minimum</h4>
+                            <p class="text-muted small mb-1">Warn below this weight, this number of items, or both.</p>
+                            <group>
+                                <field name="min_weight"/>
+                                <field name="min_count"/>
+                            </group>
+                            <h4 class="mt-3"><span class="badge rounded-pill text-bg-primary me-2">4</span>Who to tell</h4>
+                            <p class="text-muted small mb-1">They get a message in Odoo and an e-mail.</p>
+                            <group>
+                                <field name="user_ids" widget="many2many_tags" placeholder="e.g. the factory manager"/>
+                            </group>
+                            <h4 class="mt-3"><i class="fa fa-bar-chart me-2"/>Now</h4>
+                            <p class="text-muted small mb-1">Figures of the last check. Click Check Now to refresh.</p>
+                            <group>
+                                <field name="free_weight" decoration-danger="state == 'low'" decoration-success="state == 'ok'"/>
+                                <field name="free_count" decoration-danger="state == 'low'" decoration-success="state == 'ok'"/>
+                                <field name="last_alert"/>
+                            </group>
+                            <field name="active" invisible="1"/>
+                        </div>
+                        <div class="col-lg-5">
+                            <div class="border rounded p-3 mt-2">
+                                <h4 class="mb-3"><i class="fa fa-book me-2"/>Guide: what each field does</h4>
+                                <div class="mb-3">
+                                    <div class="fw-bold"><span class="badge rounded-pill text-bg-secondary me-1">1</span>Product</div>
+                                    <div>The one product to watch.</div>
+                                    <div class="text-muted small fst-italic">Example: SS 304 Coil 2.0 mm (SS0001)</div>
+                                </div>
+                                <div class="mb-3">
+                                    <div class="fw-bold"><span class="badge rounded-pill text-bg-secondary me-1">1</span>Product Category</div>
+                                    <div>Instead of one product: the total of every product in a category. Shown when Product is empty.</div>
+                                    <div class="text-muted small fst-italic">Example: Stainless Coils: warn when all stainless coils together run low</div>
+                                </div>
+                                <div class="mb-3">
+                                    <div class="fw-bold"><span class="badge rounded-pill text-bg-secondary me-1">1</span>Form</div>
+                                    <div>Count only one form. Empty = every form together.</div>
+                                    <div class="text-muted small fst-italic">Example: Mother Coil: the factory needs whole mother coils; cut pieces do not help it</div>
+                                </div>
+                                <div class="mb-3">
+                                    <div class="fw-bold"><span class="badge rounded-pill text-bg-secondary me-1">2</span>Warehouse</div>
+                                    <div>Watch one warehouse. Empty = the whole company.</div>
+                                    <div class="text-muted small fst-italic">Example: Field/Factory Warehouse</div>
+                                </div>
+                                <div class="mb-3">
+                                    <div class="fw-bold"><span class="badge rounded-pill text-bg-secondary me-1">2</span>Store / Factory</div>
+                                    <div>Watch one place inside the warehouse (and what is under it). Empty = the whole warehouse.</div>
+                                    <div class="text-muted small fst-italic">Example: FLD/Stock for the factory floor, MH/Stock for the city store</div>
+                                </div>
+                                <div class="mb-3">
+                                    <div class="fw-bold"><span class="badge rounded-pill text-bg-secondary me-1">3</span>Minimum Weight</div>
+                                    <div>Warn when fewer kg than this are free.</div>
+                                    <div class="text-muted small fst-italic">Example: 500: warn below 500 kg</div>
+                                </div>
+                                <div class="mb-3">
+                                    <div class="fw-bold"><span class="badge rounded-pill text-bg-secondary me-1">3</span>Minimum Coils/Pieces</div>
+                                    <div>Warn when fewer items of the form are free. Set one minimum or both; either one is enough to warn.</div>
+                                    <div class="text-muted small fst-italic">Example: 2: warn when fewer than 2 mother coils are left</div>
+                                </div>
+                                <div class="mb-3">
+                                    <div class="fw-bold"><span class="badge rounded-pill text-bg-secondary me-1">4</span>Tell</div>
+                                    <div>Who gets the message and the e-mail.</div>
+                                    <div class="text-muted small fst-italic">Example: The factory manager for a factory rule, the store keeper for a store rule</div>
+                                </div>
+                                <div class="mb-3">
+                                    <div class="fw-bold">Free Weight / Coils/Pieces</div>
+                                    <div>On hand minus what open deliveries already reserved, at the last check.</div>
+                                    <div class="text-muted small fst-italic">Example: 1,000 kg on hand, 400 kg reserved = 600 kg free</div>
+                                </div>
+                                <div class="mb-3">
+                                    <div class="fw-bold">Last Warned</div>
+                                    <div>When the people were last told. They are told once when stock goes low, and again only after it went back above the minimum and dropped again.</div>
+                                    <div class="text-muted small fst-italic">Example: No message every hour for the same shortage</div>
+                                </div>
+                                <div class="mb-3">
+                                    <div class="fw-bold">Check Now</div>
+                                    <div>Refresh the figures now. The check also runs by itself every hour.</div>
+                                    <div class="text-muted small fst-italic">Example: After a receipt, to see the rule go back to Enough</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </sheet>
                 <chatter/>
             </form>

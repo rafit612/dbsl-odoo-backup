@@ -25,7 +25,8 @@ numbers, and `03_ARCHITECTURE.md` for the technical decisions behind each item.
   and what is left on the coil, without the Manufacturing app.
 - Cost moves with the weight; the lot and its Letter of Credit stay on every output.
 - **Wastage**, chosen per cutting: written off as standard Odoo Scrap, kept as a sellable scrap product in
-  stock, or folded into the cost of the good output. A company default is set once in Settings.
+  stock, or folded into the cost of the good output. A company default is set once in Settings. Scrapped wastage is
+  marked normal (a direct cost) or abnormal (an operating loss) and booked on its own scrap location's account.
 - **Leftover coil**: the remainder of a partly cut mother coil moves to its own form, so mother / cut /
   leftover coils are counted separately.
 - A dedicated, simple **Factory app** (Cutting + Coil & Piece Stock) for the cutting floor.
@@ -49,6 +50,18 @@ numbers, and `03_ARCHITECTURE.md` for the technical decisions behind each item.
 - **Profit per LC / per shipment**: purchased, received, cut, wasted, sold and returned weight; revenue,
   cost of goods sold, gross profit, margin %; what is still in stock and its value — live while the LC is
   still open.
+- **Amendments**: amount, expiry and last shipment date changed through an amendment record that keeps the old values,
+  lists what changed, and books the bank's charge as an LC cost.
+- **Paid outside the LC**: the part of the goods paid to the supplier in cash or TT, with 1st, 2nd, 3rd... payments,
+  adjust/short and the amount still due.
+- **Incoterms** on each shipment: a charge the Incoterm already covers (sea freight or insurance on CIF) cannot be
+  added twice by mistake.
+- **Shipment progress** ("2 / 4 received"), **expiry warnings** (banner, colour in list and kanban, a to-do for the
+  responsible person 30, 15 and 7 days before), and the **LC amount in the company currency** at the bank's rate.
+- **Margin released shipment by shipment**: each shipment's share of the margin (by invoice value) is released back
+  to the bank; what the bank still holds is visible until the final refund is checked.
+- **Estimate first, final bill later**: estimated clearing and port costs go into the goods at receipt; the real bill
+  adds or takes back the difference at once, and the share of goods already sold goes to the cost of goods sold.
 - **Close wizard**: blocks closing while a shipment is uncosted or costs are still pending, and asks you to
   confirm an unverified refund; prints a reconciliation PDF.
 - **Optional accounting entries for LC charges** (off by default): once switched on and the accounts are
@@ -89,7 +102,8 @@ numbers, and `03_ARCHITECTURE.md` for the technical decisions behind each item.
 
 ## 6. Operations
 
-- **Weighbridge ticket**: gross and tare weight with their times, computed net weight, optional link to a
+- **Weighbridge ticket** in three stages, Weighed In → Weighed Out → Done, on a kanban board: the weight when the
+  lorry arrives and when it leaves, each with its time; gross and tare follow from the direction; net weight, optional link to a
   receipt/delivery with a scale-vs-transfer difference, vehicle, buyer/seller, charge, handler, remark.
   Prints one PDF with two copies side by side ("For Keeping" / "For Submission").
 - **Low-stock alerts**: set a minimum (kg and/or count) per product or category, optionally per form, per
@@ -98,7 +112,17 @@ numbers, and `03_ARCHITECTURE.md` for the technical decisions behind each item.
 - **Delivery report**: kg and coil/piece counts delivered, per warehouse, per store (location) or both,
   with customer returns counted negative; list, pivot and graph views.
 
-## 7. Access, multi-company and setup
+## 7. Metal Dashboard
+
+- Its own home-screen app over Metal Trade, Letters of Credit and the Factory: KPI cards, charts (Chart.js), lists and
+  a grouped analysis table on one custom page, following Odoo's light and dark theme.
+- Filters: period presets or dates, warehouse, product by name or short code, category, customer / vendor, Letter of
+  Credit, all with autocomplete; every card and row opens the records behind it.
+- Sections follow the user's rights; stock value only for inventory managers.
+- Kanban views for Letters of Credit (by state), LC Lots, Shipments (pipeline), Packing Lists (progress) and the
+  Weighbridge; pivot and graph views for LCs, Shipments and Weighbridge; an LC expiry calendar.
+
+## 8. Access, multi-company and setup
 
 - **One access right per feature** (Letters of Credit, Coil Processing, Sales/Inventory Kiosk, Customer
   Due, Stock from Other Warehouse, Return Adjustment, Match Order to Delivered, Count Adjustments, Order

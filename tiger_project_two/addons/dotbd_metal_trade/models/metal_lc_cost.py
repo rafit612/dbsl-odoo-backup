@@ -153,6 +153,9 @@ class MetalLcCostLine(models.Model):
                                            charge=line.name or line.cost_type_id.name, missing=', '.join(missing)))
             label = '%s — %s' % (line.lc_id.name, line.name or line.cost_type_id.name)
             partner = line.partner_id.id or False
+            amount = line.amount
+            if amount < 0:  # a final bill lower than the estimate: the entry runs the other way
+                debit, credit, amount = credit, debit, -amount
             move = self.env['account.move'].create({
                 'move_type': 'entry',
                 'journal_id': company.mt_lc_journal_id.id,
@@ -160,8 +163,8 @@ class MetalLcCostLine(models.Model):
                 'ref': line.reference or label,
                 'company_id': company.id,
                 'line_ids': [
-                    Command.create({'name': label, 'account_id': debit.id, 'debit': line.amount, 'partner_id': partner}),
-                    Command.create({'name': label, 'account_id': credit.id, 'credit': line.amount,
+                    Command.create({'name': label, 'account_id': debit.id, 'debit': amount, 'partner_id': partner}),
+                    Command.create({'name': label, 'account_id': credit.id, 'credit': amount,
                                     'partner_id': partner}),
                 ],
             })
@@ -249,3 +252,29 @@ class StockLandedCost(models.Model):
                 for adjustment_id, value in values.items():
                     adjustments.browse(adjustment_id).additional_landed_cost = value
         return result
+
+
+class StockValuationAdjustmentLines(models.Model):
+    _inherit = 'stock.valuation.adjustment.lines'
+
+    def _create_account_move_line(self, credit_account_id, debit_account_id, remaining_qty):
+        """Odoo moves only the in-stock share of a landed cost into stock (stock_landed_cost.py:367-384); the share
+        of goods already sold stays on the credit account. When LC charges are booked on the clearing account
+        (AD-23) that share belongs in the cost of goods sold, in the same entry."""
+        lines = super()._create_account_move_line(credit_account_id, debit_account_id, remaining_qty)
+        cost = self.cost_id
+        if not (cost.mt_shipment_id and cost.company_id.mt_lc_post_entries and self.cost_line_id.account_id
+                and self.quantity):
+            return lines
+        sold = self.quantity - max(remaining_qty, 0.0)
+        amount = self.additional_landed_cost * sold / self.quantity if sold > 0 else 0.0
+        expense = self.product_id.product_tmpl_id.get_product_accounts()['expense']
+        if cost.company_id.currency_id.is_zero(amount) or not expense:
+            return lines
+        base = dict(self._prepare_account_move_line_values(), name='%s (%s)' % (self.name, self.env._('sold')))
+        cogs, clearing = dict(base, account_id=expense.id), dict(base, account_id=credit_account_id)
+        if amount > 0:
+            cogs['debit'], clearing['credit'] = amount, amount
+        else:
+            cogs['credit'], clearing['debit'] = -amount, -amount
+        return list(lines or []) + [[0, 0, cogs], [0, 0, clearing]]

@@ -44,6 +44,9 @@ class MetalStockAlert(models.Model):
     free_count = fields.Float('Free Coils/Pieces', digits='Product Unit', compute='_compute_free', store=True)
     state = fields.Selection([('ok', 'Enough'), ('low', 'Low')], default='ok', readonly=True, tracking=True)
     last_alert = fields.Datetime('Last Warned', readonly=True)
+    rule_text = fields.Char('The Rule', compute='_compute_texts',
+                            help="The rule in one sentence, as it is set on this form.")
+    status_text = fields.Char('Status', compute='_compute_texts')
 
     _check_minimum = models.Constraint('CHECK(min_weight >= 0 AND min_count >= 0)',
                                        'A minimum cannot be negative.')
@@ -69,6 +72,36 @@ class MetalStockAlert(models.Model):
                 what = '%s (%s)' % (what, alert.count_uom_id.name)
             where = alert.location_id.display_name or alert.warehouse_id.name or alert.company_id.name or ''
             alert.name = '%s @ %s' % (what, where) if what else where
+
+    @api.depends('product_id', 'categ_id', 'count_uom_id', 'warehouse_id', 'location_id', 'min_weight',
+                 'min_count', 'user_ids', 'free_weight', 'free_count', 'state', 'last_alert')
+    def _compute_texts(self):
+        for alert in self:
+            what = alert.product_id.display_name or (
+                alert.categ_id and self.env._('every product of %s', alert.categ_id.display_name))
+            minimums = []
+            if alert.min_weight:
+                minimums.append(self.env._('%s kg', _fmt(alert.min_weight)))
+            if alert.min_count:
+                minimums.append(self.env._('%(count)s %(form)s', count=_fmt(alert.min_count),
+                                           form=alert.count_uom_id.name or self.env._('coils/pieces')))
+            if not what or not minimums:
+                alert.rule_text = self.env._('Choose what to watch (step 1) and set a minimum (step 3).')
+                alert.status_text = False
+                continue
+            if alert.count_uom_id:
+                what = '%s (%s)' % (what, alert.count_uom_id.name)
+            where = alert.location_id.display_name or alert.warehouse_id.name or self.env._('the whole company')
+            people = ', '.join(alert.user_ids.mapped('name')) or self.env._('nobody yet')
+            alert.rule_text = self.env._(
+                'Tell %(people)s when free %(what)s at %(where)s drops below %(minimum)s.',
+                people=people, what=what, where=where, minimum=self.env._(' or ').join(minimums))
+            figures = self.env._('%(weight)s kg and %(count)s coils/pieces free',
+                                 weight=_fmt(alert.free_weight), count=_fmt(alert.free_count))
+            if alert.state == 'low':
+                alert.status_text = self.env._('Low: only %s.', figures)
+            else:
+                alert.status_text = self.env._('Enough: %s.', figures)
 
     def _domain(self):
         self.ensure_one()

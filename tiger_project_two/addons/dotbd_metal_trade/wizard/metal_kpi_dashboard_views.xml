@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <odoo>
     <record id="view_metal_kpi_dashboard_form" model="ir.ui.view">
         <field name="name">metal.kpi.dashboard.form</field>
@@ -16,36 +16,40 @@
                         </group>
                         <group>
                             <field name="categ_id" options="{'no_create': True}"/>
-                            <field name="product_id" options="{'no_create': True}"/>
+                            <field name="product_id" placeholder="Search product name or short code…" context="{'display_default_code': True}" options="{'no_create': True}"/>
+                            <field name="customer_id" placeholder="Search customer…" options="{'no_create': True}"/>
+                            <field name="search_text" placeholder="Product name or short code…"/>
                             <field name="uom_id" invisible="1"/>
                         </group>
                     </group>
-                    <button name="action_refresh" type="object" string="Refresh" class="btn-secondary"/>
+                    <button name="action_refresh" type="object" string="Refresh" class="btn-secondary" groups="dotbd_metal_trade.group_order_query"/>
+                    <button name="action_download_pdf" type="object" string="Download PDF" icon="fa-download" class="btn-primary ms-2" groups="dotbd_metal_trade.group_order_query"/>
+                    <p class="text-muted mt-2">Filters update automatically when a value is selected or a search is entered. Low stock alerts apply to all customers.</p>
                     <h4 class="mt-3">Market demand</h4>
                     <div class="row g-2">
                         <div class="col-6 col-lg-3">
-                            <button name="action_view_demands" type="object" class="btn btn-primary w-100 text-start p-3">
+                            <button name="action_view_demands" type="object" class="btn btn-primary w-100 text-start p-3" groups="dotbd_metal_trade.group_order_query">
                                 <div class="fs-3 fw-bold"><field name="demand_count" class="d-inline"/></div>
                                 <div>Unique Market Demand</div>
                                 <div class="small text-muted"><field name="demand_qty" class="d-inline"/> <span>kg</span> underlying</div>
                             </button>
                         </div>
                         <div class="col-6 col-lg-3">
-                            <button name="action_view_requests" type="object" class="btn btn-light border w-100 text-start p-3">
+                            <button name="action_view_requests" type="object" class="btn btn-light border w-100 text-start p-3" groups="dotbd_metal_trade.group_order_query">
                                 <div class="fs-3 fw-bold"><field name="request_count" class="d-inline"/></div>
                                 <div>Requests</div>
                                 <div class="small text-muted"><field name="asked_qty" class="d-inline"/> <span>kg</span> asked in total</div>
                             </button>
                         </div>
                         <div class="col-6 col-lg-3">
-                            <button name="action_view_unfulfilled" type="object" class="btn btn-light border w-100 text-start p-3">
+                            <button name="action_view_unfulfilled" type="object" class="btn btn-light border w-100 text-start p-3" groups="dotbd_metal_trade.group_order_query">
                                 <div class="fs-3 fw-bold"><field name="unfulfilled_count" class="d-inline"/></div>
                                 <div>Unfulfilled Demand</div>
                                 <div class="small text-muted"><field name="unfulfilled_qty" class="d-inline"/> <span>kg</span> still open</div>
                             </button>
                         </div>
                         <div class="col-6 col-lg-3">
-                            <button name="action_view_demands" type="object" class="btn btn-light border w-100 text-start p-3">
+                            <button name="action_view_demands" type="object" class="btn btn-light border w-100 text-start p-3" groups="dotbd_metal_trade.group_order_query">
                                 <div class="fs-3 fw-bold"><field name="sold_qty" class="d-inline"/> <field name="uom_id" class="fs-6" options="{'no_open': True}"/></div>
                                 <div>Sales Against Demand</div>
                             </button>
@@ -54,31 +58,31 @@
                     <h4 class="mt-3">Who is asking</h4>
                     <div class="row g-2">
                         <div class="col-6 col-lg-3">
-                            <button name="action_view_requests" type="object" class="btn btn-light border w-100 text-start p-3">
+                            <button name="action_view_requests" type="object" class="btn btn-light border w-100 text-start p-3" groups="dotbd_metal_trade.group_order_query">
                                 <div class="fs-3 fw-bold"><field name="end_customer_count" class="d-inline"/></div>
                                 <div>Unique End Customers</div>
                             </button>
                         </div>
                         <div class="col-6 col-lg-3">
-                            <button name="action_view_direct" type="object" class="btn btn-light border w-100 text-start p-3">
+                            <button name="action_view_direct" type="object" class="btn btn-light border w-100 text-start p-3" groups="dotbd_metal_trade.group_order_query">
                                 <div class="fs-3 fw-bold"><field name="direct_qty" class="d-inline"/> <field name="uom_id" class="fs-6" options="{'no_open': True}"/></div>
                                 <div>Direct Demand</div>
                             </button>
                         </div>
                         <div class="col-6 col-lg-3">
-                            <button name="action_view_competitor" type="object" class="btn btn-light border w-100 text-start p-3">
+                            <button name="action_view_competitor" type="object" class="btn btn-light border w-100 text-start p-3" groups="dotbd_metal_trade.group_order_query">
                                 <div class="fs-3 fw-bold"><field name="competitor_qty" class="d-inline"/> <field name="uom_id" class="fs-6" options="{'no_open': True}"/></div>
                                 <div>Competitor Demand</div>
                             </button>
                         </div>
                         <div class="col-6 col-lg-3">
-                            <button name="action_view_duplicates" type="object" class="btn btn-light border w-100 text-start p-3">
+                            <button name="action_view_duplicates" type="object" class="btn btn-light border w-100 text-start p-3" groups="dotbd_metal_trade.group_order_query">
                                 <div class="fs-3 fw-bold"><field name="duplicate_count" class="d-inline"/></div>
                                 <div>Linked / Duplicate</div>
                             </button>
                         </div>
                         <div class="col-6 col-lg-3">
-                            <button name="action_view_unverified" type="object" class="btn btn-light border w-100 text-start p-3">
+                            <button name="action_view_unverified" type="object" class="btn btn-light border w-100 text-start p-3" groups="dotbd_metal_trade.group_order_query">
                                 <div class="fs-3 fw-bold"><field name="unverified_count" class="d-inline"/></div>
                                 <div>Unverified</div>
                             </button>
@@ -87,25 +91,61 @@
                     <h4 class="mt-3">Served and stock</h4>
                     <div class="row g-2">
                         <div class="col-6 col-lg-3">
-                            <button name="action_view_lost" type="object" class="btn btn-light border w-100 text-start p-3">
+                            <button name="action_view_lost" type="object" class="btn btn-light border w-100 text-start p-3" groups="dotbd_metal_trade.group_order_query">
                                 <div class="fs-3 fw-bold"><field name="lost_qty" class="d-inline"/> <field name="uom_id" class="fs-6" options="{'no_open': True}"/></div>
                                 <div>Demand Not Served</div>
                                 <div class="small text-muted"><field name="lost_count" class="d-inline"/> times</div>
                             </button>
                         </div>
                         <div class="col-6 col-lg-3">
-                            <button name="action_view_delivered" type="object" class="btn btn-light border w-100 text-start p-3">
+                            <button name="action_view_delivered" type="object" class="btn btn-light border w-100 text-start p-3" groups="dotbd_metal_trade.group_order_query">
                                 <div class="fs-3 fw-bold"><field name="delivered_qty" class="d-inline"/> <field name="uom_id" class="fs-6" options="{'no_open': True}"/></div>
                                 <div>Delivered</div>
                             </button>
                         </div>
                         <div class="col-6 col-lg-3">
-                            <button name="action_view_alerts" type="object" class="btn btn-light border w-100 text-start p-3">
+                            <button name="action_view_alerts" type="object" class="btn btn-light border w-100 text-start p-3" groups="dotbd_metal_trade.group_order_query">
                                 <div class="fs-3 fw-bold"><field name="low_alert_count" class="d-inline"/></div>
                                 <div>Low Stock Alerts</div>
                             </button>
                         </div>
                     </div>
+                    <h4 class="mt-3" groups="sales_team.group_sale_salesman">Confirmed sales orders</h4>
+                    <button name="action_view_orders" type="object" class="btn btn-light border p-3" groups="sales_team.group_sale_salesman">
+                        <div class="fs-3"><field name="order_count" class="d-inline"/></div>
+                        <div>Orders · <field name="ordered_qty" class="d-inline"/> kg ordered</div>
+                    </button>
+                    <group string="Analysis" class="mt-4">
+                        <field name="analysis_source"/>
+                        <field name="group_by"/>
+                    </group>
+                    <div class="d-flex gap-2 mb-3">
+                        <button name="action_analysis_graph" type="object" string="Interactive Graph / Chart" icon="fa-bar-chart" class="btn-secondary" groups="dotbd_metal_trade.group_order_query"/>
+                        <button name="action_analysis_table" type="object" string="Pivot Table" icon="fa-table" class="btn-secondary" groups="dotbd_metal_trade.group_order_query"/>
+                        <button name="action_analysis_list" type="object" string="Search / Filter List" icon="fa-list" class="btn-secondary" groups="dotbd_metal_trade.group_order_query"/>
+                    </div>
+                    <field name="analysis_html" widget="html" readonly="1" nolabel="1"/>
+                    <notebook>
+                        <page string="Demand Details">
+                            <field name="demand_ids" readonly="1" nolabel="1">
+                                <list create="0" delete="0">
+                                    <field name="name"/><field name="date"/><field name="product_id"/>
+                                    <field name="product_code"/><field name="end_customer_id"/>
+                                    <field name="quantity" sum="Underlying kg"/><field name="sold_qty" sum="Sold kg"/>
+                                    <field name="state" widget="badge"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Request Details">
+                            <field name="request_ids" readonly="1" nolabel="1">
+                                <list create="0" delete="0">
+                                    <field name="date"/><field name="product_id"/><field name="product_code"/>
+                                    <field name="partner_id"/><field name="end_customer_id"/><field name="party_type"/>
+                                    <field name="quantity" sum="Asked kg"/><field name="state" widget="badge"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
                     <p class="text-muted mt-3">Unique market demand counts each real need once: when several parties ask
                        for the same metal for the same end customer, the requests share one demand. Click a figure to
                        see the records behind it.</p>

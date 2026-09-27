@@ -15,6 +15,14 @@ class ResCompany(models.Model):
         help="Default on new processing orders; every cutting can still be changed.")
     mt_wastage_product_id = fields.Many2one(
         'product.product', 'Default Scrap Product', check_company=True, domain="[('is_storable', '=', True)]")
+    # scrapped cutting waste: normal waste is a cost of sales, abnormal waste an operating loss; each scrap location
+    # carries its own account (stock_account/models/stock_move.py:221-226)
+    mt_scrap_normal_location_id = fields.Many2one(
+        'stock.location', 'Normal Wastage Goes To', check_company=True, domain="[('usage', '=', 'inventory')]",
+        help="Scrap location for the usual cutting waste. Give it a direct cost / COGS account.")
+    mt_scrap_abnormal_location_id = fields.Many2one(
+        'stock.location', 'Abnormal Wastage Goes To', check_company=True, domain="[('usage', '=', 'inventory')]",
+        help="Scrap location for unexpected waste. Give it an operating expense account.")
     # optional journal entries for LC charges (03 AD-23); off by default, the accountant maps the accounts first
     mt_lc_post_entries = fields.Boolean(
         'Book LC Charges in Accounting', default=False,
@@ -37,6 +45,8 @@ class ResConfigSettings(models.TransientModel):
         related='company_id.mt_invoice_show_previous_due', readonly=False)
     mt_wastage_mode = fields.Selection(related='company_id.mt_wastage_mode', readonly=False)
     mt_wastage_product_id = fields.Many2one(related='company_id.mt_wastage_product_id', readonly=False)
+    mt_scrap_normal_location_id = fields.Many2one(related='company_id.mt_scrap_normal_location_id', readonly=False)
+    mt_scrap_abnormal_location_id = fields.Many2one(related='company_id.mt_scrap_abnormal_location_id', readonly=False)
     mt_lc_post_entries = fields.Boolean(related='company_id.mt_lc_post_entries', readonly=False)
     mt_lc_journal_id = fields.Many2one(related='company_id.mt_lc_journal_id', readonly=False)
     mt_lc_clearing_account_id = fields.Many2one(related='company_id.mt_lc_clearing_account_id', readonly=False)

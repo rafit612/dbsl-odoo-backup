@@ -41,3 +41,9 @@ Read with: [01 requirements](01_REQUIREMENTS_AND_FIT_GAP.md) · [02 module inven
 3. Should a delivery with shortage **never** create a backorder, or ask each time?
 4. Which LC costs go into product cost (landed cost) versus expense?
 5. Previous due printed on every invoice, or only on request?
+
+## KPI dashboard extension — 2026-09-23
+
+Keep the existing form URL and KPI cards. Add automatic filter recomputation, product/code and customer autocomplete, grouped analysis on the dashboard, native graph/pivot/list actions, and a shared QWeb chart/table for PDF export. Confirmed order quantities use standard sales analysis and respect sales access.
+
+Validation: isolated database `tiger2_kpi_20260923`, 8 dashboard regression tests passed; fresh-base guide walkthrough passed all 120 checks. Browser checks passed for order grouping, live code search, native graph/pivot navigation and an actual PDF download, with no JavaScript errors. Existing deployment databases were not upgraded.

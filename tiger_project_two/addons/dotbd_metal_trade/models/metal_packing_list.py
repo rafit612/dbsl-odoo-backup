@@ -1,5 +1,5 @@
 from odoo import Command, api, fields, models
-from odoo.exceptions import UserError
+from odoo.exceptions import UserError, ValidationError
 
 from .metal_access import require_feature
 from .product import _fmt
@@ -91,6 +91,16 @@ class MetalPackingListLine(models.Model):
     move_line_id = fields.Many2one('stock.move.line', 'Receipt Line', readonly=True, copy=False)
     lot_id = fields.Many2one('stock.lot', 'Coil Lot', readonly=True, copy=False)
 
+    @api.constrains('label_no')
+    def _check_mt_label_unique(self):
+        for line in self.filtered('label_no'):
+            twin = self.search([('id', '!=', line.id), ('label_no', '=', line.label_no),
+                                ('company_id', '=', line.company_id.id)], limit=1)
+            if twin:
+                raise ValidationError(self.env._(
+                    "Label %(label)s is already on packing list %(packing)s. A coil label can be used only once.",
+                    label=line.label_no, packing=twin.packing_id.name))
+
     @api.onchange('product_id')
     def _onchange_product_id(self):
         if self.product_id and self.packing_id.lc_id:
@@ -121,16 +131,17 @@ class MetalPackingListLine(models.Model):
                     "No open receipt for %(product)s on %(order)s — it may be received already.",
                     product=line.product_id.display_name, order=line.purchase_order_id.name))
             # the label may already be a lot, or waiting on a receipt that is not validated yet
-            existing = self.env['stock.lot'].search([
-                ('name', '=', line.label_no), ('product_id', '=', line.product_id.id),
-                ('company_id', 'in', (False, line.company_id.id))], limit=1)
-            pending = self.env['stock.move.line'].search([
-                ('lot_name', '=', line.label_no), ('product_id', '=', line.product_id.id),
-                ('state', 'not in', ('done', 'cancel'))], limit=1)
+            # a coil label is unique for ever, across every product and every LC (client 2026-09-24)
+            existing = self.env['stock.lot'].sudo().search([
+                ('name', '=', line.label_no), ('company_id', 'in', (False, line.company_id.id))], limit=1)
+            pending = self.env['stock.move.line'].sudo().search([
+                ('lot_name', '=', line.label_no), ('state', 'not in', ('done', 'cancel')),
+                ('mt_packing_line_id', '!=', line.id)], limit=1)
             if existing or pending:
                 raise UserError(self.env._(
-                    "Label %(label)s is already used by another coil of %(product)s. Every coil keeps its own label.",
-                    label=line.label_no, product=line.product_id.display_name))
+                    "Label %(label)s is already used by another coil (%(product)s). Every coil keeps its own label, "
+                    "for ever.", label=line.label_no,
+                    product=(existing.product_id or pending.product_id).display_name))
             # the receipt was prepared with one line for the whole quantity; the first coil replaces it
             placeholders = move.move_line_ids.filtered(lambda ml: not ml.mt_packing_line_id and ml.state != 'done')
             placeholders.unlink()

@@ -55,3 +55,7 @@ access_metal_delivery_report_user,metal.delivery.report user,model_metal_deliver
 access_metal_stock_alert_read,metal.stock.alert read,model_metal_stock_alert,base.group_user,1,0,0,0
 access_metal_stock_alert_user,metal.stock.alert user,model_metal_stock_alert,group_stock_alert,1,1,1,1
 access_metal_kpi_dashboard,metal.kpi.dashboard,model_metal_kpi_dashboard,group_order_query,1,1,1,0
+access_metal_lc_amendment_read,metal.lc.amendment read,model_metal_lc_amendment,base.group_user,1,0,0,0
+access_metal_lc_amendment_user,metal.lc.amendment user,model_metal_lc_amendment,group_lc_user,1,1,1,0
+access_metal_lc_amendment_manager,metal.lc.amendment manager,model_metal_lc_amendment,group_lc_manager,1,1,1,1
+access_metal_lc_cash_payment_user,metal.lc.cash.payment user,model_metal_lc_cash_payment,group_lc_user,1,1,1,1

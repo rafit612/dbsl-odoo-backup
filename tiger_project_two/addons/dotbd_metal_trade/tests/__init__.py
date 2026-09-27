@@ -19,3 +19,8 @@ from . import test_delivery_report
 from . import test_stock_alert
 from . import test_kpi_dashboard
 from . import test_lc_accounting
+
+from . import test_workspace
+from . import test_dashboard
+from . import test_lc_extra
+from . import test_client_answers

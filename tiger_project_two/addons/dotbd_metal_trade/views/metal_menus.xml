@@ -1,38 +1,54 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <!-- ======================================================== Metal Trade app -->
+    <!-- ======================================================== Metal Dashboard: one screen over the three apps -->
+    <menuitem id="menu_metal_dashboard_root" name="Metal Dashboard" sequence="45"
+              web_icon="dotbd_metal_trade,static/description/dashboard_icon.png"
+              action="action_metal_dashboard" groups="dotbd_metal_trade.group_dashboard"/>
+
     <menuitem id="menu_metal_root" name="Metal Trade" sequence="46"
               web_icon="dotbd_metal_trade,static/description/icon.png" groups="base.group_user"/>
-    <menuitem id="menu_metal_sales_kiosk" name="Sales Kiosk" parent="menu_metal_root" sequence="1"
-              action="action_metal_sales_kiosk" groups="dotbd_metal_trade.group_sales_kiosk"/>
-    <menuitem id="menu_metal_stock_kiosk" name="Inventory Kiosk" parent="menu_metal_root" sequence="2"
-              action="action_metal_stock_kiosk" groups="dotbd_metal_trade.group_stock_kiosk"/>
-    <menuitem id="menu_metal_kpi_dashboard" name="KPI Dashboard" parent="menu_metal_root" sequence="3"
-              action="action_metal_kpi_dashboard" groups="dotbd_metal_trade.group_order_query"/>
-    <menuitem id="menu_metal_order_query" name="Order Query" parent="menu_metal_root" sequence="5"
+    <menuitem id="menu_metal_order_desk" name="Order Desk" parent="menu_metal_root" sequence="1" groups="base.group_user"/>
+    <menuitem id="menu_metal_workspace" name="Order Workspace" parent="menu_metal_order_desk" sequence="1"
+              action="action_metal_workspace" groups="dotbd_metal_trade.group_order_query"/>
+    <menuitem id="menu_metal_order_query" name="Order Queries" parent="menu_metal_order_desk" sequence="2"
               action="action_metal_order_query" groups="dotbd_metal_trade.group_order_query"/>
-    <menuitem id="menu_metal_demand_request" name="Demand Requests" parent="menu_metal_root" sequence="4"
+    <menuitem id="menu_metal_kpi_dashboard" name="KPI Dashboard" parent="menu_metal_order_desk" sequence="3"
+              action="action_metal_kpi_dashboard" groups="dotbd_metal_trade.group_order_query"/>
+
+    <menuitem id="menu_metal_sales" name="Sales" parent="menu_metal_root" sequence="2" groups="base.group_user"/>
+    <menuitem id="menu_metal_sales_kiosk" name="Sales Kiosk" parent="menu_metal_sales" sequence="1"
+              action="action_metal_sales_kiosk" groups="dotbd_metal_trade.group_sales_kiosk"/>
+
+    <menuitem id="menu_metal_demand_section" name="Demand &amp; Planning" parent="menu_metal_root" sequence="3" groups="base.group_user"/>
+    <menuitem id="menu_metal_demand_request" name="Demand Requests" parent="menu_metal_demand_section" sequence="1"
               action="action_metal_demand_request" groups="dotbd_metal_trade.group_order_query"/>
-    <menuitem id="menu_metal_market_demand" name="Market Demand" parent="menu_metal_root" sequence="8"
+    <menuitem id="menu_metal_market_demand" name="Market Demand" parent="menu_metal_demand_section" sequence="2"
               action="action_metal_market_demand" groups="dotbd_metal_trade.group_order_query"/>
-    <menuitem id="menu_metal_demand_planning" name="LC Planning" parent="menu_metal_root" sequence="9"
-              action="action_metal_demand_planning" groups="dotbd_metal_trade.group_order_query"/>
-    <menuitem id="menu_metal_demand" name="Demand Not Served" parent="menu_metal_root" sequence="6"
+    <menuitem id="menu_metal_demand" name="Demand Not Served" parent="menu_metal_demand_section" sequence="3"
               action="action_metal_demand_shortage" groups="dotbd_metal_trade.group_order_query"/>
-    <menuitem id="menu_metal_demand_export" name="Demand Report to Excel" parent="menu_metal_root" sequence="7"
+    <menuitem id="menu_metal_demand_export" name="Demand Report to Excel" parent="menu_metal_demand_section" sequence="4"
               action="action_metal_demand_export" groups="dotbd_metal_trade.group_order_query"/>
-    <menuitem id="menu_metal_form_report" name="Coil &amp; Piece Stock" parent="menu_metal_root" sequence="10"
+    <menuitem id="menu_metal_demand_planning" name="LC Planning" parent="menu_metal_demand_section" sequence="5"
+              action="action_metal_demand_planning" groups="dotbd_metal_trade.group_order_query"/>
+
+    <menuitem id="menu_metal_inventory" name="Inventory &amp; Operations" parent="menu_metal_root" sequence="4" groups="base.group_user"/>
+    <menuitem id="menu_metal_stock_kiosk" name="Inventory Kiosk" parent="menu_metal_inventory" sequence="1"
+              action="action_metal_stock_kiosk" groups="dotbd_metal_trade.group_stock_kiosk"/>
+    <menuitem id="menu_metal_form_report" name="Coil &amp; Piece Stock" parent="menu_metal_inventory" sequence="2"
               action="action_metal_stock_form_report"/>
-    <menuitem id="menu_metal_delivery_report" name="Delivery Report" parent="menu_metal_root" sequence="16"
-              action="action_metal_delivery_report" groups="stock.group_stock_user"/>
-    <menuitem id="menu_metal_count_report" name="Stock by Lot and Form" parent="menu_metal_root" sequence="15"
+    <menuitem id="menu_metal_count_report" name="Stock by Lot and Form" parent="menu_metal_inventory" sequence="3"
               action="action_metal_stock_count_report"/>
-    <menuitem id="menu_metal_process" name="Processing Orders" parent="menu_metal_root" sequence="20"
+    <menuitem id="menu_metal_delivery_report" name="Delivery Report" parent="menu_metal_inventory" sequence="4"
+              action="action_metal_delivery_report" groups="stock.group_stock_user"/>
+    <menuitem id="menu_metal_process" name="Processing Orders" parent="menu_metal_inventory" sequence="5"
               action="action_metal_process_order" groups="dotbd_metal_trade.group_process_user"/>
-    <menuitem id="menu_metal_stock_alert" name="Low Stock Alerts" parent="menu_metal_root" sequence="25"
+    <menuitem id="menu_metal_stock_alert" name="Low Stock Alerts" parent="menu_metal_inventory" sequence="6"
               action="action_metal_stock_alert" groups="dotbd_metal_trade.group_stock_alert"/>
-    <menuitem id="menu_metal_count_adjustment" name="Count Adjustments" parent="menu_metal_root" sequence="30"
+    <menuitem id="menu_metal_count_adjustment" name="Count Adjustments" parent="menu_metal_inventory" sequence="7"
               action="action_metal_count_adjustment" groups="dotbd_metal_trade.group_count_adjustment"/>
+    <menuitem id="menu_metal_weighbridge" name="Weighbridge" parent="menu_metal_inventory" sequence="8"
+              action="action_metal_weighbridge" groups="dotbd_metal_trade.group_weighbridge"/>
     <menuitem id="menu_metal_config" name="Configuration" parent="menu_metal_root" sequence="90" groups="base.group_system"/>
     <menuitem id="menu_metal_settings" name="Settings" parent="menu_metal_config" sequence="1" action="action_metal_settings"/>
     <menuitem id="menu_metal_demo" name="Load Demo Data" parent="menu_metal_config" sequence="10" action="action_metal_demo_wizard"/>
@@ -40,18 +56,20 @@
     <!-- ======================================================== Letters of Credit app -->
     <menuitem id="menu_lc_root" name="Letters of Credit" sequence="47"
               web_icon="dotbd_metal_trade,static/description/lc_icon.png" groups="dotbd_metal_trade.group_lc_user"/>
-    <menuitem id="menu_lc_lcs" name="Letters of Credit" parent="menu_lc_root" sequence="1" action="action_metal_lc"/>
-    <menuitem id="menu_lc_shipments" name="Shipments" parent="menu_lc_root" sequence="5"
+    <menuitem id="menu_lc_operations" name="LC Operations" parent="menu_lc_root" sequence="1"/>
+    <menuitem id="menu_lc_lcs" name="Letters of Credit" parent="menu_lc_operations" sequence="1" action="action_metal_lc"/>
+    <menuitem id="menu_lc_shipments" name="Shipments" parent="menu_lc_operations" sequence="2"
               action="action_metal_lc_shipment"/>
-    <menuitem id="menu_lc_packing" name="Packing Lists" parent="menu_lc_root" sequence="7"
+    <menuitem id="menu_lc_packing" name="Packing Lists" parent="menu_lc_operations" sequence="3"
               action="action_metal_packing_list"/>
-    <menuitem id="menu_lc_receive_labels" name="Receive Coils by Label" parent="menu_lc_root" sequence="8"
+    <menuitem id="menu_lc_receive_labels" name="Receive Coils by Label" parent="menu_lc_operations" sequence="4"
               action="action_metal_packing_receive"/>
-    <menuitem id="menu_lc_purchases" name="Purchase Orders" parent="menu_lc_root" sequence="10" action="action_metal_lc_purchase"
+    <menuitem id="menu_lc_finance" name="Purchasing &amp; Costs" parent="menu_lc_root" sequence="2"/>
+    <menuitem id="menu_lc_purchases" name="Purchase Orders" parent="menu_lc_finance" sequence="1" action="action_metal_lc_purchase"
               groups="purchase.group_purchase_user"/>
-    <menuitem id="menu_lc_costs" name="LC Costs" parent="menu_lc_root" sequence="20" action="action_metal_lc_landed_cost"
+    <menuitem id="menu_lc_costs" name="LC Costs" parent="menu_lc_finance" sequence="2" action="action_metal_lc_landed_cost"
               groups="stock.group_stock_manager"/>
-    <menuitem id="menu_lc_reporting" name="Reporting" parent="menu_lc_root" sequence="30"/>
+    <menuitem id="menu_lc_reporting" name="Reporting" parent="menu_lc_root" sequence="3"/>
     <menuitem id="menu_lc_lots" name="LC Lots" parent="menu_lc_reporting" sequence="1" action="action_metal_lc_lots"/>
     <menuitem id="menu_lc_stock" name="Stock by LC" parent="menu_lc_reporting" sequence="2" action="action_metal_lc_stock"/>
     <menuitem id="menu_lc_config" name="Configuration" parent="menu_lc_root" sequence="90" groups="dotbd_metal_trade.group_lc_manager"/>
@@ -63,9 +81,11 @@
     <menuitem id="menu_factory_root" name="Factory" sequence="48"
               web_icon="dotbd_metal_trade,static/description/factory_icon.png"
               groups="dotbd_metal_trade.group_process_user"/>
-    <menuitem id="menu_factory_cutting" name="Cutting" parent="menu_factory_root" sequence="1"
+    <menuitem id="menu_factory_production" name="Production" parent="menu_factory_root" sequence="1"/>
+    <menuitem id="menu_factory_cutting" name="Cutting" parent="menu_factory_production" sequence="1"
               action="action_metal_factory_cutting"/>
-    <menuitem id="menu_factory_stock" name="Coil &amp; Piece Stock" parent="menu_factory_root" sequence="10"
+    <menuitem id="menu_factory_inventory" name="Inventory &amp; Alerts" parent="menu_factory_root" sequence="2"/>
+    <menuitem id="menu_factory_stock" name="Coil &amp; Piece Stock" parent="menu_factory_inventory" sequence="1"
               action="action_metal_stock_form_report"/>
 
     <!-- ======================================================== shortcuts inside the standard apps -->
@@ -75,9 +95,9 @@
               action="action_metal_stock_kiosk" groups="dotbd_metal_trade.group_stock_kiosk"/>
     <menuitem id="menu_stock_metal_weighbridge" name="Weighbridge" parent="stock.menu_stock_warehouse_mgmt" sequence="92"
               action="action_metal_weighbridge" groups="dotbd_metal_trade.group_weighbridge"/>
-    <menuitem id="menu_factory_stock_alert" name="Low Stock Alerts" parent="menu_factory_root" sequence="15"
+    <menuitem id="menu_factory_stock_alert" name="Low Stock Alerts" parent="menu_factory_inventory" sequence="2"
               action="action_metal_stock_alert" groups="dotbd_metal_trade.group_stock_alert"/>
-    <menuitem id="menu_factory_weighbridge" name="Weighbridge" parent="menu_factory_root" sequence="20"
+    <menuitem id="menu_factory_weighbridge" name="Weighbridge" parent="menu_factory_production" sequence="2"
               action="action_metal_weighbridge" groups="dotbd_metal_trade.group_weighbridge"/>
     <menuitem id="menu_stock_metal_process" name="Processing Orders" parent="stock.menu_stock_warehouse_mgmt" sequence="91"
               action="action_metal_process_order" groups="dotbd_metal_trade.group_process_user"/>

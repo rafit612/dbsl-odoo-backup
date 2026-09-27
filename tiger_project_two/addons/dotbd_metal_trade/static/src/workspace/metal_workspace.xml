@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+<t t-name="dotbd_metal_trade.Workspace">
+    <div class="mtw" t-if="state.boot">
+        <header class="mtw-header">
+            <div><span class="mtw-eyebrow">METAL TRADE / ORDER DESK</span><h1>Order Workspace</h1><p>Find stock. Build a query. Follow every delivery.</p></div>
+            <div class="mtw-header-actions"><span class="mtw-company"><i class="fa fa-building-o"/> <t t-esc="state.boot.company"/></span>
+                <button class="mtw-btn" t-on-click="refresh" t-att-disabled="state.loading"><i class="fa fa-refresh"/> Refresh</button>
+                <button class="mtw-btn mtw-primary" t-on-click="() => this.exportPdf()"><i class="fa fa-download"/> Queries PDF</button>
+            </div>
+        </header>
+        <nav class="mtw-desk-nav" aria-label="Order Workspace sections">
+            <a href="#mtw-create"><i class="fa fa-plus-circle"/> Build an order query</a>
+            <a href="#mtw-monitor"><i class="fa fa-line-chart"/> Monitor activity</a>
+            <a href="#mtw-activity"><i class="fa fa-list-alt"/> Recent records</a>
+            <span><i class="mtw-live-dot"/> Live stock</span>
+        </nav>
+        <div class="mtw-error" role="alert" t-if="state.error"><i class="fa fa-exclamation-circle"/> <t t-esc="state.error"/></div>
+        <div class="mtw-layout">
+            <aside class="mtw-builder mtw-panel" id="mtw-create">
+                <div class="mtw-panel-heading"><div><span class="mtw-step">01</span><div><h2>Build an order query</h2><small class="mtw-section-hint">Customer → warehouse → products</small></div></div><span class="mtw-live">Live</span></div>
+                <div class="mtw-customer">
+                    <label for="mtw-customer">Customer</label>
+                    <div class="mtw-search"><i class="fa fa-user-o"/><input id="mtw-customer" autocomplete="off" placeholder="Name, phone or reference…" t-att-value="state.customerTerm" t-att-disabled="state.busy" t-on-input="onCustomerInput"/></div>
+                    <div class="mtw-suggestions" t-if="state.customers.length">
+                        <button t-foreach="state.customers" t-as="customer" t-key="customer.id" t-on-click="() => this.chooseCustomer(customer)"><strong t-esc="customer.name"/><small t-esc="customer.phone"/></button>
+                    </div>
+                    <small t-if="state.customer" class="mtw-selected"><i class="fa fa-check-circle"/> Customer selected</small>
+                </div>
+                <label for="mtw-fulfilment">Fulfilment warehouse</label>
+                <select id="mtw-fulfilment" t-att-value="state.fulfilment" t-on-change="changeFulfilment" t-att-disabled="state.busy">
+                    <option value="">Choose warehouse</option><option t-foreach="state.boot.warehouses" t-as="warehouse" t-key="warehouse.id" t-att-value="warehouse.id" t-esc="warehouse.name"/>
+                </select>
+                <label for="mtw-product">Find products</label>
+                <div class="mtw-search"><i class="fa fa-search"/><input id="mtw-product" autocomplete="off" placeholder="Type product name or short code…" t-att-value="state.productTerm" t-on-input="onProductInput"/></div>
+                <div class="mtw-product-results" aria-live="polite">
+                    <div class="mtw-muted mtw-padded" t-if="state.productLoading"><i class="fa fa-circle-o-notch fa-spin"/> Searching…</div>
+                    <t t-else="">
+                        <div class="mtw-product" t-foreach="state.products" t-as="product" t-key="product.id">
+                            <div class="mtw-product-main"><span class="mtw-code" t-esc="product.code || 'NO CODE'"/><strong t-esc="product.name"/><small><b t-esc="fmt(product.free)"/> kg free in selected warehouse</small></div>
+                            <div class="mtw-product-actions"><button class="mtw-btn mtw-add" t-on-click="() => this.addProduct(product)" t-att-disabled="state.busy"><i class="fa fa-plus"/> Add to List</button>
+                                <button class="mtw-link" t-on-click="() => state.stockProduct = product"><i class="fa fa-map-marker"/> Locations (<t t-esc="product.locations.length"/>)</button></div>
+                        </div>
+                        <div class="mtw-empty" t-if="!state.products.length">No matching products. Try another name or short code.</div>
+                        <p class="mtw-muted mtw-padded" t-if="state.moreProducts">First 20 matches. Type more to narrow your search.</p>
+                    </t>
+                </div>
+                <div class="mtw-basket-heading"><h3>Your list</h3><span class="mtw-count" t-esc="state.basket.length"/></div>
+                <div class="mtw-basket-empty" t-if="!state.basket.length"><i class="fa fa-shopping-basket"/><p>Add products above to check demand against stock.</p></div>
+                <div class="mtw-basket-line" t-foreach="state.basket" t-as="line" t-key="line.id">
+                    <div><span class="mtw-code" t-esc="line.code"/><strong t-esc="line.name"/><small t-att-class="shortFor(line) ? 'mtw-short' : 'mtw-selected'"><t t-esc="fmt(line.free)"/> kg free · <t t-esc="fmt(shortFor(line))"/> kg short</small></div>
+                    <div class="mtw-quantity"><input type="number" min="0.001" step="any" t-att-aria-label="'Quantity in kg for ' + line.name" t-att-value="line.qty" t-on-input="(ev) => this.updateQty(line, ev)" t-att-disabled="state.busy"/><span>kg</span><button class="mtw-icon-btn" title="Remove product" t-att-disabled="state.busy" t-on-click="() => this.removeProduct(line.id)"><i class="fa fa-times"/></button></div>
+                </div>
+                <div class="mtw-basket-total"><div><span>Requested</span><strong><t t-esc="fmt(basketTotal)"/> kg</strong></div><div><span>Short now</span><strong class="mtw-short"><t t-esc="fmt(basketShort)"/> kg</strong></div></div>
+                <button class="mtw-btn mtw-primary mtw-save" t-on-click="saveQuery" t-att-disabled="state.busy || !state.basket.length"><i t-att-class="state.busy ? 'fa fa-spinner fa-spin' : 'fa fa-check'"/> Save Order Query</button>
+                <p class="mtw-footnote">Saves the query and one linked demand request per product. Choose a quotation option in the query details.</p>
+            </aside>
+            <main class="mtw-main" id="mtw-monitor">
+                <section class="mtw-filters mtw-panel">
+                    <div class="mtw-search mtw-wide"><i class="fa fa-search"/><input aria-label="Search queries, products and customers" placeholder="Search query, product, short code or customer…" t-att-value="state.filters.search" t-on-input="(ev) => this.changeFilter('search', ev)"/></div>
+                    <div class="mtw-filter-row"><label>From<input type="date" t-att-value="state.filters.date_from" t-on-change="(ev) => this.changeFilter('date_from', ev)"/></label><label>To<input type="date" t-att-value="state.filters.date_to" t-on-change="(ev) => this.changeFilter('date_to', ev)"/></label>
+                        <label>Warehouse<select t-att-value="state.filters.warehouse_id" t-on-change="(ev) => this.changeFilter('warehouse_id', ev)"><option value="">All warehouses</option><option t-foreach="state.boot.warehouses" t-as="warehouse" t-key="warehouse.id" t-att-value="warehouse.id" t-esc="warehouse.name"/></select></label>
+                        <button class="mtw-btn mtw-customer-filter" t-att-disabled="!state.customer &amp;&amp; !state.filters.customer_id" t-on-click="filterCustomer"><i class="fa fa-filter"/> <t t-esc="state.filters.customer_id ? 'Clear customer filter' : 'Filter selected customer'"/></button>
+                    </div>
+                </section>
+                <t t-if="state.data">
+                    <section class="mtw-kpis" aria-live="polite">
+                        <button class="mtw-kpi" t-on-click="() => this.selectTab('queries')"><span>Order queries</span><strong t-esc="state.data.stats.queries"/><small><t t-esc="state.data.stats.active"/> in progress</small><i class="fa fa-list-alt"/></button>
+                        <button class="mtw-kpi mtw-kpi-green" t-on-click="() => this.setStage('complete')"><span>Complete</span><strong t-esc="state.data.stats.complete"/><small>Full demand delivered &amp; invoiced</small><i class="fa fa-check-circle-o"/></button>
+                        <button class="mtw-kpi" t-on-click="() => this.selectTab('requests')"><span>Demand requests</span><strong t-esc="state.data.stats.requests"/><small>Customer / market requests</small><i class="fa fa-comments-o"/></button>
+                        <button class="mtw-kpi mtw-kpi-orange" t-on-click="() => this.selectTab('shortages')"><span>Recorded short</span><strong><t t-esc="fmt(state.data.stats.short_kg)"/><em>kg</em></strong><small><t t-esc="state.data.stats.unserved"/> shortage events · <t t-esc="state.data.stats.queries_short"/> queries</small><i class="fa fa-exclamation-triangle"/></button>
+                    </section>
+                    <section class="mtw-charts">
+                        <div class="mtw-panel"><div class="mtw-panel-heading"><h2>Query stages</h2><span class="mtw-muted">Click to filter</span></div>
+                            <div class="mtw-stage-chart"><button t-foreach="state.data.stages" t-as="stage" t-key="stage.name" t-att-class="'mtw-stage-row ' + (state.filters.stage === stage.name ? 'active' : '')" t-on-click="() => this.setStage(stage.name)"><span t-esc="label(stage.name)"/><div class="mtw-bar-track"><div t-att-class="'mtw-bar ' + stageStyle(stage.name)" t-att-style="stageBar(stage)"/></div><strong t-esc="stage.count"/></button>
+                                <p class="mtw-empty" t-if="!state.data.stages.length">No queries in this period.</p></div>
+                        </div>
+                        <div class="mtw-panel"><div class="mtw-panel-heading"><h2>Unserved demand</h2><span class="mtw-muted">Top 8 products · kg</span></div>
+                            <div class="mtw-short-chart"><div class="mtw-short-row" t-foreach="state.data.short_chart" t-as="row" t-key="row.name"><div><span t-esc="row.name"/><strong t-esc="fmt(row.qty)"/></div><div class="mtw-bar-track"><div class="mtw-bar bad" t-att-style="barStyle(row)"/></div></div><p class="mtw-empty" t-if="!state.data.short_chart.length">No recorded shortages in this period.</p></div>
+                        </div>
+                    </section>
+                    <section class="mtw-panel mtw-records" id="mtw-activity">
+                        <div class="mtw-tabs" role="tablist"><button t-att-class="state.tab === 'queries' ? 'active' : ''" role="tab" t-att-aria-selected="state.tab === 'queries'" t-on-click="() => this.selectTab('queries')">Order Queries</button><button t-att-class="state.tab === 'requests' ? 'active' : ''" role="tab" t-att-aria-selected="state.tab === 'requests'" t-on-click="() => this.selectTab('requests')">Demand Requests</button><button t-att-class="state.tab === 'shortages' ? 'active' : ''" role="tab" t-att-aria-selected="state.tab === 'shortages'" t-on-click="() => this.selectTab('shortages')">Demand Not Served</button></div>
+                        <div class="mtw-table-toolbar"><span class="mtw-muted"><i t-if="state.loading" class="fa fa-spinner fa-spin"/> <t t-esc="state.data.total"/> records</span><div><select aria-label="Filter query stage" t-att-value="state.filters.stage" t-on-change="(ev) => this.changeFilter('stage', ev)" t-if="state.tab === 'queries'"><option value="">All query stages</option><option t-foreach="stageOptions" t-as="stage" t-key="stage" t-att-value="stage" t-esc="label(stage)"/></select><select aria-label="Group records" t-att-value="state.groupBy" t-on-change="changeGrouping"><option value="">No grouping</option><option value="customer">Group by customer</option><option value="stage">Group by stage</option><option t-if="state.tab !== 'queries'" value="product">Group by product</option></select></div></div>
+                        <div class="mtw-table-scroll" t-if="state.groupBy"><table><thead><tr><th>Group</th><th>Records</th><th>Requested kg</th><th>Short kg</th></tr></thead><tbody><tr t-foreach="state.data.groups" t-as="group" t-key="group.name"><td t-esc="state.groupBy === 'stage' ? label(group.name) : group.name"/><td t-esc="group.count"/><td t-esc="fmt(group.asked)"/><td class="mtw-short" t-esc="fmt(group.short)"/></tr></tbody></table></div>
+                        <div class="mtw-table-scroll"><table><thead><tr><th t-esc="state.tab === 'queries' ? 'Query / products' : 'Product / reference'"/><th>Customer</th><th class="mtw-numeric">Asked kg</th><th t-if="state.tab === 'shortages'" class="mtw-numeric">Served kg</th><th class="mtw-numeric" t-if="state.tab !== 'requests'">Recorded short kg</th><th>Stage / reason</th><th t-if="state.tab === 'queries'">Quotation</th><th/></tr></thead>
+                            <tbody><tr t-foreach="state.data.rows" t-as="row" t-key="row.id"><td><button class="mtw-link mtw-reference" t-on-click="() => this.openRow(row)" t-esc="state.tab === 'queries' ? row.name : row.product"/><small t-esc="state.tab === 'queries' ? row.products : row.name"/><small t-esc="row.date"/></td><td t-esc="row.customer"/><td class="mtw-numeric" t-esc="fmt(row.asked)"/><td t-if="state.tab === 'shortages'" class="mtw-numeric" t-esc="fmt(row.served)"/><td t-if="state.tab !== 'requests'" class="mtw-numeric mtw-short" t-esc="fmt(state.tab === 'queries' ? row.recorded_short : row.short)"/><td><span t-att-class="'mtw-badge ' + stageStyle(row.stage)" t-esc="label(row.stage)"/></td><td t-if="state.tab === 'queries'"><button t-if="row.order_id" class="mtw-link" t-on-click="() => this.openDocument('sale.order', row.order_id)" t-esc="row.order"/><span t-else="">—</span></td><td><button class="mtw-icon-btn" title="View details" t-on-click="() => this.openRow(row)"><i class="fa fa-angle-right"/></button></td></tr></tbody></table>
+                            <div class="mtw-empty" t-if="!state.data.rows.length"><i class="fa fa-search"/><p>No records match these filters.</p></div>
+                        </div>
+                        <div class="mtw-pagination"><span>Page <t t-esc="state.data.page"/> of <t t-esc="state.data.pages"/></span><div><button class="mtw-btn" t-att-disabled="state.page &lt;= 1 || state.loading" t-on-click="() => this.changePage(-1)"><i class="fa fa-angle-left"/> Previous</button><button class="mtw-btn" t-att-disabled="state.page >= state.data.pages || state.loading" t-on-click="() => this.changePage(1)">Next <i class="fa fa-angle-right"/></button></div></div>
+                    </section>
+                    <p class="mtw-footnote">Query stage filters apply to order queries. Request and shortage totals use their own event dates. Recorded shortages are historical events, not current free stock or outstanding delivery quantities.</p>
+                </t>
+                <div class="mtw-empty" t-else=""><i class="fa fa-spinner fa-spin"/> Loading your workspace…</div>
+            </main>
+        </div>
+        <div class="mtw-overlay" t-if="state.stockProduct" t-on-click="() => state.stockProduct = null">
+            <section class="mtw-stock-dialog mtw-panel" role="dialog" aria-label="Product stock locations" t-on-click.stop="() => {}">
+                <div class="mtw-panel-heading"><div><span class="mtw-code" t-esc="state.stockProduct.code"/><h2 t-esc="state.stockProduct.name"/></div><button class="mtw-icon-btn" aria-label="Close locations" t-on-click="() => state.stockProduct = null"><i class="fa fa-times"/></button></div>
+                <t t-call="dotbd_metal_trade.WorkspaceStock"><t t-set="locations" t-value="state.stockProduct.locations"/></t>
+            </section>
+        </div>
+        <div class="mtw-overlay" t-if="state.detail || state.detailLoading" t-on-click="closeDetail">
+            <section class="mtw-detail mtw-panel" role="dialog" aria-label="Order query details" t-on-click.stop="() => {}">
+                <div t-if="state.detailLoading" class="mtw-empty"><i class="fa fa-spinner fa-spin"/> Loading query…</div>
+                <t t-elif="state.detail"><t t-set="detail" t-value="state.detail"/>
+                    <div class="mtw-detail-header"><div><span class="mtw-eyebrow">ORDER QUERY</span><h2 t-esc="detail.name"/><p><t t-esc="detail.customer"/> · <t t-esc="detail.warehouse"/></p></div><div><button class="mtw-btn" t-on-click="() => this.exportPdf(detail.id)"><i class="fa fa-download"/> PDF</button><button class="mtw-icon-btn" aria-label="Close query details" t-att-disabled="state.busy" t-on-click="closeDetail"><i class="fa fa-times"/></button></div></div>
+                    <div class="mtw-progress"><div class="done"><i class="fa fa-check-circle"/><strong>Query</strong><span t-esc="detail.name"/></div><i class="fa fa-angle-right"/><div t-att-class="detail.order ? 'done' : ''"><i class="fa fa-file-text-o"/><strong>Quotation / Sale</strong><button t-if="detail.order" class="mtw-link" t-on-click="() => this.openDocument('sale.order', detail.order.id)" t-esc="detail.order.name"/><span t-else="">Not created</span></div><i class="fa fa-angle-right"/><div><i class="fa fa-truck"/><strong>Inventory</strong><span><t t-esc="detail.deliveries.length"/> transfers</span></div><i class="fa fa-angle-right"/><div><i class="fa fa-credit-card"/><strong>Invoices</strong><span><t t-esc="detail.invoices.length"/> documents</span></div></div>
+                    <div class="mtw-detail-status"><span t-att-class="'mtw-badge ' + stageStyle(detail.stage)" t-esc="label(detail.stage)"/><small>Complete means full requested demand delivered and invoiced. Payment status is shown separately.</small></div>
+                    <div class="mtw-decisions" t-if="detail.state === 'draft'">
+                        <button t-if="detail.can_quote" class="mtw-btn mtw-primary" t-att-disabled="state.busy" t-on-click="() => this.decide('quote_available')">Quote Available</button><button t-if="detail.can_quote" class="mtw-btn" t-att-disabled="state.busy" t-on-click="() => this.decide('full_demand')">Quote Full Demand</button><button t-if="detail.can_quote" class="mtw-btn" t-att-disabled="state.busy" t-on-click="() => this.decide('pre_order')">Pre-Order</button><button class="mtw-btn mtw-danger" t-att-disabled="state.busy" t-on-click="() => state.confirmation = 'cancelled'">Customer Left / Cancel</button>
+                        <div t-if="state.confirmation" class="mtw-confirm">Record all requested quantity as unserved and cancel this query?<button class="mtw-btn mtw-danger" t-att-disabled="state.busy" t-on-click="() => this.decide('cancelled')">Confirm cancellation</button><button class="mtw-btn" t-on-click="() => state.confirmation = ''">Keep query</button></div>
+                    </div>
+                    <div class="mtw-detail-body">
+                        <h3>Products &amp; stock by location</h3><p class="mtw-muted">Free now excludes reserved stock. Confirming an order may reserve it; this does not create a new shortage event.</p>
+                        <div class="mtw-line-detail" t-foreach="detail.lines" t-as="line" t-key="line.id"><div class="mtw-line-title"><div><span class="mtw-code" t-esc="line.code"/><strong t-esc="line.product"/></div><div class="mtw-line-metrics"><span>Asked <b t-esc="fmt(line.asked)"/> kg</span><span>Ordered <b t-esc="fmt(line.ordered)"/> kg</span><span>Delivered <b t-esc="fmt(line.delivered)"/> kg</span><span>Free now <b t-esc="fmt(line.free)"/> kg</span><span class="mtw-short">Gap to free stock <b t-esc="fmt(line.short)"/> kg</span></div></div><t t-call="dotbd_metal_trade.WorkspaceStock"><t t-set="locations" t-value="line.locations"/></t></div>
+                        <div class="mtw-document-grid"><section><h3><i class="fa fa-truck"/> Inventory / deliveries</h3><p t-if="!detail.can_inventory" class="mtw-muted">Inventory access is required to see transfer documents.</p><p t-elif="!detail.deliveries.length" class="mtw-muted">No transfers yet. Confirm the quotation to start delivery.</p><button class="mtw-document" t-foreach="detail.deliveries" t-as="picking" t-key="picking.id" t-on-click="() => this.openDocument('stock.picking', picking.id)"><strong t-esc="picking.name"/><span t-att-class="'mtw-badge ' + stageStyle(picking.state)" t-esc="label(picking.state)"/><small><t t-esc="picking.from"/> → <t t-esc="picking.to"/></small></button></section>
+                        <section><h3><i class="fa fa-file-text-o"/> Invoices / payment</h3><p t-if="!detail.can_invoice" class="mtw-muted">Invoice access is required to see billing documents.</p><p t-elif="!detail.invoices.length" class="mtw-muted">No invoices linked yet.</p><button class="mtw-document" t-foreach="detail.invoices" t-as="invoice" t-key="invoice.id" t-on-click="() => this.openDocument('account.move', invoice.id)"><strong t-esc="invoice.name"/><span t-att-class="'mtw-badge ' + stageStyle(invoice.payment)" t-esc="label(invoice.payment)"/><small><t t-esc="label(invoice.state)"/> · Total <t t-esc="invoice.currency"/> <t t-esc="fmt(invoice.total)"/> · Due <t t-esc="fmt(invoice.due)"/></small></button></section></div>
+                        <h3>Recorded unserved demand</h3><div class="mtw-table-scroll"><table><thead><tr><th>Product</th><th>Asked kg</th><th>Served at event kg</th><th>Short kg</th><th>Reason</th></tr></thead><tbody><tr t-foreach="detail.shortages" t-as="short" t-key="short.id"><td t-esc="short.product"/><td t-esc="fmt(short.asked)"/><td t-esc="fmt(short.served)"/><td class="mtw-short" t-esc="fmt(short.short)"/><td t-esc="short.reason"/></tr></tbody></table><p class="mtw-empty" t-if="!detail.shortages.length">No shortages recorded for this query.</p></div>
+                        <h3>Linked demand requests</h3><div class="mtw-request-chips"><button class="mtw-btn" t-foreach="detail.requests" t-as="request" t-key="request.id" t-on-click="() => this.openDocument('metal.demand.request', request.id)"><t t-esc="request.name"/> · <t t-esc="request.product"/> · <t t-esc="fmt(request.qty)"/> kg · <t t-esc="label(request.state)"/></button><p t-if="!detail.requests.length" class="mtw-muted">No demand requests linked to this existing query.</p></div>
+                    </div>
+                </t>
+            </section>
+        </div>
+    </div>
+    <div t-else="" class="mtw-empty"><t t-if="state.error"><p role="alert" t-esc="state.error"/></t><t t-else=""><i class="fa fa-spinner fa-spin"/> Loading Order Workspace…</t></div>
+</t>
+<t t-name="dotbd_metal_trade.WorkspaceStock">
+    <div class="mtw-table-scroll"><table class="mtw-stock-table"><thead><tr><th>Warehouse</th><th>Specific location</th><th class="mtw-numeric">On hand kg</th><th class="mtw-numeric">Reserved kg</th><th class="mtw-numeric">Free kg</th></tr></thead><tbody><tr t-foreach="locations" t-as="location" t-key="location.id"><td t-esc="location.warehouse"/><td><i class="fa fa-map-marker"/> <t t-esc="location.location"/></td><td class="mtw-numeric" t-esc="fmt(location.on_hand)"/><td class="mtw-numeric" t-esc="fmt(location.reserved)"/><td class="mtw-numeric"><strong t-esc="fmt(location.free)"/></td></tr></tbody></table><p t-if="!locations.length" class="mtw-empty">No stock in any internal location of this company.</p></div>
+</t>
+</templates>

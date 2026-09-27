@@ -75,8 +75,8 @@
                         <h4 class="mt-4">4. Margin (security deposit)</h4>
                         <table class="table table-sm">
                             <tr><td>Margin paid</td><td class="text-end"><span t-field="lc.deposit_total"/></td></tr>
-                            <tr><td>Settled against the goods</td><td class="text-end"><span t-field="lc.margin_settled"/></td></tr>
-                            <tr><td>Refund due</td><td class="text-end"><span t-field="lc.refund_amount"/></td></tr>
+                            <tr><td>Released back to the bank account</td><td class="text-end"><span t-field="lc.margin_settled"/></td></tr>
+                            <tr><td>Still held by the bank</td><td class="text-end"><span t-field="lc.refund_amount"/></td></tr>
                             <tr><td>Refund received</td><td class="text-end"><span t-field="lc.refund_received"/></td></tr>
                             <tr>
                                 <td>Refund check</td>

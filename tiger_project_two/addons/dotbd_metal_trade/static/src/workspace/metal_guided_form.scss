@@ -1,0 +1,7 @@
+// Low Stock Alert form: let the long rule name wrap instead of being cut off
+.o_mt_guided_form .o_mt_wrap_title textarea {
+    font-size: inherit;
+    font-weight: inherit;
+    line-height: 1.2;
+    resize: none;
+}

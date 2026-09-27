@@ -46,18 +46,20 @@ class TestLcAccounting(LcCostingCase):
         self.assertEqual(cost.cost_lines.account_id, self.clearing,
                          'the landed cost takes the charge off the clearing account')
 
-    def test_deposit_is_never_capitalised_and_is_settled_then_refunded(self):
+    def test_deposit_is_collateral_released_back_to_the_bank(self):
+        """The client's accountant (2026-09-24): margin is an asset, released to the main bank account."""
         self._switch_on()
         self._charge(self._shipment_with_goods([(self.mother, 1000.0, 300.0)]), self.margin, 100000.0)
         self.assertAlmostEqual(self._balance(self.deposit), 100000.0, places=2)
+        self.assertAlmostEqual(self._balance(self.bank), -100000.0, places=2)
         self.lc.margin_settled = 90000.0
         self.lc.action_mt_book_settlement()
         self.assertAlmostEqual(self._balance(self.deposit), 10000.0, places=2)
+        self.assertAlmostEqual(self._balance(self.bank), -10000.0, places=2, msg='released back to the main bank')
         payable = self.vendor.property_account_payable_id
-        vendor_lines = self.env['account.move.line'].search([
-            ('account_id', '=', payable.id), ('partner_id', '=', self.vendor.id), ('move_id', 'in', self.lc.mt_move_ids.ids)])
-        self.assertAlmostEqual(sum(vendor_lines.mapped('balance')), 90000.0, places=2,
-                               msg='the settled margin is an advance to the vendor')
+        self.assertFalse(self.env['account.move.line'].search([
+            ('account_id', '=', payable.id), ('move_id', 'in', self.lc.mt_move_ids.ids)]),
+            'the supplier is paid by its own bill, never from the margin')
         with self.assertRaises(UserError):
             self.lc.action_mt_book_settlement()  # nothing new to book
         self.lc.refund_received = 10000.0

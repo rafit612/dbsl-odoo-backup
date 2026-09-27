@@ -172,13 +172,22 @@ class MetalLcShipment(models.Model):
     def action_generate_landed_cost(self):
         """Turn the confirmed costs of this shipment into one landed cost on its own receipts."""
         self.ensure_one()
-        receipts = self.picking_ids.filtered(lambda p: p.state == 'done' and p.picking_type_code == 'incoming')
-        if not receipts:
-            raise UserError(self.env._("Receive the goods of this shipment first."))
         lines = self.cost_line_ids.filtered(lambda l: l.capitalize and l.state == 'confirmed')
         if not lines:
             raise UserError(self.env._(
                 "No confirmed cost is waiting to go into the goods. Enter the charges and confirm them first."))
+        landed = self._mt_landed_cost(lines)
+        return {
+            'type': 'ir.actions.act_window', 'res_model': 'stock.landed.cost', 'res_id': landed.id,
+            'view_mode': 'form', 'name': self.env._('Landed Cost'),
+        }
+
+    def _mt_landed_cost(self, lines):
+        """One landed cost on this shipment's receipts for the given confirmed charges."""
+        self.ensure_one()
+        receipts = self.picking_ids.filtered(lambda p: p.state == 'done' and p.picking_type_code == 'incoming')
+        if not receipts:
+            raise UserError(self.env._("Receive the goods of this shipment first."))
         unbilled = self.line_ids.purchase_line_id.filtered(lambda l: not l.invoice_lines)
         cost_lines = []
         for cost_line in lines:
@@ -206,10 +215,7 @@ class MetalLcShipment(models.Model):
                 'Careful: %s purchase line(s) of this shipment have no vendor bill yet. Posting the bill later '
                 'changes the value the cost was spread on — bill first when you can.', len(unbilled))
         self.message_post(body=message)
-        return {
-            'type': 'ir.actions.act_window', 'res_model': 'stock.landed.cost', 'res_id': landed.id,
-            'view_mode': 'form', 'name': self.env._('Landed Cost'),
-        }
+        return landed
 
     @api.depends('picking_ids')
     def _compute_counts(self):

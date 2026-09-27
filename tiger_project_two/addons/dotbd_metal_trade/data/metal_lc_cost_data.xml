@@ -13,21 +13,31 @@
         <field name="name">Bank Charge &amp; Commission</field>
         <field name="level">lc</field>
         <field name="sequence">10</field>
+        <field name="capitalize" eval="False"/>
     </record>
     <record id="cost_type_amendment" model="metal.lc.cost.type">
         <field name="name">Amendment Charge</field>
         <field name="level">lc</field>
         <field name="sequence">15</field>
+        <field name="capitalize" eval="False"/>
     </record>
     <record id="cost_type_premium" model="metal.lc.cost.type">
         <field name="name">LC Premium</field>
         <field name="level">lc</field>
         <field name="sequence">20</field>
+        <field name="capitalize" eval="False"/>
     </record>
     <record id="cost_type_insurance" model="metal.lc.cost.type">
         <field name="name">Insurance Premium</field>
         <field name="level">shipment</field>
         <field name="sequence">25</field>
+        <field name="incoterm_part">insurance</field>
+    </record>
+    <record id="cost_type_freight" model="metal.lc.cost.type">
+        <field name="name">Sea Freight</field>
+        <field name="level">shipment</field>
+        <field name="sequence">26</field>
+        <field name="incoterm_part">freight</field>
     </record>
     <record id="cost_type_customs_duty" model="metal.lc.cost.type">
         <field name="name">Customs Duty</field>

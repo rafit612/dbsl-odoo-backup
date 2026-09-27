@@ -225,7 +225,7 @@
     <record id="action_metal_lc_shipment" model="ir.actions.act_window">
         <field name="name">Shipments</field>
         <field name="res_model">metal.lc.shipment</field>
-        <field name="view_mode">list,form</field>
+        <field name="view_mode">list,kanban,form,pivot,graph</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Record a shipment of an LC</p>
             <p>One Letter of Credit usually arrives in several shipments. Each one keeps its own bill of lading,

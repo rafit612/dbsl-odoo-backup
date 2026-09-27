@@ -236,6 +236,12 @@ Every cutting chooses it in **Wastage Goes To**; the default for new cuttings is
 For the last one, create the scrap product first (a storable product in kg with its cost per kg), then pick it in
 **Scrap Product** on the cutting or as the default in Settings.
 
+**Normal or abnormal wastage.** When the wastage is scrapped, the cutting also asks **Kind of Wastage**:
+*Normal* (the usual edges and trimmings, a direct cost of sales) or *Abnormal* (unexpected waste: damage, a wrong
+cut, an operating loss). In *Settings → Metal Trade → Cutting → Where scrapped wastage is booked*, choose a scrap
+location for each. On each location (*Inventory → Configuration → Locations*) your accountant sets the account:
+for example a direct cost / COGS account on the normal one and an operating expense account on the abnormal one.
+
 (The mother coil still counts 2 because both are physically there, one partly cut. If you finish a coil, tick
 **Input Fully Used**: the rest becomes wastage and *Input Items Finished* is filled. Correct a count without changing
 weight in *Metal Trade → Count Adjustments*.)
@@ -473,7 +479,8 @@ apply as usual.
 - **New users get every feature** — untick to give features user by user; new users then get none.
 - **Manage Users** · **Give every feature to all users** (one click, e.g. after you added staff with it unticked).
 - **Previous due on quotations and invoices** (per company).
-- **Book LC charges in accounting** (per company, off by default) — Part 18.4.
+- **Book LC charges in accounting** (per company, off by default) — Step 18.6.
+- **Where scrapped wastage is booked** (normal and abnormal scrap locations, per company) — Step 5.5.
 - **Load Demo Data**.
 
 ### Step 15.3 Several companies or branches
@@ -499,7 +506,7 @@ of the company and its branches, so a customer who buys from two branches shows 
 
 ## Part 16 — A second product: short code, piece weight range, a second LC
 
-Parts 16–21 follow a second story with a new product and a new LC, so every number of Parts 1–15 stays as shown.
+Parts 16–23 follow a second story with a new product and a new LC, so every number of Parts 1–15 stays as shown.
 
 ### Step 16.1 Category prefix and short code
 1. *Inventory → Configuration → Product Categories → New*: `Stainless Coils` · Costing Method **Average Cost (AVCO)**
@@ -562,8 +569,8 @@ its own coils and its own costs, so one shipment's duty never lands on another s
    coming, so open it (*Purchase order → Receipt*, the one still *Ready*) → **Cancel**.
 
 **Result:** 2,995 kg of SS 304 in stock as **3 Coil**, each coil its own lot named after its label (**K-2201**,
-**K-2202**, **K-2203**) with its real weight. The receipt belongs to shipment S1. A label can be used only once: typing
-K-2201 on another coil is refused. *Receive Coils by Label* (same menu) is the same list, one line per coil, for the
+**K-2202**, **K-2203**) with its real weight. The receipt belongs to shipment S1. A label is unique for ever, across every
+product and every LC: typing K-2201 on any other coil, of any product, is refused. *Receive Coils by Label* (same menu) is the same list, one line per coil, for the
 store keeper.
 
 ---
@@ -574,7 +581,7 @@ store keeper.
    ✔ (Confirm).
 2. On shipment S1 → tab **Costs of this Shipment** → add *Customs Duty* `60000` and *Clearing Agent* `15000`
    (Payment: Cash) → confirm both.
-3. The shipment shows **Costs Not Yet in the Goods: 75,000** (the margin is a deposit, not a cost).
+3. The shipment shows **Costs Not Yet in the Goods: 75,000** (the margin is bank collateral, not a cost).
 4. Click **Put Costs in the Goods**. A landed cost opens with the two charges (**75,000**) on the shipment's receipt
    → **Validate**.
 
@@ -588,22 +595,41 @@ store keeper.
 | LC → Margin & Refund: Security Deposit | 75,000 |
 
 **How the cost is shared.** Cost types (*Letters of Credit → Configuration → Import Cost Types*) are ordinary records:
-rename them, add your own. "Adds to the Goods" decides whether a charge raises the cost per kg; recoverable VAT and
-the margin never do. The split **By LC Invoice Value** shares a charge by each product's share of the shipment's
+rename them, add your own. "Adds to the Goods" decides whether a charge raises the cost per kg. The starter types
+follow the usual rule: duty, clearing agent, port, freight, carriage, insurance and labour **add to the goods**; the
+bank's fees (bank charge, amendment fee, LC premium) are **expenses**; recoverable import VAT is a tax receivable
+(if your VAT is not recoverable, tick "Adds to the Goods" on it); the margin is a deposit and never adds to the goods. The split **By LC Invoice Value** shares a charge by each product's share of the shipment's
 invoice value, like a costing spreadsheet, even when the receipt was valued at another price.
 
-**Step 18.4 Booking the charges in accounting (optional).** *Metal Trade → Configuration → Settings → Letters of Credit
+**Step 18.4 Estimate now, final bill later.** Clearing and port bills usually arrive after the goods. Enter the
+expected amount and tick **Estimate** on the cost line; *Put Costs in the Goods* uses it, so the stock value is right
+at once. When the real bill arrives, type it in **Final Bill** on the same line and press the bill icon. If the
+estimate was still outside the goods, the charge simply takes the real amount. If it is already in the goods, the
+difference (up or down) is recorded as its own charge *Final bill difference* and put into the goods at once, on the
+same receipt. The part of a late cost that belongs to coils already sold goes to the cost of goods sold.
+
+**Step 18.5 Release the margin shipment by shipment.** The bank keeps the margin as collateral and releases it back
+to your main bank account in proportion to each shipment's invoice value. On the shipment, **Invoice Amount** in the
+LC currency gives **Margin Share** (margin × this shipment ÷ LC amount). When the bank releases it, press **Release
+Margin**: the shipment's *Margin Released* and the LC's *Margin Released* go up, *Margin Still Held* goes down. What
+is still held at the end is the refund, checked with *Mark Refund Verified*.
+
+**Step 18.6 Booking the charges in accounting (optional).** *Metal Trade → Configuration → Settings → Letters of Credit
 → Book LC charges in accounting* is **off** after installation, and stays off in this story. Switch it on only after your
 accountant has chosen the LC journal and the clearing, bank, cash and loan accounts, and has set an account on the
-deposit and expense cost types. Then:
-- confirming a charge books it: debit the clearing account (charges for the goods), the deposit account (margin) or
-  the expense account; credit bank / cash / loan, or the payee when the charge is *On Credit*;
-- **Put Costs in the Goods** moves the charges from the clearing account into the stock value;
-- on the LC, **Book Settlement** (the bank used the margin to pay the supplier: debit supplier, credit deposit) and
-  **Book Refund** (debit bank, credit deposit);
-- cancelling a confirmed charge reverses its entry.
+deposit and expense cost types. A typical mapping:
 
-Leave it off when your import charges already arrive as vendor bills, or they would be counted twice.
+| Transaction | Debit | Credit |
+|---|---|---|
+| Margin deposit | LC margin deposit (asset) | Main bank |
+| Bank charges, amendment fee, LC premium | Bank charges (expense) | Main bank |
+| Duty, clearing agent, port, freight (charge for the goods) | LC charges clearing | Bank, or the agent when *On Credit* |
+| Put Costs in the Goods | Stock valuation (in stock) and cost of goods sold (already sold) | LC charges clearing |
+| Release Margin / Book Release / Book Refund | Main bank | LC margin deposit |
+
+The supplier is paid by its own vendor bill from the purchase order, as usual in Odoo; the margin never pays the
+supplier. Cancelling a confirmed charge reverses its entry. Leave the switch off when your import charges already
+arrive as vendor bills, or they would be counted twice.
 
 ---
 
@@ -624,6 +650,21 @@ The other buttons: **Quote Full Demand** (quote all 4,000, record the 1,005 not 
 goes out short without a backorder is recorded too. *Demand Report to Excel* exports the lot.
 
 ---
+
+### Step 19.4 The same at the counter: Order Workspace
+**Metal Trade → Order Workspace** is one screen for the sales counter:
+
+1. **Customer**: type a name or phone and pick the customer. **Fulfilment warehouse**: WH.
+2. **Find products**: type `SS0001` (or part of the name). The product appears at once with its free kg;
+   **Locations** shows the stock per warehouse and location.
+3. **Add to List**, type the kg wanted, then **Save Order Query**. The query and one demand request per product are
+   created.
+4. Open the query from the list on the right: stock by location per product, the path query → quotation →
+   delivery → invoice, recorded shortages, and the buttons **Quote Available**, **Quote Full Demand**, **Pre-Order**
+   or **Customer Left**.
+
+The right side also shows order queries, completed ones, demand requests and kg short, a chart of query stages and
+of unserved demand, and tabs with filters and grouping. **Queries PDF** prints the list.
 
 ## Part 20 — Market demand, KPI dashboard and LC planning
 
@@ -650,7 +691,23 @@ request is marked *Same as Another*.
 | Linked / Duplicate | 2 |
 | Demand Not Served | **1,005** |
 
-Click any tile to open the records behind it. Change the period, category or product and click **Refresh**.
+Click a tile to open its underlying records. Product autocomplete accepts the name or short code;
+Customer / Requesting Party also offers autocomplete. Period, category, product, customer and Quick Search
+update the figures after selection/input. **Refresh** reloads changed source records.
+
+Choose **Analysis Source** (unique demand, requests or confirmed sales orders) and **Group By**
+(product/short code, customer, month or status). The dashboard shows a quantity bar chart and a complete
+grouped table; the chart displays up to 12 groups. Demand Details and Request Details show products,
+short codes, customers, quantities and statuses. **Interactive Graph / Chart** opens Odoo's bar/line/pie
+chart controls; **Pivot Table** and **Search / Filter List** retain the dashboard filters and support
+further searching, filtering and grouping. **Download PDF** prints the selected filters, KPI figures,
+chart and full grouped table.
+
+Customer filtering matches either the requesting party or end customer on requests and unique demand.
+Customer grouping means requesting party for requests and end customer for unique demand. Sales and
+deliveries use their own customer; stock alerts remain company/product totals for all customers.
+Confirmed order analysis includes kg products only, uses order date, and respects normal sales access.
+Its quantity is ordered kg; Sales Against Demand remains delivered kg linked to the underlying demand.
 
 ### Step 20.3 LC planning
 **Metal Trade → LC Planning**: Category *Stainless Coils* → **Compute**.
@@ -670,6 +727,9 @@ is a suggestion; lead time, price and cash decide the final LC quantity. **Print
 **Metal Trade → Low Stock Alerts → New**: Product SS 304 · Form **Coil** · Warehouse *WH* · Minimum Coils/Pieces `1`
 · Tell: you → **Check Now**. Status **Enough** (3 coils free).
 
+The form is laid out in four numbered steps (what, where, minimum, who), shows the rule as one sentence and the
+current status in a coloured banner, and has a **Guide** panel on the right explaining every field with an example.
+
 Use a *Store / Factory* location instead of a warehouse to watch one place, e.g. "fewer than 2 mother coils on the
 factory floor" even while the godown is full. Free stock is on hand minus what open deliveries have reserved. The
 check runs every hour and tells the people once when stock drops below the minimum, not on every run.
@@ -679,11 +739,18 @@ Confirm the Northside Builders quotation → **Delivery** → **Validate** (pres
 Delivered **2,995 kg**.
 
 ### Step 21.3 Weighbridge ticket
-**Inventory → Operations → Weighbridge → New** (also in the *Factory* app): Transfer = the delivery · Vehicle
-`TRK-4471` · Goods `SS coil` · Gross Weight `14210` (loaded) · Tare Weight `11200` (empty).
+The ticket has three stages: **Weighed In → Weighed Out → Done**. The kanban view shows one column per stage, so
+the gate sees at a glance which lorries are still on site.
 
-**Result:** Net Weight **3,010**, Weight on the Transfer 2,995, **Scale − Transfer 15**. **Close Ticket** posts the
-comparison on the delivery; **Print** gives one page with the two copies, *FOR KEEPING* and *FOR SUBMISSION*.
+1. The empty lorry arrives: **Inventory → Operations → Weighbridge → New** (also in the *Factory* app): Direction
+   **Goods Going Out** · Transfer = the delivery · Vehicle `TRK-4471` · Goods `SS coil` · **Weight In** `11200` → Save.
+   Stage **Weighed In**; the time is stamped.
+2. Loaded, it comes back on the scale to leave: **Weigh Out** → **Weight Out** `14210` → **Done**.
+
+**Result:** Gross 14,210 (the loaded weighing), Tare 11,200, Net Weight **3,010**, Weight on the Transfer 2,995,
+**Scale − Transfer 15**. **Done** posts the comparison on the delivery; **Print** gives one page with the two copies,
+*FOR KEEPING* and *FOR SUBMISSION*. For goods coming in it is the other way round: heavy when it arrives, light when
+it leaves.
 
 ### Step 21.4 The alert fires
 Back on the alert → **Check Now**: status **Low**, 0 coils free. The people in *Tell* receive a message (and e-mail).
@@ -692,6 +759,68 @@ Back on the alert → **Check Now**: status **Low**, 0 coils free. The people in
 **Inventory → Reporting → Delivery Report** (or *Metal Trade → Delivery Report*): rows **Warehouse**, then add
 **Store** to see both. SS 304 in WH: **2,995 kg, 3 Coil**. Customer returns count negative. The KPI dashboard now shows
 Delivered **2,995** and Low Stock Alerts **1**.
+
+---
+
+## Part 22 — Metal Dashboard
+
+Home screen → **Metal Dashboard**: one page over Metal Trade, Letters of Credit and the Factory.
+
+| Part | What it shows |
+|---|---|
+| Filters (stay on top) | Period (This month / Last 30 days / This quarter / This year, or dates), warehouse, **product by name or short code**, category, customer / vendor, Letter of Credit, all with autocomplete. Active filters show as chips; *Clear all* resets |
+| KPI cards | Sales revenue, delivered kg and coils/pieces, stock on hand (value for inventory managers), running LCs and those expiring within 30 days, LC gross profit and costs not yet in the goods, kg cut and wastage %, demand not served, market demand, low stock alerts, lorries on site. Click a card to open the records behind it |
+| Charts | Sales and deliveries by month, stock by form and by warehouse, top products, gross profit per LC, cutting per week with wastage, demand not served, weighbridge per day |
+| Lists | Letters of Credit with sold-of-received progress and days to expiry, shipments on the way, lorries on site, low stock alerts, latest cuttings, top customers with their due |
+| Analysis | One table grouped by product, category, customer, warehouse, salesperson or month: orders, sold kg, revenue, delivered kg, not served kg; search in the table, sort by any column, totals |
+
+Each user sees only the sections of their rights (sales, stock, stock value, LCs, factory, demand, weighbridge).
+**Print** prints the page. Letters of Credit, LC Lots, Shipments, Packing Lists and Weighbridge also have kanban views
+(and pivot / graph where there are figures to add up).
+
+---
+
+## Part 23 — Amendments, the part paid outside the LC, Incoterms, shipment progress and expiry
+
+These steps continue with `LC-0925-002` from Part 16.
+
+### Step 23.1 Planned shipments
+LC → **Planned Shipments** `3`. The LC shows **Shipment Progress 1 / 3 received**. A shipment counts as soon as its
+receipt is validated. The same progress appears in the LC list, the kanban card, the reconciliation PDF and the
+Metal Dashboard.
+
+### Step 23.2 Amend the LC
+The bank extends the expiry by 90 days and charges 2,500. LC → **Amend** → New Expiry Date (today + 90) · Bank Charge
+`2500` · Reason `Second shipment delayed by the supplier` → **Apply**.
+
+**Result:** amendment **LC-0925-002 / AMD-1** with the old and new values side by side; the LC's expiry date is updated;
+a confirmed LC cost *Amendment Charge* of 2,500 is added; the chatter records what changed. Every amendment is listed on
+the **Amendments** smart button and in the reconciliation PDF.
+
+### Step 23.3 The part paid outside the LC
+When part of the goods is paid to the supplier directly (cash or TT), not through the bank: LC → tab **Paid Outside
+the LC**. *Total PO Value* and *Paid Outside the LC* (PO value minus LC amount) are filled for you; type your own
+figure if the agreement differs, e.g. `50000`. Add each payment as it is made (1st, 2nd, 3rd...): `30000`, Cash,
+reference `CASH-1`.
+
+**Result:** Cash Paid **30,000**, Cash Still Due **20,000**. *Adjust / Short* records a correction agreed with the
+supplier.
+
+### Step 23.4 Incoterm: no charge counted twice
+Shipment S1 → **Incoterm** `CIF`. On CIF the supplier's price already pays sea freight and insurance. Add a cost
+*Sea Freight* 8,000 and confirm it: Odoo refuses, and says why. If it really is an extra charge, tick **Paid on Top of
+the Incoterm** on the cost line. On FOB the same charge is accepted. Mark your own cost types with **Covered by
+Incoterms** (freight, insurance or duty) in *Letters of Credit → Configuration → Import Cost Types*.
+
+### Step 23.5 Expiry warning
+LC **Expiry Date** within 30 days: the form shows an orange banner, the list line turns orange (red once expired) and
+the kanban card shows the days left. Every day Odoo checks running LCs and gives the **Responsible** person a to-do
+30, 15 and 7 days before expiry and on the day, once each. A new expiry date (for example through an amendment)
+starts the warnings again.
+
+### Step 23.6 LC amount in the company currency
+For an LC in a foreign currency, the form shows **Exchange Rate** (from the currency rates at the opening date;
+type the bank's rate if different) and **LC Amount (Company Currency)**.
 
 ---
 
@@ -719,6 +848,7 @@ Delivered **2,995** and Low Stock Alerts **1**.
 | Import costs per shipment | 18 | 75,000 in the goods, 275.04/kg, deposit 75,000 |
 | Order query and demand not served | 19 | quotation 2,995 kg; 1,005 kg recorded |
 | Market demand, KPIs, LC planning | 20 | 1 demand of 5,000; short of 2,005 → Buy |
+| Amendment, cash part, Incoterm, progress, expiry | 23 | AMD-1 applied; 20,000 cash due; CIF freight refused; to-do created |
 | Weighbridge, alerts, delivery report | 21 | net 3,010, difference 15; alert Low; WH 2,995 kg |
 
 ## Appendix B — Troubleshooting

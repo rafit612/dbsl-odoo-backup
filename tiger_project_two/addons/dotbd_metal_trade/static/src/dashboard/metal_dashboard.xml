@@ -1,0 +1,388 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<t t-name="dotbd_metal_trade.MtdChart">
+    <div class="mtd-chart-box" t-att-style="'height:' + (props.height || 260) + 'px'"><canvas t-ref="canvas"/></div>
+</t>
+
+<t t-name="dotbd_metal_trade.MtdPicker">
+    <div class="mtd-picker">
+        <label t-esc="props.label"/>
+        <div t-if="props.value" class="mtd-picked">
+            <span t-esc="props.value.name"/>
+            <button type="button" class="mtd-x" title="Clear" t-on-click="clear"><i class="fa fa-times"/></button>
+        </div>
+        <t t-else="">
+            <input type="text" autocomplete="off" t-att-placeholder="props.placeholder" t-att-value="state.term"
+                   t-on-input="onInput" t-on-focus="onFocus" t-on-blur="onBlur"/>
+            <div class="mtd-suggest" t-if="state.open and state.results.length">
+                <button type="button" t-foreach="state.results" t-as="item" t-key="item.id"
+                        t-on-mousedown.prevent="() => this.choose(item)">
+                    <strong t-esc="item.name"/><small t-if="item.hint" t-esc="item.hint"/>
+                </button>
+            </div>
+            <div class="mtd-suggest mtd-muted p-2" t-elif="state.open and state.term">No match</div>
+        </t>
+    </div>
+</t>
+
+<t t-name="dotbd_metal_trade.MetalDashboard">
+<div class="o_metal_dashboard mtd">
+    <aside class="mtd-rail">
+        <div class="mtd-brand"><span class="mtd-brand-mark">MT</span><div><b>Metal</b><small>Trade overview</small></div></div>
+        <nav aria-label="Dashboard sections">
+            <a href="#mtd-overview"><i class="fa fa-th-large"/> Overview</a>
+            <a t-if="state.boot and state.boot.can.sales" href="#mtd-sales"><i class="fa fa-line-chart"/> Sales</a>
+            <a t-if="state.boot and state.boot.can.stock" href="#mtd-stock"><i class="fa fa-cubes"/> Stock</a>
+            <a t-if="state.boot and state.boot.can.lc" href="#mtd-lcs"><i class="fa fa-university"/> Letters of Credit</a>
+            <a t-if="state.boot and state.boot.can.factory" href="#mtd-operations"><i class="fa fa-scissors"/> Factory</a>
+            <a t-if="state.boot and state.boot.can.demand" href="#mtd-operations"><i class="fa fa-bullseye"/> Demand</a>
+            <a href="#mtd-analysis"><i class="fa fa-bar-chart"/> Analysis</a>
+        </nav>
+        <div class="mtd-rail-footer"><span class="mtd-online-dot"/> Live company data</div>
+    </aside>
+    <main class="mtd-main">
+    <t t-if="state.boot">
+    <!-- ================================================= header -->
+    <header class="mtd-header">
+        <div>
+            <span class="mtd-eyebrow">METAL TRADE / OVERVIEW</span>
+            <h1>Good to see you.</h1>
+            <p class="mtd-muted">Here is your business at a glance <span class="mtd-date-dot">·</span> <t t-esc="state.filters.date_from"/> — <t t-esc="state.filters.date_to"/></p>
+        </div>
+        <div class="mtd-actions">
+            <div class="mtd-global-search">
+                <i class="fa fa-search"/><input type="search" placeholder="Search products, customers, LC…" t-att-value="state.quickTerm" t-on-input="quickSearch"/>
+                <kbd>/</kbd>
+                <div class="mtd-quick-results" t-if="state.quickResults.length">
+                    <button t-foreach="state.quickResults" t-as="result" t-key="result.kind + result.id" type="button" t-on-click="() => this.chooseQuick(result)">
+                        <span class="mtd-result-icon"><i t-att-class="result.kind === 'product' ? 'fa fa-cube' : (result.kind === 'lc' ? 'fa fa-university' : 'fa fa-user')"/></span>
+                        <span><b t-esc="result.name"/><small t-esc="result.kind"/></span><small t-esc="result.hint"/>
+                    </button>
+                </div>
+            </div>
+            <div class="mtd-presets" role="group" aria-label="Period">
+                <button t-foreach="[['month','This month'],['30','30 days'],['quarter','Quarter'],['year','Year']]"
+                        t-as="p" t-key="p[0]" t-att-class="'mtd-chip ' + (state.preset === p[0] ? 'active' : '')"
+                        t-on-click="() => this.setPreset(p[0])" t-esc="p[1]"/>
+            </div>
+            <button class="mtd-btn" t-on-click="reload" t-att-disabled="state.loading"><i t-att-class="state.loading ? 'fa fa-refresh fa-spin' : 'fa fa-refresh'"/> Refresh</button>
+            <button class="mtd-icon-btn" title="Print" t-on-click="print"><i class="fa fa-print"/></button>
+        </div>
+    </header>
+
+    <!-- ================================================= filters -->
+    <details class="mtd-filter-details">
+    <summary><i class="fa fa-sliders"/> Filters <span t-if="activeFilters.length" class="mtd-filter-count" t-esc="activeFilters.length"/></summary>
+    <section class="mtd-filters mtd-card">
+        <div class="mtd-filter-grid">
+            <div><label>From</label><input type="date" t-att-value="state.filters.date_from" t-on-change="(ev) => this.setFilter('date_from', ev.target.value)"/></div>
+            <div><label>To</label><input type="date" t-att-value="state.filters.date_to" t-on-change="(ev) => this.setFilter('date_to', ev.target.value)"/></div>
+            <div><label>Warehouse</label>
+                <select t-att-value="state.filters.warehouse_id" t-on-change="(ev) => this.setFilter('warehouse_id', ev.target.value)">
+                    <option value="">All warehouses</option>
+                    <option t-foreach="state.boot.warehouses" t-as="w" t-key="w.id" t-att-value="w.id" t-esc="w.name"/>
+                </select>
+            </div>
+            <MtdPicker kind="'product'" label="'Product / short code'" placeholder="'Name or code…'" value="state.filters.product"
+                       onSelect="(item) => this.setFilter('product', item)" search.bind="search"/>
+            <MtdPicker kind="'category'" label="'Category'" placeholder="'Category…'" value="state.filters.category"
+                       onSelect="(item) => this.setFilter('category', item)" search.bind="search"/>
+            <MtdPicker kind="'partner'" label="'Customer / vendor'" placeholder="'Name or phone…'" value="state.filters.partner"
+                       onSelect="(item) => this.setFilter('partner', item)" search.bind="search"/>
+            <MtdPicker t-if="state.boot.can.lc" kind="'lc'" label="'Letter of Credit'" placeholder="'LC number…'" value="state.filters.lc"
+                       onSelect="(item) => this.setFilter('lc', item)" search.bind="search"/>
+        </div>
+        <div class="mtd-chips" t-if="activeFilters.length">
+            <span class="mtd-chip active" t-foreach="activeFilters" t-as="chip" t-key="chip.key">
+                <t t-esc="chip.label"/>: <b t-esc="chip.value"/>
+                <button type="button" class="mtd-x" title="Remove" t-on-click="() => this.removeChip(chip.key)"><i class="fa fa-times"/></button>
+            </span>
+            <button class="mtd-link" t-on-click="clearFilters">Clear all</button>
+        </div>
+    </section>
+    </details>
+
+    <div class="mtd-error" role="alert" t-if="state.error"><i class="fa fa-exclamation-circle"/> <t t-esc="state.error"/></div>
+
+    <section class="mtd-launch-section" aria-label="Metal Trade workspaces">
+        <div class="mtd-launch-heading"><div><span class="mtd-eyebrow">YOUR APPS</span><h2>Choose a workspace</h2><p>Jump straight to the work you need.</p></div></div>
+        <div class="mtd-launchers">
+            <button t-if="state.boot.can.order_query || state.boot.can.sales_kiosk || state.boot.can.stock_kiosk" class="mtd-launcher" t-on-click="openMainApp">
+                <img src="/dotbd_metal_trade/static/description/icon.png" alt=""/><span><b>Metal Trade</b><small>Order desk, stock and customer demand</small></span><i class="fa fa-arrow-right"/>
+            </button>
+            <button t-if="state.boot.can.lc" class="mtd-launcher" t-on-click="() => this.openShortcut('dotbd_metal_trade.action_metal_lc')">
+                <img src="/dotbd_metal_trade/static/description/lc_icon.png" alt=""/><span><b>Letters of Credit</b><small>Imports, shipments and landed costs</small></span><i class="fa fa-arrow-right"/>
+            </button>
+            <button t-if="state.boot.can.factory" class="mtd-launcher" t-on-click="() => this.openShortcut('dotbd_metal_trade.action_metal_factory_cutting')">
+                <img src="/dotbd_metal_trade/static/description/factory_icon.png" alt=""/><span><b>Factory</b><small>Cutting work and production stock</small></span><i class="fa fa-arrow-right"/>
+            </button>
+        </div>
+        <div class="mtd-quick-app-actions">
+            <button t-if="state.boot.can.sales_kiosk" t-on-click="() => this.openShortcut('dotbd_metal_trade.action_metal_sales_kiosk')"><i class="fa fa-shopping-cart"/> Sales Kiosk</button>
+            <button t-if="state.boot.can.stock_kiosk" t-on-click="() => this.openShortcut('dotbd_metal_trade.action_metal_stock_kiosk')"><i class="fa fa-cubes"/> Inventory Kiosk</button>
+            <button t-if="state.boot.can.kpi_dashboard" t-on-click="() => this.openShortcut('dotbd_metal_trade.action_metal_kpi_dashboard')"><i class="fa fa-bar-chart"/> KPI Dashboard</button>
+            <button t-if="state.boot.can.order_query" t-on-click="() => this.openShortcut('dotbd_metal_trade.action_metal_demand_request')"><i class="fa fa-comments-o"/> Demand Requests</button>
+            <button t-if="state.boot.can.order_query" t-on-click="() => this.openShortcut('dotbd_metal_trade.action_metal_market_demand')"><i class="fa fa-bullseye"/> Market Demand</button>
+        </div>
+    </section>
+
+    <t t-if="state.data">
+    <t t-set="k" t-value="state.data.kpis"/>
+    <!-- ================================================= KPIs -->
+    <section class="mtd-kpis" id="mtd-overview">
+        <t t-if="has('sales')">
+            <button class="mtd-kpi mtd-kpi-primary" t-on-click="() => this.open('sales')"><span>Sales revenue <i class="fa fa-arrow-up"/></span><strong t-esc="money(count('revenue', k.revenue))"/><small><t t-esc="k.orders"/> orders · <t t-esc="fmt(k.sold_kg)"/> kg sold</small><em t-if="revenueChange" class="mtd-trend"><i class="fa fa-line-chart"/> <t t-esc="revenueChange"/> vs previous period</em></button>
+        </t>
+        <t t-if="has('stock')">
+            <button class="mtd-kpi" t-on-click="() => this.open('stock')"><span>Stock on hand <i class="fa fa-arrow-up"/></span><strong><t t-esc="fmt(count('stock_kg', k.stock_kg))"/><em>kg</em></strong><small><t t-esc="fmt(k.stock_count)"/> coils / pieces<t t-if="has('value')"> · <t t-esc="money(k.stock_value)"/></t></small></button>
+        </t>
+        <t t-if="has('lc')">
+            <button class="mtd-kpi" t-on-click="() => this.open('lcs')"><span>Running LCs <i class="fa fa-arrow-up"/></span><strong t-esc="fmt(count('lc_running', k.lc_running))"/><small><t t-esc="k.lc_expiring"/> expiring soon · <t t-esc="fmt(k.lc_stock_kg)"/> kg in stock</small></button>
+        </t>
+        <t t-if="has('demand')">
+            <button class="mtd-kpi" t-on-click="() => this.open('shortages')"><span>Demand not served <i class="fa fa-arrow-up"/></span><strong><t t-esc="fmt(count('short_kg', k.short_kg))"/><em>kg</em></strong><small><t t-esc="k.short_events"/> shortages to review</small></button>
+        </t>
+    </section>
+    <section class="mtd-stat-strip">
+        <button t-if="has('stock')" t-on-click="() => this.open('deliveries')"><i class="fa fa-truck"/><span>Delivered</span><b><t t-esc="fmt(k.delivered_kg)"/> kg</b></button>
+        <button t-if="has('lc')" t-on-click="() => this.open('lcs')"><i class="fa fa-money"/><span>LC gross profit</span><b t-esc="money(k.lc_profit)"/></button>
+        <button t-if="has('factory')" t-on-click="() => this.open('cuttings')"><i class="fa fa-scissors"/><span>Factory cut</span><b><t t-esc="fmt(k.cut_kg)"/> kg · <t t-esc="fmt(k.wastage_pct, 1)"/>% waste</b></button>
+        <button t-if="has('demand')" t-on-click="() => this.open('demand')"><i class="fa fa-bullseye"/><span>Open market demand</span><b><t t-esc="fmt(k.demand_open)"/> requests</b></button>
+        <button t-if="has('stock')" t-on-click="() => this.open('alerts')"><i class="fa fa-bell-o"/><span>Low stock alerts</span><b t-esc="k.alerts_low"/></button>
+        <button t-if="has('weighbridge')" t-on-click="() => this.open('weighbridge')"><i class="fa fa-balance-scale"/><span>Lorries on site</span><b t-esc="k.lorries_on_site"/></button>
+    </section>
+
+    <!-- ================================================= charts -->
+    <section class="mtd-grid" id="mtd-sales">
+        <div class="mtd-card mtd-network-card" t-if="has('lc')">
+            <div class="mtd-card-head"><div><span class="mtd-eyebrow">SUPPLY CHAIN</span><h2>Letter of Credit network</h2><p class="mtd-muted">Follow each shipment from LC to product stock.</p></div>
+                <button t-if="state.lcNetwork" class="mtd-link" t-on-click="() => this.openRecord('metal.lc', state.lcNetwork.id)">Open LC <i class="fa fa-arrow-right"/></button>
+            </div>
+            <div class="mtd-network-pills" t-if="state.data.lists.lcs.length">
+                <button t-foreach="state.data.lists.lcs.slice(0, 6)" t-as="lc" t-key="lc.id" t-att-class="'mtd-network-pill ' + (state.lcNetwork and state.lcNetwork.id === lc.id ? 'active' : '')" t-on-click="() => this.selectNetwork(lc)">
+                    <i class="fa fa-circle"/><t t-esc="lc.name"/>
+                </button>
+            </div>
+            <div class="mtd-network-body" t-if="state.lcNetwork">
+                <div class="mtd-network-graph">
+                    <svg viewBox="0 0 760 320" role="img" t-att-aria-label="'Shipment network for ' + state.lcNetwork.name">
+                        <defs><filter id="mtdGlow"><feGaussianBlur stdDeviation="4" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+                        <path t-foreach="networkGraph" t-as="node" t-key="'edge-' + node.shipment.id" class="mtd-edge" t-att-d="networkPath(node.x, node.y)"/>
+                        <path t-foreach="networkGraph" t-as="node" t-key="'product-edge-' + node.shipment.id" t-if="node.products.length" class="mtd-edge mtd-edge-soft" t-att-d="productPath(node.x, node.y, node.products[0].x, node.products[0].y)"/>
+                        <circle cx="82" cy="150" r="42" class="mtd-hub-halo"/><circle cx="82" cy="150" r="27" class="mtd-hub"/>
+                        <text x="82" y="147" text-anchor="middle" class="mtd-node-title">LC</text><text x="82" y="162" text-anchor="middle" class="mtd-node-sub" t-esc="state.lcNetwork.name"/>
+                        <g t-foreach="networkGraph" t-as="node" t-key="node.shipment.id" class="mtd-network-node" t-on-click="() => this.selectShipment(node.shipment)">
+                            <circle t-att-cx="node.x" t-att-cy="node.y" r="18" class="mtd-shipment-node"/><text t-att-x="node.x" t-att-y="node.y + 4" text-anchor="middle" class="mtd-node-title" t-esc="node.shipment.code"/>
+                            <text t-att-x="node.x" t-att-y="node.y - 27" text-anchor="middle" class="mtd-node-sub" t-esc="node.shipment.state"/>
+                            <circle t-foreach="node.products" t-as="product" t-key="product.id" t-att-cx="product.x" t-att-cy="product.y" r="5" class="mtd-product-node"/>
+                        </g>
+                        <circle r="3" class="mtd-pulse"><animateMotion dur="2.8s" repeatCount="indefinite" path="M 82 150 C 170 150, 300 110, 520 110"/></circle>
+                    </svg>
+                </div>
+                <aside class="mtd-network-detail" t-if="state.selectedShipment">
+                    <button class="mtd-back-link" t-on-click="backToNetwork"><i class="fa fa-arrow-left"/> <t t-esc="state.lcNetwork.name"/></button>
+                    <span class="mtd-detail-kicker">SHIPMENT</span><h3 t-esc="state.selectedShipment.code"/><p t-esc="state.selectedShipment.state"/>
+                    <div><small>Received</small><b><t t-esc="fmt(state.selectedShipment.received)"/> kg</b></div>
+                    <div><small>Pending costs</small><b t-esc="money(state.selectedShipment.cost_pending)"/></div>
+                    <div class="mtd-product-list"><small>Products</small><p t-foreach="state.selectedShipment.products" t-as="product" t-key="product.id"><t t-esc="product.name"/><b><t t-esc="fmt(product.kg)"/> kg</b></p></div>
+                    <button class="mtd-primary-btn" t-on-click="() => this.openRecord('metal.lc.shipment', state.selectedShipment.id)">Open shipment <i class="fa fa-arrow-right"/></button>
+                </aside>
+                <aside class="mtd-network-detail" t-else="">
+                    <span class="mtd-detail-kicker">SELECTED LETTER OF CREDIT</span><h3 t-esc="state.lcNetwork.name"/><p t-esc="state.lcNetwork.vendor"/>
+                    <div><small>LC amount</small><b><t t-esc="fmt(state.lcNetwork.amount)"/> <t t-esc="state.lcNetwork.currency"/></b></div>
+                    <div><small>Shipments</small><b t-esc="state.lcNetwork.shipments.length"/></div>
+                    <p class="mtd-detail-hint">Select a shipment node to see its products and received weight.</p>
+                </aside>
+            </div>
+            <p class="mtd-empty" t-elif="!state.data.lists.lcs.length">No Letters of Credit are available for this account.</p>
+            <p class="mtd-empty" t-elif="!state.lcNetwork">Loading LC details…</p>
+        </div>
+        <div class="mtd-card mtd-span-2 mtd-sales-card" t-if="has('sales')">
+            <div class="mtd-card-head"><div><span class="mtd-eyebrow">PERFORMANCE</span><h2>Sales analytics</h2></div><button class="mtd-link" t-on-click="() => this.open('sales')">View sales <i class="fa fa-arrow-right"/></button></div>
+            <div class="mtd-sales-bars" t-if="salesBars.length">
+                <div t-foreach="salesBars" t-as="bar" t-key="bar.label" t-att-title="bar.label + ' · ' + money(bar.revenue) + ' · ' + fmt(bar.kg) + ' kg'" class="mtd-sales-bar-col">
+                    <b t-esc="bar.label.split(' ')[0]"/><div class="mtd-sales-bar-track"><i t-att-class="bar.current ? 'mtd-sales-bar current' : 'mtd-sales-bar'" t-att-style="'height:' + bar.height + '%'"/></div><small t-esc="bar.label.split(' ')[1]"/>
+                </div>
+            </div>
+            <p class="mtd-empty" t-else="">No confirmed sales in this period.</p>
+        </div>
+        <div class="mtd-card mtd-reminders-card">
+            <div class="mtd-card-head"><div><span class="mtd-eyebrow">TO REVIEW</span><h2>Reminders</h2></div><i class="fa fa-bell-o mtd-card-head-icon"/></div>
+            <button t-foreach="reminders" t-as="reminder" t-key="reminder.target + reminder.title" class="mtd-reminder" t-on-click="() => this.open(reminder.target)">
+                <span class="mtd-reminder-icon"><i t-att-class="'fa ' + reminder.icon"/></span><span><b t-esc="reminder.title"/><small t-esc="reminder.detail"/></span><i class="fa fa-angle-right mtd-reminder-arrow"/>
+            </button>
+            <p class="mtd-empty" t-if="!reminders.length">Nothing needs attention right now.</p>
+        </div>
+        <div class="mtd-card mtd-lc-summary" t-if="has('lc')">
+            <div class="mtd-card-head"><div><span class="mtd-eyebrow">IMPORTS</span><h2>Letters of Credit</h2></div><button class="mtd-link" t-on-click="() => this.open('lcs')">All <i class="fa fa-arrow-right"/></button></div>
+            <button t-foreach="state.data.lists.lcs.slice(0, 3)" t-as="lc" t-key="lc.id" class="mtd-lc-summary-row" t-on-click="() => this.openRecord('metal.lc', lc.id)">
+                <span class="mtd-lc-avatar"><i class="fa fa-university"/></span><span class="mtd-lc-summary-text"><b t-esc="lc.name"/><small t-esc="lc.vendor"/></span><span t-att-class="'mtd-lc-state ' + (lc.days_left !== null and lc.days_left &lt;= 30 ? 'urgent' : '')"><t t-esc="lc.expiry or lc.state_label"/></span>
+            </button>
+            <p class="mtd-empty" t-if="!state.data.lists.lcs.length">No running LC to show.</p>
+        </div>
+    </section>
+
+    <section class="mtd-grid mtd-analytics-grid">
+        <div class="mtd-card" t-if="has('stock')" id="mtd-stock">
+            <div class="mtd-card-head"><h2>Stock by form</h2><button class="mtd-link" t-on-click="() => this.open('stock')">Open</button></div>
+            <MtdChart t-if="!chartEmpty('stock_form')" config="chartConfigs.form"/>
+            <p class="mtd-empty" t-else="">No stock.</p>
+        </div>
+        <div class="mtd-card" t-if="has('stock')">
+            <div class="mtd-card-head"><h2>Stock by warehouse · kg</h2></div>
+            <MtdChart t-if="!chartEmpty('stock_warehouse')" config="chartConfigs.warehouse"/>
+            <p class="mtd-empty" t-else="">No stock.</p>
+        </div>
+        <div class="mtd-card" t-if="has('sales')">
+            <div class="mtd-card-head"><h2>Top products sold · kg</h2></div>
+            <MtdChart t-if="!chartEmpty('top_products')" config="chartConfigs.products"/>
+            <p class="mtd-empty" t-else="">Nothing sold in this period.</p>
+        </div>
+        <div class="mtd-card" t-if="has('lc')">
+            <div class="mtd-card-head"><h2>Gross profit per LC</h2><button class="mtd-link" t-on-click="() => this.open('lcs')">Open</button></div>
+            <MtdChart t-if="!chartEmpty('lc_profit')" config="chartConfigs.lc"/>
+            <p class="mtd-empty" t-else="">No running LC.</p>
+        </div>
+        <div class="mtd-card" t-if="has('factory')">
+            <div class="mtd-card-head"><h2>Factory cutting per week · kg</h2><button class="mtd-link" t-on-click="() => this.open('cuttings')">Open</button></div>
+            <MtdChart t-if="!chartEmpty('cutting_week')" config="chartConfigs.cutting"/>
+            <p class="mtd-empty" t-else="">No cutting done in this period.</p>
+        </div>
+        <div class="mtd-card" t-if="has('demand')">
+            <div class="mtd-card-head"><h2>Demand not served · top products</h2><button class="mtd-link" t-on-click="() => this.open('shortages')">Open</button></div>
+            <MtdChart t-if="!chartEmpty('short_products')" config="chartConfigs.short"/>
+            <p class="mtd-empty" t-else="">Every demand was served.</p>
+        </div>
+        <div class="mtd-card" t-if="has('weighbridge')">
+            <div class="mtd-card-head"><h2>Weighbridge per day · net kg</h2><button class="mtd-link" t-on-click="() => this.open('weighbridge')">Open</button></div>
+            <MtdChart t-if="!chartEmpty('weighbridge_day')" config="chartConfigs.weighbridge"/>
+            <p class="mtd-empty" t-else="">No closed ticket in this period.</p>
+        </div>
+    </section>
+
+    <!-- ================================================= running LCs -->
+    <section class="mtd-card" t-if="has('lc')" id="mtd-lcs">
+        <div class="mtd-card-head"><h2>Letters of Credit</h2><button class="mtd-link" t-on-click="() => this.open('lcs')">All LCs</button></div>
+        <div class="mtd-table-wrap">
+            <table class="mtd-table">
+                <thead><tr><th>LC</th><th>Vendor</th><th>State</th><th class="num">Amount</th><th>Sold of received</th><th class="num">In stock kg</th><th class="num">Gross profit</th><th class="num">Margin</th><th>Expiry</th></tr></thead>
+                <tbody>
+                    <tr t-foreach="state.data.lists.lcs" t-as="lc" t-key="lc.id" class="mtd-row" t-on-click="() => this.openRecord('metal.lc', lc.id)">
+                        <td><b t-esc="lc.name"/><small t-if="lc.progress">Shipments <t t-esc="lc.progress"/></small></td><td t-esc="lc.vendor"/><td><span class="mtd-badge" t-esc="lc.state_label"/></td>
+                        <td class="num"><t t-esc="fmt(lc.amount)"/> <t t-esc="lc.currency"/></td>
+                        <td><div class="mtd-progress"><div t-att-style="'width:' + (lc.sold_pct &gt; 100 ? 100 : lc.sold_pct) + '%'"/></div><small><t t-esc="fmt(lc.sold)"/> / <t t-esc="fmt(lc.received)"/> kg · <t t-esc="lc.sold_pct"/>%</small></td>
+                        <td class="num" t-esc="fmt(lc.stock)"/>
+                        <td t-att-class="'num ' + (lc.profit &lt; 0 ? 'bad' : 'good')" t-esc="money(lc.profit)"/>
+                        <td class="num"><t t-esc="fmt(lc.margin, 2)"/>%</td>
+                        <td><span t-att-class="'mtd-badge tone-' + lcTone(lc)"><t t-esc="lc.expiry or '—'"/><t t-if="lc.days_left !== null"> · <t t-esc="lc.days_left"/> d</t></span></td>
+                    </tr>
+                </tbody>
+            </table>
+            <p class="mtd-empty" t-if="!state.data.lists.lcs.length">No running Letter of Credit.</p>
+        </div>
+    </section>
+
+    <!-- ================================================= operational lists -->
+    <section class="mtd-grid" id="mtd-operations">
+        <div class="mtd-card" t-if="has('lc')">
+            <div class="mtd-card-head"><h2>Shipments on the way</h2><button class="mtd-link" t-on-click="() => this.open('shipments')">Open</button></div>
+            <ul class="mtd-list">
+                <li t-foreach="state.data.lists.shipments" t-as="s" t-key="s.id" t-on-click="() => this.openRecord('metal.lc.shipment', s.id)">
+                    <div><b t-esc="s.name"/> <span class="mtd-badge" t-esc="s.code"/><small><t t-esc="s.lc"/> · B/L <t t-esc="s.bl or '—'"/></small></div>
+                    <div class="text-end"><span class="mtd-badge" t-esc="s.state"/><small>ETA <t t-esc="s.eta or '—'"/></small></div>
+                </li>
+            </ul>
+            <p class="mtd-empty" t-if="!state.data.lists.shipments.length">No shipment on the way.</p>
+        </div>
+        <div class="mtd-card mtd-live-card" t-if="has('weighbridge')">
+            <div class="mtd-card-head"><div><span class="mtd-eyebrow">WEIGHBRIDGE / LIVE</span><h2>Lorries on site</h2></div><button class="mtd-link" t-on-click="() => this.open('weighbridge')">Open</button></div>
+            <div class="mtd-live-summary"><strong t-esc="k.lorries_on_site"/><span><i class="mtd-online-dot"/> vehicles active</span><small><t t-esc="fmt(k.weighed_kg)"/> kg weighed this period</small></div>
+            <ul class="mtd-list">
+                <li t-foreach="state.data.lists.lorries" t-as="t" t-key="t.id" t-on-click="() => this.openRecord('metal.weighbridge.ticket', t.id)">
+                    <div><b t-esc="t.vehicle"/><small><t t-esc="t.name"/> · <t t-esc="t.partner or '—'"/> · since <t t-esc="t.since"/></small></div>
+                    <div class="text-end"><span t-att-class="'mtd-badge ' + (t.state === 'in' ? 'tone-blue' : 'tone-amber')" t-esc="t.state_label"/><small>In <t t-esc="fmt(t.weight_in)"/> kg</small></div>
+                </li>
+            </ul>
+            <p class="mtd-empty" t-if="!state.data.lists.lorries.length">No lorry on the scale.</p>
+        </div>
+        <div class="mtd-card" t-if="has('stock')">
+            <div class="mtd-card-head"><h2>Low stock alerts</h2><button class="mtd-link" t-on-click="() => this.open('alerts')">Open</button></div>
+            <ul class="mtd-list">
+                <li t-foreach="state.data.lists.alerts" t-as="a" t-key="a.id" t-on-click="() => this.openRecord('metal.stock.alert', a.id)">
+                    <div><b t-esc="a.name"/></div>
+                    <div class="text-end bad"><t t-esc="fmt(a.free_kg)"/> / <t t-esc="fmt(a.min_kg)"/> kg<small><t t-esc="fmt(a.free_count)"/> / <t t-esc="fmt(a.min_count)"/> items</small></div>
+                </li>
+            </ul>
+            <p class="mtd-empty" t-if="!state.data.lists.alerts.length">Every store and the factory have enough.</p>
+        </div>
+        <div class="mtd-card" t-if="has('factory')">
+            <div class="mtd-card-head"><h2>Latest cuttings</h2><button class="mtd-link" t-on-click="() => this.open('cuttings')">Open</button></div>
+            <ul class="mtd-list">
+                <li t-foreach="state.data.lists.cuttings" t-as="c" t-key="c.id" t-on-click="() => this.openRecord('metal.process.order', c.id)">
+                    <div><b t-esc="c.product"/><small><t t-esc="c.name"/> · lot <t t-esc="c.lot or '—'"/> · <t t-esc="c.output"/></small></div>
+                    <div class="text-end"><span t-att-class="'mtd-badge ' + (c.state === 'done' ? 'tone-green' : 'tone-amber')" t-esc="c.state"/><small><t t-esc="fmt(c.kg)"/> kg</small></div>
+                </li>
+            </ul>
+            <p class="mtd-empty" t-if="!state.data.lists.cuttings.length">No cutting yet.</p>
+        </div>
+        <div class="mtd-card mtd-span-2" t-if="has('sales')">
+            <div class="mtd-card-head"><h2>Top customers</h2><button class="mtd-link" t-on-click="() => this.open('sales')">Open</button></div>
+            <div class="mtd-table-wrap">
+                <table class="mtd-table">
+                    <thead><tr><th>Customer</th><th class="num">Revenue</th><th class="num">kg</th><th class="num">Due now</th></tr></thead>
+                    <tbody><tr t-foreach="state.data.lists.customers" t-as="c" t-key="c.id or c_index" class="mtd-row" t-on-click="() => this.openRecord('res.partner', c.id)">
+                        <td t-esc="c.name"/><td class="num" t-esc="money(c.revenue)"/><td class="num" t-esc="fmt(c.kg)"/><td t-att-class="'num ' + (c.due &gt; 0 ? 'bad' : '')" t-esc="money(c.due)"/>
+                    </tr></tbody>
+                </table>
+                <p class="mtd-empty" t-if="!state.data.lists.customers.length">No customer bought in this period.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================================================= analysis -->
+    <section class="mtd-card" id="mtd-analysis">
+        <div class="mtd-card-head mtd-analysis-head">
+            <h2>Analysis by <t t-esc="groupLabel()"/></h2>
+            <div class="mtd-analysis-tools">
+                <select aria-label="Group by" t-att-value="state.filters.group_by" t-on-change="(ev) => this.setFilter('group_by', ev.target.value)">
+                    <option t-foreach="state.boot.group_bys" t-as="g" t-key="g.id" t-att-value="g.id">Group by <t t-esc="g.name"/></option>
+                </select>
+                <div class="mtd-search"><i class="fa fa-search"/><input type="text" placeholder="Search in the table…" t-att-value="state.tableSearch" t-on-input="(ev) => (this.state.tableSearch = ev.target.value)"/></div>
+            </div>
+        </div>
+        <div class="mtd-table-wrap">
+            <table class="mtd-table">
+                <thead><tr>
+                    <th class="sortable" t-on-click="() => this.sortBy('label')"><t t-esc="groupLabel()"/> <i t-att-class="sortIcon('label')"/></th>
+                    <th class="num sortable" t-on-click="() => this.sortBy('orders')">Orders <i t-att-class="sortIcon('orders')"/></th>
+                    <th class="num sortable" t-on-click="() => this.sortBy('sold_kg')">Sold kg <i t-att-class="sortIcon('sold_kg')"/></th>
+                    <th class="num sortable" t-on-click="() => this.sortBy('revenue')">Revenue <i t-att-class="sortIcon('revenue')"/></th>
+                    <th class="num sortable" t-on-click="() => this.sortBy('delivered_kg')">Delivered kg <i t-att-class="sortIcon('delivered_kg')"/></th>
+                    <th class="num sortable" t-on-click="() => this.sortBy('short_kg')">Not served kg <i t-att-class="sortIcon('short_kg')"/></th>
+                </tr></thead>
+                <tbody>
+                    <tr t-foreach="analysisRows" t-as="row" t-key="row.key" class="mtd-row" t-on-click="() => this.openAnalysisRow(row)">
+                        <td t-esc="row.label"/><td class="num" t-esc="row.orders"/><td class="num" t-esc="fmt(row.sold_kg)"/>
+                        <td class="num" t-esc="money(row.revenue)"/><td class="num" t-esc="fmt(row.delivered_kg)"/>
+                        <td t-att-class="'num ' + (row.short_kg ? 'bad' : '')" t-esc="fmt(row.short_kg)"/>
+                    </tr>
+                </tbody>
+                <tfoot t-if="analysisRows.length"><tr>
+                    <th>Total</th><th class="num" t-esc="analysisTotal.orders"/><th class="num" t-esc="fmt(analysisTotal.sold_kg)"/>
+                    <th class="num" t-esc="money(analysisTotal.revenue)"/><th class="num" t-esc="fmt(analysisTotal.delivered_kg)"/>
+                    <th class="num" t-esc="fmt(analysisTotal.short_kg)"/>
+                </tr></tfoot>
+            </table>
+            <p class="mtd-empty" t-if="!analysisRows.length">No data for these filters.</p>
+        </div>
+    </section>
+    </t>
+    <div class="mtd-empty mtd-loading" t-elif="!state.error"><i class="fa fa-circle-o-notch fa-spin"/> Loading the dashboard…</div>
+    </t>
+    <div class="mtd-empty mtd-loading" t-elif="!state.error"><i class="fa fa-circle-o-notch fa-spin"/> Loading…</div>
+    <div class="mtd-error m-4" role="alert" t-else=""><i class="fa fa-exclamation-circle"/> <t t-esc="state.error"/></div>
+    </main>
+</div>
+</t>
+</templates>

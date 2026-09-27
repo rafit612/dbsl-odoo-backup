@@ -21,3 +21,7 @@ from . import stock_backorder_confirmation
 from . import metal_order_query
 from . import metal_weighbridge
 from . import metal_stock_alert
+
+from . import metal_trade_workspace
+from . import metal_dashboard
+from . import metal_lc_extra

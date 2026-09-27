@@ -104,7 +104,7 @@
                                     <field name="refund_booked" invisible="not mt_post_entries"/>
                                     <field name="mt_move_ids" widget="many2many_tags" invisible="not mt_move_ids"/>
                                     <div colspan="2" invisible="not mt_post_entries" groups="dotbd_metal_trade.group_lc_manager">
-                                        <button name="action_mt_book_settlement" type="object" string="Book Settlement"
+                                        <button name="action_mt_book_settlement" type="object" string="Book Release"
                                                 class="btn-link" icon="oi-arrow-right"
                                                 invisible="margin_settled == margin_settled_booked"/>
                                         <button name="action_mt_book_refund" type="object" string="Book Refund"
@@ -245,7 +245,7 @@
     <record id="action_metal_lc" model="ir.actions.act_window">
         <field name="name">Letters of Credit</field>
         <field name="res_model">metal.lc</field>
-        <field name="view_mode">list,form</field>
+        <field name="view_mode">list,kanban,form,pivot,graph,calendar</field>
         <field name="context">{'search_default_active_lc': 1}</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Create your first Letter of Credit</p>
@@ -272,7 +272,11 @@
     <record id="action_metal_lc_lots" model="ir.actions.act_window">
         <field name="name">LC Lots</field>
         <field name="res_model">stock.lot</field>
-        <field name="view_mode">list,form</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="view_ids" eval="[Command.clear(),
+            Command.create({'view_mode': 'list'}),
+            Command.create({'view_mode': 'kanban', 'view_id': ref('view_metal_lc_lot_kanban')}),
+            Command.create({'view_mode': 'form'})]"/>
         <field name="domain">[('mt_lc_id', '!=', False)]</field>
         <field name="context">{'group_by': ['mt_lc_id']}</field>
     </record>

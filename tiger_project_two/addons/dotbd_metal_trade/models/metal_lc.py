@@ -52,11 +52,13 @@ class MetalLc(models.Model):
                                        compute='_compute_cost_state')
     cost_pending = fields.Monetary('Import Costs Not Yet in the Goods', currency_field='company_currency_id',
                                    compute='_compute_cost_state')
-    # the margin is a deposit: it is settled against the goods or refunded, and the refund must be checked
-    margin_settled = fields.Monetary('Margin Settled', currency_field='company_currency_id', tracking=True,
-                                     help="Part of the margin the bank used for the goods, as on the settlement advice.")
-    refund_amount = fields.Monetary('Refund Due', currency_field='company_currency_id', compute='_compute_refund',
-                                    store=True, help="Margin paid minus margin settled: what the bank owes back.")
+    # the margin is bank collateral (an asset): the bank releases it back to the main account, shipment by shipment
+    # pro rata by value, and the rest at the end; the final refund must be checked
+    margin_settled = fields.Monetary('Margin Released', currency_field='company_currency_id', tracking=True,
+                                     help="Margin the bank has released back to your main bank account so far. Each "
+                                          "shipment's Release Margin adds its share (by invoice value).")
+    refund_amount = fields.Monetary('Margin Still Held', currency_field='company_currency_id', compute='_compute_refund',
+                                    store=True, help="Margin paid minus margin released: still with the bank, due back.")
     refund_received = fields.Monetary('Refund Received', currency_field='company_currency_id', tracking=True)
     refund_state = fields.Selection([
         ('not_checked', 'Not Checked'),
@@ -66,9 +68,9 @@ class MetalLc(models.Model):
     ], 'Refund Check', default='not_checked', required=True, tracking=True)
     refund_checked_by = fields.Many2one('res.users', 'Checked By', readonly=True, copy=False)
     refund_checked_on = fields.Date('Checked On', readonly=True, copy=False)
-    # optional journal entries (AD-23): settlement = the deposit pays the vendor; refund = the bank pays it back
+    # optional journal entries (AD-23): release and refund both move the collateral back to the bank
     mt_post_entries = fields.Boolean(related='company_id.mt_lc_post_entries')
-    margin_settled_booked = fields.Monetary('Settlement Booked', currency_field='company_currency_id', readonly=True,
+    margin_settled_booked = fields.Monetary('Release Booked', currency_field='company_currency_id', readonly=True,
                                             copy=False)
     refund_booked = fields.Monetary('Refund Booked', currency_field='company_currency_id', readonly=True, copy=False)
     mt_move_ids = fields.Many2many('account.move', 'metal_lc_account_move_rel', 'lc_id', 'move_id',
@@ -244,16 +246,21 @@ class MetalLc(models.Model):
         return move
 
     def action_mt_book_settlement(self):
+        """The bank released margin back to the main account: debit the bank, credit the deposit. Only the part
+        not booked yet (release by shipment books its own share at once)."""
         require_feature(self.env, 'group_lc_manager', self.env._('Letters of Credit: manage'))
-        """The bank used part of the margin for the goods: it pays the vendor, so debit the vendor, credit the
-        deposit. Only the part not booked yet."""
         self.ensure_one()
         amount = self.margin_settled - self.margin_settled_booked
         if self.company_currency_id.is_zero(amount):
-            raise UserError(self.env._("The settled margin is already booked."))
-        payable = self.partner_id.with_company(self.company_id).property_account_payable_id
-        self._mt_book(amount, payable, self._mt_deposit_account(), self.env._('Margin settled'), self.partner_id)
+            raise UserError(self.env._("The released margin is already booked."))
+        self._mt_book(amount, self._mt_bank_account(), self._mt_deposit_account(), self.env._('Margin released'))
         self.margin_settled_booked += amount
+
+    def _mt_bank_account(self):
+        bank = self.company_id.mt_lc_bank_account_id
+        if not bank:
+            raise UserError(self.env._("Choose the \"Paid by Bank From\" account in Settings → Metal Trade first."))
+        return bank
 
     def action_mt_book_refund(self):
         require_feature(self.env, 'group_lc_manager', self.env._('Letters of Credit: manage'))

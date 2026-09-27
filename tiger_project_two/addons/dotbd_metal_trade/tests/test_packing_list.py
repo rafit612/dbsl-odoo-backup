@@ -1,5 +1,5 @@
 from odoo import Command
-from odoo.exceptions import UserError
+from odoo.exceptions import UserError, ValidationError
 from odoo.tests import tagged
 
 from .common import MetalTradeCommon
@@ -53,9 +53,8 @@ class TestPackingList(MetalTradeCommon):
     def test_a_label_can_only_be_used_once(self):
         first, second, _third = self.packing.line_ids
         first.action_receive()
-        second.label_no = 'T037A.01'
-        with self.assertRaises(UserError):
-            second.action_receive()
+        with self.assertRaises(ValidationError):
+            second.label_no = 'T037A.01'  # refused as soon as it is typed
 
     def test_a_coil_without_label_is_refused(self):
         line = self.packing.line_ids[:1]

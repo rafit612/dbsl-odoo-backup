@@ -1,0 +1,310 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ============================================================ LC form: amendments, rate, shipments planned,
+         expiry warning, the part paid outside the LC -->
+    <record id="view_metal_lc_form_extra" model="ir.ui.view">
+        <field name="name">metal.lc.form.extra</field>
+        <field name="model">metal.lc</field>
+        <field name="inherit_id" ref="dotbd_metal_trade.view_metal_lc_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header/button[@name='action_mt_close_wizard']" position="before">
+                <button name="action_mt_amend" string="Amend" type="object"
+                        invisible="state not in ('open', 'shipped', 'received')" groups="dotbd_metal_trade.group_lc_user"
+                        help="Record a change agreed with the bank: amount, expiry or last shipment date, and its charge."/>
+            </xpath>
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_mt_view_amendments" type="object" class="oe_stat_button" icon="fa-pencil-square-o"
+                        invisible="not amendment_count">
+                    <field name="amendment_count" widget="statinfo" string="Amendments"/>
+                </button>
+            </xpath>
+            <xpath expr="//div[hasclass('oe_title')]" position="before">
+                <div class="alert alert-danger mb-2" role="alert" invisible="expiry_status != 'expired'">
+                    <i class="fa fa-exclamation-circle me-1" title="Expired"/> This LC expired <b><field name="expiry_date" readonly="1" class="d-inline"/></b>.
+                    Amend it with the bank or close it.
+                </div>
+                <div class="alert alert-warning mb-2" role="alert" invisible="expiry_status != 'soon'">
+                    <i class="fa fa-clock-o me-1" title="Expires soon"/> This LC expires in <b><field name="days_to_expiry" readonly="1" class="d-inline"/> day(s)</b>.
+                    <span invisible="not shipment_progress">Shipments: <field name="shipment_progress" readonly="1" class="d-inline"/>.</span>
+                </div>
+                <field name="expiry_status" invisible="1"/>
+            </xpath>
+            <xpath expr="//field[@name='amount']" position="after">
+                <field name="exchange_rate" invisible="currency_id == company_currency_id" groups="base.group_multi_currency"/>
+                <field name="amount_company" invisible="currency_id == company_currency_id" groups="base.group_multi_currency"/>
+                <field name="company_currency_id" invisible="1"/>
+            </xpath>
+            <xpath expr="//field[@name='expiry_date']" position="after">
+                <field name="planned_shipment_count"/>
+                <field name="shipment_progress" invisible="not shipment_progress"/>
+                <field name="user_id" widget="many2one_avatar_user"/>
+            </xpath>
+            <xpath expr="//field[@name='cost_line_ids']/list/field[@name='state']" position="before">
+                <field name="provisional" optional="show"/>
+                <field name="final_amount_fc" optional="show" invisible="not provisional or state == 'cancel'"
+                       string="Final Bill"/>
+                <button name="action_mt_final_bill" type="object" icon="fa-file-text-o" title="Final bill arrived"
+                        invisible="not provisional or state == 'cancel'"/>
+            </xpath>
+            <xpath expr="//page[@name='margin']" position="after">
+                <page string="Paid Outside the LC" name="cash_part">
+                    <p class="text-muted">
+                        Part of the goods value paid to the supplier directly (cash or TT), not through the bank.
+                        Record each payment as it is made: 1st, 2nd, 3rd...
+                    </p>
+                    <group>
+                        <group>
+                            <field name="po_value"/>
+                            <field name="amount" string="LC Amount" readonly="1"/>
+                            <field name="non_lc_value"/>
+                            <field name="cash_adjust"/>
+                        </group>
+                        <group>
+                            <field name="cash_paid"/>
+                            <field name="cash_paid_company" invisible="currency_id == company_currency_id"/>
+                            <field name="cash_due" decoration-danger="cash_due &gt; 0" decoration-success="cash_due == 0"/>
+                        </group>
+                    </group>
+                    <field name="cash_payment_ids" context="{'default_lc_id': id}">
+                        <list editable="bottom">
+                            <field name="tranche"/>
+                            <field name="date"/>
+                            <field name="method"/>
+                            <field name="amount" sum="Paid"/>
+                            <field name="rate" optional="show"/>
+                            <field name="amount_company" sum="Paid (company)" optional="show"/>
+                            <field name="reference" optional="show"/>
+                            <field name="note" optional="hide"/>
+                            <field name="currency_id" column_invisible="True"/>
+                            <field name="company_currency_id" column_invisible="True"/>
+                        </list>
+                    </field>
+                </page>
+                <page string="Amendments" name="amendments" invisible="not amendment_ids">
+                    <field name="amendment_ids" readonly="1">
+                        <list>
+                            <field name="name"/>
+                            <field name="date"/>
+                            <field name="summary"/>
+                            <field name="reason"/>
+                            <field name="charge" sum="Charges"/>
+                            <field name="state" widget="badge" decoration-success="state == 'applied'"/>
+                            <field name="company_currency_id" column_invisible="True"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_metal_lc_list_extra" model="ir.ui.view">
+        <field name="name">metal.lc.list.extra</field>
+        <field name="model">metal.lc</field>
+        <field name="inherit_id" ref="dotbd_metal_trade.view_metal_lc_list"/>
+        <field name="arch" type="xml">
+            <xpath expr="//list" position="attributes">
+                <attribute name="decoration-danger">expiry_status == 'expired'</attribute>
+                <attribute name="decoration-warning">expiry_status == 'soon'</attribute>
+            </xpath>
+            <xpath expr="//field[@name='expiry_date']" position="after">
+                <field name="days_to_expiry" optional="show" string="Days Left" invisible="expiry_status in ('none', 'done')"/>
+                <field name="expiry_status" column_invisible="True"/>
+                <field name="shipment_progress" optional="show"/>
+            </xpath>
+            <xpath expr="//field[@name='amount']" position="after">
+                <field name="amount_company" optional="hide" sum="Total"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_metal_lc_kanban_extra" model="ir.ui.view">
+        <field name="name">metal.lc.kanban.extra</field>
+        <field name="model">metal.lc</field>
+        <field name="inherit_id" ref="dotbd_metal_trade.view_metal_lc_kanban"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='bank_id']" position="after">
+                <field name="expiry_status" invisible="1"/>
+                <div class="mt-1">
+                    <span class="badge text-bg-danger" invisible="expiry_status != 'expired'">Expired</span>
+                    <span class="badge text-bg-warning" invisible="expiry_status != 'soon'"><field name="days_to_expiry"/> days left</span>
+                    <span class="badge text-bg-light" invisible="not shipment_progress"><field name="shipment_progress"/></span>
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_metal_lc_search_extra" model="ir.ui.view">
+        <field name="name">metal.lc.search.extra</field>
+        <field name="model">metal.lc</field>
+        <field name="inherit_id" ref="dotbd_metal_trade.view_metal_lc_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="inside">
+                <field name="user_id"/>
+                <filter name="my_lcs" string="My LCs" domain="[('user_id', '=', uid)]"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- ============================================================ amendment -->
+    <record id="view_metal_lc_amendment_form" model="ir.ui.view">
+        <field name="name">metal.lc.amendment.form</field>
+        <field name="model">metal.lc.amendment</field>
+        <field name="arch" type="xml">
+            <form string="LC Amendment">
+                <header>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name"/></h1></div>
+                    <div class="alert alert-info" role="status" invisible="state != 'draft'">
+                        <i class="fa fa-info-circle me-1" title="How it works"/> Type the new values agreed with the bank and press
+                        <b>Apply</b>. The LC is updated, the old values stay here, and the bank charge is added to the LC costs.
+                    </div>
+                    <group>
+                        <group>
+                            <field name="lc_id" readonly="state != 'draft'" options="{'no_create': True}"/>
+                            <field name="date" readonly="state != 'draft'"/>
+                            <field name="reference" readonly="state != 'draft'"/>
+                            <field name="charge" readonly="state != 'draft'"/>
+                            <field name="charge_line_id" invisible="not charge_line_id"/>
+                        </group>
+                        <group>
+                            <field name="new_amount" readonly="state != 'draft'"/>
+                            <field name="new_expiry_date" readonly="state != 'draft'"/>
+                            <field name="new_shipment_date" readonly="state != 'draft'"/>
+                            <field name="old_amount" invisible="state != 'applied'"/>
+                            <field name="old_expiry_date" invisible="state != 'applied'"/>
+                            <field name="old_shipment_date" invisible="state != 'applied'"/>
+                            <field name="applied_by" invisible="state != 'applied'"/>
+                        </group>
+                    </group>
+                    <group>
+                        <field name="summary"/>
+                        <field name="reason" readonly="state != 'draft'" placeholder="e.g. Expiry extended, the supplier's second shipment is late"/>
+                    </group>
+                    <field name="currency_id" invisible="1"/>
+                    <field name="company_currency_id" invisible="1"/>
+                </sheet>
+                <footer invisible="state != 'draft'">
+                    <button name="action_apply" type="object" string="Apply" class="btn-primary"/>
+                    <button special="cancel" string="Discard"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_metal_lc_amendment_list" model="ir.ui.view">
+        <field name="name">metal.lc.amendment.list</field>
+        <field name="model">metal.lc.amendment</field>
+        <field name="arch" type="xml">
+            <list string="LC Amendments">
+                <field name="name"/>
+                <field name="lc_id"/>
+                <field name="date"/>
+                <field name="summary"/>
+                <field name="charge" sum="Charges"/>
+                <field name="state" widget="badge" decoration-success="state == 'applied'"/>
+                <field name="company_currency_id" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- ============================================================ shipment: Incoterm -->
+    <record id="view_metal_lc_shipment_form_extra" model="ir.ui.view">
+        <field name="name">metal.lc.shipment.form.extra</field>
+        <field name="model">metal.lc.shipment</field>
+        <field name="inherit_id" ref="dotbd_metal_trade.view_metal_lc_shipment_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="before">
+                <div class="alert alert-warning mb-0" role="alert" invisible="not incoterm_warning">
+                    <i class="fa fa-exclamation-triangle me-1" title="Incoterm"/> <field name="incoterm_warning" class="d-inline"/>
+                </div>
+            </xpath>
+            <xpath expr="//field[@name='bl_date']" position="after">
+                <field name="incoterm_id" options="{'no_create': True}"/>
+            </xpath>
+            <xpath expr="//header" position="inside">
+                <button name="action_mt_release_margin" type="object" string="Release Margin"
+                        invisible="not margin_share or margin_released &gt;= margin_share"
+                        groups="dotbd_metal_trade.group_lc_manager"
+                        help="The bank released this shipment's share of the LC margin back to your main account."/>
+            </xpath>
+            <xpath expr="//field[@name='incoterm_id']" position="after">
+                <field name="margin_share" invisible="not margin_share"/>
+                <field name="margin_released" invisible="not margin_share"/>
+            </xpath>
+            <xpath expr="//field[@name='cost_line_ids']/list/field[@name='provisional']" position="after">
+                <field name="incoterm_conflict" column_invisible="True"/>
+                <field name="incoterm_override" optional="show" invisible="not incoterm_conflict"/>
+                <field name="final_amount_fc" optional="show" invisible="not provisional or state == 'cancel'"
+                       string="Final Bill"/>
+                <button name="action_mt_final_bill" type="object" icon="fa-file-text-o" title="Final bill arrived"
+                        invisible="not provisional or state == 'cancel'"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_metal_lc_cost_line_list_extra" model="ir.ui.view">
+        <field name="name">metal.lc.cost.line.list.extra</field>
+        <field name="model">metal.lc.cost.line</field>
+        <field name="inherit_id" ref="dotbd_metal_trade.view_metal_lc_cost_line_list"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='provisional']" position="after">
+                <field name="final_amount_fc" optional="show" invisible="not provisional or state == 'cancel'"
+                       string="Final Bill"/>
+                <button name="action_mt_final_bill" type="object" icon="fa-file-text-o" title="Final bill arrived"
+                        invisible="not provisional or state == 'cancel'"/>
+                <field name="incoterm_conflict" column_invisible="True"/>
+                <field name="incoterm_override" optional="show" invisible="not incoterm_conflict"
+                       decoration-warning="incoterm_conflict"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_metal_lc_cost_type_list_extra" model="ir.ui.view">
+        <field name="name">metal.lc.cost.type.list.extra</field>
+        <field name="model">metal.lc.cost.type</field>
+        <field name="inherit_id" ref="dotbd_metal_trade.view_metal_lc_cost_type_list"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='split_method']" position="after">
+                <field name="incoterm_part" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- ============================================================ reconciliation PDF: cash part and amendments -->
+    <template id="report_metal_lc_reconciliation_extra" inherit_id="dotbd_metal_trade.report_metal_lc_reconciliation">
+        <xpath expr="//span[@t-field='lc.purchase_value']/../.." position="after">
+            <tr t-if="lc.currency_id != lc.company_currency_id"><td>LC amount in company currency (rate <span t-field="lc.exchange_rate"/>)</td><td class="text-end"><span t-field="lc.amount_company"/></td></tr>
+            <tr t-if="lc.non_lc_value"><td>Paid outside the LC (cash / TT)</td><td class="text-end"><span t-field="lc.non_lc_value"/> · paid <span t-field="lc.cash_paid"/> · due <span t-field="lc.cash_due"/></td></tr>
+            <tr t-if="lc.shipment_progress"><td>Shipments</td><td class="text-end"><span t-field="lc.shipment_progress"/></td></tr>
+        </xpath>
+        <xpath expr="//h4[contains(., '5. Stock and profit')]" position="before">
+            <t t-if="lc.amendment_ids">
+                <h4 class="mt-4">Amendments</h4>
+                <table class="table table-sm o_main_table">
+                    <thead><tr><th>Amendment</th><th>Date</th><th>Changes</th><th class="text-end">Bank charge</th></tr></thead>
+                    <tbody>
+                        <tr t-foreach="lc.amendment_ids.filtered(lambda a: a.state == 'applied')" t-as="amendment">
+                            <td><span t-field="amendment.name"/></td>
+                            <td><span t-field="amendment.date"/></td>
+                            <td><span t-field="amendment.summary"/></td>
+                            <td class="text-end"><span t-field="amendment.charge"/></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </t>
+        </xpath>
+    </template>
+
+    <!-- ============================================================ daily expiry check -->
+    <record id="ir_cron_metal_lc_expiry" model="ir.cron">
+        <field name="name">Metal Trade: warn before LC expiry</field>
+        <field name="model_id" ref="model_metal_lc"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_expiry_warning()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+        <field name="active" eval="True"/>
+    </record>
+</odoo>

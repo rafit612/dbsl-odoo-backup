@@ -1,5 +1,5 @@
 from odoo.exceptions import ValidationError
-from odoo.tests import tagged
+from odoo.tests import HttpCase, tagged
 
 from .common import MetalTradeCommon
 
@@ -77,3 +77,33 @@ class TestStockAlert(MetalTradeCommon):
         alert = self._alert(product_id=self.piece.id, min_weight=10.0)
         self.env['metal.stock.alert']._cron_check()
         self.assertEqual(alert.state, 'low')
+
+    def test_rule_and_status_are_plain_sentences(self):
+        self._add_stock(self.alu, 1000.0, self.factory, count=1, uom=self.uom_mother)
+        alert = self._alert(product_id=self.alu.id, location_id=self.factory.id, count_uom_id=self.uom_mother.id,
+                            min_weight=500.0, min_count=2)
+        self.assertIn('Tell Factory Manager when free', alert.rule_text)
+        self.assertIn('(Mother Coil)', alert.rule_text)
+        self.assertIn('500 kg or 2 Mother Coil', alert.rule_text)
+        alert._mt_check()
+        self.assertEqual(alert.status_text, 'Low: only 1000 kg and 1 coils/pieces free.')
+        empty = self.env['metal.stock.alert'].new({})
+        self.assertIn('Choose what to watch', empty.rule_text)
+
+
+@tagged('post_install', '-at_install')
+class TestStockAlertUi(HttpCase):
+
+    def test_form_shows_steps_and_guide(self):
+        alert = self.env['metal.stock.alert'].create({
+            'product_id': self.env['product.product'].create({'name': 'Guide Test Coil', 'is_storable': True}).id,
+            'min_weight': 5.0})
+        self.browser_js(
+            '/odoo/action-dotbd_metal_trade.action_metal_stock_alert/%s' % alert.id,
+            "console.log('test successful')",
+            ready="!!(document.querySelector('.o_mt_guided_form') "
+                  "&& document.body.innerText.includes('Guide: what each field does') "
+                  "&& document.body.innerText.includes('Tell ') "
+                  "&& document.body.innerText.includes('What to watch'))",
+            login='admin',
+        )

@@ -213,6 +213,49 @@ behind `res.company.mt_lc_post_entries`, **off by default**, and use the least r
 No "goods in transit" stage: it double-counts the goods unless that account is the stock input account, and the
 standard receipt already books it.
 
+## AD-27 The accountant's rules (2026-09-24 answers, 19.0.1.16.0)
+
+- **The LC margin is bank collateral, an asset.** It is released back to the main bank account pro rata by each
+  shipment's invoice value (`metal.lc.shipment.action_mt_release_margin`), the rest refunded at the end. Every release
+  books Dr Bank / Cr Margin Deposit; the supplier is paid by its own vendor bill. This replaces AD-23's settlement
+  entry against the supplier. `margin_settled` keeps its column, now labelled *Margin Released*.
+- **Bank fees are expenses** (bank charge, amendment fee, LC premium); duty, clearing, port, freight, carriage,
+  insurance and labour go into the goods; recoverable import VAT stays a receivable.
+- **Estimate, then final bill.** A provisional charge already landed is corrected by a separate *final bill
+  difference* charge, landed at once on the same receipts (negative when the bill is lower). Odoo moves only the
+  in-stock share of a landed cost (stock_landed_cost.py:367-384); with LC entries on, the sold share is booked to the
+  product's expense (COGS) account in the same entry (`stock.valuation.adjustment.lines._create_account_move_line`).
+- **Coil labels are unique for ever**, across products and LCs (packing-list constraint + lot check at receipt).
+  LC-named lots (AD-4) are not labels and keep sharing a name across products.
+- **Normal / abnormal wastage** go to two scrap locations; Odoo books scrap on the destination location's account
+  (stock_account/models/stock_move.py:221-226), so the accountant maps 5xxx and 6xxx there.
+
+## AD-26 LC amendments, cash part, Incoterms, progress, expiry (2026-09-23)
+
+- An amendment is its own record (`metal.lc.amendment`) rather than chatter tracking alone: the testing guide asks
+  for the history, and posting stage 2 of the client's sheet is triggered "when an amendment is created". Apply
+  copies the old values onto the amendment, writes the new ones on the LC and records the bank charge as a
+  confirmed cost line of the *Amendment Charge* type, so AD-23's optional postings book it like any other charge.
+- The part of the goods paid outside the LC is tracked, not booked: `non_lc_value` defaults to PO value minus LC
+  amount (stored compute, editable), payments are plain lines with their own rate. Supplier payments themselves
+  stay standard Odoo payments.
+- Incoterms: the shipment carries `account.incoterms`; cost types say which part of the price they are
+  (freight / insurance / duty). Confirming a charge the Incoterm already covers (ICC 2020: freight on C and D
+  terms, insurance on CIF/CIP and D terms, duty on DDP) is refused unless the line is ticked "Paid on Top".
+- Shipment progress counts a shipment as arrived when a receipt of it is validated, not only by its state,
+  because nobody is forced to move the state.
+- Expiry warnings are activities for the LC's Responsible, once per step (30/15/7/0 days), remembered in
+  `expiry_warned_days` and reset when the expiry date changes.
+
+## AD-25 Metal Dashboard and the weighbridge stages (2026-09-23)
+
+- `metal.dashboard` is an AbstractModel behind one OWL client action; it only reads, with `_read_group` over
+  `sale.report`, `metal.delivery.report`, `metal.stock.count.report`, shortages, market demand, processing orders and
+  weighbridge tickets. LC figures are non-stored computes, so the LC list is capped at 40 running LCs. `sale.report`
+  has no `_depends`, so `get_data` calls `flush_all()` first. Each section is sent only when the user has its right.
+- Weighbridge: the clerk types what the scale shows at arrival (`weight_in`) and at departure (`weight_out`);
+  `gross_*`/`tare_*` are stored computes from the direction, so the printed slip and reports keep their fields.
+
 ## AD-24 Operations: weighbridge, low-stock alerts, delivery report (2026-09-23)
 
 - `metal.weighbridge.ticket` is a document of its own, optionally linked to a transfer; it never changes stock.
@@ -319,3 +362,9 @@ these two screens, and nothing about prices, LC profit or customer due.
 Writing `product_uom_qty` on a confirmed sale line makes Odoo recompute `price_unit` from the pricelist. Match Order to
 Delivered and the credit decision of Adjust Returns write `price_unit` and `discount` back in the same write (found by the
 guide walkthrough, 2026-09-16: 340 fell back to the 330 list price).
+
+## KPI analysis and PDF — 2026-09-23
+
+`metal.kpi.dashboard` remains a transient form, including existing record URLs. Filter-dependent computed fields render a shared escaped QWeb chart and grouped table; details use read-only computed relations. `_read_group` aggregates request/demand and standard `sale.report` rows. No copied persistent reporting data or Enterprise dependency. Native graph/pivot/list actions carry the same domains and selected grouping. PDF uses the same QWeb analysis template.
+
+Source checks: Odoo `sale/report/sale_report.py:51` exposes `order_reference` with `count_distinct`; `:100` normalizes quantity to product UoM. `product/models/product_product.py:875` provides name/code autocomplete. `base/models/ir_actions_report.py:1153` provides the report action. Low stock has no customer dimension; sales report access is never elevated.

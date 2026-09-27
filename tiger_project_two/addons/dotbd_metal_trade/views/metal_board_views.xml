@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ============================================================ Letters of Credit: kanban, pivot, graph -->
+    <record id="view_metal_lc_kanban" model="ir.ui.view">
+        <field name="name">metal.lc.kanban</field>
+        <field name="model">metal.lc</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state" quick_create="false" class="o_kanban_small_column">
+                <field name="state"/>
+                <field name="currency_id"/>
+                <field name="company_currency_id"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <field name="name" class="fw-bold fs-5"/>
+                            <field name="amount" widget="monetary" class="fw-bold"/>
+                        </div>
+                        <field name="partner_id" class="text-muted"/>
+                        <field name="bank_id" class="small text-muted"/>
+                        <div class="small mt-1">
+                            <field name="open_date" widget="date"/> &#8594; <field name="expiry_date" widget="date"/>
+                        </div>
+                        <div class="row g-1 small mt-2 text-center">
+                            <div class="col-4 border-end"><div class="text-muted">Received</div><b><field name="received_qty"/></b></div>
+                            <div class="col-4 border-end"><div class="text-muted">Sold</div><b><field name="sold_qty"/></b></div>
+                            <div class="col-4"><div class="text-muted">In stock</div><b><field name="remaining_qty"/></b></div>
+                        </div>
+                        <footer class="pt-2">
+                            <span class="small">Profit <field name="gross_profit" widget="monetary" class="fw-bold"
+                                  options="{'currency_field': 'company_currency_id'}"/></span>
+                            <span class="badge text-bg-light ms-auto"><field name="shipment_count"/> shipments</span>
+                        </footer>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_metal_lc_pivot" model="ir.ui.view">
+        <field name="name">metal.lc.pivot</field>
+        <field name="model">metal.lc</field>
+        <field name="arch" type="xml">
+            <pivot string="Letters of Credit" sample="1">
+                <field name="partner_id" type="row"/>
+                <field name="state" type="col"/>
+                <field name="amount" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_metal_lc_graph" model="ir.ui.view">
+        <field name="name">metal.lc.graph</field>
+        <field name="model">metal.lc</field>
+        <field name="arch" type="xml">
+            <graph string="Letters of Credit" type="bar" stacked="1" sample="1">
+                <field name="open_date" interval="month"/>
+                <field name="state"/>
+                <field name="amount" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="view_metal_lc_calendar" model="ir.ui.view">
+        <field name="name">metal.lc.calendar</field>
+        <field name="model">metal.lc</field>
+        <field name="arch" type="xml">
+            <calendar string="LC Expiry" date_start="expiry_date" color="state" mode="month" quick_create="0">
+                <field name="partner_id"/>
+                <field name="amount"/>
+            </calendar>
+        </field>
+    </record>
+
+    <!-- ============================================================ LC lots: one card per coil / lot -->
+    <record id="view_metal_lc_lot_kanban" model="ir.ui.view">
+        <field name="name">stock.lot.kanban.metal.lc</field>
+        <field name="model">stock.lot</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <kanban quick_create="false" class="o_kanban_small_column">
+                <templates>
+                    <t t-name="card">
+                        <field name="name" class="fw-bold fs-5"/>
+                        <field name="product_id" class="text-muted"/>
+                        <div class="mt-1"><i class="fa fa-cubes me-1" title="Coils / pieces"/><field name="mt_count_text"/></div>
+                        <footer class="pt-1">
+                            <span class="fw-bold"><field name="product_qty"/> <field name="product_uom_id"/></span>
+                            <field name="mt_shipment_id" class="badge text-bg-light ms-auto"/>
+                        </footer>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- ============================================================ Shipments -->
+    <record id="view_metal_lc_shipment_kanban" model="ir.ui.view">
+        <field name="name">metal.lc.shipment.kanban</field>
+        <field name="model">metal.lc.shipment</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state" quick_create="false" class="o_kanban_small_column">
+                <field name="state"/>
+                <field name="company_currency_id"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex justify-content-between">
+                            <field name="name" class="fw-bold fs-5"/>
+                            <field name="code" class="badge text-bg-primary"/>
+                        </div>
+                        <field name="lc_id" class="text-muted"/>
+                        <div class="small mt-1">B/L <field name="bl_number"/> &#8226; ETA <field name="eta" widget="date"/></div>
+                        <div class="small">Received <b><field name="received_qty"/></b> kg</div>
+                        <footer class="pt-1">
+                            <field name="amount_company" widget="monetary" class="fw-bold"/>
+                            <span class="small text-danger ms-auto" invisible="not cost_pending">Pending
+                                <field name="cost_pending" widget="monetary"/></span>
+                        </footer>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_metal_lc_shipment_pivot" model="ir.ui.view">
+        <field name="name">metal.lc.shipment.pivot</field>
+        <field name="model">metal.lc.shipment</field>
+        <field name="arch" type="xml">
+            <pivot string="Shipments" sample="1">
+                <field name="lc_id" type="row"/>
+                <field name="state" type="col"/>
+                <field name="amount_company" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_metal_lc_shipment_graph" model="ir.ui.view">
+        <field name="name">metal.lc.shipment.graph</field>
+        <field name="model">metal.lc.shipment</field>
+        <field name="arch" type="xml">
+            <graph string="Shipments" type="bar" sample="1">
+                <field name="lc_id"/>
+                <field name="amount_company" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <!-- ============================================================ Packing lists -->
+    <record id="view_metal_packing_list_kanban" model="ir.ui.view">
+        <field name="name">metal.packing.list.kanban</field>
+        <field name="model">metal.packing.list</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state" quick_create="false" class="o_kanban_small_column">
+                <field name="state"/>
+                <field name="received_count"/>
+                <field name="total_count"/>
+                <templates>
+                    <t t-name="card">
+                        <field name="name" class="fw-bold fs-5"/>
+                        <field name="lc_id" class="text-muted"/>
+                        <div class="small">B/L <field name="bl_number"/> &#8226; <field name="date" widget="date"/></div>
+                        <div class="progress mt-2" style="height: 6px;" role="progressbar" aria-label="Coils received">
+                            <div class="progress-bar bg-success"
+                                 t-att-style="'width: ' + (record.total_count.raw_value ? record.received_count.raw_value * 100 / record.total_count.raw_value : 0) + '%'"/>
+                        </div>
+                        <footer class="pt-1 small">
+                            <span><field name="received_count"/> / <field name="total_count"/> coils</span>
+                            <span class="ms-auto"><field name="received_weight"/> / <field name="net_weight"/> kg</span>
+                        </footer>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+</odoo>

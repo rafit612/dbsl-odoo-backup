@@ -48,6 +48,8 @@
                             <field name="finish_input" readonly="state != 'draft'"/>
                             <field name="wastage_qty" readonly="state != 'draft' or finish_input"/>
                             <field name="wastage_mode" readonly="state != 'draft'"/>
+                            <field name="wastage_kind" readonly="state != 'draft'" invisible="wastage_mode != 'scrap'"
+                                   widget="radio" options="{'horizontal': true}"/>
                             <field name="leftover_count_uom_id" readonly="state != 'draft'" options="{'no_create': True}"
                                    invisible="finish_input"/>
                             <field name="wastage_product_id" readonly="state != 'draft'" options="{'no_create': True}"

@@ -64,6 +64,11 @@ class MetalProcessOrder(models.Model):
         precompute=True, help="Scrap: written off as a loss.\n"
                               "Scrap product: kept in stock in kg and can be sold later.\n"
                               "Cost of the output: no record, the lost weight raises the cost of the good output.")
+    wastage_kind = fields.Selection([
+        ('normal', 'Normal (cost of sales)'), ('abnormal', 'Abnormal (operating loss)'),
+    ], 'Kind of Wastage', default='normal', required=True,
+        help="Normal: the usual edges and trimmings of a cut, booked as a direct cost. Abnormal: unexpected waste "
+             "(damage, a wrong cut), booked as an operating expense. Only used when the wastage is scrapped.")
     wastage_product_id = fields.Many2one(
         'product.product', 'Scrap Product', check_company=True, compute='_compute_wastage_mode', store=True,
         readonly=False, precompute=True, domain="[('is_storable', '=', True)]",
@@ -296,6 +301,7 @@ class MetalProcessOrder(models.Model):
                 'product_id': self.product_id.id, 'product_uom_id': uom.id, 'scrap_qty': wastage,
                 'lot_id': self.lot_id.id or False, 'location_id': self.location_id.id,
                 'company_id': self.company_id.id, 'origin': self.name, 'mt_process_id': self.id,
+                **self._mt_scrap_location_vals(),
             })
             scrap.do_scrap()
             self.scrap_value = abs(sum(scrap.move_ids.mapped('value')))  # written off, sign depends on the move
@@ -401,6 +407,13 @@ class MetalProcessOrder(models.Model):
         self.message_post(body=self.env._(
             '%(qty)s %(unit)s left on the input is now counted as %(form)s.',
             qty=_fmt(self.remaining_qty), unit=uom.name, form=leftover.name))
+
+    def _mt_scrap_location_vals(self):
+        company = self.company_id
+        location = company.mt_scrap_abnormal_location_id if self.wastage_kind == 'abnormal' else \
+            company.mt_scrap_normal_location_id
+        location = location or company.mt_scrap_normal_location_id
+        return {'scrap_location_id': location.id} if location else {}
 
     def _mt_wastage_text(self):
         self.ensure_one()

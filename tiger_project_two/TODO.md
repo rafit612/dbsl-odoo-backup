@@ -148,3 +148,25 @@ Test command and environment: see CLAUDE.md. Current: v19.0.1.9.0, 131 tests, 0 
 - [ ] Store/Field of the old opening data: warehouses or locations? (PLANNING open question 1)
 - [ ] Bulk-link existing opening lots (`<LC> / Store / n`) to LC records
 - [ ] Landed cost end-to-end check on the client's real accounting setup
+
+- [x] KPI dashboard extension: customer/code search, grouped chart/table, detail lists, native analysis drilldowns, confirmed order KPIs and filtered PDF.
+- [x] 11.C2b Low Stock Alert form redesigned (2026-09-23): numbered steps, rule sentence, status banner, field guide with examples, wrapping title; browser test
+- [x] 11.E Metal Dashboard app (2026-09-23): one OWL page over the three apps - KPIs, 8 Chart.js charts, lists, grouped
+      analysis, filters with autocomplete, drill-down, per-right sections; own group `group_dashboard`
+- [x] 11.E2 Kanban for LC / LC Lots / Shipments / Packing Lists / Weighbridge; pivot + graph for LC, Shipments,
+      Weighbridge; LC expiry calendar
+- [x] 11.C1b Weighbridge in three stages (Weighed In / Weighed Out / Done); weight_in/out entered, gross/tare computed
+      from the direction; migration 19.0.1.14.0 converts old tickets (tested from 19.0.1.10.0)
+- [x] 11.F Client testing guide / costing workbook gaps (2026-09-23, 19.0.1.15.0): LC amendment log (`metal.lc.amendment`,
+      Apply keeps old values, charge = confirmed Amendment cost); part paid outside the LC (`non_lc_value`, cash
+      payments 1st..nth, adjust/short, due); Incoterm on shipment + "Covered by Incoterms" on cost types, confirm
+      refused on CIF freight etc. unless "Paid on Top"; planned shipments + progress "1 / 3 received" (validated
+      receipt counts); expiry banner / list / kanban + daily to-do at 30/15/7/0 days; LC exchange rate + company amount
+- [x] 11.F2 Accountant's answers applied (2026-09-26, 19.0.1.16.0) - see 11.H; still open: Importer column
+- [x] 11.G2 Guide PDF (2026-09-24): tools/make_guide_pdf.py (markdown + wkhtmltopdf, A4, contents, page numbers, NEW marks for Parts 16-23 and Steps 5.5 / 15.3 / 19.4, What's new page); guide Step 19.4 Order Workspace, walkthrough 130
+- [x] 11.H Accountant's answers (2026-09-24) in 19.0.1.16.0: margin = bank collateral, released to the main bank
+      (Book Release = Dr bank / Cr deposit, never the supplier); Release Margin per shipment by invoice value; bank
+      charge / amendment / premium starter types = expenses (migration); Estimate → Final Bill (difference landed at
+      once, sold share of a late cost to COGS when LC entries are on); coil labels unique for ever across products;
+      Normal / Abnormal scrapped wastage to their own scrap locations (5xxx / 6xxx via the location account);
+      weighbridge already weighs in and out every trip. 153 test classes green, walkthrough 135
