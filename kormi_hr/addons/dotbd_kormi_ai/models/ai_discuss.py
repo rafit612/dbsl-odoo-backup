@@ -21,7 +21,8 @@ import threading
 
 from markupsafe import Markup, escape
 
-from odoo import api, fields, http, models
+from odoo import SUPERUSER_ID, api, fields, http, models
+from odoo.exceptions import UserError
 from odoo.tools import html2plaintext
 
 from odoo.addons.dotbd_kormi_hr.models._access_setup import ensure_access_rules
@@ -114,9 +115,19 @@ class KormiAiDiscussJob(models.Model):
         super()._register_hook()
         ensure_access_rules(self.env, DISCUSS_ACCESS)
 
+    def _claim(self):
+        """True for the one worker that gets to answer this job: the
+        background thread and the fallback cron never both answer it."""
+        self.env.cr.execute(
+            "SELECT id FROM kormi_ai_discuss_job WHERE id = %s AND state = 'queued' "
+            "FOR UPDATE SKIP LOCKED", (self.id,))
+        return bool(self.env.cr.fetchone())
+
     @api.model
     def _cron_answer(self, limit=10):
         for job in self.sudo().search([('state', '=', 'queued')], limit=limit):
+            if not job._claim():
+                continue
             job._answer()
             if not _testing(self.env):
                 self.env.cr.commit()    # one answer each, even if a later one fails
@@ -144,6 +155,22 @@ class KormiAiDiscussJob(models.Model):
         Bridge._post(channel, bot, body)
         Bridge._typing(bot_member, False)
         self.state = state
+
+
+def _answer_in_background(registry, job_id):
+    """Answer right after the person's message is saved, in its own thread
+    and transaction: the server's single cron worker is often busy (device
+    downloads…), which left questions waiting for minutes."""
+    def run():
+        try:
+            with registry.cursor() as cr:
+                env = api.Environment(cr, SUPERUSER_ID, {})
+                job = env['kormi.ai.discuss.job'].browse(job_id).exists()
+                if job and job._claim():
+                    job._answer()
+        except Exception:
+            _logger.warning('kormi ai discuss: background answer failed', exc_info=True)
+    threading.Thread(target=run, name='kormi-ai-discuss-%d' % job_id, daemon=True).start()
 
 
 class KormiAiDiscuss(models.AbstractModel):
@@ -389,6 +416,18 @@ class KormiAiDiscuss(models.AbstractModel):
                 'url': '/odoo/discuss?active_id=discuss.channel_%d' % channel.id}
 
 
+class DiscussChannelMember(models.Model):
+    _inherit = 'discuss.channel.member'
+
+    def _rtc_join_call(self, *args, **kwargs):
+        bot = self.env['kormi.ai.discuss']._bot()
+        if bot and any(m.channel_id.channel_type == 'chat'
+                       and bot in m.channel_id.sudo().channel_member_ids.partner_id
+                       for m in self):
+            raise UserError('Kormi AI cannot take calls — just type your question.')
+        return super()._rtc_join_call(*args, **kwargs)
+
+
 class DiscussChannel(models.Model):
     _inherit = 'discuss.channel'
 
@@ -411,8 +450,16 @@ class DiscussChannel(models.Model):
         user = self.env.user
         if user.partner_id != message.author_id or user.share:
             return
-        self.env['kormi.ai.discuss.job'].sudo().create({
+        job = self.env['kormi.ai.discuss.job'].sudo().create({
             'channel_id': self.id, 'message_id': message.id, 'user_id': user.id})
+        # "Kormi AI is typing…" at once, so nobody wonders if it heard them.
+        bot_member = self.sudo().channel_member_ids.filtered(lambda m: m.partner_id == bot)
+        self.env['kormi.ai.discuss']._typing(bot_member, True)
+        if _testing(self.env):
+            return                  # tests answer through the cron path
+        registry, job_id = self.env.registry, job.id
+        self.env.cr.postcommit.add(lambda: _answer_in_background(registry, job_id))
         cron = self.env.ref(CRON_XMLID, raise_if_not_found=False)
         if cron:
-            cron.sudo()._trigger()
+            # The safety net: if the thread dies (worker recycled), the cron answers.
+            cron.sudo()._trigger(fields.Datetime.now() + timedelta(seconds=90))

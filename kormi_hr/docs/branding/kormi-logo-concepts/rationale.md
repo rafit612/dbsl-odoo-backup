@@ -1,0 +1,3 @@
+- **Person / check:** A red dot becomes the worker’s head, while the green body combines an ascending check with a K—making successful check-in feel human and confident.
+- **Clock / people:** Two dot-headed figures share a circular time ring and K-shaped structure, connecting attendance with teamwork. Bangladesh green, warm white, and a red focal dot keep the emblem bold.
+- **Spark K:** A fluid green K sweeps toward a red dot, expressing momentum and the AI assistant’s spark. Bright green against deep green gives this direction an energetic app presence.
