@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_ecommerce_backend_form_stock" model="ir.ui.view">
+        <field name="name">dotbd.ecommerce.backend.form.stock</field>
+        <field name="model">dotbd.ecommerce.backend</field>
+        <field name="inherit_id" ref="dotbd_ecommerce_connector.view_ecommerce_backend_form"/>
+        <field name="arch" type="xml">
+            <button name="action_sync_all" position="after">
+                <button name="action_push_stock" type="object"
+                        string="Push Stock Now"
+                        invisible="state != 'connected' or platform != 'woocommerce'"/>
+                <button name="action_push_prices" type="object"
+                        string="Push Prices Now"
+                        invisible="state != 'connected' or platform != 'woocommerce'"/>
+            </button>
+            <group name="ecommerce_order_totals" position="after">
+                <group string="Stock" invisible="platform != 'woocommerce'">
+                    <field name="stock_sync_mode"/>
+                    <field name="stock_warehouse_ids" widget="many2many_tags"/>
+                    <field name="stock_buffer"/>
+                </group>
+                <group string="Prices" invisible="platform != 'woocommerce'">
+                    <field name="price_pricelist_id"/>
+                    <field name="price_sale_pricelist_id"/>
+                </group>
+            </group>
+        </field>
+    </record>
+</odoo>

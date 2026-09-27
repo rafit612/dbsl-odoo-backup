@@ -129,8 +129,20 @@ class TestEcommerceQueue(TransactionCase):
                           'customer.created:%s:2026-01-01T00:00:00' % i)
 
         Queue._cron_process_queue()
-        self.assertEqual(Queue.search_count([('state', '=', 'done')]), 5)
-        self.assertEqual(len(client.calls), 5)
+        # Scoped to this backend: an unscoped count also sees queue lines a
+        # real shop left in the database, so the assertion only held on a
+        # pristine one.
+        self.assertEqual(Queue.search_count([
+            ('backend_id', '=', self.backend.id), ('state', '=', 'done'),
+        ]), 5)
+        # _cron_process_queue() is deliberately global, and _install_fake_client
+        # patches the class, so on a database with other shops' pending lines the
+        # fake client sees their calls too. Count only the ids this test queued.
+        own_calls = [
+            path for _method, path in client.calls
+            if path.rsplit('/', 1)[-1] in {str(i) for i in range(1000, 1005)}
+        ]
+        self.assertEqual(len(own_calls), 5)
 
     def test_retry_action_resets_a_failed_line(self):
         self._install_fake_client(fail_ids=[902])

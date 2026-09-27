@@ -1,0 +1,17 @@
+id,name,model_id,group_id/id,operation,domain
+access_ecommerce_backend_user,dotbd.ecommerce.backend user,dotbd.ecommerce.backend,dotbd_ecommerce_connector.group_ecommerce_user,r,
+access_ecommerce_backend_manager,dotbd.ecommerce.backend manager,dotbd.ecommerce.backend,dotbd_ecommerce_connector.group_ecommerce_manager,crud,
+access_ecommerce_binding_user,dotbd.ecommerce.binding user,dotbd.ecommerce.binding,dotbd_ecommerce_connector.group_ecommerce_user,r,
+access_ecommerce_binding_manager,dotbd.ecommerce.binding manager,dotbd.ecommerce.binding,dotbd_ecommerce_connector.group_ecommerce_manager,crud,
+access_ecommerce_log_user,dotbd.ecommerce.log user,dotbd.ecommerce.log,dotbd_ecommerce_connector.group_ecommerce_user,r,
+access_ecommerce_log_manager,dotbd.ecommerce.log manager,dotbd.ecommerce.log,dotbd_ecommerce_connector.group_ecommerce_manager,crud,
+access_ecommerce_product_export_wizard,dotbd.ecommerce.product.export.wizard,dotbd.ecommerce.product.export.wizard,dotbd_ecommerce_connector.group_ecommerce_manager,crud,
+access_ecommerce_queue_line_user,dotbd.ecommerce.queue.line user,dotbd.ecommerce.queue.line,dotbd_ecommerce_connector.group_ecommerce_user,r,
+access_ecommerce_queue_line_manager,dotbd.ecommerce.queue.line manager,dotbd.ecommerce.queue.line,dotbd_ecommerce_connector.group_ecommerce_manager,crud,
+access_ecommerce_webhook_user,dotbd.ecommerce.webhook user,dotbd.ecommerce.webhook,dotbd_ecommerce_connector.group_ecommerce_user,r,
+access_ecommerce_webhook_manager,dotbd.ecommerce.webhook manager,dotbd.ecommerce.webhook,dotbd_ecommerce_connector.group_ecommerce_manager,crud,
+dotbd_ecommerce_backend_company_rule,E-commerce backend: multi-company,dotbd.ecommerce.backend,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"
+dotbd_ecommerce_binding_company_rule,E-commerce binding: multi-company,dotbd.ecommerce.binding,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"
+dotbd_ecommerce_log_company_rule,E-commerce log: multi-company,dotbd.ecommerce.log,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"
+dotbd_ecommerce_queue_line_company_rule,E-commerce queue line: multi-company,dotbd.ecommerce.queue.line,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"
+dotbd_ecommerce_webhook_company_rule,E-commerce webhook: multi-company,dotbd.ecommerce.webhook,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"

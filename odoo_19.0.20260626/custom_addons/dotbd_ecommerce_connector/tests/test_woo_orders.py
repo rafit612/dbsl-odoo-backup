@@ -54,7 +54,7 @@ class TestWooOrderImport(TransactionCase):
             'customer_id': 0,
             'billing': {
                 'first_name': 'Jane', 'last_name': 'Doe',
-                'email': 'jane@example.com', 'phone': '+1 555-0100',
+                'email': 'jane@example.com', 'phone': '+1 202-555-0100',
                 'country': 'US',
             },
             'line_items': [{
@@ -128,10 +128,16 @@ class TestWooOrderImport(TransactionCase):
 
     def test_customer_matched_by_phone_when_email_is_new(self):
         """A guest checkout with a throwaway/new email but a known phone must
-        not create a duplicate contact."""
+        not create a duplicate contact.
+
+        The number has to be a valid NANP one (area code + 7 digits): Odoo 20's
+        phone validation rejects "+1 555-0100", leaving phone_sanitized empty on
+        both sides, so the match silently cannot happen and the test would fail
+        on the assert rather than on the format.
+        """
         existing = self.env['res.partner'].create({
             'name': 'Jane Doe',
-            'phone': '+1 555-0100',
+            'phone': '+1 202-555-0100',
             'country_id': self.env.ref('base.us').id,
         })
         remote = self._remote_order()
