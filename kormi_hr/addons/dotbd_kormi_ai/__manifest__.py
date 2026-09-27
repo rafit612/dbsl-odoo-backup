@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'kormiDotHRM AI Assistant',
-    'version': '1.3.10',
+    'version': '1.4.3',
     'summary': 'Ask HR questions in the kormiDotHRM app — attendance, time off, payroll, people',
     'description': """
 An assistant for administrators, HR and managers in the kormiDotHRM app. It
@@ -42,6 +42,7 @@ than Odoo would show them.
     'data': [
         'views/ai_knowledge_views.xml',
         'views/ai_views.xml',
+        'data/ai_discuss_data.xml',
     ],
     'installable': True,
     'application': False,

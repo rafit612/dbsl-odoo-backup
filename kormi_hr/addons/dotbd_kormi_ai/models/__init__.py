@@ -8,3 +8,4 @@ from . import ai_memory
 from . import ai_agent
 from . import ai_features
 from . import ai_actions
+from . import ai_discuss

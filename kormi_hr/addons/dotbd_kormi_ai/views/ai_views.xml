@@ -34,6 +34,9 @@
                             string="Add API keys"/>
                     <button name="action_ai_log" type="object" string="AI Questions"
                             class="btn-secondary" invisible="not ai_enabled"/>
+                    <button name="action_ai_discuss_setup" type="object"
+                            string="Add Kormi AI to Discuss" class="btn-secondary"
+                            invisible="not ai_enabled"/>
                     <button name="%(action_kormi_ai_knowledge)d" type="action"
                             string="Rules, skills and documents" class="btn-secondary"
                             invisible="not ai_enabled"/>

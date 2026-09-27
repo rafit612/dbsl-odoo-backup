@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'kormiDotHRM Chat & Calls',
-    'version': '1.1.11',
+    'version': '1.1.13',
     'summary': 'Colleague chat, voice and video calls for the kormiDotHRM app',
     'description': """
 Chat, voice and video calls between colleagues — internal and portal users —

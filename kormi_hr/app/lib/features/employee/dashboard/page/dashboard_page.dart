@@ -140,6 +140,8 @@ class _DashboardPageState extends State<DashboardPage> {
                   if (!widget.isTest) ...[
                     const SizedBox(height: KormiSpace.sm),
                     const LiveWorkdays(),
+                    // The same brief Kormi AI posts in Discuss each morning.
+                    const AiDailyBriefCard(),
                   ],
                   const SizedBox(height: KormiSpace.lg),
                   const KormiSectionHeader(title: 'At a glance'),

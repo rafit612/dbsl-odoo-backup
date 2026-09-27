@@ -283,7 +283,18 @@ class _TabFeedState extends State<_TabFeed> with AutomaticKeepAliveClientMixin {
     if (!_isUnread(n)) return;
     setState(() => n['read'] = true);
     widget.onRead(1);
-    await KormiApi.notificationsRead(ids: [_key(n)]);
+    final done = await KormiApi.notificationsRead(ids: [_key(n)]);
+    if (!done.ok) {
+      // Not recorded (offline, server refused): show it unread again rather
+      // than pretend, so it is not silently lost.
+      if (mounted) setState(() => n['read'] = false);
+      widget.onRead(-1);
+      return;
+    }
+    // Recount from the server once it has it: a background poll that left
+    // before this read used to bring the old count (and bold row) back.
+    final result = await KormiApi.notificationsFeed(limit: 1, tab: widget.tab);
+    if (result.ok && mounted) widget.onCounts(result);
   }
 
   Future<void> markAllRead() async {

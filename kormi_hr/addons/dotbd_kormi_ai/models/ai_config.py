@@ -79,6 +79,25 @@ class KormiConfig(models.Model):
             'title': 'AI storage', 'message': message, 'type': 'success',
             'next': {'type': 'ir.actions.client', 'tag': 'soft_reload'}}}
 
+    def action_ai_discuss_setup(self):
+        """A Kormi AI chat in Discuss for everyone who may use the assistant."""
+        self.ensure_one()
+        Agent = self.env['kormi.ai.agent'].sudo()
+        Bridge = self.env['kormi.ai.discuss'].sudo()
+        cfg = Agent._config()
+        added = 0
+        for user in self.env['res.users'].sudo().search([('share', '=', False),
+                                                          ('active', '=', True)]):
+            role = Agent._role(user)
+            if not role or (cfg.ai_audience == 'hr' and role == 'manager'):
+                continue
+            Bridge._chat_for(user)
+            added += 1
+        return {'type': 'ir.actions.client', 'tag': 'display_notification', 'params': {
+            'type': 'success', 'title': 'Kormi AI in Discuss',
+            'message': 'Kormi AI is in Discuss for %d people. They find it under Direct '
+                       'Messages.' % added}}
+
     def action_ai_clear_cache(self):
         """Empty the AI cache (answers and daily results are made again when
         next asked). Images and voice are never kept there."""

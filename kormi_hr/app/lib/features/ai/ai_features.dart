@@ -447,6 +447,47 @@ class AiInsightsCard extends StatelessWidget {
   );
 }
 
+/// Employee dashboard: "your day" — the brief Kormi AI also posts in Odoo
+/// Discuss each morning (yesterday's arrival, time off left, requests
+/// waiting, the next holiday). Built from the data, so it needs no AI model
+/// and shows whenever the server has the endpoint.
+class AiDailyBriefCard extends StatefulWidget {
+  const AiDailyBriefCard({super.key});
+
+  @override
+  State<AiDailyBriefCard> createState() => _AiDailyBriefCardState();
+}
+
+class _AiDailyBriefCardState extends State<AiDailyBriefCard> {
+  late final Future<KormiResult> _brief = KormiApi.call('/ai/brief');
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<KormiResult>(
+    future: _brief,
+    builder: (context, snapshot) {
+      final r = snapshot.data;
+      final lines = [
+        if (r != null && r.ok)
+          for (final l in (r.data['lines'] as List? ?? const [])) '$l',
+      ];
+      if (lines.isEmpty) return const SizedBox.shrink();
+      return Padding(
+        padding: const EdgeInsets.only(top: KormiSpace.sm),
+        child: _AiCardFrame(
+          title: 'Your day',
+          children: [
+            for (final l in lines)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 3),
+                child: Text(l, style: Theme.of(context).textTheme.bodyMedium),
+              ),
+          ],
+        ),
+      );
+    },
+  );
+}
+
 /// Dashboard: unusual attendance in the last two weeks.
 class AiAnomaliesCard extends StatelessWidget {
   const AiAnomaliesCard({super.key});

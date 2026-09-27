@@ -116,6 +116,11 @@ class ChatStore extends ChangeNotifier {
           .whereType<Map>()
           .map((e) => ChatConversation.fromJson(Map<String, Object?>.from(e)))
           .toList();
+      // The open conversation is being read right now: a refresh that left
+      // before its "seen" reached the server must not bring its count back.
+      for (final c in rows) {
+        if (c.id == openChannelId) c.unread = 0;
+      }
       conversations = rows;
       loadError = null;
       _recount();
@@ -140,7 +145,10 @@ class ChatStore extends ChangeNotifier {
     }
     _recount();
     notifyListeners();
-    ChatApi.seen(channelId);
+    // Refresh once the server has it, so every list agrees (a refresh that
+    // raced ahead of this used to bring the old count back until the next
+    // message was sent).
+    ChatApi.seen(channelId).then((_) => _scheduleRefresh());
     KormiNotificationService.instance.clearChat(channelId);
   }
 
@@ -163,6 +171,13 @@ class ChatStore extends ChangeNotifier {
 
   void markClosed(int channelId) {
     if (openChannelId == channelId) openChannelId = null;
+    // Just read: keep it at zero here, then let the server confirm.
+    for (final c in conversations) {
+      if (c.id == channelId) c.unread = 0;
+    }
+    _recount();
+    notifyListeners();
+    ChatApi.seen(channelId).then((_) => _scheduleRefresh());
   }
 
   void upsert(ChatConversation conversation) {

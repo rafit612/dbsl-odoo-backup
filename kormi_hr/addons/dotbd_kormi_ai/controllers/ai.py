@@ -104,6 +104,17 @@ class KormiAi(http.Controller):
     def check(self, model='', res_id=0, language='en', **kw):
         return self._feature('check_record', model, res_id, language)
 
+    @http.route('/kormi/api/v1/ai/brief', type=JSON, auth='user')
+    def brief(self, **kw):
+        """Today's brief — the one Kormi AI posts in Discuss each morning."""
+        env = request.env
+        if env.user.share or not env.user.employee_ids:
+            return ok({'title': '', 'lines': []})
+        try:
+            return ok(env['kormi.ai.discuss'].brief_lines())
+        except AiRefused as exc:
+            return err(exc.code, str(exc.args[0]))
+
     @http.route('/kormi/api/v1/ai/insights', type=JSON, auth='user')
     def insights(self, language='en', **kw):
         return self._feature('insights', language)

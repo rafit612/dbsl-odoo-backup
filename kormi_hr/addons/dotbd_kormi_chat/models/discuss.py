@@ -160,7 +160,7 @@ class DiscussChannel(models.Model):
     kormi_meeting = fields.Boolean('kormiDotHRM Meeting', copy=False)
     kormi_meeting_at = fields.Datetime('Meeting Time', copy=False)
     kormi_meeting_minutes = fields.Integer('Meeting Length (min)', copy=False)
-    kormi_event_id = fields.Integer('Calendar Event', copy=False,
+    kormi_event_id = fields.Integer('Meeting Calendar Event', copy=False,
                                     help='calendar.event id, when Calendar is installed.')
     # Reminders sent for a scheduled meeting: 0 none, 1 "in 10 minutes",
     # 2 "starting now" (a meeting started at once begins at 2).
