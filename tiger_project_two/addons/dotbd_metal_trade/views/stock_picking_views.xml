@@ -38,6 +38,8 @@
                 <field name="mt_allowed_count_uom_ids" column_invisible="True"/>
                 <field name="mt_count_uom_id" options="{'no_create': True}" readonly="state == 'done'"/>
                 <field name="mt_count_qty" string="Coils / Pieces" readonly="state == 'done'"/>
+                <field name="mt_label_no" optional="show" column_invisible="parent.picking_type_code != 'incoming'"/>
+                <field name="mt_gross_weight" optional="hide" column_invisible="parent.picking_type_code != 'incoming'"/>
             </xpath>
             <xpath expr="//field[@name='move_ids']/list/field[@name='quantity']" position="after">
                 <field name="mt_count_done" optional="show" column_invisible="parent.state == 'draft'"/>

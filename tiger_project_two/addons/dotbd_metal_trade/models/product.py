@@ -35,6 +35,10 @@ class MetalProductForm(models.Model):
              "its own lot with its real weight, so a seller can pick a particular coil. Leave empty for pieces, "
              "which stay together in one lot.")
 
+    piece_count = fields.Integer(
+        'Pieces in One', help="How many pieces one item of this form holds, e.g. 12 pieces in one Crate. "
+                              "Shown on the packing list.")
+
     min_weight = fields.Float(
         'Min per Item', digits='Product Unit',
         help="Lightest one item of this form may weigh. Fill it for pieces: a weight typed outside "
@@ -42,6 +46,22 @@ class MetalProductForm(models.Model):
     max_weight = fields.Float('Max per Item', digits='Product Unit', help="Heaviest one item of this form may weigh.")
 
     _form_uniq = models.Constraint('unique(product_tmpl_id, count_uom_id)', 'Each form can be used only once per product.')
+
+    @api.onchange('count_uom_id')
+    def _onchange_count_uom_id(self):
+        """A coil or a crate is weighed one by one: own lot per item; a crate holds 12 pieces unless said otherwise."""
+        uom = self.count_uom_id
+        if uom and uom in self._mt_single_item_uoms():
+            self.mt_track_single = True
+        if uom and uom == self.env.ref('dotbd_metal_trade.uom_crate', raise_if_not_found=False) and not self.piece_count:
+            self.piece_count = 12
+
+    @api.model
+    def _mt_single_item_uoms(self):
+        """Forms where one purchase line is one coil or one crate."""
+        return self.env['uom.uom'].concat(*[
+            self.env.ref('dotbd_metal_trade.%s' % xmlid, raise_if_not_found=False) or self.env['uom.uom']
+            for xmlid in ('uom_mother_coil', 'uom_coil', 'uom_crate')])
 
     @api.constrains('min_weight', 'max_weight', 'weight')
     def _check_mt_weight_range(self):

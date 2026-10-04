@@ -29,6 +29,7 @@
                             <field name="min_weight" optional="show"/>
                             <field name="max_weight" optional="show"/>
                             <field name="mt_track_single"/>
+                            <field name="piece_count" optional="show"/>
                         </list>
                     </field>
                 </group>

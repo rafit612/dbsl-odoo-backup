@@ -874,6 +874,37 @@ A packing list can belong to one purchase order only, and that order must be und
 taken from that order's lines. Older lists without an order keep working as before: the receipt is validated when every
 coil of an order is in.
 
+## Part 26 — One order line is one coil or one crate
+
+A mother coil or a crate (12 pieces in it) is bought one by one, so the order has one line per coil or crate: you type
+only its weight. Nobody types a coil or crate quantity. These steps continue with `LC-0925-002` from Part 16; the
+product needs a form marked **Own Lot per Item** (Mother Coil and Coil do by default, and **Crate**, which holds
+**12 pieces**, is a form of its own).
+
+### Step 26.1 The order lines
+*Purchasing → Orders → New*: Vendor as before, **Letter of Credit** `LC-0925-002`, **Packing No.** `T070A`,
+**Quality** `2B`. Add three lines, choosing the product and typing the weights:
+
+| Product | N.W (kg) | G.W (kg) |
+|---|---|---|
+| SS Mother Coil | 1010 | 1030 |
+| SS Mother Coil | 995 | 1015 |
+| SS Crate | 600 | 640 |
+
+**Result:** each line shows its **Label No.** by itself, made from the Packing No.: `T070A.01`, `T070A.02`, `T070A.03`;
+a line is one coil or crate, so the count is 1. A line added later gets `T070A.04`. A label is used only once, ever.
+Type the Packing No. last and the labels are filled for the lines already there.
+
+### Step 26.2 The table made for you
+Save. The tab **Coils & Crates** shows one row per coil or crate: **Coil 1**, **Coil 2**, **Crate 1** (numbered per
+product), the label, N.W, G.W and, for a crate, its 12 pieces. Behind it is the packing list **T070A-2B**
+(Packing No. + Quality), made for you and kept in step when you change a line; the **Packing Lists** smart button opens
+it. Rows already received are never changed.
+
+### Step 26.3 The receipt
+Confirm the order. The receipt shows the same lines with their **Label No.**, and each line's lot is named after its
+label (`T070A.01`...), so every coil and crate is one lot with its own weight.
+
 ---
 
 ## Appendix A — Test checklist
@@ -902,6 +933,7 @@ coil of an order is in.
 | Market demand, KPIs, LC planning | 20 | 1 demand of 5,000; short of 2,005 → Buy |
 | Amendment, cash part, Incoterm, progress, expiry | 23 | AMD-1 applied; 20,000 cash due; CIF freight refused; to-do created |
 | Packing list on the purchase order | 25 | T038A-7K = T038A + 7K; order 1 list; LC 2 lists |
+| One line = one coil or crate, labels, table made for you | 26 | T070A.01…03; Coil 1, Coil 2, Crate 1 (12 pieces); list T070A-2B |
 | Variant selling price | 24 | 2.0 mm: price 130, extra 30; base 110 → extra 20 |
 | Weighbridge, alerts, delivery report | 21 | net 3,010, difference 15; alert Low; WH 2,995 kg |
 

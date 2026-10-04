@@ -375,3 +375,9 @@ Source checks: Odoo `sale/report/sale_report.py:51` exposes `order_reference` wi
 **Why there:** Odoo prices a variant as `list_price + price_extra` everywhere (`lst_price`, `_price_compute` for pricelists, `_get_attributes_extra_price` for sale lines), so one overridden value covers every use without touching sale or pricelist code.
 **Trap avoided:** core `_set_product_lst_price` writes `lst_price - price_extra` into the *template's* `list_price`, repricing every variant. For a variant with its own price the inverse now edits `mt_variant_price`.
 **Not a feature group (AD-12):** a field on the product form is not an entry point; product edit rights already decide who can type a price. 0 means "not set".
+
+## AD-29 Order line = one coil or crate; labels and the packing list come from the order (2026-10-04)
+
+**Decision:** gated by the order's Packing No. When set, lines whose form is "Own Lot per Item" get `<packing no>.<NN>` (max + 1 over order lines, packing rows and lots), count 1, and the order's packing list is synced from the lines (`from_order` rows only; sudo, because a buyer needs no LC right to buy).
+**Why N.W = product_qty:** the quantity of the move and of the invoice stays the one source of weight; only the column is relabelled.
+**Receipt:** `_prepare_move_line_vals` sets `lot_name` to the label before the LC-name rule, so a coil's lot is its label; `action_receive` ignores the placeholder of its own move when checking duplicates.

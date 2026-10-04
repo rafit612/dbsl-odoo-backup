@@ -44,6 +44,8 @@
                             <field name="sequence" string="No."/>
                             <field name="product_id" readonly="state == 'received'"
                                    options="{'no_create': True}"/>
+                            <field name="item_ref" optional="show"/>
+                            <field name="pieces" optional="hide"/>
                             <field name="product_code" optional="show"/>
                             <field name="purchase_line_id" readonly="state == 'received'" optional="show"
                                    options="{'no_create': True}"/>

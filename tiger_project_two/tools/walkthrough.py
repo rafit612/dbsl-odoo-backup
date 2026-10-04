@@ -532,5 +532,31 @@ po3.invalidate_recordset()
 lc2.invalidate_recordset()
 check('25.2', 'order and LC count their packing lists', (po3.mt_packing_count, lc2.packing_count), (1, 2))
 
+# ---------------------------------------------------------------- Part 26: one order line = one coil or crate
+crate_uom = env.ref('dotbd_metal_trade.uom_crate')
+mother_uom = env.ref('dotbd_metal_trade.uom_mother_coil')
+mc_prod = env['product.product'].create({
+    'name': 'SS Mother Coil (Part 26)', 'type': 'consu', 'is_storable': True, 'tracking': 'lot', 'uom_id': kg.id,
+    'categ_id': ss.categ_id.id, 'mt_form_ids': [Command.create({'count_uom_id': mother_uom.id, 'mt_track_single': True})]})
+cr_prod = env['product.product'].create({
+    'name': 'SS Crate (Part 26)', 'type': 'consu', 'is_storable': True, 'tracking': 'lot', 'uom_id': kg.id,
+    'categ_id': ss.categ_id.id,
+    'mt_form_ids': [Command.create({'count_uom_id': crate_uom.id, 'mt_track_single': True, 'piece_count': 12})]})
+po4 = env['purchase.order'].create({
+    'partner_id': vendor.id, 'mt_lc_id': lc2.id, 'mt_packing_no': 'T070A', 'mt_quality': '2B',
+    'order_line': [Command.create({'product_id': prod.id, 'product_qty': w, 'mt_gross_weight': g, 'price_unit': 250.0,
+                                   'mt_count_uom_id': prod.mt_form_ids.count_uom_id.id})
+                   for prod, w, g in ((mc_prod, 1010.0, 1030.0), (mc_prod, 995.0, 1015.0), (cr_prod, 600.0, 640.0))]})
+check('26.1', 'labels from the packing no., count 1', (po4.order_line.mapped('mt_label_no'), po4.order_line.mapped('mt_count_qty')),
+      (['T070A.01', 'T070A.02', 'T070A.03'], [1.0, 1.0, 1.0]))
+rows4 = po4.mt_packing_id.line_ids.sorted('sequence')
+check('26.2', 'packing list made from the lines', (po4.mt_packing_id.name, rows4.mapped('item_ref'), rows4.mapped('pieces')),
+      ('T070A-2B', ['Coil 1', 'Coil 2', 'Crate 1'], [0, 0, 12]))
+check('26.2', 'N.W / G.W on the rows', (rows4.mapped('net_weight'), rows4.mapped('gross_weight')),
+      ([1010.0, 995.0, 600.0], [1030.0, 1015.0, 640.0]))
+po4.button_confirm()
+check('26.3', 'receipt lots named after the labels', sorted(po4.picking_ids.move_ids.move_line_ids.mapped('lot_name')),
+      ['T070A.01', 'T070A.02', 'T070A.03'])
+
 env.cr.commit()
 print('WALKTHROUGH %s: %d checks, %d failed' % ('OK' if all(RESULTS) else 'FAILED', len(RESULTS), RESULTS.count(False)))

@@ -19,7 +19,7 @@ MODULE = ROOT / 'addons' / 'dotbd_metal_trade'
 GUIDE = MODULE / 'HOW_TO_USE.md'
 
 # parts and steps added after the 2026-09-16 edition of the PDF
-NEW_PARTS = {16, 17, 18, 19, 20, 21, 22, 23, 24, 25}
+NEW_PARTS = {16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26}
 NEW_STEPS = {'5.5', '15.3', '19.4'}
 WHATS_NEW = [
     ('Where the cutting wastage goes', 'Scrap it, keep it as a sellable scrap product, or put it into the cost of the output.', 'Step 5.5'),
@@ -37,6 +37,7 @@ WHATS_NEW = [
     ('Estimate first, final bill later', 'Clearing and port costs estimated at receipt; the real bill corrects the goods.', 'Step 18.4'),
     ('Normal and abnormal wastage', 'Scrapped cutting waste booked as a direct cost or as an operating loss.', 'Step 5.5'),
     ('Packing list on the purchase order', 'Named packing no. + quality (T038A-7K); entered from the order, shown on the order and the LC.', 'Part 25'),
+    ('One order line = one coil or crate', 'N.W, G.W and an automatic label (T038A.01); the packing list and the coil / crate table are made for you.', 'Part 26'),
     ('Variant selling price', 'Type the price of one variant; its extra price is worked out from it.', 'Part 24'),
     ('LC amendments, cash part, Incoterms, expiry', 'Amendment log, payments outside the LC, CIF double-count guard, progress 3 / 4, expiry to-dos.', 'Part 23'),
 ]
@@ -118,7 +119,7 @@ def main():
     <span class="badge-new">NEW</span> mark and an orange bar in the margin; new steps inside older parts are framed
     in orange.</p>
     <table><thead><tr><th>Feature</th><th>What it does</th><th>See</th></tr></thead><tbody>%s</tbody></table>
-    <div class="legend">The story continues from part to part: do them in order on a fresh database. Parts 16–25 follow
+    <div class="legend">The story continues from part to part: do them in order on a fresh database. Parts 16–26 follow
     a second product and a second Letter of Credit, so the figures of Parts 1–15 stay the same.</div></div>
     %s</body></html>""" % (CSS, rows, build_body(GUIDE.read_text()))
     with tempfile.TemporaryDirectory() as tmp:

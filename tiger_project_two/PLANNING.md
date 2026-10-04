@@ -55,3 +55,7 @@ Client finds attribute extra prices hard to maintain. Field `mt_variant_price` o
 ## Packing list on the purchase order — 2026-10-04
 
 Packing list names are `<packing no>-<quality>` (T038A-7K). New `purchase_id` on the header (optional: older lists spanning several orders keep working), entered from the purchase order while buying (the order may still be a quotation). Smart buttons on the order and the LC.
+
+## One order line = one coil or crate — 2026-10-04
+
+The order line is one coil or one crate: N.W is the line quantity, G.W and the label are added, the coil/crate count is 1 and no longer typed. Label = order Packing No. + running number. The packing list (Packing No. + Quality) and its rows are made from the lines by `purchase.order._mt_sync_packing_list` (rows flagged `from_order`; received rows never touched). Receipt move lines are prefilled with lot_name = label.

@@ -154,10 +154,36 @@ class MetalPackingListLine(models.Model):
     bl_gross_weight = fields.Float('B/L G.W', digits='Product Unit')
     container = fields.Char('Container')
     label_no = fields.Char('Label No.', help="The label stuck on the coil; it becomes the coil's own lot.")
+    from_order = fields.Boolean(
+        'Made from the Order', copy=False, readonly=True,
+        help="Made and kept in step automatically from a purchase order line.")
+    item_ref = fields.Char('Coil / Crate No.', compute='_compute_item_ref',
+                           help="Coil 1, Coil 2... or Crate 1, Crate 2...: numbered per product on the order.")
+    pieces = fields.Integer('Pieces', compute='_compute_item_ref', help="Pieces in this crate.")
     bl_number = fields.Char('B/L No.')
     state = fields.Selection([('pending', 'To Receive'), ('received', 'Received')], default='pending', required=True)
     move_line_id = fields.Many2one('stock.move.line', 'Receipt Line', readonly=True, copy=False)
     lot_id = fields.Many2one('stock.lot', 'Coil Lot', readonly=True, copy=False)
+
+    def _mt_form(self):
+        """The form of this coil: the one chosen on its purchase line, else the product's single-item form."""
+        self.ensure_one()
+        template = self.product_id.product_tmpl_id
+        form = template._mt_form(self.purchase_line_id.mt_count_uom_id) if self.purchase_line_id else template.mt_form_ids[:0]
+        return form or template.mt_form_ids.filtered('mt_track_single')[:1]
+
+    @api.depends('product_id', 'sequence', 'packing_id', 'purchase_line_id.mt_count_uom_id',
+                 'packing_id.line_ids.product_id', 'packing_id.line_ids.sequence')
+    def _compute_item_ref(self):
+        crate = self.env.ref('dotbd_metal_trade.uom_crate', raise_if_not_found=False)
+        for line in self:
+            form = line._mt_form() if line.product_id else False
+            kind = self.env._('Crate') if form and crate and form.count_uom_id == crate else self.env._('Coil')
+            line.pieces = form.piece_count if form and crate and form.count_uom_id == crate else 0
+            siblings = (line.packing_id.line_ids).filtered(lambda l: l.product_id == line.product_id)
+            ordered = siblings.sorted(lambda l: (l.sequence, l.id if isinstance(l.id, int) else (l._origin.id or 0)))
+            position = (list(ordered).index(line) + 1) if line in ordered else len(ordered) + 1
+            line.item_ref = '%s %s' % (kind, position) if line.product_id else False
 
     @api.constrains('label_no')
     def _check_mt_label_unique(self):
@@ -216,7 +242,7 @@ class MetalPackingListLine(models.Model):
                 ('name', '=', line.label_no), ('company_id', 'in', (False, line.company_id.id))], limit=1)
             pending = self.env['stock.move.line'].sudo().search([
                 ('lot_name', '=', line.label_no), ('state', 'not in', ('done', 'cancel')),
-                ('mt_packing_line_id', '!=', line.id)], limit=1)
+                ('mt_packing_line_id', '!=', line.id), ('move_id', '!=', move.id)], limit=1)
             if existing or pending:
                 raise UserError(self.env._(
                     "Label %(label)s is already used by another coil (%(product)s). Every coil keeps its own label, "

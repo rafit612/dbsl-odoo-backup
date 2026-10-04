@@ -141,4 +141,8 @@ PASS  24.3     emptied: back to base + attribute extra: 125.0 (expected 125.0)
 PASS  25.1     new packing list knows the order and the LC: (3, 2) (expected (3, 2))
 PASS  25.1     name is packing no. and quality: ('T038A-7K', 'T038A', '7K') (expected ('T038A-7K', 'T038A', '7K'))
 PASS  25.2     order and LC count their packing lists: (1, 2) (expected (1, 2))
-WALKTHROUGH OK: 142 checks, 0 failed
+PASS  26.1     labels from the packing no., count 1: (['T070A.01', 'T070A.02', 'T070A.03'], [1.0, 1.0, 1.0]) (expected (['T070A.01', 'T070A.02', 'T070A.03'], [1.0, 1.0, 1.0]))
+PASS  26.2     packing list made from the lines: ('T070A-2B', ['Coil 1', 'Coil 2', 'Crate 1'], [0, 0, 12]) (expected ('T070A-2B', ['Coil 1', 'Coil 2', 'Crate 1'], [0, 0, 12]))
+PASS  26.2     N.W / G.W on the rows: ([1010.0, 995.0, 600.0], [1030.0, 1015.0, 640.0]) (expected ([1010.0, 995.0, 600.0], [1030.0, 1015.0, 640.0]))
+PASS  26.3     receipt lots named after the labels: ['T070A.01', 'T070A.02', 'T070A.03'] (expected ['T070A.01', 'T070A.02', 'T070A.03'])
+WALKTHROUGH OK: 146 checks, 0 failed
