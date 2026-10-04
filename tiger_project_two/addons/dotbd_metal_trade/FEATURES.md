@@ -82,6 +82,10 @@ numbers, and `03_ARCHITECTURE.md` for the technical decisions behind each item.
 - **Sales kiosk** (late / today / coming deliveries, with weight, counts, payment state, due) and
   **Inventory kiosk** (today's deliveries with a stock check, transfers, receipts, returns, cuttings).
 
+- **Variant selling price**: for a product with variants (sizes, thicknesses), type the price of one variant instead of
+  an extra price on each attribute value. It replaces that variant's Sales Price, the variant's extra price is worked
+  out from it (and follows the base price), quotations and pricelists use it, and the other variants keep theirs.
+
 ## 5. Demand and forecasting
 
 - **Order query** (`metal.order.query`): a cart of products for one customer, showing free stock and

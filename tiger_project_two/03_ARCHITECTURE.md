@@ -368,3 +368,10 @@ guide walkthrough, 2026-09-16: 340 fell back to the 330 list price).
 `metal.kpi.dashboard` remains a transient form, including existing record URLs. Filter-dependent computed fields render a shared escaped QWeb chart and grouped table; details use read-only computed relations. `_read_group` aggregates request/demand and standard `sale.report` rows. No copied persistent reporting data or Enterprise dependency. Native graph/pivot/list actions carry the same domains and selected grouping. PDF uses the same QWeb analysis template.
 
 Source checks: Odoo `sale/report/sale_report.py:51` exposes `order_reference` with `count_distinct`; `:100` normalizes quantity to product UoM. `product/models/product_product.py:875` provides name/code autocomplete. `base/models/ir_actions_report.py:1153` provides the report action. Low stock has no customer dimension; sales report access is never elevated.
+
+## AD-28 Variant selling price overrides the attribute extra price (2026-10-04)
+
+**Decision:** a stored `mt_variant_price` on `product.product`; when set, `price_extra` (computed) becomes `mt_variant_price - list_price`.
+**Why there:** Odoo prices a variant as `list_price + price_extra` everywhere (`lst_price`, `_price_compute` for pricelists, `_get_attributes_extra_price` for sale lines), so one overridden value covers every use without touching sale or pricelist code.
+**Trap avoided:** core `_set_product_lst_price` writes `lst_price - price_extra` into the *template's* `list_price`, repricing every variant. For a variant with its own price the inverse now edits `mt_variant_price`.
+**Not a feature group (AD-12):** a field on the product form is not an entry point; product edit rights already decide who can type a price. 0 means "not set".

@@ -47,3 +47,7 @@ Read with: [01 requirements](01_REQUIREMENTS_AND_FIT_GAP.md) · [02 module inven
 Keep the existing form URL and KPI cards. Add automatic filter recomputation, product/code and customer autocomplete, grouped analysis on the dashboard, native graph/pivot/list actions, and a shared QWeb chart/table for PDF export. Confirmed order quantities use standard sales analysis and respect sales access.
 
 Validation: isolated database `tiger2_kpi_20260923`, 8 dashboard regression tests passed; fresh-base guide walkthrough passed all 120 checks. Browser checks passed for order grouping, live code search, native graph/pivot navigation and an actual PDF download, with no JavaScript errors. Existing deployment databases were not upgraded.
+
+## Variant selling price — 2026-10-04
+
+Client finds attribute extra prices hard to maintain. Field `mt_variant_price` on `product.product` (empty = usual pricing). `_compute_product_price_extra` returns `mt_variant_price - list_price` when set, which covers `lst_price`, `_price_compute` (pricelists) and quotation lines because they all read `price_extra`. The Sales Price inverse is redirected to the variant price, otherwise Odoo writes the difference into the template's shared `list_price`.

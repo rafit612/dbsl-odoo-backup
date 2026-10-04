@@ -822,6 +822,33 @@ starts the warnings again.
 For an LC in a foreign currency, the form shows **Exchange Rate** (from the currency rates at the opening date;
 type the bank's rate if different) and **LC Amount (Company Currency)**.
 
+## Part 24 — Variant selling price
+
+A product that comes in several sizes or thicknesses is a template with **variants**. Odoo prices a variant as the
+template's *Sales Price* plus an *extra price* typed on each attribute value, which is awkward when you simply know the
+price of each variant. Type that price on the variant instead.
+
+### Step 24.1 A product with variants
+*Inventory → Products → New* `SS Sheet (variants)`, Sales Price `100`. On tab **Attributes & Variants** add the
+attribute **Thickness** with the values `1.0 mm` and `2.0 mm`, and give `2.0 mm` the old-style extra price `15`.
+
+**Result:** two variants. `1.0 mm` sells at **100**, `2.0 mm` at **115** (100 + 15).
+
+### Step 24.2 Type the variant's own selling price
+Open the `2.0 mm` variant (*Variants* smart button). Under **Pricing**, **Variant Selling Price** `130`.
+
+**Result:** the **Sales Price** of this variant is **130**, and **Extra Price** shows **30** by itself (130 − 100); the
+extra price of 15 on the attribute value is no longer used for this variant. The `1.0 mm` variant and the template stay
+at 100. Quotations, invoices and pricelists use 130 for `2.0 mm`.
+
+### Step 24.3 Change the base price later
+Change the template Sales Price to `110`. `1.0 mm` becomes 110; `2.0 mm` stays **130** and its **Extra Price** becomes
+**20**. Empty **Variant Selling Price** to go back to the usual way (base price + the attribute's extra price).
+
+The *Variants* list shows **Variant Selling Price** and **Extra Price** columns, so many variants can be filled in
+one go. Typing a *Sales Price* on a variant that already has its own price changes that price only, never the
+template's.
+
 ---
 
 ## Appendix A — Test checklist
@@ -849,6 +876,7 @@ type the bank's rate if different) and **LC Amount (Company Currency)**.
 | Order query and demand not served | 19 | quotation 2,995 kg; 1,005 kg recorded |
 | Market demand, KPIs, LC planning | 20 | 1 demand of 5,000; short of 2,005 → Buy |
 | Amendment, cash part, Incoterm, progress, expiry | 23 | AMD-1 applied; 20,000 cash due; CIF freight refused; to-do created |
+| Variant selling price | 24 | 2.0 mm: price 130, extra 30; base 110 → extra 20 |
 | Weighbridge, alerts, delivery report | 21 | net 3,010, difference 15; alert Low; WH 2,995 kg |
 
 ## Appendix B — Troubleshooting

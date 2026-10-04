@@ -502,5 +502,21 @@ check('18.5', 'margin released / still held', (lc2.margin_settled, lc2.refund_am
 check('5.5', 'bank fees are expenses', env.ref('dotbd_metal_trade.cost_type_bank_charge').capitalize, False)
 check('5.5', 'wastage is normal unless said otherwise', env['metal.process.order'].new({}).wastage_kind, 'normal')
 
+# ---------------------------------------------------------------- Part 24: variant selling price
+thickness = env['product.attribute'].create({'name': 'Thickness', 'create_variant': 'always', 'value_ids': [
+    Command.create({'name': '1.0 mm'}), Command.create({'name': '2.0 mm'})]})
+sheet_tmpl = env['product.template'].create({
+    'name': 'SS Sheet (variants)', 'type': 'consu', 'list_price': 100.0, 'uom_id': kg.id,
+    'attribute_line_ids': [Command.create({'attribute_id': thickness.id, 'value_ids': [Command.set(thickness.value_ids.ids)]})]})
+thin_v, thick_v = sheet_tmpl.product_variant_ids.sorted('id')
+thick_v.product_template_attribute_value_ids.price_extra = 15.0
+check('24.1', 'variants priced the old way', (thin_v.lst_price, thick_v.lst_price), (100.0, 115.0))
+thick_v.mt_variant_price = 130.0
+check('24.2', 'variant selling price replaces the sales price', (thick_v.lst_price, thick_v.price_extra, thin_v.lst_price), (130.0, 30.0, 100.0))
+sheet_tmpl.list_price = 110.0
+check('24.3', 'extra follows the base price', (thick_v.lst_price, thick_v.price_extra, thin_v.lst_price), (130.0, 20.0, 110.0))
+thick_v.mt_variant_price = 0.0
+check('24.3', 'emptied: back to base + attribute extra', thick_v.lst_price, 125.0)
+
 env.cr.commit()
 print('WALKTHROUGH %s: %d checks, %d failed' % ('OK' if all(RESULTS) else 'FAILED', len(RESULTS), RESULTS.count(False)))

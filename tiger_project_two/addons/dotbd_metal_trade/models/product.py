@@ -115,6 +115,48 @@ class ProductCategory(models.Model):
 class ProductProduct(models.Model):
     _inherit = 'product.product'
 
+    # ------------------------------------------------------------------ variant selling price
+
+    mt_variant_price = fields.Float(
+        'Variant Selling Price', min_display_digits='Product Price', copy=False,
+        help="The price of this variant itself. Leave it empty to price the variant the usual way "
+             "(base price plus the extra price of its attribute values). When filled, it replaces the "
+             "Sales Price of this variant only, and the variant's extra price is worked out from it.")
+
+    @api.constrains('mt_variant_price')
+    def _check_mt_variant_price(self):
+        for product in self:
+            if product.mt_variant_price < 0:
+                raise ValidationError(self.env._('The variant selling price of %s cannot be negative.',
+                                                 product.display_name))
+
+    @api.depends('mt_variant_price', 'list_price', 'product_template_attribute_value_ids.price_extra')
+    def _compute_product_price_extra(self):
+        """A variant selling price wins: its extra price is whatever brings the base price up to it.
+
+        Odoo prices a variant as base price + extra price (the sale price, pricelists and quotation lines
+        all read price_extra), so replacing this one value covers every place the price is used.
+        """
+        super()._compute_product_price_extra()
+        for product in self.filtered('mt_variant_price'):
+            product.price_extra = product.mt_variant_price - product.list_price
+
+    @api.onchange('lst_price')
+    def _set_product_lst_price(self):
+        """Typing a Sales Price on a variant that has its own price edits that price, not the template's.
+
+        Without this Odoo would write the difference into the base price shared by every variant.
+        """
+        own = self.filtered('mt_variant_price')
+        for product in own:
+            value = product.lst_price
+            if self.env.context.get('uom'):
+                value = self.env['uom.uom'].browse(self.env.context['uom'])._compute_price(value, product.uom_id)
+            product.mt_variant_price = max(value, 0.0)
+        return super(ProductProduct, self - own)._set_product_lst_price()
+
+    # ------------------------------------------------------------------ short code
+
     @api.constrains('default_code')
     def _check_mt_short_code_unique(self):
         """The short code identifies one product on every report, so it may not repeat (client 2026-09-21)."""

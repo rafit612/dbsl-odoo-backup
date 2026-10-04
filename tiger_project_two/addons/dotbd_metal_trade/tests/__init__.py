@@ -24,3 +24,4 @@ from . import test_workspace
 from . import test_dashboard
 from . import test_lc_extra
 from . import test_client_answers
+from . import test_variant_price

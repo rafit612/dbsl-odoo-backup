@@ -127,6 +127,46 @@
         </field>
     </record>
 
+    <!-- variant selling price: replaces the Sales Price of one variant; its extra price is worked out from it -->
+    <record id="product_normal_form_view_metal_variant_price" model="ir.ui.view">
+        <field name="name">product.product.form.metal.variant.price</field>
+        <field name="model">product.product</field>
+        <field name="inherit_id" ref="product.product_normal_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='list_price_uom']" position="after">
+                <field name="product_template_attribute_value_ids" invisible="1"/>
+                <label for="mt_variant_price" invisible="not product_template_attribute_value_ids"/>
+                <div name="mt_variant_price_box" invisible="not product_template_attribute_value_ids">
+                    <field name="mt_variant_price" class="oe_inline" widget="monetary"
+                           options="{'currency_field': 'currency_id', 'field_digits': True}"/>
+                    <span class="text-muted ms-2" invisible="mt_variant_price">empty: base price + attribute extra</span>
+                    <span class="text-muted ms-2" invisible="not mt_variant_price">replaces the Sales Price of this variant</span>
+                </div>
+                <label for="price_extra" invisible="not product_template_attribute_value_ids"/>
+                <div name="mt_price_extra_box" invisible="not product_template_attribute_value_ids">
+                    <field name="price_extra" class="oe_inline" widget="monetary" readonly="1"
+                           options="{'currency_field': 'currency_id', 'field_digits': True}"/>
+                    <span class="text-muted ms-2" invisible="not mt_variant_price">worked out from the variant selling price</span>
+                </div>
+            </xpath>
+            <field name="lst_price" position="attributes">
+                <attribute name="readonly">mt_variant_price</attribute>
+            </field>
+        </field>
+    </record>
+
+    <record id="product_product_tree_view_metal_variant_price" model="ir.ui.view">
+        <field name="name">product.product.list.metal.variant.price</field>
+        <field name="model">product.product</field>
+        <field name="inherit_id" ref="product.product_product_tree_view"/>
+        <field name="arch" type="xml">
+            <field name="lst_price" position="after">
+                <field name="mt_variant_price" optional="show" string="Variant Selling Price"/>
+                <field name="price_extra" optional="show" readonly="1" string="Extra Price"/>
+            </field>
+        </field>
+    </record>
+
     <record id="action_mt_generate_short_codes" model="ir.actions.server">
         <field name="name">Generate Short Codes</field>
         <field name="model_id" ref="product.model_product_template"/>
