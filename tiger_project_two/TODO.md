@@ -164,6 +164,7 @@ Test command and environment: see CLAUDE.md. Current: v19.0.1.9.0, 131 tests, 0 
       receipt counts); expiry banner / list / kanban + daily to-do at 30/15/7/0 days; LC exchange rate + company amount
 - [x] 11.F2 Accountant's answers applied (2026-09-26, 19.0.1.16.0) - see 11.H; still open: Importer column
 - [x] 11.I Variant selling price (2026-10-04, 19.0.1.18.0): `product.product.mt_variant_price` replaces the variant's Sales Price; `price_extra` is computed from it (base price shown on the variant form and list); lst_price edit on such a variant edits the variant price, never the template's; guide Part 24; 10 tests
+- [x] 11.J Packing list on the purchase order (2026-10-04, 19.0.1.19.0): `metal.packing.list.purchase_id`, `packing_no` + `quality` (name = "T038A-7K", kept in step both ways), PO header button Add Packing List + smart button, LC smart button, search view (quality / order), line constraint (coil from the list's order), migration splits old names and links single-order lists; guide Part 25; 9 tests
 - [x] 11.G2 Guide PDF (2026-09-24): tools/make_guide_pdf.py (markdown + wkhtmltopdf, A4, contents, page numbers, NEW marks for Parts 16-23 and Steps 5.5 / 15.3 / 19.4, What's new page); guide Step 19.4 Order Workspace, walkthrough 130
 - [x] 11.H Accountant's answers (2026-09-24) in 19.0.1.16.0: margin = bank collateral, released to the main bank
       (Book Release = Dr bank / Cr deposit, never the supplier); Release Margin per shipment by invoice value; bank

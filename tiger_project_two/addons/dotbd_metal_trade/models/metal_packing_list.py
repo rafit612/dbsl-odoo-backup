@@ -18,7 +18,14 @@ class MetalPackingList(models.Model):
     _order = 'date desc, id desc'
     _check_company_auto = True
 
-    name = fields.Char('Packing List No.', required=True, tracking=True)
+    name = fields.Char('Packing List No.', required=True, tracking=True,
+                       help="Packing No. and Quality joined by a dash, e.g. T038A-7K.")
+    packing_no = fields.Char('Packing No.', tracking=True, help="The supplier's number, e.g. T038A in T038A-7K.")
+    quality = fields.Char('Quality', tracking=True, help="The quality of the goods, e.g. 7K in T038A-7K.")
+    purchase_id = fields.Many2one(
+        'purchase.order', 'Purchase Order', check_company=True, index='btree_not_null', tracking=True,
+        domain="[('mt_lc_id', '!=', False), ('mt_lc_id', '=?', lc_id)]",
+        help="The purchase order this packing list belongs to. It is entered when the goods are bought.")
     date = fields.Date(default=fields.Date.context_today, required=True)
     company_id = fields.Many2one('res.company', required=True, default=lambda self: self.env.company)
     lc_id = fields.Many2one('metal.lc', 'Letter of Credit', required=True, check_company=True, tracking=True)
@@ -35,6 +42,65 @@ class MetalPackingList(models.Model):
     received_weight = fields.Float('Received Weight', digits='Product Unit', compute='_compute_totals')
 
     _name_company_uniq = models.Constraint('unique(name, company_id)', 'This packing list number already exists.')
+
+    # ------------------------------------------------------------------ name = packing no. + quality
+
+    @staticmethod
+    def _mt_join_name(packing_no, quality):
+        return '-'.join(part.strip() for part in (packing_no, quality) if part and part.strip())
+
+    @staticmethod
+    def _mt_split_name(name):
+        """'T038A-7K' -> ('T038A', '7K'); the quality is what follows the last dash."""
+        name = (name or '').strip()
+        if '-' not in name:
+            return name or False, False
+        packing_no, quality = name.rsplit('-', 1)
+        return packing_no.strip() or False, quality.strip() or False
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if not vals.get('name') and (vals.get('packing_no') or vals.get('quality')):
+                vals['name'] = self._mt_join_name(vals.get('packing_no'), vals.get('quality'))
+            elif vals.get('name') and 'packing_no' not in vals and 'quality' not in vals:
+                vals['packing_no'], vals['quality'] = self._mt_split_name(vals['name'])
+        return super().create(vals_list)
+
+    def write(self, vals):
+        if 'name' in vals and 'packing_no' not in vals and 'quality' not in vals:
+            vals = dict(vals)
+            vals['packing_no'], vals['quality'] = self._mt_split_name(vals['name'])
+        elif ('packing_no' in vals or 'quality' in vals) and 'name' not in vals:
+            for packing in self:
+                super(MetalPackingList, packing).write(dict(vals, name=self._mt_join_name(
+                    vals.get('packing_no', packing.packing_no), vals.get('quality', packing.quality))))
+            return True
+        return super().write(vals)
+
+    @api.onchange('packing_no', 'quality')
+    def _onchange_packing_no_quality(self):
+        if self.packing_no or self.quality:
+            self.name = self._mt_join_name(self.packing_no, self.quality)
+
+    @api.onchange('name')
+    def _onchange_name(self):
+        self.packing_no, self.quality = self._mt_split_name(self.name)
+
+    @api.onchange('purchase_id')
+    def _onchange_purchase_id(self):
+        if self.purchase_id:
+            self.lc_id = self.purchase_id.mt_lc_id
+            self.shipment_id = self.lc_id.shipment_ids if len(self.lc_id.shipment_ids) == 1 else False
+
+    @api.constrains('purchase_id', 'lc_id')
+    def _check_mt_purchase_lc(self):
+        for packing in self.filtered('purchase_id'):
+            if packing.purchase_id.mt_lc_id != packing.lc_id:
+                raise ValidationError(self.env._(
+                    "Purchase order %(order)s belongs to Letter of Credit %(order_lc)s, not to %(lc)s.",
+                    order=packing.purchase_id.name, order_lc=packing.purchase_id.mt_lc_id.display_name or '-',
+                    lc=packing.lc_id.display_name))
 
     @api.depends('line_ids.state')
     def _compute_state(self):
@@ -72,9 +138,11 @@ class MetalPackingListLine(models.Model):
                                  domain="[('is_storable', '=', True)]",
                                  help="Search by name or short code.")
     product_code = fields.Char(related='product_id.default_code', string='Short Code')
+    packing_purchase_id = fields.Many2one(related='packing_id.purchase_id', string='Order of the Packing List')
     purchase_line_id = fields.Many2one(
         'purchase.order.line', 'Purchase Line', check_company=True,
-        domain="[('order_id.mt_lc_id', '=', lc_id), ('product_id', '=', product_id)]")
+        domain="[('order_id.mt_lc_id', '=', lc_id), ('product_id', '=', product_id), "
+               "('order_id', '=?', packing_purchase_id)]")
     purchase_order_id = fields.Many2one(related='purchase_line_id.order_id', store=True, string='Purchase Order')
     surface = fields.Char('Surface')
     size = fields.Char('Size', help="As printed on the list, e.g. 3.30*1245*COIL.")
@@ -101,13 +169,25 @@ class MetalPackingListLine(models.Model):
                     "Label %(label)s is already on packing list %(packing)s. A coil label can be used only once.",
                     label=line.label_no, packing=twin.packing_id.name))
 
+    @api.constrains('purchase_line_id', 'packing_id')
+    def _check_mt_purchase_line_order(self):
+        for line in self.filtered('purchase_line_id'):
+            order = line.packing_id.purchase_id
+            if order and line.purchase_line_id.order_id != order:
+                raise ValidationError(self.env._(
+                    "Coil No. %(no)s is on purchase line of %(other)s, but packing list %(packing)s belongs to %(order)s.",
+                    no=line.sequence, other=line.purchase_line_id.order_id.name, packing=line.packing_id.name,
+                    order=order.name))
+
     @api.onchange('product_id')
     def _onchange_product_id(self):
         if self.product_id and self.packing_id.lc_id:
-            line = self.env['purchase.order.line'].search([
-                ('order_id.mt_lc_id', '=', self.packing_id.lc_id.id), ('product_id', '=', self.product_id.id),
-                ('order_id.state', 'in', ('purchase', 'done'))], limit=1)
-            self.purchase_line_id = line
+            domain = [('order_id.mt_lc_id', '=', self.packing_id.lc_id.id), ('product_id', '=', self.product_id.id)]
+            if self.packing_id.purchase_id:  # entered at purchase time: the order may still be a quotation
+                domain.append(('order_id', '=', self.packing_id.purchase_id.id))
+            else:
+                domain.append(('order_id.state', 'in', ('purchase', 'done')))
+            self.purchase_line_id = self.env['purchase.order.line'].search(domain, limit=1)
 
     def _mt_receipt_move(self):
         """The still-open receipt move of this coil's purchase line."""

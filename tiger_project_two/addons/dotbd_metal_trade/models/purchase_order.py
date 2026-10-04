@@ -1,7 +1,9 @@
 from collections import defaultdict
 
 from odoo import api, fields, models
+from odoo.exceptions import UserError
 
+from .metal_access import require_feature
 from .product import counts_text
 
 
@@ -13,6 +15,42 @@ class PurchaseOrder(models.Model):
         domain="[('company_id', 'parent_of', company_id), ('state', 'not in', ('closed', 'cancel'))]",
         help="Goods received for this order get a lot named after the LC number.")
     mt_count_summary = fields.Char('Coils / Pieces', compute='_compute_mt_count_summary')
+    mt_packing_count = fields.Integer('Packing Lists', compute='_compute_mt_packing_count')
+
+    def _mt_packing_domain(self):
+        """Packing lists entered on this order, and older ones whose coils sit on its purchase lines."""
+        return ['|', ('purchase_id', 'in', self.ids), ('line_ids.purchase_order_id', 'in', self.ids)]
+
+    def _compute_mt_packing_count(self):
+        Packing = self.env['metal.packing.list'].sudo()  # a buyer may count them without the LC right
+        for order in self:
+            order.mt_packing_count = Packing.search_count(order._mt_packing_domain()) if order.id else 0
+
+    def action_mt_view_packing_lists(self):
+        self.ensure_one()
+        action = self.env['ir.actions.act_window']._for_xml_id('dotbd_metal_trade.action_metal_packing_list')
+        action.update({
+            'domain': self._mt_packing_domain(),
+            'context': {'default_purchase_id': self.id, 'default_lc_id': self.mt_lc_id.id,
+                        'default_company_id': self.company_id.id},
+        })
+        return action
+
+    def action_mt_new_packing_list(self):
+        """Enter the supplier's packing list while buying: the new list already knows this order and its LC."""
+        self.ensure_one()
+        require_feature(self.env, 'group_lc_user', self.env._('Letters of Credit'))
+        if not self.mt_lc_id:
+            raise UserError(self.env._("Choose the Letter of Credit of this purchase order first; "
+                                       "a packing list is kept under its LC."))
+        shipments = self.mt_lc_id.shipment_ids
+        return {
+            'type': 'ir.actions.act_window', 'res_model': 'metal.packing.list', 'view_mode': 'form',
+            'target': 'current', 'name': self.env._('New Packing List'),
+            'context': {'default_purchase_id': self.id, 'default_lc_id': self.mt_lc_id.id,
+                        'default_company_id': self.company_id.id,
+                        'default_shipment_id': shipments.id if len(shipments) == 1 else False},
+        }
 
     @api.depends('order_line.mt_count_qty', 'order_line.mt_count_uom_id')
     def _compute_mt_count_summary(self):

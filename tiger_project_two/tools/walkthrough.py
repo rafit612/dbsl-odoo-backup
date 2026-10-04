@@ -518,5 +518,19 @@ check('24.3', 'extra follows the base price', (thick_v.lst_price, thick_v.price_
 thick_v.mt_variant_price = 0.0
 check('24.3', 'emptied: back to base + attribute extra', thick_v.lst_price, 125.0)
 
+# ---------------------------------------------------------------- Part 25: packing list on the purchase order
+po3 = env['purchase.order'].create({'partner_id': vendor.id, 'mt_lc_id': lc2.id, 'order_line': [Command.create({
+    'product_id': ss.id, 'mt_count_qty': 2, 'product_qty': 2000.0, 'price_unit': 250.0})]})
+new_packing = po3.action_mt_new_packing_list()['context']
+check('25.1', 'new packing list knows the order and the LC', (new_packing['default_purchase_id'], new_packing['default_lc_id']), (po3.id, lc2.id))
+pl3 = env['metal.packing.list'].create({
+    'packing_no': 'T038A', 'quality': '7K', 'purchase_id': po3.id, 'lc_id': lc2.id,
+    'line_ids': [Command.create({'sequence': 1, 'product_id': ss.id, 'purchase_line_id': po3.order_line.id,
+                                 'net_weight': 1000.0, 'label_no': 'T038A.01'})]})
+check('25.1', 'name is packing no. and quality', (pl3.name, pl3.packing_no, pl3.quality), ('T038A-7K', 'T038A', '7K'))
+po3.invalidate_recordset()
+lc2.invalidate_recordset()
+check('25.2', 'order and LC count their packing lists', (po3.mt_packing_count, lc2.packing_count), (1, 2))
+
 env.cr.commit()
 print('WALKTHROUGH %s: %d checks, %d failed' % ('OK' if all(RESULTS) else 'FAILED', len(RESULTS), RESULTS.count(False)))

@@ -56,6 +56,9 @@ numbers, and `03_ARCHITECTURE.md` for the technical decisions behind each item.
   adjust/short and the amount still due.
 - **Incoterms** on each shipment: a charge the Incoterm already covers (sea freight or insurance on CIF) cannot be
   added twice by mistake.
+- **Packing list on the purchase order**: a list is named *Packing No. + Quality* (T038A-7K). It is entered from the
+  purchase order (Add Packing List, already filled with the order and the LC), shows as a smart button on the order and on
+  the LC, and appears in the Packing Lists menu with its quality and order. Coils can only come from the list's order.
 - **Shipment progress** ("2 / 4 received"), **expiry warnings** (banner, colour in list and kanban, a to-do for the
   responsible person 30, 15 and 7 days before), and the **LC amount in the company currency** at the bank's rate.
 - **Margin released shipment by shipment**: each shipment's share of the margin (by invoice value) is released back

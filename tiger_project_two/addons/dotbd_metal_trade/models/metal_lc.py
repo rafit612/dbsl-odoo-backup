@@ -87,6 +87,7 @@ class MetalLc(models.Model):
     lot_count = fields.Integer(compute='_compute_counts')
     landed_cost_count = fields.Integer(compute='_compute_counts')
     process_count = fields.Integer(compute='_compute_counts')
+    packing_count = fields.Integer(compute='_compute_counts')
 
     purchase_value = fields.Monetary('Purchase Value', compute='_compute_figures', currency_field='company_currency_id')
     landed_cost_value = fields.Monetary('Landed Cost Amount', compute='_compute_figures', currency_field='company_currency_id')
@@ -129,6 +130,7 @@ class MetalLc(models.Model):
             lc.lot_count = len(lc.lot_ids)
             lc.landed_cost_count = len(lc.landed_cost_ids)
             lc.process_count = len(lc.process_ids)
+            lc.packing_count = self.env['metal.packing.list'].sudo().search_count([('lc_id', '=', lc.id)])
 
     def _compute_figures(self):
         today = fields.Date.context_today(self)
@@ -380,6 +382,11 @@ class MetalLc(models.Model):
         self.ensure_one()
         return self._mt_window('dotbd_metal_trade.action_metal_lc_shipment', [('lc_id', '=', self.id)],
                                {'default_lc_id': self.id})
+
+    def action_view_packing_lists(self):
+        self.ensure_one()
+        return self._mt_window('dotbd_metal_trade.action_metal_packing_list', [('lc_id', '=', self.id)], {
+            'default_lc_id': self.id})
 
     def action_view_landed_costs(self):
         self.ensure_one()

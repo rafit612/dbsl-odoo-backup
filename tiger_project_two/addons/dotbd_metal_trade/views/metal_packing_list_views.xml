@@ -11,15 +11,18 @@
                 <sheet>
                     <div class="oe_title">
                         <label for="name"/>
-                        <h1><field name="name" placeholder="e.g. T037A-HR"/></h1>
+                        <h1><field name="name" placeholder="e.g. T038A-7K"/></h1>
                     </div>
                     <group>
                         <group>
+                            <field name="purchase_id" options="{'no_create': True}"/>
                             <field name="lc_id" options="{'no_create': True}"/>
                             <field name="shipment_id" options="{'no_create': True}"/>
                             <field name="partner_id"/>
                         </group>
                         <group>
+                            <field name="packing_no"/>
+                            <field name="quality"/>
                             <field name="date"/>
                             <field name="bl_number"/>
                             <label for="received_count" string="Received"/>
@@ -74,7 +77,10 @@
         <field name="arch" type="xml">
             <list string="Packing Lists">
                 <field name="name"/>
+                <field name="packing_no" optional="hide"/>
+                <field name="quality" optional="show"/>
                 <field name="date"/>
+                <field name="purchase_id" optional="show"/>
                 <field name="lc_id"/>
                 <field name="shipment_id" optional="show"/>
                 <field name="received_count" string="Received"/>
@@ -83,6 +89,28 @@
                 <field name="state" widget="badge" decoration-success="state == 'done'"
                        decoration-warning="state == 'partial'"/>
             </list>
+        </field>
+    </record>
+
+    <record id="view_metal_packing_list_search" model="ir.ui.view">
+        <field name="name">metal.packing.list.search</field>
+        <field name="model">metal.packing.list</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" string="Packing List" filter_domain="['|', '|', ('name', 'ilike', self), ('packing_no', 'ilike', self), ('quality', 'ilike', self)]"/>
+                <field name="purchase_id"/>
+                <field name="lc_id"/>
+                <field name="partner_id"/>
+                <field name="quality"/>
+                <filter name="to_receive" string="To Receive" domain="[('state', '!=', 'done')]"/>
+                <filter name="from_purchase" string="Entered on a Purchase Order" domain="[('purchase_id', '!=', False)]"/>
+                <group>
+                    <filter name="group_purchase" string="Purchase Order" context="{'group_by': 'purchase_id'}"/>
+                    <filter name="group_lc" string="Letter of Credit" context="{'group_by': 'lc_id'}"/>
+                    <filter name="group_quality" string="Quality" context="{'group_by': 'quality'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
         </field>
     </record>
 
@@ -132,9 +160,10 @@
         <field name="name">Packing Lists</field>
         <field name="res_model">metal.packing.list</field>
         <field name="view_mode">list,kanban,form</field>
+        <field name="search_view_id" ref="view_metal_packing_list_search"/>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Enter the supplier's packing list</p>
-            <p>One line per coil with its label, weight and container. Import the supplier's Excel file with
+            <p>Enter it from the purchase order (Add Packing List) or here. One line per coil with its label, weight and container. Import the supplier's Excel file with
                Favorites &#8250; Import records, then receive the coils one by one at the gate.</p>
         </field>
     </record>

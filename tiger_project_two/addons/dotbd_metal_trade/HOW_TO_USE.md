@@ -849,6 +849,31 @@ The *Variants* list shows **Variant Selling Price** and **Extra Price** columns,
 one go. Typing a *Sales Price* on a variant that already has its own price changes that price only, never the
 template's.
 
+## Part 25 — The packing list on the purchase order
+
+The supplier's packing list is known when you buy, so it is entered on the purchase order. A packing list is named
+**Packing No. + Quality**, for example `T038A-7K`: `T038A` is the supplier's packing number and `7K` the quality.
+These steps continue with `LC-0925-002` from Part 16.
+
+### Step 25.1 Add the packing list from the order
+*Purchasing → Orders → New*, Vendor as before, **Letter of Credit** `LC-0925-002`, product `SS 304 Coil 2.0 mm`,
+quantity `2000`. Click **Add Packing List** (it appears once the order has an LC).
+
+**Result:** a new packing list that already knows the purchase order and the LC (and the supplier). Type **Packing No.**
+`T038A` and **Quality** `7K`: the title becomes **T038A-7K**. Typing `T038A-7K` in the title fills the two fields the
+other way round. Add the coils (product, N.W, label...) and save. The order may still be a quotation: choosing the
+product fills its order line.
+
+### Step 25.2 Find it again
+- The purchase order shows a **Packing Lists** smart button with the number of lists; it opens them.
+- The Letter of Credit shows the same button for **all** its packing lists (many orders, many lists).
+- *Letters of Credit → Packing Lists* lists every packing list, including those entered on a purchase order: columns
+  **Quality** and **Purchase Order**, filter **Entered on a Purchase Order**, group by Quality or Purchase Order.
+
+A packing list can belong to one purchase order only, and that order must be under the same LC; a coil can then only be
+taken from that order's lines. Older lists without an order keep working as before: the receipt is validated when every
+coil of an order is in.
+
 ---
 
 ## Appendix A — Test checklist
@@ -876,6 +901,7 @@ template's.
 | Order query and demand not served | 19 | quotation 2,995 kg; 1,005 kg recorded |
 | Market demand, KPIs, LC planning | 20 | 1 demand of 5,000; short of 2,005 → Buy |
 | Amendment, cash part, Incoterm, progress, expiry | 23 | AMD-1 applied; 20,000 cash due; CIF freight refused; to-do created |
+| Packing list on the purchase order | 25 | T038A-7K = T038A + 7K; order 1 list; LC 2 lists |
 | Variant selling price | 24 | 2.0 mm: price 130, extra 30; base 110 → extra 20 |
 | Weighbridge, alerts, delivery report | 21 | net 3,010, difference 15; alert Low; WH 2,995 kg |
 

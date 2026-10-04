@@ -138,4 +138,7 @@ PASS  24.1     variants priced the old way: (100.0, 115.0) (expected (100.0, 115
 PASS  24.2     variant selling price replaces the sales price: (130.0, 30.0, 100.0) (expected (130.0, 30.0, 100.0))
 PASS  24.3     extra follows the base price: (130.0, 20.0, 110.0) (expected (130.0, 20.0, 110.0))
 PASS  24.3     emptied: back to base + attribute extra: 125.0 (expected 125.0)
-WALKTHROUGH OK: 139 checks, 0 failed
+PASS  25.1     new packing list knows the order and the LC: (3, 2) (expected (3, 2))
+PASS  25.1     name is packing no. and quality: ('T038A-7K', 'T038A', '7K') (expected ('T038A-7K', 'T038A', '7K'))
+PASS  25.2     order and LC count their packing lists: (1, 2) (expected (1, 2))
+WALKTHROUGH OK: 142 checks, 0 failed

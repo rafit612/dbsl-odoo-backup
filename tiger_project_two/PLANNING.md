@@ -51,3 +51,7 @@ Validation: isolated database `tiger2_kpi_20260923`, 8 dashboard regression test
 ## Variant selling price — 2026-10-04
 
 Client finds attribute extra prices hard to maintain. Field `mt_variant_price` on `product.product` (empty = usual pricing). `_compute_product_price_extra` returns `mt_variant_price - list_price` when set, which covers `lst_price`, `_price_compute` (pricelists) and quotation lines because they all read `price_extra`. The Sales Price inverse is redirected to the variant price, otherwise Odoo writes the difference into the template's shared `list_price`.
+
+## Packing list on the purchase order — 2026-10-04
+
+Packing list names are `<packing no>-<quality>` (T038A-7K). New `purchase_id` on the header (optional: older lists spanning several orders keep working), entered from the purchase order while buying (the order may still be a quotation). Smart buttons on the order and the LC.

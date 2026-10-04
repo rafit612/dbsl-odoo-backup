@@ -5,6 +5,16 @@
         <field name="model">purchase.order</field>
         <field name="inherit_id" ref="purchase.purchase_order_form"/>
         <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_mt_new_packing_list" type="object" string="Add Packing List"
+                        invisible="not mt_lc_id or state == 'cancel'" groups="dotbd_metal_trade.group_lc_user"/>
+            </xpath>
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_mt_view_packing_lists" type="object" class="oe_stat_button" icon="fa-list-alt"
+                        invisible="not mt_lc_id and not mt_packing_count" groups="dotbd_metal_trade.group_lc_user">
+                    <field name="mt_packing_count" widget="statinfo" string="Packing Lists"/>
+                </button>
+            </xpath>
             <xpath expr="//field[@name='partner_ref']" position="after">
                 <field name="mt_lc_id" context="{'default_partner_id': partner_id}"/>
             </xpath>
