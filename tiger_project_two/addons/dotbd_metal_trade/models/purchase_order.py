@@ -64,7 +64,7 @@ class PurchaseOrder(models.Model):
             for line in lines.sorted(lambda l: (l.sequence, l.id)):
                 number += 1
                 vals = {'mt_label_no': '%s.%02d' % (prefix, number)}
-                if not line.mt_count_qty:
+                if not line.mt_count_qty and line.mt_count_uom_id:
                     vals['mt_count_qty'] = 1.0  # one line is one coil or crate: nobody types a quantity
                 line.with_context(mt_skip_line_sync=True).write(vals)
 
@@ -194,11 +194,18 @@ class PurchaseOrderLine(models.Model):
              "label on the coil or crate and becomes its lot. Every label is used only once.")
 
     def _mt_is_single_item(self):
-        """One line is one coil or one crate when its form is weighed item by item (Own Lot per Item)."""
+        """On a purchase order every goods line is one mother coil or one crate, weighed in kg (client 2026-10-04).
+
+        Only a line whose chosen form is counted in bulk (pieces) is left out; a product without any form is
+        a coil like the others.
+        """
         self.ensure_one()
-        if not self.product_id or not self.mt_count_uom_id:
+        if not self.product_id or self.display_type or self.product_id.type != 'consu':
             return False
-        return bool(self.product_id.product_tmpl_id._mt_form(self.mt_count_uom_id).mt_track_single)
+        if not self.mt_count_uom_id:
+            return True
+        form = self.product_id.product_tmpl_id._mt_form(self.mt_count_uom_id)
+        return bool(form.mt_track_single or self.mt_count_uom_id in form._mt_single_item_uoms())
 
     def _mt_provisional_label(self):
         """Show the next label while the line is typed, before the order is saved."""
@@ -214,14 +221,15 @@ class PurchaseOrderLine(models.Model):
             if tail.isdigit():
                 top = max(top, int(tail))
         self.mt_label_no = '%s.%02d' % (prefix, top + 1)
-        if not self.mt_count_qty:
+        if not self.mt_count_qty and self.mt_count_uom_id:
             self.mt_count_qty = 1.0
 
     @api.onchange('product_id', 'mt_count_uom_id')
     def _onchange_mt_single_item(self):
         for line in self:
             if line.product_id and line._mt_is_single_item():
-                line.mt_count_qty = line.mt_count_qty or 1.0
+                if line.mt_count_uom_id:
+                    line.mt_count_qty = line.mt_count_qty or 1.0
                 line._mt_provisional_label()
 
     @api.constrains('mt_label_no')

@@ -876,10 +876,10 @@ coil of an order is in.
 
 ## Part 26 — One order line is one coil or one crate
 
-A mother coil or a crate (12 pieces in it) is bought one by one, so the order has one line per coil or crate: you type
-only its weight. Nobody types a coil or crate quantity. These steps continue with `LC-0925-002` from Part 16; the
-product needs a form marked **Own Lot per Item** (Mother Coil and Coil do by default, and **Crate**, which holds
-**12 pieces**, is a form of its own).
+On a purchase order every product is one mother coil or one crate (12 pieces in it), bought one by one: the order has
+one line per coil or crate and you type only its weight in kg. Nobody types a coil or crate quantity, and the form
+(Coil / Crate) is taken from the product. This is for the purchase order only; sales and deliveries keep their quantities.
+Only a line whose form is counted in pieces gets no label. These steps continue with `LC-0925-002` from Part 16.
 
 ### Step 26.1 The order lines
 *Purchasing → Orders → New*: Vendor as before, **Letter of Credit** `LC-0925-002`, **Packing No.** `T070A`,

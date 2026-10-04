@@ -59,7 +59,7 @@ numbers, and `03_ARCHITECTURE.md` for the technical decisions behind each item.
 - **Packing list on the purchase order**: a list is named *Packing No. + Quality* (T038A-7K). It is entered from the
   purchase order (Add Packing List, already filled with the order and the LC), shows as a smart button on the order and on
   the LC, and appears in the Packing Lists menu with its quality and order. Coils can only come from the list's order.
-- **One order line, one coil or crate**: the line carries only N.W and G.W (no coil or crate quantity to type) and a
+- **One order line, one coil or crate** (purchase orders only): the line carries only N.W and G.W (no coil, crate or form to type) and a
   **Label No.** made from the order's Packing No. (T038A.01, T038A.02...), shown while typing. **Crate** is a form that
   holds 12 pieces. A table of coils and crates (Coil 1, Coil 2, Crate 1... per product) and the packing list are made
   for you from the lines; the receipt names each coil's lot after its label.

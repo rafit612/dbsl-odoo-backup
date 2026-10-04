@@ -170,7 +170,8 @@ class MetalPackingListLine(models.Model):
         self.ensure_one()
         template = self.product_id.product_tmpl_id
         form = template._mt_form(self.purchase_line_id.mt_count_uom_id) if self.purchase_line_id else template.mt_form_ids[:0]
-        return form or template.mt_form_ids.filtered('mt_track_single')[:1]
+        return form or template.mt_form_ids.filtered(
+            lambda f: f.mt_track_single or f.count_uom_id in f._mt_single_item_uoms())[:1]
 
     @api.depends('product_id', 'sequence', 'packing_id', 'purchase_line_id.mt_count_uom_id',
                  'packing_id.line_ids.product_id', 'packing_id.line_ids.sequence')

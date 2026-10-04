@@ -122,3 +122,30 @@ class TestOrderCoilsAndCrates(MetalTradeCommon):
         form = self.env['metal.product.form'].new({'count_uom_id': self.uom_crate.id})
         form._onchange_count_uom_id()
         self.assertEqual((form.piece_count, form.mt_track_single), (12, True))
+
+    def test_every_goods_line_is_a_coil_unless_it_is_counted_in_pieces(self):
+        plain = self._product('SS Plain (no form)', [], cost=300.0, price=330.0)
+        pieces = self._product('SS Pieces (order)', [(self.uom_piece, 5.0)], cost=300.0, price=330.0)
+        unflagged = self._product('SS Mother Coil (not flagged)', [(self.uom_mother, 0.0)], cost=300.0, price=330.0)
+        order = self._order([
+            Command.create({'product_id': plain.id, 'product_qty': 500.0, 'price_unit': 300.0}),
+            Command.create({'product_id': pieces.id, 'product_qty': 50.0, 'price_unit': 300.0,
+                            'mt_count_uom_id': self.uom_piece.id}),
+            self._line(unflagged, 900.0)])
+        plain_line, piece_line, coil_line = order.order_line
+        self.assertEqual((plain_line.mt_label_no, plain_line.mt_count_qty), ('T038A.01', 0.0))
+        self.assertFalse(piece_line.mt_label_no)
+        self.assertEqual((coil_line.mt_label_no, coil_line.mt_count_qty), ('T038A.02', 1.0))
+        self.assertEqual(order.mt_packing_id.line_ids.mapped('label_no'), ['T038A.01', 'T038A.02'])
+
+    def test_the_form_is_chosen_for_you_and_sales_are_untouched(self):
+        # the form comes from the product; no coil / crate quantity is asked for
+        with Form(self.env['purchase.order']) as po:
+            po.partner_id = self.vendor
+            with po.order_line.new() as line:
+                line.product_id = self.crate_product
+            self.assertEqual(line.mt_count_uom_id, self.uom_crate)
+        # a quotation to a customer keeps its coil / piece quantities as before
+        order = self._sale([(self.coil_product, 1000.0, 2, 330.0, self.uom_mother)], confirm=False)
+        self.assertNotIn('mt_label_no', order.order_line._fields)  # labels exist on purchase lines only
+        self.assertEqual(order.order_line.mt_count_qty, 2.0)
