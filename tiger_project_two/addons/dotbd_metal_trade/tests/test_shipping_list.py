@@ -286,10 +286,11 @@ class TestShippingListPayments(MetalTradeCommon):
         self._pay(packing, 'lc', 1800000.0, 1.30)
         with self.assertRaises(UserError):  # the TT balance is still due
             packing.action_put_payments_in_goods()
-        self._pay(packing, 'tt', 1200000.0, 1.20)
+        self.assertFalse(packing.cost_in_goods)
         value = packing._mt_receipt_value()
-        packing.action_put_payments_in_goods()
+        self._pay(packing, 'tt', 1200000.0, 1.20)  # the last payment: the cost goes into the coils by itself
         shipment = packing.shipment_id
+        self.assertTrue(packing.cost_in_goods)
         self.assertEqual(packing.cost_line_id.state, 'capitalized')
         self.assertAlmostEqual(packing.cost_line_id.amount, 3780000.0 - value)
         self.assertAlmostEqual(shipment.receipt_value + shipment.direct_cost_total, 3780000.0)
@@ -302,7 +303,6 @@ class TestShippingListPayments(MetalTradeCommon):
         packing = self._billed()
         self._pay(packing, 'lc', 1800000.0, 1.25)
         self._pay(packing, 'tt', 1200000.0, 1.10)
-        packing.action_put_payments_in_goods()
         self.assertLess(packing.cost_line_id.amount, 0.0)
         self.assertAlmostEqual(packing.shipment_id.cost_per_kg, 357.0)
         self.assertAlmostEqual(self.coil.standard_price, 357.0)
@@ -315,8 +315,6 @@ class TestShippingListPayments(MetalTradeCommon):
         self._pay(first, 'tt', 1200000.0, 1.30)
         self._pay(second, 'lc', 1800000.0, 1.10)
         self._pay(second, 'tt', 1200000.0, 1.10)
-        first.action_put_payments_in_goods()
-        second.action_put_payments_in_goods()
 
         def per_kg(lots):
             quants = self.env['stock.quant'].search([('lot_id', 'in', lots.ids), ('location_id.usage', '=', 'internal')])
@@ -331,7 +329,6 @@ class TestShippingListPayments(MetalTradeCommon):
         packing = self._billed()
         self._pay(packing, 'lc', 1800000.0, 1.30)
         self._pay(packing, 'tt', 1200000.0, 1.30)
-        packing.action_put_payments_in_goods()
         lot = self.env['stock.lot'].search([('name', '=', packing.line_ids[0].label_no)])
         picking = self.env['stock.picking'].create({
             'picking_type_id': self.wh.out_type_id.id, 'location_id': self.stock.id,
@@ -369,7 +366,6 @@ class TestShippingListPayments(MetalTradeCommon):
         packing.bill_id.action_post()
         self._pay(packing, 'lc', 1000000.0, 1.30)
         self._pay(packing, 'tt', 800000.0, 1.30)
-        packing.action_put_payments_in_goods()
         self.assertEqual(packing.invoice_amount, 1800000.0)  # 6,000 kg x 300
         lots = self.env['stock.lot'].search([('name', 'like', packing.name)])
         quants = self.env['stock.quant'].search([('lot_id', 'in', lots.ids), ('location_id.usage', '=', 'internal')])
@@ -378,14 +374,41 @@ class TestShippingListPayments(MetalTradeCommon):
         self.assertEqual(waiting.product_uom_qty, 4000.0)
         self.assertEqual(waiting.value, 0.0)  # nothing has reached the stock, nothing changed
 
-    def test_without_valuation_by_lot_the_payments_cannot_change_the_whole_product(self):
+    def test_without_valuation_by_lot_the_cost_does_not_go_in_by_itself(self):
         self.coil.lot_valuated = False
         packing = self._billed()
         self._pay(packing, 'lc', 1800000.0, 1.30)
-        self._pay(packing, 'tt', 1200000.0, 1.30)
+        self._pay(packing, 'tt', 1200000.0, 1.30)  # fully paid, but the whole product would change
+        self.assertFalse(packing.cost_in_goods or packing.cost_line_id)
+        self.assertIn('Valuation by Lot', ' '.join(packing.message_ids.mapped('body')))
         with self.assertRaises(UserError):
             packing.action_put_payments_in_goods()
-        self.assertFalse(packing.cost_line_id)
+        self.coil.lot_valuated = True  # once fixed, the button does it
+        packing.action_put_payments_in_goods()
+        self.assertTrue(packing.cost_in_goods)
+        self.assertEqual(packing.cost_line_id.state, 'capitalized')
+
+    def test_paid_before_the_delivery_the_cost_goes_in_when_the_goods_are_received(self):
+        order = self.env['purchase.order'].create({
+            'partner_id': self.vendor.id, 'currency_id': self.eur.id, 'date_order': '2026-06-01 10:00:00',
+            'order_line': [Command.create({'product_id': self.coil.id, 'product_qty': 10000.0, 'price_unit': 300.0,
+                                           'tax_ids': [Command.clear()]})]})
+        order.button_confirm()
+        wizard = self.env['metal.shipping.wizard'].with_context(
+            active_model='purchase.order', active_ids=order.ids).create({})
+        packing = self.env['metal.packing.list'].browse(wizard.action_create()['res_id'])
+        packing.action_create_bill()
+        packing.bill_id.action_post()
+        self._pay(packing, 'lc', 1800000.0, 1.30)
+        self._pay(packing, 'tt', 1200000.0, 1.20)
+        self.assertEqual(packing.due_fc, 0.0)
+        self.assertFalse(packing.cost_in_goods)  # nothing received yet
+        self.env['metal.packing.list.line'].create([
+            {'packing_id': packing.id, 'goods_id': packing.goods_ids.id, 'net_weight': 5000.0} for _ in range(2)])
+        packing.lc_id = self.lc
+        packing.action_validate_delivery()  # now received: paid 3,780,000 is the cost
+        self.assertTrue(packing.cost_in_goods)
+        self.assertAlmostEqual(self.coil.standard_price, 378.0)
 
     def test_nothing_to_put_in_before_the_goods_are_received(self):
         order = self.env['purchase.order'].create({
@@ -420,7 +443,6 @@ class TestShippingListPaymentsAutomaticValuation(TestShippingListPayments):
         packing = self._billed()
         self._pay(packing, 'lc', 1800000.0, 1.30)
         self._pay(packing, 'tt', 1200000.0, 1.20)
-        packing.action_put_payments_in_goods()
         self.assertAlmostEqual(self._balance(valuation) - before[0], 3780000.0, places=0)
         self.assertAlmostEqual(self._balance(gain) + self._balance(loss) - before[1], 0.0, places=0)
 
@@ -432,6 +454,5 @@ class TestShippingListPaymentsAutomaticValuation(TestShippingListPayments):
         packing = self._billed()
         self._pay(packing, 'lc', 1800000.0, 1.25)
         self._pay(packing, 'tt', 1200000.0, 1.10)
-        packing.action_put_payments_in_goods()
         self.assertAlmostEqual(self._balance(valuation) - before[0], 3570000.0, places=0)
         self.assertAlmostEqual(self._balance(gain) + self._balance(loss) - before[1], 0.0, places=0)

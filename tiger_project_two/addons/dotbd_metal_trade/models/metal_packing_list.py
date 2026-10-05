@@ -73,6 +73,8 @@ class MetalPackingList(models.Model):
                                   compute='_compute_payments',
                                   help="What the TT part would have cost more at the LC rate.")
     cost_line_id = fields.Many2one('metal.lc.cost.line', 'Goods Cost Adjustment', readonly=True, copy=False)
+    cost_in_goods = fields.Boolean('Payments in the Goods Cost', readonly=True, copy=False,
+                                   help="Done by itself when the vendor bill is fully paid and the goods are received.")
     purchase_ids = fields.Many2many('purchase.order', string='Purchase Orders', compute='_compute_purchase_ids')
     partner_id = fields.Many2one('res.partner', 'Supplier', compute='_compute_partner_id', store=True)
     bl_number = fields.Char('B/L No.', help="Copied to every coil received from this list unless a line has its own.")
@@ -280,52 +282,72 @@ class MetalPackingList(models.Model):
             ('move_id', 'in', moves.ids), ('cost_id.state', '=', 'done')])
         return sum(moves.mapped('value')) - sum(landed.mapped('additional_landed_cost'))
 
-    def action_put_payments_in_goods(self):
-        """LC payment + TT payment, in company currency, become the cost of the goods (client 2026-10-05).
+    def _mt_payments_in_goods(self):
+        """One list: what was paid becomes the cost of its received coils. Raises when something is missing."""
+        self.ensure_one()
+        packing = self
+        if packing.cost_in_goods:
+            raise UserError(self.env._("The payments of %s are already in the goods cost.", packing.name))
+        if not packing.shipment_id or packing.state != 'done':
+            raise UserError(self.env._("Validate the delivery of %s first: the goods must be received.", packing.name))
+        if not packing.payment_ids:
+            raise UserError(self.env._(
+                "Register the LC payment and the TT payment on the vendor bill of %s first.", packing.name))
+        if not packing.currency_id.is_zero(packing.due_fc):
+            raise UserError(self.env._(
+                "%(name)s is not fully paid yet: %(due)s %(currency)s still due. Enter the payments first.",
+                name=packing.name, due=_fmt(packing.due_fc), currency=packing.currency_id.name))
+        shared = packing.line_ids.product_id.filtered(lambda p: not p.lot_valuated)
+        if shared:
+            raise UserError(self.env._(
+                "Tick \"Valuation by Lot/Serial\" on %(products)s first (Inventory tab of the product). "
+                "With plain average cost, what was paid for this delivery would change the cost of all the stock "
+                "of the product; by lot, only the coils of this delivery change.",
+                products=', '.join(shared.mapped('display_name'))))
+        difference = packing.paid_amount - packing._mt_receipt_value()
+        company_currency = packing.company_currency_id
+        packing.cost_in_goods = True
+        if company_currency.is_zero(difference):
+            packing.message_post(body=self.env._("The payments equal the value of the goods: nothing to add."))
+            return
+        line = self.env['metal.lc.cost.line'].create({
+            'lc_id': packing.lc_id.id, 'shipment_id': packing.shipment_id.id,
+            'cost_type_id': self.env.ref('dotbd_metal_trade.cost_type_goods_payment').id,
+            'name': self.env._('Paid for %s', packing.name), 'partner_id': packing.partner_id.id,
+            'reference': packing.invoice_no or packing.name, 'payment_mode': 'bank',
+            'currency_id': company_currency.id, 'amount_fc': difference, 'rate': 1.0, 'capitalize': True,
+        })
+        line.action_confirm()
+        landed = packing.shipment_id._mt_landed_cost(line)
+        landed.button_validate()
+        packing.cost_line_id = line
+        packing.message_post(body=self.env._(
+            "Paid %(paid)s (LC %(lc)s + TT %(tt)s), goods were valued at %(value)s: %(difference)s went into the "
+            "cost of the received coils.",
+            paid=_fmt(packing.paid_amount), lc=_fmt(packing.lc_paid_fc), tt=_fmt(packing.tt_paid_fc),
+            value=_fmt(packing.paid_amount - difference), difference=_fmt(difference)))
 
-        The receipt valued the goods at the order's rate. The difference with what was really paid is shared over
-        the products of this list by their invoice value, like any other import cost.
-        """
+    def _mt_try_auto_cost(self):
+        """Fully paid and received: the cost goes into the coils by itself. Never stops a payment or a delivery."""
+        for packing in self.sudo().filtered(lambda p: not p.cost_in_goods and p.bill_id and p.state == 'done'
+                                            and p.payment_ids):
+            if not packing.currency_id.is_zero(packing.due_fc):
+                continue
+            try:
+                with self.env.cr.savepoint():
+                    packing._mt_payments_in_goods()
+            except UserError as error:
+                warned = self.env.cr.precommit.data.setdefault('mt_auto_cost_warned', set())
+                if packing.id not in warned:
+                    warned.add(packing.id)
+                    packing.message_post(body=self.env._(
+                        "The payments could not go into the goods cost by themselves: %s", error.args[0]))
+
+    def action_put_payments_in_goods(self):
+        """The same by hand: after fixing what stopped it (the valuation by lot of a product, for instance)."""
         require_feature(self.env, 'group_lc_user', self.env._('Letters of Credit'))
         for packing in self:
-            if packing.cost_line_id:
-                raise UserError(self.env._("The payments of %s are already in the goods cost.", packing.name))
-            if not packing.shipment_id or packing.state != 'done':
-                raise UserError(self.env._("Validate the delivery of %s first: the goods must be received.", packing.name))
-            if not packing.payment_ids:
-                raise UserError(self.env._(
-                    "Register the LC payment and the TT payment on the vendor bill of %s first.", packing.name))
-            if not packing.currency_id.is_zero(packing.due_fc):
-                raise UserError(self.env._(
-                    "%(name)s is not fully paid yet: %(due)s %(currency)s still due. Enter the payments first.",
-                    name=packing.name, due=_fmt(packing.due_fc), currency=packing.currency_id.name))
-            shared = packing.line_ids.product_id.filtered(lambda p: not p.lot_valuated)
-            if shared:
-                raise UserError(self.env._(
-                    "Tick \"Valuation by Lot/Serial\" on %(products)s first (Inventory tab of the product). "
-                    "With plain average cost, what was paid for this delivery would change the cost of all the stock "
-                    "of the product; by lot, only the coils of this delivery change.",
-                    products=', '.join(shared.mapped('display_name'))))
-            difference = packing.paid_amount - packing._mt_receipt_value()
-            company_currency = packing.company_currency_id
-            if company_currency.is_zero(difference):
-                packing.message_post(body=self.env._("The payments equal the value of the goods: nothing to add."))
-                continue
-            line = self.env['metal.lc.cost.line'].create({
-                'lc_id': packing.lc_id.id, 'shipment_id': packing.shipment_id.id,
-                'cost_type_id': self.env.ref('dotbd_metal_trade.cost_type_goods_payment').id,
-                'name': self.env._('Paid for %s', packing.name), 'partner_id': packing.partner_id.id,
-                'reference': packing.invoice_no or packing.name, 'payment_mode': 'bank',
-                'currency_id': company_currency.id, 'amount_fc': difference, 'rate': 1.0, 'capitalize': True,
-            })
-            line.action_confirm()
-            landed = packing.shipment_id._mt_landed_cost(line)
-            landed.button_validate()
-            packing.cost_line_id = line
-            packing.message_post(body=self.env._(
-                "Paid %(paid)s (LC %(lc)s + TT %(tt)s), goods were valued at %(value)s: %(difference)s went into the goods cost.",
-                paid=_fmt(packing.paid_amount), lc=_fmt(packing.lc_paid_fc), tt=_fmt(packing.tt_paid_fc),
-                value=_fmt(packing.paid_amount - difference), difference=_fmt(difference)))
+            packing._mt_payments_in_goods()
         return {
             'type': 'ir.actions.client', 'tag': 'display_notification',
             'params': {'type': 'success', 'sticky': False, 'title': self.env._('Payments in the goods cost'),
@@ -379,6 +401,7 @@ class MetalPackingList(models.Model):
                     raise UserError(self.env._("Type the N.W of coil %s.", row.label_no or row.sequence))
             packing._mt_put_goods_under_lc()
             rows.action_receive()
+            packing._mt_try_auto_cost()  # the bill may be paid already
             packing.message_post(body=self.env._(
                 "Delivery validated under %(lc)s: %(count)s coils and crates, %(weight)s kg.",
                 lc=packing.lc_id.display_name, count=len(rows), weight=_fmt(sum(rows.mapped('net_weight')))))

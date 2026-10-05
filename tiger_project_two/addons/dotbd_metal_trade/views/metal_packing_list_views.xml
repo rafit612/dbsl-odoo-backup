@@ -11,7 +11,7 @@
                     <button name="action_create_bill" type="object" string="Create Vendor Bill" class="btn-primary"
                             invisible="bill_id or not goods_ids" groups="dotbd_metal_trade.group_lc_user"/>
                     <button name="action_put_payments_in_goods" type="object" string="Put Payments in the Goods Cost"
-                            invisible="state != 'done' or cost_line_id or not payment_ids"
+                            invisible="state != 'done' or cost_in_goods or not payment_ids"
                             groups="dotbd_metal_trade.group_lc_user"/>
                     <field name="state" widget="statusbar"/>
                 </header>
@@ -141,6 +141,7 @@
                                     <field name="lc_rate"/>
                                     <field name="tt_rate"/>
                                     <field name="rate_saving"/>
+                                    <field name="cost_in_goods"/>
                                     <field name="cost_line_id" invisible="not cost_line_id"/>
                                 </group>
                             </group>

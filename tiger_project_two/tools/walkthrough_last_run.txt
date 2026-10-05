@@ -152,5 +152,5 @@ PASS  25.2     a quality follows the number after a dash: 'P00003A-7K' (expected
 PASS  25.4     vendor bill from the goods sent: (True, 1650000.0, 1650000.0) (expected (True, 1650000.0, 1650000.0))
 PASS  25.4     TT balance = invoice - LC payment: (1000000.0, 650000.0, 650000.0) (expected (1000000.0, 650000.0, 650000.0))
 PASS  25.4     paid in full; LC and TT counted: (0.0, 1650000.0, ['lc', 'tt']) (expected (0.0, 1650000.0, ['lc', 'tt']))
-PASS  25.4     paid equals the receipt value: nothing to add to the goods: False (expected False)
+PASS  25.4     fully paid and received: the cost went in by itself (paid equals the receipt value: nothing to add): (True, False) (expected (True, False))
 WALKTHROUGH OK: 154 checks, 0 failed

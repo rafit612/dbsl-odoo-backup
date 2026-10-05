@@ -67,7 +67,8 @@ numbers, and `03_ARCHITECTURE.md` for the technical decisions behind each item.
 - **Vendor bill, LC payment + TT payment = the cost**: the supplier invoice of a shipping list is a vendor bill made from the goods sent
   (not from what was received). Register Payment on the bill asks LC or TT and the rate: an LC brings the rate of the day, a
   TT asks for its own, and each payment is booked at it. TT balance, what is still due and the average rate follow. Once fully
-  paid, *Put Payments in the Goods Cost* adds the difference with the receipt value to the goods, shared by invoice value:
+  paid and the goods received, the difference with the receipt value is added to the goods by itself (no button; *Put Payments in the
+  Goods Cost* is the retry), shared by invoice value:
   every product's cost per kg is what was really paid, on the coils of that delivery only (products valued by lot with average
   cost: old stock and other deliveries keep their own cost).
 - **Shipment progress** ("2 / 4 received"), **expiry warnings** (banner, colour in list and kanban, a to-do for the

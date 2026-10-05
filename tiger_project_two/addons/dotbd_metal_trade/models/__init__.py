@@ -16,6 +16,7 @@ from . import purchase_order
 from . import sale_order
 from . import account_move
 from . import account_payment
+from . import account_partial_reconcile
 from . import metal_process_order
 from . import metal_kiosk
 from . import stock_backorder_confirmation
