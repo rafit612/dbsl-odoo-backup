@@ -98,6 +98,8 @@ class MetalLcPayment(models.TransientModel):
     def action_pay(self):
         self.ensure_one()
         require_feature(self.env, 'group_lc_user', self.env._('Letters of Credit'))
+        if not self.journal_id:
+            raise UserError(self.env._("Choose the account the LC was paid from."))
         lines = self.line_ids.filtered(lambda l: l.amount)
         if not lines:
             raise UserError(self.env._("Type the LC amount paid."))

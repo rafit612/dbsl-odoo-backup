@@ -409,6 +409,27 @@ class TestShippingListPayments(MetalTradeCommon):
         self.assertEqual(per_kg(first), {366.0})   # 1,500,000 + 2,160,000 over 10,000 kg
         self.assertEqual(per_kg(second), {348.0})  # 1,500,000 + 1,980,000 over 10,000 kg
 
+    def test_the_lc_can_be_paid_in_two_parts_from_two_places_and_after_the_tt(self):
+        """The LC document comes last: part from the margin, the rest from the bank, entered when it is known."""
+        first, second = self._billed(), self._billed()
+        self._pay(first, 'tt', 1800000.0, 1.20)  # the TT was paid long before
+        self._pay(second, 'tt', 1800000.0, 1.10)
+        self._lc_wizard(1200000.0).action_pay()  # first part
+        for packing in (first, second):
+            packing.invalidate_recordset()
+            self.assertEqual(packing.due_fc, 600000.0)
+            self.assertFalse(packing.cost_in_goods)  # not fully paid yet
+        cash = self.env['account.journal'].create({'name': 'LC Margin Account', 'type': 'bank', 'code': 'MTLM'})
+        margin = self._lc_wizard(1200000.0)  # the second part: what is still to pay is shared again
+        self.assertEqual(sorted(margin.line_ids.mapped('amount')), [600000.0, 600000.0])
+        margin.journal_id = cash
+        margin.action_pay()
+        self.assertTrue(first.cost_in_goods and second.cost_in_goods)  # the last part completes both
+        self.assertEqual(len(first.payment_ids.filtered(lambda p: p.mt_payment_kind == 'lc')), 2)
+        self.assertEqual(set(first.payment_ids.journal_id.ids) >= {cash.id}, True)
+        self.lc.invalidate_recordset()
+        self.assertEqual(self.lc.payment_count, 4)
+
     def test_the_shares_of_an_lc_payment_can_be_changed_but_must_add_up(self):
         first, second = self._billed(), self._billed()
         wizard = self._lc_wizard(2400000.0, {first: 600000.0, second: 1800000.0})
