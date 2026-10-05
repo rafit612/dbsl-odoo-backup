@@ -905,7 +905,10 @@ Balance** (invoice − LC payment), **Paid by TT**, **Still Due**, the **LC Rate
 When nothing is due any more, press **Put Payments in the Goods Cost**: the goods were valued when received; the difference
 with what was really paid (LC + TT, in company currency) is shared over the products of the list by their invoice value,
 like any import cost, so every product's cost per kg is what was really paid. A cheaper TT rate lowers the cost. Once per
-list. If goods are valued automatically in accounting, the extra cost is credited to the exchange difference account that
+list. The cost goes **only on the coils of this delivery**, never on the rest of the product's stock: the product must be
+set to *Valuation by Lot/Serial* (Inventory tab of the product) with average cost, so each coil keeps its own cost per kg
+(old stock 300, this delivery 390, the next 330) and a sale takes the cost of the coil that goes. Without it the delivery's
+cost would blend into one average for all the stock, and Odoo refuses. If goods are valued automatically in accounting, the extra cost is credited to the exchange difference account that
 Odoo debited when it reconciled the bill with the payments, so profit does not change.
 
 **Port and factory:** to follow the goods from the port to the factory, set the warehouse to receive in two steps

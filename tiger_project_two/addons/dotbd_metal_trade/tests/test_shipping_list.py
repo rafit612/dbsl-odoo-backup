@@ -197,6 +197,7 @@ class TestShippingListPayments(MetalTradeCommon):
         cls.env['res.currency.rate'].create({
             'currency_id': cls.eur.id, 'name': '2026-01-01', 'rate': 0.8, 'company_id': cls.company.id})
         cls.coil = cls._product('SS Mother Coil (pay)', [(cls.uom_mother, 0.0)], cost=300.0, price=330.0)
+        cls.coil.lot_valuated = True  # the cost stays on the coils of the delivery, not on the whole product
         cls.lc = cls.env['metal.lc'].create({
             'name': 'LC-PAY-001', 'partner_id': cls.vendor.id, 'currency_id': cls.company.currency_id.id,
             'amount': 9000000.0})
@@ -305,6 +306,86 @@ class TestShippingListPayments(MetalTradeCommon):
         self.assertLess(packing.cost_line_id.amount, 0.0)
         self.assertAlmostEqual(packing.shipment_id.cost_per_kg, 357.0)
         self.assertAlmostEqual(self.coil.standard_price, 357.0)
+
+    def test_the_cost_stays_on_the_coils_of_the_delivery(self):
+        """Average cost, valued by lot: old stock and other deliveries keep their own cost per kg."""
+        self._add_stock(self.coil, 5000.0, self.stock, lot_name='OPENING', price=300.0)
+        first, second = self._billed(), self._billed()
+        self._pay(first, 'lc', 1800000.0, 1.30)
+        self._pay(first, 'tt', 1200000.0, 1.30)
+        self._pay(second, 'lc', 1800000.0, 1.10)
+        self._pay(second, 'tt', 1200000.0, 1.10)
+        first.action_put_payments_in_goods()
+        second.action_put_payments_in_goods()
+
+        def per_kg(lots):
+            quants = self.env['stock.quant'].search([('lot_id', 'in', lots.ids), ('location_id.usage', '=', 'internal')])
+            return sorted({round(q.value / q.quantity, 2) for q in quants})
+        lots = self.env['stock.lot'].search([('product_id', '=', self.coil.id)])
+        self.assertEqual(per_kg(lots.filtered(lambda l: l.name == 'OPENING')), [300.0])
+        self.assertEqual(per_kg(lots.filtered(lambda l: l.name.startswith(first.name[:-1]))), [390.0])  # 1.30 x 300
+        self.assertEqual(per_kg(lots.filtered(lambda l: l.name.startswith(second.name[:-1]))), [330.0])  # 1.10 x 300
+
+    def test_a_sale_takes_the_cost_of_the_coil_that_goes(self):
+        self._add_stock(self.coil, 5000.0, self.stock, lot_name='OPENING', price=300.0)
+        packing = self._billed()
+        self._pay(packing, 'lc', 1800000.0, 1.30)
+        self._pay(packing, 'tt', 1200000.0, 1.30)
+        packing.action_put_payments_in_goods()
+        lot = self.env['stock.lot'].search([('name', '=', packing.line_ids[0].label_no)])
+        picking = self.env['stock.picking'].create({
+            'picking_type_id': self.wh.out_type_id.id, 'location_id': self.stock.id,
+            'location_dest_id': self.env.ref('stock.stock_location_customers').id,
+            'move_ids': [Command.create({
+                'product_id': self.coil.id, 'product_uom_qty': 5000.0, 'product_uom': self.kg.id,
+                'location_id': self.stock.id, 'location_dest_id': self.env.ref('stock.stock_location_customers').id})]})
+        picking.action_confirm()
+        picking.move_ids.move_line_ids.unlink()
+        self.env['stock.move.line'].create({
+            'move_id': picking.move_ids.id, 'picking_id': picking.id, 'product_id': self.coil.id, 'lot_id': lot.id,
+            'quantity': 5000.0, 'location_id': self.stock.id,
+            'location_dest_id': self.env.ref('stock.stock_location_customers').id, 'picked': True})
+        picking.with_context(skip_backorder=True, skip_sms=True).button_validate()
+        self.assertEqual(picking.state, 'done')
+        self.assertAlmostEqual(abs(picking.move_ids.value), 5000.0 * 390.0)  # the coil's own cost, not an average
+
+    def test_only_the_delivered_part_of_an_order_gets_the_cost(self):
+        """6,000 of 10,000 kg arrive: what was paid goes on those coils; the 4,000 still to come are untouched."""
+        order = self.env['purchase.order'].create({
+            'partner_id': self.vendor.id, 'currency_id': self.eur.id, 'date_order': '2026-06-01 10:00:00',
+            'order_line': [Command.create({'product_id': self.coil.id, 'product_qty': 10000.0, 'price_unit': 300.0,
+                                           'tax_ids': [Command.clear()]})]})
+        order.button_confirm()
+        wizard = self.env['metal.shipping.wizard'].with_context(
+            active_model='purchase.order', active_ids=order.ids).create({})
+        wizard.line_ids.qty = 6000.0
+        packing = self.env['metal.packing.list'].browse(wizard.action_create()['res_id'])
+        self.env['metal.packing.list.line'].create([
+            {'packing_id': packing.id, 'goods_id': packing.goods_ids.id, 'net_weight': 3000.0} for _ in range(2)])
+        packing.lc_id = self.lc
+        packing.action_validate_delivery()
+        packing.invoice_no = 'INV-PART'
+        packing.action_create_bill()
+        packing.bill_id.action_post()
+        self._pay(packing, 'lc', 1000000.0, 1.30)
+        self._pay(packing, 'tt', 800000.0, 1.30)
+        packing.action_put_payments_in_goods()
+        self.assertEqual(packing.invoice_amount, 1800000.0)  # 6,000 kg x 300
+        lots = self.env['stock.lot'].search([('name', 'like', packing.name)])
+        quants = self.env['stock.quant'].search([('lot_id', 'in', lots.ids), ('location_id.usage', '=', 'internal')])
+        self.assertEqual({round(q.value / q.quantity, 2) for q in quants}, {390.0})
+        waiting = order.picking_ids.filtered(lambda p: p.state not in ('done', 'cancel')).move_ids
+        self.assertEqual(waiting.product_uom_qty, 4000.0)
+        self.assertEqual(waiting.value, 0.0)  # nothing has reached the stock, nothing changed
+
+    def test_without_valuation_by_lot_the_payments_cannot_change_the_whole_product(self):
+        self.coil.lot_valuated = False
+        packing = self._billed()
+        self._pay(packing, 'lc', 1800000.0, 1.30)
+        self._pay(packing, 'tt', 1200000.0, 1.30)
+        with self.assertRaises(UserError):
+            packing.action_put_payments_in_goods()
+        self.assertFalse(packing.cost_line_id)
 
     def test_nothing_to_put_in_before_the_goods_are_received(self):
         order = self.env['purchase.order'].create({

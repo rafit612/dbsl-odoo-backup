@@ -299,6 +299,13 @@ class MetalPackingList(models.Model):
                 raise UserError(self.env._(
                     "%(name)s is not fully paid yet: %(due)s %(currency)s still due. Enter the payments first.",
                     name=packing.name, due=_fmt(packing.due_fc), currency=packing.currency_id.name))
+            shared = packing.line_ids.product_id.filtered(lambda p: not p.lot_valuated)
+            if shared:
+                raise UserError(self.env._(
+                    "Tick \"Valuation by Lot/Serial\" on %(products)s first (Inventory tab of the product). "
+                    "With plain average cost, what was paid for this delivery would change the cost of all the stock "
+                    "of the product; by lot, only the coils of this delivery change.",
+                    products=', '.join(shared.mapped('display_name'))))
             difference = packing.paid_amount - packing._mt_receipt_value()
             company_currency = packing.company_currency_id
             if company_currency.is_zero(difference):

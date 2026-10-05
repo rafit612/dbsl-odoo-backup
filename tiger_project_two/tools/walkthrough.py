@@ -523,10 +523,12 @@ crate_uom = env.ref('dotbd_metal_trade.uom_crate')
 mother_uom = env.ref('dotbd_metal_trade.uom_mother_coil')
 mc_prod = env['product.product'].create({
     'name': 'SS Mother Coil (Part 25)', 'type': 'consu', 'is_storable': True, 'tracking': 'lot', 'uom_id': kg.id,
-    'categ_id': ss.categ_id.id, 'mt_form_ids': [Command.create({'count_uom_id': mother_uom.id})]})
+    'categ_id': ss.categ_id.id, 'lot_valuated': True,
+    'mt_form_ids': [Command.create({'count_uom_id': mother_uom.id})]})
 cr_prod = env['product.product'].create({
     'name': 'SS Crate (Part 25)', 'type': 'consu', 'is_storable': True, 'tracking': 'lot', 'uom_id': kg.id,
-    'categ_id': ss.categ_id.id, 'mt_form_ids': [Command.create({'count_uom_id': crate_uom.id, 'piece_count': 12})]})
+    'categ_id': ss.categ_id.id, 'lot_valuated': True,
+    'mt_form_ids': [Command.create({'count_uom_id': crate_uom.id, 'piece_count': 12})]})
 
 
 def purchase(lines):
