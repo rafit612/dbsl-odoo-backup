@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_metal_lc_payment_form" model="ir.ui.view">
+        <field name="name">metal.lc.payment.form</field>
+        <field name="model">metal.lc.payment</field>
+        <field name="arch" type="xml">
+            <form string="LC Payment">
+                <div class="text-muted mb-2">
+                    The bank paid the LC once. Type the amount and the rate; it is shared over the vendor bills of the
+                    shipping lists under this LC (change a share if the LC pays them differently). Each share is a payment of
+                    its own bill. When a bill is paid in full, with its TT balance, its goods get their cost.
+                </div>
+                <group>
+                    <group>
+                        <field name="lc_id"/>
+                        <field name="currency_id" invisible="1"/>
+                        <field name="company_id" invisible="1"/>
+                        <field name="company_currency_id" invisible="1"/>
+                        <field name="needs_rate" invisible="1"/>
+                        <field name="amount"/>
+                        <field name="date"/>
+                    </group>
+                    <group>
+                        <field name="journal_id" options="{'no_create': True}"/>
+                        <field name="rate" invisible="not needs_rate" required="needs_rate"/>
+                        <field name="reference"/>
+                    </group>
+                </group>
+                <field name="line_ids" nolabel="1">
+                    <list editable="bottom" create="false" delete="false">
+                        <field name="packing_id"/>
+                        <field name="bill_id"/>
+                        <field name="invoice_amount"/>
+                        <field name="due"/>
+                        <field name="amount" sum="LC"/>
+                        <field name="currency_id" column_invisible="True"/>
+                    </list>
+                </field>
+                <footer>
+                    <button name="action_pay" type="object" string="Register LC Payment" class="btn-primary"/>
+                    <button string="Cancel" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_metal_lc_payment" model="ir.actions.act_window">
+        <field name="name">LC Payment</field>
+        <field name="res_model">metal.lc.payment</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

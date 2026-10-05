@@ -64,6 +64,8 @@ numbers, and `03_ARCHITECTURE.md` for the technical decisions behind each item.
   entered (label made from the list number, N.W, G.W) and *Validate Delivery* receives them: every coil or crate is its
   own lot under the LC, a shipment is made, the rest of the order waits on a backorder. No LC, no validation; one
   purchase order stays under one LC.
+- **One LC payment shared over the bills**: *Register LC Payment* on the LC takes the amount the bank paid and the rate, shares it over the
+  vendor bills of the shipping lists under the LC (by what each has to pay, or as you set), and pays each bill with its share.
 - **Vendor bill, LC payment + TT payment = the cost**: the supplier invoice of a shipping list is a vendor bill made from the goods sent
   (not from what was received). Register Payment on the bill asks LC or TT and the rate: an LC brings the rate of the day, a
   TT asks for its own, and each payment is booked at it. TT balance, what is still due and the average rate follow. Once fully

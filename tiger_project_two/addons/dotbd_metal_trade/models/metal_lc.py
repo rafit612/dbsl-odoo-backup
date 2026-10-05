@@ -88,6 +88,7 @@ class MetalLc(models.Model):
     landed_cost_count = fields.Integer(compute='_compute_counts')
     process_count = fields.Integer(compute='_compute_counts')
     packing_count = fields.Integer(compute='_compute_counts')
+    payment_count = fields.Integer('LC Payments', compute='_compute_counts')
 
     purchase_value = fields.Monetary('Purchase Value', compute='_compute_figures', currency_field='company_currency_id')
     landed_cost_value = fields.Monetary('Landed Cost Amount', compute='_compute_figures', currency_field='company_currency_id')
@@ -131,6 +132,7 @@ class MetalLc(models.Model):
             lc.landed_cost_count = len(lc.landed_cost_ids)
             lc.process_count = len(lc.process_ids)
             lc.packing_count = self.env['metal.packing.list'].sudo().search_count([('lc_id', '=', lc.id)])
+            lc.payment_count = self.env['account.payment'].sudo().search_count([('mt_lc_id', '=', lc.id)])
 
     def _compute_figures(self):
         today = fields.Date.context_today(self)
@@ -382,6 +384,17 @@ class MetalLc(models.Model):
         self.ensure_one()
         return self._mt_window('dotbd_metal_trade.action_metal_lc_shipment', [('lc_id', '=', self.id)],
                                {'default_lc_id': self.id})
+
+    def action_register_lc_payment(self):
+        self.ensure_one()
+        require_feature(self.env, 'group_lc_user', self.env._('Letters of Credit'))
+        action = self.env['ir.actions.act_window']._for_xml_id('dotbd_metal_trade.action_metal_lc_payment')
+        action['context'] = {'active_id': self.id, 'active_model': 'metal.lc'}
+        return action
+
+    def action_view_lc_payments(self):
+        self.ensure_one()
+        return self._mt_window('account.action_account_payments_payable', [('mt_lc_id', '=', self.id)], {'create': False})
 
     def action_view_packing_lists(self):
         self.ensure_one()

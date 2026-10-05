@@ -8,6 +8,8 @@ class AccountPayment(models.Model):
     mt_payment_kind = fields.Selection(
         [('lc', 'LC payment (bank)'), ('tt', 'TT (paid directly)')], 'Paid By', copy=False,
         help="How the supplier of a shipping list was paid: by the LC (the bank pays) or by TT (the company pays).")
+    mt_lc_id = fields.Many2one('metal.lc', 'Letter of Credit', copy=False, index='btree_not_null',
+                               help="The LC whose payment this is (made from the LC: Register LC Payment).")
     mt_rate = fields.Float(
         'Rate', digits=(12, 6), copy=False,
         help="Company currency for one unit of the payment currency, as the bank gave it for this payment. Odoo "

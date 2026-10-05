@@ -9,6 +9,9 @@
                     <button name="action_open" string="Mark as Opened" type="object" class="oe_highlight" invisible="state != 'draft'"/>
                     <button name="action_shipped" string="Mark as Shipped" type="object" class="oe_highlight" invisible="state != 'open'"/>
                     <button name="action_received" string="Mark Goods Received" type="object" class="oe_highlight" invisible="state not in ('open', 'shipped')"/>
+                    <button name="action_register_lc_payment" string="Register LC Payment" type="object"
+                            invisible="state in ('draft', 'cancel', 'closed')" groups="dotbd_metal_trade.group_lc_user"
+                            help="The bank paid the LC: the amount is shared over the vendor bills of the shipping lists under it"/>
                     <button name="action_create_landed_cost" string="Add LC Costs" type="object" invisible="state in ('draft', 'cancel', 'closed')"
                             help="Bank margin, duty, freight... added to the cost of the goods of this LC"/>
                     <button name="action_mt_close_wizard" string="Close LC" type="object"
@@ -24,6 +27,10 @@
                     <div class="oe_button_box" name="button_box">
                         <button name="action_view_purchases" type="object" class="oe_stat_button" icon="fa-shopping-cart">
                             <field name="purchase_count" widget="statinfo" string="Purchases"/>
+                        </button>
+                        <button name="action_view_lc_payments" type="object" class="oe_stat_button" icon="fa-money"
+                                invisible="not payment_count" groups="account.group_account_invoice">
+                            <field name="payment_count" widget="statinfo" string="LC Payments"/>
                         </button>
                         <button name="action_view_packing_lists" type="object" class="oe_stat_button" icon="fa-list-alt">
                             <field name="packing_count" widget="statinfo" string="Shipping Lists"/>

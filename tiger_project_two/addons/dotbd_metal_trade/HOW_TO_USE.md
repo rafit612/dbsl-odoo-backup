@@ -898,6 +898,13 @@ On the bill press **Register Payment** for each payment. Besides the amount, the
 - **LC payment (bank):** the rate of that payment date is brought for you.
 - **TT (paid directly):** the rate is asked: type the rate of that transfer. A TT can come in several parts.
 
+**One LC payment for several deliveries:** the bank pays the LC once, but the deliveries under it (T038D and T043A, say) each have
+their own bill. On the Letter of Credit press **Register LC Payment**: type the **LC amount paid** and the rate (the rate of the
+payment date is brought; type the bank's if it differs), the account it was paid from and the bank's reference. The window lists
+the posted vendor bills of the shipping lists under this LC and shares the amount over them by what each still has to pay; change
+a share if the LC pays them differently (they must add up to the amount). Each share becomes an LC payment of its own bill, at the
+same rate; the LC shows an **LC Payments** button. Then pay each bill's TT balance from the bill as above.
+
 Each payment is booked at its own rate, so an LC and a TT on the same day can differ. The list shows **Paid by LC**, **TT
 Balance** (invoice − LC payment), **Paid by TT**, **Still Due**, the **LC Rate**, **TT Rate**, **Average Rate** and the
 **Saving from the TT Rate**.

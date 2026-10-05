@@ -374,6 +374,63 @@ class TestShippingListPayments(MetalTradeCommon):
         self.assertEqual(waiting.product_uom_qty, 4000.0)
         self.assertEqual(waiting.value, 0.0)  # nothing has reached the stock, nothing changed
 
+    def _lc_wizard(self, amount, shares=None):
+        wizard = self.env['metal.lc.payment'].with_context(active_id=self.lc.id, active_model='metal.lc').create(
+            {'amount': amount})
+        if shares:
+            for line in wizard.line_ids:
+                line.amount = shares[line.packing_id]
+        return wizard
+
+    def test_one_lc_payment_is_shared_over_the_bills_under_the_lc(self):
+        first, second = self._billed(), self._billed()  # two deliveries under one LC, EUR 3,000,000 each
+        wizard = self._lc_wizard(2400000.0)
+        self.assertEqual(sorted(wizard.line_ids.mapped('amount')), [1200000.0, 1200000.0])  # by what each has to pay
+        self.assertAlmostEqual(wizard.rate, 1.25)  # the rate of the day
+        wizard.action_pay()
+        for packing in (first, second):
+            packing.invalidate_recordset()
+            self.assertEqual((packing.lc_paid_fc, packing.due_fc), (1200000.0, 1800000.0))
+            self.assertEqual(packing.payment_ids.mapped('mt_payment_kind'), ['lc'])
+            self.assertEqual(packing.payment_ids.mt_lc_id, self.lc)
+            self.assertAlmostEqual(packing.paid_amount, 1500000.0)  # at the rate of the LC payment
+            self.assertFalse(packing.cost_in_goods)  # the TT balance is still to pay
+        self.lc.invalidate_recordset()
+        self.assertEqual(self.lc.payment_count, 2)
+        # each delivery pays its TT balance at its own rate: then its own coils get their cost
+        self._pay(first, 'tt', 1800000.0, 1.20)
+        self._pay(second, 'tt', 1800000.0, 1.10)
+        self.assertTrue(first.cost_in_goods and second.cost_in_goods)
+
+        def per_kg(packing):
+            quants = self.env['stock.quant'].search([
+                ('lot_id', 'in', packing.line_ids.lot_id.ids), ('location_id.usage', '=', 'internal')])
+            return {round(q.value / q.quantity, 2) for q in quants}
+        self.assertEqual(per_kg(first), {366.0})   # 1,500,000 + 2,160,000 over 10,000 kg
+        self.assertEqual(per_kg(second), {348.0})  # 1,500,000 + 1,980,000 over 10,000 kg
+
+    def test_the_shares_of_an_lc_payment_can_be_changed_but_must_add_up(self):
+        first, second = self._billed(), self._billed()
+        wizard = self._lc_wizard(2400000.0, {first: 600000.0, second: 1800000.0})
+        wizard.action_pay()
+        first.invalidate_recordset()
+        second.invalidate_recordset()
+        self.assertEqual((first.lc_paid_fc, second.lc_paid_fc), (600000.0, 1800000.0))
+
+    def test_an_lc_payment_that_does_not_add_up_or_overpays_a_bill_is_refused(self):
+        first, second = self._billed(), self._billed()
+        wizard = self._lc_wizard(2400000.0, {first: 600000.0, second: 1700000.0})
+        with self.assertRaises(UserError):  # 2,300,000 shared of 2,400,000
+            wizard.action_pay()
+        over = self._lc_wizard(3500000.0, {first: 3500000.0, second: 0.0})
+        with self.assertRaises(UserError):  # the first bill has only 3,000,000 to pay
+            over.action_pay()
+
+    def test_an_lc_without_a_posted_bill_has_nothing_to_pay(self):
+        self._received()  # delivered under the LC but no bill yet
+        with self.assertRaises(UserError):
+            self.env['metal.lc.payment'].with_context(active_id=self.lc.id, active_model='metal.lc').create({'amount': 1.0})
+
     def test_without_valuation_by_lot_the_cost_does_not_go_in_by_itself(self):
         self.coil.lot_valuated = False
         packing = self._billed()
