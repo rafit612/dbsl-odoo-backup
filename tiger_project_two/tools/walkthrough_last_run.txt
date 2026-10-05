@@ -140,7 +140,7 @@ PASS  24.3     extra follows the base price: (130.0, 20.0, 110.0) (expected (130
 PASS  24.3     emptied: back to base + attribute extra: 125.0 (expected 125.0)
 PASS  25.1     purchase orders carry no LC: (metal.lc(), metal.lc()) (expected (metal.lc(), metal.lc()))
 PASS  25.2     first shipment = order number + A: ('P00003A', [6000.0, 600.0]) (expected ('P00003A', [6000.0, 600.0]))
-PASS  25.2     two orders: combined number, each its own letter: 'P00003B-P00004A' (expected 'P00003B-P00004A')
+PASS  25.2     two orders: combined number, each its own letter: 'P00003BP00004A' (expected 'P00003BP00004A')
 PASS  25.3     labels made from the list number: ['P00003A.01', 'P00003A.02', 'P00003A.03'] (expected ['P00003A.01', 'P00003A.02', 'P00003A.03'])
 PASS  25.3     coil / crate numbers per product, crate holds 12 pieces: (['Coil 1', 'Coil 2', 'Crate 1'], [0, 0, 12]) (expected (['Coil 1', 'Coil 2', 'Crate 1'], [0, 0, 12]))
 PASS  25.3     no validation without the LC: True (expected True)
@@ -148,4 +148,9 @@ PASS  25.3     lots named after the labels: ['P00003A.01', 'P00003A.02', 'P00003
 PASS  25.3     every lot is under the LC: {2} (expected {2})
 PASS  25.3     order goes under the LC; shipment made with the B/L: (True, 'BL-7001', 'done') (expected (True, 'BL-7001', 'done'))
 PASS  25.3     the rest of the order waits for the next shipment: [4000.0] (expected [4000.0])
-WALKTHROUGH OK: 149 checks, 0 failed
+PASS  25.2     a quality follows the number after a dash: 'P00003A-7K' (expected 'P00003A-7K')
+PASS  25.4     invoice amount from the goods sent: 1650000.0 (expected 1650000.0)
+PASS  25.4     TT balance = invoice - LC payment: (1000000.0, 650000.0, 650000.0) (expected (1000000.0, 650000.0, 650000.0))
+PASS  25.4     paid in full, TT rate worked out: (0.0, 1640000.0, 0.9846) (expected (0.0, 1640000.0, 0.9846))
+PASS  25.4     what was paid is the cost of the goods (10,000 less than the receipt valued): -10000.0 (expected -10000.0)
+WALKTHROUGH OK: 154 checks, 0 failed

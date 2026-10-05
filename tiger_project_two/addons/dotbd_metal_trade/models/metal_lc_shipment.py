@@ -116,7 +116,11 @@ class MetalLcShipment(models.Model):
                 counts[line.mt_count_uom_id] = counts.get(line.mt_count_uom_id, 0.0) + line.mt_count_qty
             shipment.received_count_text = counts_text(counts)
             moves = lines.move_id
-            shipment.receipt_value = sum(moves.mapped('value'))
+            # Odoo 19 adds a validated landed cost into the receipt move's own value: take it out again, this
+            # figure is the value at receipt, before the LC costs (they are added once, below)
+            landed = shipment.env['stock.valuation.adjustment.lines'].sudo().search([
+                ('move_id', 'in', moves.ids), ('cost_id.state', '=', 'done')])
+            shipment.receipt_value = sum(moves.mapped('value')) - sum(landed.mapped('additional_landed_cost'))
             shipment.value_variance = shipment.invoice_value - shipment.receipt_value
             total = shipment.receipt_value + shipment.direct_cost_total
             shipment.cost_per_kg = total / shipment.received_qty if shipment.received_qty else 0.0

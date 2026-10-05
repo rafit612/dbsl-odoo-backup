@@ -71,8 +71,15 @@ class TestShippingList(MetalTradeCommon):
     def test_goods_of_two_orders_give_a_combined_number_with_each_orders_own_letter(self):
         self._wizard(self.po1, {self.po1.order_line[0]: 6000.0})  # po1 -> A
         both = self._wizard(self.po1 | self.po2, {self.po1.order_line[0]: 4000.0, self.po2.order_line: 6000.0})
-        self.assertEqual(both.name, '%sB-%sA' % (self.po1.name, self.po2.name))
+        self.assertEqual(both.name, '%sB%sA' % (self.po1.name, self.po2.name))
         self.assertEqual(sorted(both.purchase_ids.mapped('name')), sorted([self.po1.name, self.po2.name]))
+
+    def test_a_quality_follows_the_number_after_a_dash(self):
+        packing = self._wizard(self.po1 | self.po2)
+        self.assertEqual(packing.name, '%sA%sA' % (self.po1.name, self.po2.name))
+        packing.quality = '7K'
+        self.assertEqual(packing.name, '%sA%sA-7K' % (self.po1.name, self.po2.name))
+        self.assertEqual(self.env['metal.packing.list.goods'].search([('packing_id', '=', packing.id)])[:1].letter, 'A')
 
     def test_one_supplier_per_list_and_only_confirmed_orders(self):
         other_vendor = self.env['res.partner'].create({'name': 'Other Vendor', 'is_company': True})
@@ -174,3 +181,100 @@ class TestShippingList(MetalTradeCommon):
                     self.assertEqual(line.label_no, '%sA.%02d' % (self.po1.name, number))
                     line.net_weight = weight
         self.assertEqual(packing.line_ids.mapped('label_no'), ['%sA.01' % self.po1.name, '%sA.02' % self.po1.name])
+
+
+@tagged('post_install', '-at_install')
+class TestShippingListPayments(MetalTradeCommon):
+    """LC payment + TT payment, each at its own rate, are the cost of the goods (client 2026-10-05)."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.eur = cls.env.ref('base.EUR')
+        cls.eur.active = True
+        if cls.eur == cls.company.currency_id:
+            cls.eur = cls.env.ref('base.GBP')
+            cls.eur.active = True
+        cls.env['res.currency.rate'].create({
+            'currency_id': cls.eur.id, 'name': '2026-01-01', 'rate': 0.8, 'company_id': cls.company.id})
+        cls.coil = cls._product('SS Mother Coil (pay)', [(cls.uom_mother, 0.0)], cost=300.0, price=330.0)
+        cls.lc = cls.env['metal.lc'].create({
+            'name': 'LC-PAY-001', 'partner_id': cls.vendor.id, 'currency_id': cls.company.currency_id.id,
+            'amount': 9000000.0})
+        cls.lc.action_open()
+
+    def _received(self):
+        """A shipping list of 10,000 kg at 300 in a foreign currency, delivered under the LC."""
+        order = self.env['purchase.order'].create({
+            'partner_id': self.vendor.id, 'currency_id': self.eur.id, 'date_order': '2026-06-01 10:00:00',
+            'order_line': [Command.create({'product_id': self.coil.id, 'product_qty': 10000.0, 'price_unit': 300.0})]})
+        order.button_confirm()
+        wizard = self.env['metal.shipping.wizard'].with_context(
+            active_model='purchase.order', active_ids=order.ids).create({})
+        packing = self.env['metal.packing.list'].browse(wizard.action_create()['res_id'])
+        self.env['metal.packing.list.line'].create([
+            {'packing_id': packing.id, 'goods_id': packing.goods_ids.id, 'net_weight': 5000.0} for _ in range(2)])
+        packing.lc_id = self.lc
+        packing.action_validate_delivery()
+        return packing
+
+    def _pay(self, packing, kind, amount_fc, rate):
+        return self.env['metal.packing.list.payment'].create({
+            'packing_id': packing.id, 'kind': kind, 'amount_fc': amount_fc, 'rate': rate})
+
+    def test_the_invoice_is_split_between_the_lc_and_the_tt_balance(self):
+        packing = self._received()
+        self.assertEqual((packing.currency_id, packing.invoice_amount), (self.eur, 3000000.0))
+        self._pay(packing, 'lc', 1800000.0, 1.30)
+        self.assertEqual((packing.lc_paid_fc, packing.tt_balance_fc, packing.due_fc), (1800000.0, 1200000.0, 1200000.0))
+        tt = self._pay(packing, 'tt', 1200000.0, 1.20)
+        self.assertEqual(tt.amount, 1440000.0)  # the amount is worked out from the rate...
+        again = self.env['metal.packing.list.payment'].create({
+            'packing_id': packing.id, 'kind': 'tt', 'amount_fc': 100.0, 'amount': 120.0})
+        self.assertAlmostEqual(again.rate, 1.2)  # ...and the rate from the amount
+        again.unlink()
+        self.assertEqual((packing.due_fc, packing.paid_amount), (0.0, 3780000.0))
+        self.assertAlmostEqual(packing.blended_rate, 1.26)
+        self.assertEqual((round(packing.lc_rate, 4), round(packing.tt_rate, 4)), (1.3, 1.2))
+        self.assertAlmostEqual(packing.rate_saving, 120000.0)
+
+    def test_what_was_paid_becomes_the_cost_of_the_goods(self):
+        packing = self._received()
+        value = packing._mt_receipt_value()
+        self._pay(packing, 'lc', 1800000.0, 1.30)
+        with self.assertRaises(UserError):  # the TT balance is still due
+            packing.action_put_payments_in_goods()
+        self._pay(packing, 'tt', 1200000.0, 1.20)
+        packing.action_put_payments_in_goods()
+        shipment = packing.shipment_id
+        self.assertEqual(packing.cost_line_id.state, 'capitalized')
+        self.assertAlmostEqual(packing.cost_line_id.amount, 3780000.0 - value)
+        self.assertAlmostEqual(shipment.receipt_value + shipment.direct_cost_total, 3780000.0)
+        self.assertAlmostEqual(shipment.cost_per_kg, 378.0)
+        self.assertAlmostEqual(self.coil.standard_price, 378.0)  # and the stock really carries it
+        with self.assertRaises(UserError):  # only once
+            packing.action_put_payments_in_goods()
+
+    def test_a_cheaper_tt_rate_lowers_the_cost_of_the_goods(self):
+        packing = self._received()
+        value = packing._mt_receipt_value()
+        self._pay(packing, 'lc', 1800000.0, 1.25)
+        self._pay(packing, 'tt', 1200000.0, 1.10)
+        packing.action_put_payments_in_goods()
+        self.assertLess(packing.cost_line_id.amount, 0.0)
+        self.assertAlmostEqual(packing.shipment_id.receipt_value + packing.shipment_id.direct_cost_total, 3570000.0)
+        self.assertAlmostEqual(packing.shipment_id.cost_per_kg, 357.0)
+        self.assertAlmostEqual(self.coil.standard_price, 357.0)
+        self.assertAlmostEqual(value - 3570000.0, -packing.cost_line_id.amount)
+
+    def test_nothing_to_put_in_before_the_goods_are_received(self):
+        order = self.env['purchase.order'].create({
+            'partner_id': self.vendor.id, 'order_line': [Command.create({
+                'product_id': self.coil.id, 'product_qty': 100.0, 'price_unit': 300.0})]})
+        order.button_confirm()
+        wizard = self.env['metal.shipping.wizard'].with_context(
+            active_model='purchase.order', active_ids=order.ids).create({})
+        packing = self.env['metal.packing.list'].browse(wizard.action_create()['res_id'])
+        self._pay(packing, 'lc', 30000.0, 1.0)
+        with self.assertRaises(UserError):
+            packing.action_put_payments_in_goods()

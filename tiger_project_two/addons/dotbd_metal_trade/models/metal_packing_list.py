@@ -21,7 +21,7 @@ class MetalPackingList(models.Model):
 
     The supplier makes some of the ordered goods ready, a part of a quantity, or a whole order, and sends them.
     That shipment is a shipping list named after the purchase order and a letter: T038A for the first shipment of
-    purchase T038, T038B for the next; goods of two orders in one shipment give T038A-T039A (client 2026-10-05).
+    purchase T038, T038B for the next; goods of two orders in one shipment give T038AT039A, and a quality can follow after a dash: T038DT043A-7K (client 2026-10-05).
     When the goods reach the port the list goes under a Letter of Credit; the coils and crates are then entered with
     their label, N.W and G.W, and the delivery is validated.
     """
@@ -32,10 +32,11 @@ class MetalPackingList(models.Model):
     _check_company_auto = True
 
     name = fields.Char('Shipping List No.', required=True, copy=False, default='/', tracking=True,
-                       help="The purchase order number and a letter, e.g. T038A; T038A-T039A for two orders.")
+                       help="The purchase order number and a letter, e.g. T038A; T038AT039A for two orders; -7K after it when a quality is set.")
     active = fields.Boolean(default=True, help="Untick (archive) a shipping list that was cancelled: its goods "
                                                "become available again for another shipment.")
-    quality = fields.Char('Quality', tracking=True, help="The quality of the goods, e.g. 7K (optional).")
+    quality = fields.Char('Quality', tracking=True,
+                          help="Added after a dash to the number, e.g. 7K gives T038DT043A-7K (optional).")
     date = fields.Date(default=fields.Date.context_today, required=True)
     company_id = fields.Many2one('res.company', required=True, default=lambda self: self.env.company)
     lc_id = fields.Many2one('metal.lc', 'Letter of Credit', check_company=True, tracking=True,
@@ -43,6 +44,32 @@ class MetalPackingList(models.Model):
     shipment_id = fields.Many2one('metal.lc.shipment', 'Shipment', domain="[('lc_id', '=', lc_id)]",
                                   check_company=True, help="Made for you when the delivery is validated, if empty.")
     goods_ids = fields.One2many('metal.packing.list.goods', 'packing_id', 'Goods Sent', copy=True)
+    currency_id = fields.Many2one('res.currency', 'Currency', compute='_compute_currency_id', store=True,
+                                  help="The currency of the supplier's invoice (the purchase orders').")
+    company_currency_id = fields.Many2one(related='company_id.currency_id', string='Company Currency')
+    invoice_no = fields.Char('Supplier Invoice No.', tracking=True)
+    invoice_date = fields.Date('Invoice Date')
+    invoice_amount = fields.Monetary(
+        'Invoice Amount', currency_field='currency_id', compute='_compute_invoice_amount', store=True,
+        readonly=False, tracking=True,
+        help="What the supplier's commercial invoice asks for these goods. Worked out from the goods sent; "
+             "type the invoice figure if it differs.")
+    payment_ids = fields.One2many('metal.packing.list.payment', 'packing_id', 'Payments to the Supplier', copy=False)
+    lc_paid_fc = fields.Monetary('Paid by LC', currency_field='currency_id', compute='_compute_payments')
+    tt_balance_fc = fields.Monetary('TT Balance', currency_field='currency_id', compute='_compute_payments',
+                                    help="Invoice amount minus what the LC pays: the part paid to the supplier "
+                                         "directly, outside the LC.")
+    tt_paid_fc = fields.Monetary('Paid by TT', currency_field='currency_id', compute='_compute_payments')
+    due_fc = fields.Monetary('Still Due', currency_field='currency_id', compute='_compute_payments')
+    paid_amount = fields.Monetary('Total Paid (Company Currency)', currency_field='company_currency_id',
+                                  compute='_compute_payments', help="LC payment + TT payment, in company currency.")
+    blended_rate = fields.Float('Average Rate', digits=(12, 6), compute='_compute_payments')
+    lc_rate = fields.Float('LC Rate', digits=(12, 6), compute='_compute_payments')
+    tt_rate = fields.Float('TT Rate', digits=(12, 6), compute='_compute_payments')
+    rate_saving = fields.Monetary('Saving from the TT Rate', currency_field='company_currency_id',
+                                  compute='_compute_payments',
+                                  help="What the TT part would have cost more at the LC rate.")
+    cost_line_id = fields.Many2one('metal.lc.cost.line', 'Goods Cost Adjustment', readonly=True, copy=False)
     purchase_ids = fields.Many2many('purchase.order', string='Purchase Orders', compute='_compute_purchase_ids')
     partner_id = fields.Many2one('res.partner', 'Supplier', compute='_compute_partner_id', store=True)
     bl_number = fields.Char('B/L No.', help="Copied to every coil received from this list unless a line has its own.")
@@ -90,19 +117,27 @@ class MetalPackingList(models.Model):
         return _letter(index)
 
     def _mt_refresh_name(self):
-        """T038A, or T038A-T039A for goods of two orders: every order's own letter."""
+        """T038D, T038DT043A for goods of two orders (each order's own letter), then -7K when a quality is set."""
         for packing in self:
-            if packing.line_ids or not packing.goods_ids:
-                continue  # once coils are entered the number is on the labels
+            if not packing.goods_ids:
+                continue
             parts = []
             for order in packing.goods_ids.purchase_id.sorted('name'):
                 rows = packing.goods_ids.filtered(lambda g: g.purchase_id == order)
                 if not rows[:1].letter:
                     rows.write({'letter': packing._mt_next_letter(order)})
                 parts.append('%s%s' % (order.name, rows[:1].letter))
-            name = '-'.join(parts)
+            name = ''.join(parts)
+            if name and (packing.quality or '').strip():
+                name = '%s-%s' % (name, packing.quality.strip())
             if name and packing.name != name:
                 packing.name = name
+
+    def write(self, vals):
+        result = super().write(vals)
+        if 'quality' in vals:
+            self._mt_refresh_name()
+        return result
 
     def _mt_label_prefix(self, goods):
         """T038A: what every coil label of this order's goods in this list starts with."""
@@ -115,6 +150,34 @@ class MetalPackingList(models.Model):
         for packing in self:
             packing.purchase_ids = packing.goods_ids.purchase_id | packing.line_ids.purchase_order_id
 
+    @api.depends('goods_ids.purchase_id.currency_id')
+    def _compute_currency_id(self):
+        for packing in self:
+            packing.currency_id = packing.goods_ids.purchase_id.currency_id[:1] or packing.company_id.currency_id
+
+    @api.depends('goods_ids.sent_qty', 'goods_ids.purchase_line_id.price_unit')
+    def _compute_invoice_amount(self):
+        for packing in self:
+            if packing.goods_ids:
+                packing.invoice_amount = sum(g.sent_qty * g.purchase_line_id.price_unit for g in packing.goods_ids)
+
+    @api.depends('payment_ids.amount_fc', 'payment_ids.amount', 'payment_ids.kind', 'invoice_amount')
+    def _compute_payments(self):
+        for packing in self:
+            lc = packing.payment_ids.filtered(lambda p: p.kind == 'lc')
+            tt = packing.payment_ids.filtered(lambda p: p.kind == 'tt')
+            packing.lc_paid_fc = sum(lc.mapped('amount_fc'))
+            packing.tt_paid_fc = sum(tt.mapped('amount_fc'))
+            packing.tt_balance_fc = packing.invoice_amount - packing.lc_paid_fc
+            packing.due_fc = packing.invoice_amount - packing.lc_paid_fc - packing.tt_paid_fc
+            packing.paid_amount = sum(packing.payment_ids.mapped('amount'))
+            paid_fc = packing.lc_paid_fc + packing.tt_paid_fc
+            packing.blended_rate = packing.paid_amount / paid_fc if paid_fc else 0.0
+            packing.lc_rate = sum(lc.mapped('amount')) / packing.lc_paid_fc if packing.lc_paid_fc else 0.0
+            packing.tt_rate = sum(tt.mapped('amount')) / packing.tt_paid_fc if packing.tt_paid_fc else 0.0
+            packing.rate_saving = (packing.lc_rate - packing.tt_rate) * packing.tt_paid_fc \
+                if packing.lc_rate and packing.tt_rate else 0.0
+
     @api.depends('goods_ids.purchase_id.partner_id', 'lc_id.partner_id')
     def _compute_partner_id(self):
         for packing in self:
@@ -125,6 +188,8 @@ class MetalPackingList(models.Model):
         for packing in self:
             if len(packing.goods_ids.purchase_id.partner_id) > 1:
                 raise ValidationError(self.env._("One shipping list holds the goods of one supplier only."))
+            if len(packing.goods_ids.purchase_id.currency_id) > 1:
+                raise ValidationError(self.env._("One shipping list holds the goods of one currency only."))
 
     @api.depends('line_ids.state')
     def _compute_state(self):
@@ -163,6 +228,62 @@ class MetalPackingList(models.Model):
             if tail.isdigit():
                 top = max(top, int(tail))
         return top
+
+    # ------------------------------------------------------------------ what was really paid goes into the goods
+
+    def _mt_receipt_value(self):
+        """What Odoo valued this list's coils at when they were received, in company currency."""
+        self.ensure_one()
+        moves = self.line_ids.move_line_id.move_id
+        # a validated landed cost (duty, clearing...) is already inside the move value in Odoo 19: not part of this
+        landed = self.env['stock.valuation.adjustment.lines'].sudo().search([
+            ('move_id', 'in', moves.ids), ('cost_id.state', '=', 'done')])
+        return sum(moves.mapped('value')) - sum(landed.mapped('additional_landed_cost'))
+
+    def action_put_payments_in_goods(self):
+        """LC payment + TT payment, in company currency, become the cost of the goods (client 2026-10-05).
+
+        The receipt valued the goods at the order's rate. The difference with what was really paid is shared over
+        the products of this list by their invoice value, like any other import cost.
+        """
+        require_feature(self.env, 'group_lc_user', self.env._('Letters of Credit'))
+        for packing in self:
+            if packing.cost_line_id:
+                raise UserError(self.env._("The payments of %s are already in the goods cost.", packing.name))
+            if not packing.shipment_id or packing.state != 'done':
+                raise UserError(self.env._("Validate the delivery of %s first: the goods must be received.", packing.name))
+            if not packing.payment_ids:
+                raise UserError(self.env._("Enter the LC payment and the TT payment of %s first.", packing.name))
+            if not packing.currency_id.is_zero(packing.due_fc):
+                raise UserError(self.env._(
+                    "%(name)s is not fully paid yet: %(due)s %(currency)s still due. Enter the payments first.",
+                    name=packing.name, due=_fmt(packing.due_fc), currency=packing.currency_id.name))
+            difference = packing.paid_amount - packing._mt_receipt_value()
+            company_currency = packing.company_currency_id
+            if company_currency.is_zero(difference):
+                packing.message_post(body=self.env._("The payments equal the value of the goods: nothing to add."))
+                continue
+            line = self.env['metal.lc.cost.line'].create({
+                'lc_id': packing.lc_id.id, 'shipment_id': packing.shipment_id.id,
+                'cost_type_id': self.env.ref('dotbd_metal_trade.cost_type_goods_payment').id,
+                'name': self.env._('Paid for %s', packing.name), 'partner_id': packing.partner_id.id,
+                'reference': packing.invoice_no or packing.name, 'payment_mode': 'bank',
+                'currency_id': company_currency.id, 'amount_fc': difference, 'rate': 1.0, 'capitalize': True,
+            })
+            line.action_confirm()
+            landed = packing.shipment_id._mt_landed_cost(line)
+            landed.button_validate()
+            packing.cost_line_id = line
+            packing.message_post(body=self.env._(
+                "Paid %(paid)s (LC %(lc)s + TT %(tt)s), goods were valued at %(value)s: %(difference)s went into the goods cost.",
+                paid=_fmt(packing.paid_amount), lc=_fmt(packing.lc_paid_fc), tt=_fmt(packing.tt_paid_fc),
+                value=_fmt(packing.paid_amount - difference), difference=_fmt(difference)))
+        return {
+            'type': 'ir.actions.client', 'tag': 'display_notification',
+            'params': {'type': 'success', 'sticky': False, 'title': self.env._('Payments in the goods cost'),
+                       'message': ', '.join(self.mapped('name')),
+                       'next': {'type': 'ir.actions.client', 'tag': 'soft_reload'}},
+        }
 
     # ------------------------------------------------------------------ validate the delivery
 
@@ -219,6 +340,55 @@ class MetalPackingList(models.Model):
                        'message': ', '.join(self.mapped('name')),
                        'next': {'type': 'ir.actions.client', 'tag': 'soft_reload'}},
         }
+
+
+class MetalPackingListPayment(models.Model):
+    """One payment to the supplier for a shipping list: by the LC (the bank) or by TT (paid directly)."""
+    _name = 'metal.packing.list.payment'
+    _description = 'Shipping List Payment'
+    _order = 'date, id'
+    _check_company_auto = True
+
+    packing_id = fields.Many2one('metal.packing.list', required=True, ondelete='cascade', index=True)
+    company_id = fields.Many2one(related='packing_id.company_id', store=True)
+    currency_id = fields.Many2one(related='packing_id.currency_id', string='Currency')
+    company_currency_id = fields.Many2one(related='packing_id.company_currency_id')
+    date = fields.Date(required=True, default=fields.Date.context_today)
+    kind = fields.Selection([('lc', 'LC payment (bank)'), ('tt', 'TT (paid directly)')], 'Paid By',
+                            required=True, default='lc')
+    amount_fc = fields.Monetary('Amount', currency_field='currency_id', required=True,
+                                help="In the currency of the supplier's invoice.")
+    rate = fields.Float('Rate', digits=(12, 6),
+                        help="Company currency for one unit of the invoice currency, as on the bank's advice.")
+    amount = fields.Monetary('Paid (Company Currency)', currency_field='company_currency_id', required=True,
+                             help="What this payment really cost in company currency.")
+    reference = fields.Char('Reference', help="Bank advice or remittance number.")
+    note = fields.Char('Note')
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if vals.get('amount_fc') and vals.get('rate') and 'amount' not in vals:
+                vals['amount'] = vals['amount_fc'] * vals['rate']
+            elif vals.get('amount_fc') and vals.get('amount') and not vals.get('rate'):
+                vals['rate'] = vals['amount'] / vals['amount_fc']
+        return super().create(vals_list)
+
+    @api.onchange('amount_fc', 'rate')
+    def _onchange_rate(self):
+        if self.amount_fc and self.rate:
+            self.amount = self.amount_fc * self.rate
+
+    @api.onchange('amount')
+    def _onchange_amount(self):
+        if self.amount_fc and self.amount:
+            self.rate = self.amount / self.amount_fc
+
+    @api.constrains('amount_fc', 'amount')
+    def _check_mt_positive(self):
+        for payment in self:
+            if payment.amount_fc <= 0 or payment.amount <= 0:
+                raise ValidationError(self.env._("A payment must be above zero."))
 
 
 class MetalPackingListGoods(models.Model):
@@ -357,6 +527,7 @@ class MetalPackingListLine(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         counters = {}
+        vals_list = [dict(vals) for vals in vals_list]  # never change the caller's dictionaries
         for vals in vals_list:
             goods = self.env['metal.packing.list.goods'].browse(vals['goods_id']) if vals.get('goods_id') else False
             if not goods:

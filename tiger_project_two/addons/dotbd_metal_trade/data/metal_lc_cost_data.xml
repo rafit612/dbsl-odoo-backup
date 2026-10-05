@@ -71,6 +71,15 @@
         <field name="level">shipment</field>
         <field name="sequence">55</field>
     </record>
+    <record id="cost_type_goods_payment" model="metal.lc.cost.type">
+        <field name="name">Goods paid (LC + TT) against the receipt value</field>
+        <field name="code">PAY</field>
+        <field name="level">shipment</field>
+        <field name="sequence">90</field>
+        <field name="capitalize" eval="True"/>
+        <field name="split_method">mt_by_invoice_value</field>
+        <field name="note">Made by Put Payments in the Goods Cost on a shipping list.</field>
+    </record>
     <record id="cost_type_other" model="metal.lc.cost.type">
         <field name="name">Other Import Charge</field>
         <field name="level">shipment</field>

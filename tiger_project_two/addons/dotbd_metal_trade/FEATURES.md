@@ -57,13 +57,17 @@ numbers, and `03_ARCHITECTURE.md` for the technical decisions behind each item.
 - **Incoterms** on each shipment: a charge the Incoterm already covers (sea freight or insurance on CIF) cannot be
   added twice by mistake.
 - **Shipping lists**: the supplier ships an order in parts (some products, a part of a quantity, a whole order). Each
-  shipment is a shipping list named after the purchase order and a letter (T038A, T038B; T038B-T039A for two orders),
+  shipment is a shipping list named after the purchase order and a letter (T038A, T038B; T038BT039A for two orders, -7K after a dash for a quality),
   made from the purchase order (Create Shipping List) with the kg that go. The purchase order carries only the product
   and the kg; every product is one coil or one crate (12 pieces).
 - **The LC at the port**: when the goods reach the port the list gets its Letter of Credit, the coils and crates are
   entered (label made from the list number, N.W, G.W) and *Validate Delivery* receives them: every coil or crate is its
   own lot under the LC, a shipment is made, the rest of the order waits on a backorder. No LC, no validation; one
   purchase order stays under one LC.
+- **LC payment + TT payment = the cost**: the supplier invoice of a shipping list is paid by the LC (the bank) and by TT
+  (the company, directly). Each payment keeps what it really cost in company currency and its own rate; TT balance and
+  what is still due follow. Once fully paid, *Put Payments in the Goods Cost* adds the difference with the receipt value
+  to the goods, shared by invoice value: every product's cost per kg is what was really paid.
 - **Shipment progress** ("2 / 4 received"), **expiry warnings** (banner, colour in list and kanban, a to-do for the
   responsible person 30, 15 and 7 days before), and the **LC amount in the company currency** at the bank's rate.
 - **Margin released shipment by shipment**: each shipment's share of the margin (by invoice value) is released back

@@ -853,7 +853,7 @@ template's.
 
 The supplier does not send an order in one go. Some goods are ready first, or a part of a quantity, or a whole order.
 Each time goods are sent there is a **shipping list**, named after the purchase order and a letter: **T038A** for the
-first shipment of order T038, **T038B** for the next. Goods of two orders in one shipment give **T038B-T039A**. The goods
+first shipment of order T038, **T038B** for the next. Goods of two orders in one shipment give **T038BT039A** (the numbers side by side), and a quality can follow after a dash: **T038DT043A-7K**. The goods
 go under a Letter of Credit only when they reach the port.
 
 Every product is one mother coil or one crate (12 pieces in it), counted by its weight in kg: nobody types a coil or
@@ -869,8 +869,8 @@ Open order T038 → **Create Shipping List**. The window lists the order lines w
 
 **Result:** shipping list **T038A** (state *On the Way*), tab **Goods Sent**. The next time, the window offers what is
 left (mother coil 4,000 kg) and the list is **T038B**. Tick several orders of one supplier in the purchase order list and
-choose *Create Shipping List* from the Action menu to put goods of two orders in one shipment: **T038B-T039A**. Each
-order keeps its own letter. A shipping list holds one supplier's goods. To cancel a list, archive it: its goods can be
+choose *Create Shipping List* from the Action menu to put goods of two orders in one shipment: **T038BT039A**. Each
+order keeps its own letter. Type a **Quality** (`7K`) on the list and it follows the number after a dash. A shipping list holds one supplier's goods. To cancel a list, archive it: its goods can be
 sent again.
 
 ### Step 25.3 The goods reach the port: validate the delivery
@@ -888,6 +888,19 @@ coil or crate: choose the *Goods*, and type **N.W** and **G.W**. The **Label No.
 and the LC on it; a shipment of the LC is made for you, with the B/L; the receipt is validated for the 6,600 kg that came
 and the 4,000 kg still to come wait on a backorder for the next shipment (T038B). Without a Letter of Credit the delivery
 cannot be validated. All the goods of one purchase order go under the same LC.
+
+### Step 25.4 The supplier invoice and what it cost: LC and TT
+The supplier's invoice is paid in two ways: the **LC** (the bank pays) and **TT** (the company pays the balance to the
+supplier directly, outside the LC). Open the list → tab **Invoice & Payments**. **Invoice Amount** is worked out from the
+goods sent (type the figure of the supplier's invoice if it differs). Add each payment: date, **Paid By** (LC payment or TT),
+the **Amount** in the invoice currency and what it really cost in company currency (or the rate, as on the bank's
+advice: either gives the other). A TT can come in several parts.
+
+**Result:** **Paid by LC**, **TT Balance** (invoice − LC payment) and **Still Due** follow by themselves, with the **LC
+Rate**, the **TT Rate**, the **Average Rate** and the **Saving from the TT Rate**. When nothing is due any more, press
+**Put Payments in the Goods Cost**: the receipt valued the goods at the order's rate; the difference with what was really paid
+(LC + TT, in company currency) is shared over the products of the list by their invoice value, like any import cost, so every
+product's cost per kg is what was really paid. A cheaper TT rate lowers the cost. This can be done once per list.
 
 **Port and factory:** to follow the goods from the port to the factory, set the warehouse to receive in two steps
 (*Inventory → Configuration → Warehouses*) and call its *Input* location "Port": validating the delivery receives the goods

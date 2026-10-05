@@ -553,7 +553,7 @@ check('25.1', 'purchase orders carry no LC', (t1.mt_lc_id, t2.mt_lc_id), (env['m
 sl_a = ship(t1, {t1.order_line[0]: 6000.0, t1.order_line[1]: 600.0})
 check('25.2', 'first shipment = order number + A', (sl_a.name, sl_a.goods_ids.mapped('sent_qty')), (t1.name + 'A', [6000.0, 600.0]))
 sl_b = ship(t1 | t2, {t1.order_line[0]: 4000.0, t2.order_line: 6000.0})
-check('25.2', 'two orders: combined number, each its own letter', sl_b.name, '%sB-%sA' % (t1.name, t2.name))
+check('25.2', 'two orders: combined number, each its own letter', sl_b.name, '%sB%sA' % (t1.name, t2.name))
 goods_mc, goods_cr = sl_a.goods_ids.sorted('sequence')
 rows = env['metal.packing.list.line'].create(
     [{'packing_id': sl_a.id, 'goods_id': goods_mc.id, 'net_weight': w, 'gross_weight': w + 30.0} for w in (3010.0, 2990.0)]
@@ -574,6 +574,17 @@ check('25.3', 'every lot is under the LC', set(lots_a.mapped('mt_lc_id').ids), {
 check('25.3', 'order goes under the LC; shipment made with the B/L', (t1.mt_lc_id == lc2, sl_a.shipment_id.bl_number, sl_a.state), (True, 'BL-7001', 'done'))
 rest = t1.picking_ids.filtered(lambda p: p.state not in ('done', 'cancel'))
 check('25.3', 'the rest of the order waits for the next shipment', sorted(rest.move_ids.mapped('product_uom_qty')), [4000.0])
+
+# Step 25.4: the supplier invoice is paid by the LC and by TT; together they are the cost of the goods
+sl_a.quality = '7K'
+check('25.2', 'a quality follows the number after a dash', sl_a.name, t1.name + 'A-7K')
+check('25.4', 'invoice amount from the goods sent', sl_a.invoice_amount, 1650000.0)
+env['metal.packing.list.payment'].create({'packing_id': sl_a.id, 'kind': 'lc', 'amount_fc': 1000000.0, 'rate': 1.0})
+check('25.4', 'TT balance = invoice - LC payment', (sl_a.lc_paid_fc, sl_a.tt_balance_fc, sl_a.due_fc), (1000000.0, 650000.0, 650000.0))
+env['metal.packing.list.payment'].create({'packing_id': sl_a.id, 'kind': 'tt', 'amount_fc': 650000.0, 'amount': 640000.0})
+check('25.4', 'paid in full, TT rate worked out', (sl_a.due_fc, sl_a.paid_amount, round(sl_a.tt_rate, 4)), (0.0, 1640000.0, round(640000.0 / 650000.0, 4)))
+sl_a.action_put_payments_in_goods()
+check('25.4', 'what was paid is the cost of the goods (10,000 less than the receipt valued)', sl_a.cost_line_id.amount, -10000.0)
 
 env.cr.commit()
 print('WALKTHROUGH %s: %d checks, %d failed' % ('OK' if all(RESULTS) else 'FAILED', len(RESULTS), RESULTS.count(False)))

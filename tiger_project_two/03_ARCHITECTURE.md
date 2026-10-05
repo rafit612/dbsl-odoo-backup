@@ -378,6 +378,14 @@ Source checks: Odoo `sale/report/sale_report.py:51` exposes `order_reference` wi
 
 ## AD-29 Shipping lists: part shipments, the LC at the port (2026-10-05)
 
-**Decision:** `metal.packing.list` (UI "Shipping List") is created from the purchase order with the goods and kg sent (`metal.packing.list.goods`); name = order name + letter, joined by `-` for several orders; the letter of an order is the first unused A, B, C... among its active lists. The coil rows (label, N.W, G.W) are entered when the goods reach the port; *Validate Delivery* needs the LC, sets `mt_lc_id` on each order (an order may not already be under another LC), creates a shipment (so landed costs stay per shipment) and receives every row through the existing per-coil engine (`action_receive`: lot = label, backorder for the unsent rest).
+**Decision:** `metal.packing.list` (UI "Shipping List") is created from the purchase order with the goods and kg sent (`metal.packing.list.goods`); name = order name + letter, joined side by side for several orders, then `-quality` when a quality is set; the letter of an order is the first unused A, B, C... among its active lists. The coil rows (label, N.W, G.W) are entered when the goods reach the port; *Validate Delivery* needs the LC, sets `mt_lc_id` on each order (an order may not already be under another LC), creates a shipment (so landed costs stay per shipment) and receives every row through the existing per-coil engine (`action_receive`: lot = label, backorder for the unsent rest).
 **Why the order carries the LC:** every LC figure (purchased value, receipts, costing, lots) already hangs on `purchase.order.mt_lc_id`; setting it at validation keeps them correct without a second linking model. The limit is one LC per order.
 **Port / factory:** standard two-step reception (Input = Port); nothing custom.
+
+
+## AD-30 Payments are the cost of the goods (2026-10-05)
+
+**Decision:** `metal.packing.list.payment` keeps, per payment, the invoice-currency amount and the company-currency amount really paid (rate derived). When the invoice is fully paid, `action_put_payments_in_goods` creates one confirmed cost line (type PAY, capitalised, shared by invoice value) of `paid - receipt value` on the list's shipment and validates its landed cost, so stock carries what was paid (checked against `standard_price`).
+**Why not Odoo's rates:** Odoo keeps one rate per currency per day, so an LC rate and a TT rate on the same day cannot both be stored there; payments carry their own.
+**Receipt value:** Odoo 19 adds a validated landed cost into `stock.move.value`, so `shipment.receipt_value` and the list's receipt value subtract the done landed adjustments (before, `cost_per_kg` counted them twice).
+**Open:** accounting entries, estimate before the TT is paid.
