@@ -71,6 +71,26 @@
         <field name="level">shipment</field>
         <field name="sequence">55</field>
     </record>
+    <record id="cost_type_cnf_agent" model="metal.lc.cost.type">
+        <field name="name">C&amp;F Agent (Clearing &amp; Forwarding)</field>
+        <field name="level">shipment</field>
+        <field name="sequence">41</field>
+    </record>
+    <record id="cost_type_toll" model="metal.lc.cost.type">
+        <field name="name">Toll</field>
+        <field name="level">shipment</field>
+        <field name="sequence">66</field>
+    </record>
+    <record id="cost_type_travel" model="metal.lc.cost.type">
+        <field name="name">Travel</field>
+        <field name="level">shipment</field>
+        <field name="sequence">67</field>
+    </record>
+    <record id="cost_type_token" model="metal.lc.cost.type">
+        <field name="name">Token of Appreciation</field>
+        <field name="level">shipment</field>
+        <field name="sequence">72</field>
+    </record>
     <record id="cost_type_goods_payment" model="metal.lc.cost.type">
         <field name="name">Goods paid (LC + TT) against the receipt value</field>
         <field name="code">PAY</field>

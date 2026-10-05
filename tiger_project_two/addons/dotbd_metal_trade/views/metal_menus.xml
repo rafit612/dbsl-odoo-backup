@@ -72,6 +72,8 @@
     <menuitem id="menu_lc_reporting" name="Reporting" parent="menu_lc_root" sequence="3"/>
     <menuitem id="menu_lc_lots" name="LC Lots" parent="menu_lc_reporting" sequence="1" action="action_metal_lc_lots"/>
     <menuitem id="menu_lc_stock" name="Stock by LC" parent="menu_lc_reporting" sequence="2" action="action_metal_lc_stock"/>
+    <menuitem id="menu_lc_landed_report" name="Landed Cost per Product" parent="menu_lc_reporting" sequence="3"
+              action="action_metal_landed_cost_report"/>
     <menuitem id="menu_lc_config" name="Configuration" parent="menu_lc_root" sequence="90" groups="dotbd_metal_trade.group_lc_manager"/>
     <menuitem id="menu_lc_cost_types" name="Import Cost Types" parent="menu_lc_config" sequence="5"
               action="action_metal_lc_cost_type"/>

@@ -26,3 +26,4 @@ from . import test_lc_extra
 from . import test_client_answers
 from . import test_variant_price
 from . import test_shipping_list
+from . import test_landed_bills

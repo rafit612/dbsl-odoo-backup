@@ -153,4 +153,7 @@ PASS  25.4     vendor bill from the goods sent: (True, 1650000.0, 1650000.0) (ex
 PASS  25.4     TT balance = invoice - LC payment: (1000000.0, 650000.0, 650000.0) (expected (1000000.0, 650000.0, 650000.0))
 PASS  25.4     paid in full; LC and TT counted: (0.0, 1650000.0, ['lc', 'tt']) (expected (0.0, 1650000.0, ['lc', 'tt']))
 PASS  25.4     fully paid and received: the cost went in by itself (paid equals the receipt value: nothing to add): (True, False) (expected (True, False))
-WALKTHROUGH OK: 154 checks, 0 failed
+PASS  26.1     one vendor bill for the supplier holds the three charges: (1, 33000.0) (expected (1, 33000.0))
+PASS  26.2     posted: the charges are in the cost of the received goods: {'capitalized'} (expected {'capitalized'})
+PASS  26.3     the report adds up to the charges, product by product: (33000.0, 2) (expected (33000.0, 2))
+WALKTHROUGH OK: 157 checks, 0 failed

@@ -53,13 +53,104 @@
                 <field name="provisional" optional="show"/>
                 <field name="credit_account_id" optional="hide" options="{'no_create': True}"/>
                 <field name="move_id" optional="hide"/>
+                <field name="bill_id" optional="show"/>
                 <field name="state" widget="badge"/>
                 <button name="action_confirm" type="object" icon="fa-check" title="Confirm"
                         invisible="state != 'draft'"/>
+                <button name="action_create_vendor_bill" type="object" icon="fa-file-text-o" title="Create the vendor bill"
+                        invisible="bill_id or state not in ('draft', 'confirmed') or is_deposit or move_id"/>
+                <field name="is_deposit" column_invisible="True"/>
                 <field name="company_currency_id" column_invisible="True"/>
                 <field name="company_id" column_invisible="True"/>
                 <field name="lc_id" column_invisible="True"/>
             </list>
+        </field>
+    </record>
+
+    <record id="action_metal_lc_cost_bill" model="ir.actions.server">
+        <field name="name">Create Vendor Bill</field>
+        <field name="model_id" ref="model_metal_lc_cost_line"/>
+        <field name="binding_model_id" ref="model_metal_lc_cost_line"/>
+        <field name="binding_view_types">list</field>
+        <field name="state">code</field>
+        <field name="code">action = records.action_create_vendor_bill()</field>
+    </record>
+
+    <!-- every landed charge on every product -->
+    <record id="view_metal_landed_cost_report_list" model="ir.ui.view">
+        <field name="name">metal.landed.cost.report.list</field>
+        <field name="model">metal.landed.cost.report</field>
+        <field name="arch" type="xml">
+            <list string="Landed Cost per Product" create="false">
+                <field name="date"/>
+                <field name="lc_id"/>
+                <field name="shipment_id" optional="show"/>
+                <field name="product_id"/>
+                <field name="cost_type_id"/>
+                <field name="charge" optional="hide"/>
+                <field name="quantity" sum="Quantity"/>
+                <field name="former_cost" sum="Before" optional="show"/>
+                <field name="additional_cost" sum="Charge"/>
+                <field name="final_cost" sum="After" optional="show"/>
+                <field name="per_unit"/>
+                <field name="company_currency_id" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_metal_landed_cost_report_pivot" model="ir.ui.view">
+        <field name="name">metal.landed.cost.report.pivot</field>
+        <field name="model">metal.landed.cost.report</field>
+        <field name="arch" type="xml">
+            <pivot string="Landed Cost per Product">
+                <field name="lc_id" type="row"/>
+                <field name="product_id" type="row"/>
+                <field name="cost_type_id" type="col"/>
+                <field name="additional_cost" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_metal_landed_cost_report_graph" model="ir.ui.view">
+        <field name="name">metal.landed.cost.report.graph</field>
+        <field name="model">metal.landed.cost.report</field>
+        <field name="arch" type="xml">
+            <graph string="Landed Cost per Product" type="bar">
+                <field name="cost_type_id"/>
+                <field name="additional_cost" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="view_metal_landed_cost_report_search" model="ir.ui.view">
+        <field name="name">metal.landed.cost.report.search</field>
+        <field name="model">metal.landed.cost.report</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="product_id"/>
+                <field name="lc_id"/>
+                <field name="shipment_id"/>
+                <field name="cost_type_id"/>
+                <group>
+                    <filter name="group_lc" string="Letter of Credit" context="{'group_by': 'lc_id'}"/>
+                    <filter name="group_shipment" string="Shipment" context="{'group_by': 'shipment_id'}"/>
+                    <filter name="group_product" string="Product" context="{'group_by': 'product_id'}"/>
+                    <filter name="group_type" string="Charge Type" context="{'group_by': 'cost_type_id'}"/>
+                    <filter name="group_month" string="Month" context="{'group_by': 'date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_metal_landed_cost_report" model="ir.actions.act_window">
+        <field name="name">Landed Cost per Product</field>
+        <field name="res_model">metal.landed.cost.report</field>
+        <field name="view_mode">list,pivot,graph</field>
+        <field name="search_view_id" ref="view_metal_landed_cost_report_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No landed charge in the goods yet</p>
+            <p>Charges (C&amp;F agent, transport, labour, toll, travel...) that went into the cost of the received goods
+               appear here, product by product.</p>
         </field>
     </record>
 </odoo>

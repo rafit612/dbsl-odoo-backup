@@ -27,3 +27,4 @@ from . import metal_stock_alert
 from . import metal_trade_workspace
 from . import metal_dashboard
 from . import metal_lc_extra
+from . import metal_landed_cost_report

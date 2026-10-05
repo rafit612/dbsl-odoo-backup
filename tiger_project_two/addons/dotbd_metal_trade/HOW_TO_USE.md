@@ -926,6 +926,34 @@ Odoo debited when it reconciled the bill with the payments, so profit does not c
 (*Inventory → Configuration → Warehouses*) and call its *Input* location "Port": validating the delivery receives the goods
 at the port, and an internal transfer sends them on to the factory. The lot and its LC stay the same.
 
+## Part 26 — Landed charges: C&F agent, transport, labour, toll, travel, token of appreciation
+
+Besides the supplier's invoice, a delivery carries charges of its own. They are a **landed cost**: they go into the cost of the
+goods that were delivered, in proportion to each product's price × quantity (its invoice value), so no product gets more or
+less than its share, and with average cost (valued by lot) only the coils of that delivery change.
+
+### Step 26.1 Enter the charges
+Open the shipment of the delivery (or the list of costs on the LC) → add one line per charge: **Cost Type** (*C&F Agent*,
+*Inland Carriage*, *Labour & Unloading*, *Toll*, *Travel*, *Token of Appreciation*, or your own: *Letters of Credit →
+Configuration → Import Cost Types*), the amount, and **Paid To**, the supplier of the bill.
+
+### Step 26.2 Create the vendor bill
+Select the charges → **Action → Create Vendor Bill** (or the bill icon on a line). One vendor bill is made per supplier and
+currency, with one line per charge, and the charge shows its bill. This is the accounting of the charge: the bill is paid like any
+vendor bill.
+
+### Step 26.3 Post the bill: it lands by itself
+When the bill is **posted**, each charge is confirmed at the **real amount of the bill** (if the agent billed more than the
+estimate, the bill wins; a charge already in the goods gets the difference added or taken back) and, once the goods are received,
+it goes into their cost by itself: the shipment shows the landed cost and every product's cost per kg follows. A bill posted
+before the goods arrive waits and lands with the delivery. If something stops it (a product not valued by lot), the shipment's
+note says what; fix it and press *Put Costs in the Goods*.
+
+### Step 26.4 See it
+*Letters of Credit → Reporting → Landed Cost per Product*: every charge on every product (LC, shipment, charge type, quantity,
+cost before, the charge, cost after, charge per kg). Group by LC, shipment, product or charge type, or open the pivot. The LC
+shows its vendor bills of charges too.
+
 ---
 
 ## Appendix A — Test checklist
@@ -954,6 +982,7 @@ at the port, and an internal transfer sends them on to the factory. The lot and 
 | Market demand, KPIs, LC planning | 20 | 1 demand of 5,000; short of 2,005 → Buy |
 | Amendment, cash part, Incoterm, progress, expiry | 23 | AMD-1 applied; 20,000 cash due; CIF freight refused; to-do created |
 | Shipping lists: part shipments, labels, LC at the port | 25 | T038A, T038B-T039A; lots T038A.01…; no validation without LC |
+| Landed charges as vendor bills | 26 | C&F 30,000 + toll 2,000 + token 1,000 on one bill; all in the goods; report 33,000 |
 | Variant selling price | 24 | 2.0 mm: price 130, extra 30; base 110 → extra 20 |
 | Weighbridge, alerts, delivery report | 21 | net 3,010, difference 15; alert Low; WH 2,995 kg |
 

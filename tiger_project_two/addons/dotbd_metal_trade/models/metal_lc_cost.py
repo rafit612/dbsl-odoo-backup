@@ -3,6 +3,8 @@ from collections import defaultdict
 from odoo import Command, api, fields, models
 from odoo.exceptions import UserError
 
+from .metal_access import require_feature
+
 
 class MetalLcCostType(models.Model):
     """The kinds of charge an import carries, as data (client 2026-09-21).
@@ -103,6 +105,10 @@ class MetalLcCostLine(models.Model):
         ('draft', 'Draft'), ('confirmed', 'Confirmed'), ('capitalized', 'In the Goods'), ('cancel', 'Cancelled'),
     ], default='draft', required=True)
     landed_cost_id = fields.Many2one('stock.landed.cost', 'Landed Cost', readonly=True, index='btree_not_null')
+    bill_id = fields.Many2one('account.move', 'Vendor Bill', readonly=True, copy=False, index='btree_not_null',
+                              help="The vendor bill of this charge. Posting it confirms the charge at the real amount and "
+                                   "puts it into the cost of the received goods.")
+    bill_state = fields.Selection(related='bill_id.state', string='Bill Status')
     move_id = fields.Many2one('account.move', 'Journal Entry', readonly=True, copy=False, index='btree_not_null')
     credit_account_id = fields.Many2one(
         'account.account', 'Paid From', compute='_compute_credit_account_id', store=True, readonly=False,
@@ -149,8 +155,8 @@ class MetalLcCostLine(models.Model):
         """Book each charge: debit clearing / deposit / expense, credit what paid it (03 AD-23)."""
         for line in self:
             company = line.company_id
-            if not company.mt_lc_post_entries or line.move_id or not line.amount:
-                continue
+            if not company.mt_lc_post_entries or line.move_id or line.bill_id or not line.amount:
+                continue  # a charge with a vendor bill is booked by the bill
             debit, credit = line._mt_debit_account(), line.credit_account_id
             missing = [label for label, account in (
                 (self.env._('the LC journal (Settings)'), company.mt_lc_journal_id),
@@ -190,6 +196,55 @@ class MetalLcCostLine(models.Model):
     def _onchange_cost_type_id(self):
         if self.cost_type_id and not self.name:
             self.name = self.cost_type_id.name
+
+    def action_create_vendor_bill(self):
+        """The charges as vendor bills (one per supplier and currency): the bill is the accounting of the charge."""
+        require_feature(self.env, 'group_lc_user', self.env._('Letters of Credit'))
+        lines = self.filtered(lambda l: l.state in ('draft', 'confirmed') and not l.bill_id and not l.is_deposit)
+        if not lines:
+            raise UserError(self.env._("Choose charges that are not yet billed, cancelled or in the goods."))
+        if lines.filtered('move_id'):
+            raise UserError(self.env._("A charge already booked as a journal entry cannot also get a vendor bill."))
+        if lines.filtered(lambda l: not l.partner_id):
+            raise UserError(self.env._("Choose who each charge is paid to (Paid To) first: it is the supplier of the bill."))
+        groups = defaultdict(lambda: self.env['metal.lc.cost.line'])
+        for line in lines:
+            groups[(line.partner_id, line.currency_id, line.company_id)] |= line
+        bills = self.env['account.move']
+        for (partner, currency, company), group in groups.items():
+            references = [r for r in group.mapped('reference') if r]
+            bill = self.env['account.move'].with_company(company).create({
+                'move_type': 'in_invoice', 'partner_id': partner.id, 'currency_id': currency.id,
+                'invoice_date': fields.Date.context_today(self), 'company_id': company.id,
+                'ref': ', '.join(dict.fromkeys(references)) or ', '.join(group.mapped('lc_id.name')),
+                'mt_lc_id': group.lc_id[:1].id if len(group.lc_id) == 1 else False,
+                'invoice_line_ids': [Command.create({
+                    'product_id': line.cost_type_id._mt_product().id,
+                    'name': '%s — %s' % (line.lc_id.name, line.name or line.cost_type_id.name),
+                    'quantity': 1.0, 'price_unit': line.amount_fc, 'tax_ids': [Command.clear()],
+                    'mt_cost_line_id': line.id}) for line in group]})
+            group.write({'bill_id': bill.id})
+            bills |= bill
+        if len(bills) == 1:
+            return {'type': 'ir.actions.act_window', 'res_model': 'account.move', 'res_id': bills.id,
+                    'view_mode': 'form', 'name': bills.display_name}
+        return {'type': 'ir.actions.act_window', 'res_model': 'account.move', 'view_mode': 'list,form',
+                'domain': [('id', 'in', bills.ids)], 'name': self.env._('Vendor Bills')}
+
+    def _mt_bill_posted(self):
+        """The vendor bill of these charges was posted: the real amount becomes the charge, then it goes into the goods."""
+        for line in self:
+            bill_line = line.bill_id.invoice_line_ids.filtered(lambda l: l.mt_cost_line_id == line)[:1]
+            if not bill_line or line.state in ('cancel',):
+                continue
+            real = bill_line.price_subtotal
+            rate = abs(bill_line.balance) / real if real else line.rate
+            if line.state in ('draft', 'confirmed'):
+                line.write({'amount_fc': real, 'rate': rate, 'provisional': False})
+                line.action_confirm()
+            elif line.state == 'capitalized' and not line.currency_id.is_zero(real - line.amount_fc):
+                line.write({'provisional': True, 'final_amount_fc': real})
+                line.action_mt_final_bill()
 
     def action_confirm(self):
         lines = self.filtered(lambda l: l.state == 'draft')

@@ -152,9 +152,13 @@
                                     <field name="amount" sum="Total" optional="show"/>
                                     <field name="capitalize"/>
                                     <field name="is_deposit" optional="show"/>
+                                    <field name="bill_id" optional="show"/>
                                     <field name="state" widget="badge"/>
                                     <button name="action_confirm" type="object" icon="fa-check" title="Confirm"
                                             invisible="state != 'draft'"/>
+                                    <button name="action_create_vendor_bill" type="object" icon="fa-file-text-o"
+                                            title="Create the vendor bill"
+                                            invisible="bill_id or state not in ('draft', 'confirmed') or is_deposit"/>
                                     <field name="lc_id" column_invisible="True"/>
                                     <field name="company_currency_id" column_invisible="True"/>
                                     <field name="company_id" column_invisible="True"/>

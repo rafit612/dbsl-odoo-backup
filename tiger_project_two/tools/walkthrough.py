@@ -603,5 +603,21 @@ pay('tt', 650000.0)
 check('25.4', 'paid in full; LC and TT counted', (sl_a.due_fc, sl_a.paid_amount, sorted(sl_a.payment_ids.mapped('mt_payment_kind'))), (0.0, 1650000.0, ['lc', 'tt']))
 check('25.4', 'fully paid and received: the cost went in by itself (paid equals the receipt value: nothing to add)', (sl_a.cost_in_goods, bool(sl_a.cost_line_id)), (True, False))
 
+# ---------------------------------------------------------------- Part 26: landed charges as vendor bills
+cnf_agent = env['res.partner'].create({'name': 'C&F Agent (Part 26)', 'is_company': True})
+delivery_shipment = sl_a.shipment_id
+charges = env['metal.lc.cost.line']
+for xmlid, amount in (('cost_type_cnf_agent', 30000.0), ('cost_type_toll', 2000.0), ('cost_type_token', 1000.0)):
+    charges |= env['metal.lc.cost.line'].create({
+        'lc_id': lc2.id, 'shipment_id': delivery_shipment.id, 'cost_type_id': env.ref('dotbd_metal_trade.%s' % xmlid).id,
+        'amount_fc': amount, 'partner_id': cnf_agent.id})
+charges.action_create_vendor_bill()
+charge_bill = charges.bill_id
+check('26.1', 'one vendor bill for the supplier holds the three charges', (len(charge_bill), charge_bill.amount_total), (1, 33000.0))
+charge_bill.action_post()
+check('26.2', 'posted: the charges are in the cost of the received goods', set(charges.mapped('state')), {'capitalized'})
+report_rows = env['metal.landed.cost.report'].search([('lc_id', '=', lc2.id), ('shipment_id', '=', delivery_shipment.id)])
+check('26.3', 'the report adds up to the charges, product by product', (round(sum(report_rows.mapped('additional_cost')), 2), len(report_rows.product_id)), (33000.0, 2))
+
 env.cr.commit()
 print('WALKTHROUGH %s: %d checks, %d failed' % ('OK' if all(RESULTS) else 'FAILED', len(RESULTS), RESULTS.count(False)))

@@ -73,6 +73,10 @@ numbers, and `03_ARCHITECTURE.md` for the technical decisions behind each item.
   Goods Cost* is the retry), shared by invoice value:
   every product's cost per kg is what was really paid, on the coils of that delivery only (products valued by lot with average
   cost: old stock and other deliveries keep their own cost).
+- **Landed charges as vendor bills**: C&F agent, inland carriage, labour, toll, travel, token of appreciation (or your own types) are
+  entered on the shipment, billed as vendor bills (one per supplier), and when the bill is posted each charge takes the bill's real
+  amount and goes into the cost of the received goods by itself, shared by invoice value, valued by lot. *Landed Cost per Product*
+  report: LC, shipment, charge type, product, cost before and after.
 - **Shipment progress** ("2 / 4 received"), **expiry warnings** (banner, colour in list and kanban, a to-do for the
   responsible person 30, 15 and 7 days before), and the **LC amount in the company currency** at the bank's rate.
 - **Margin released shipment by shipment**: each shipment's share of the margin (by invoice value) is released back

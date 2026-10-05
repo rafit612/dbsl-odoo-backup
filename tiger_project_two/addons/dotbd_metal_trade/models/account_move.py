@@ -7,6 +7,8 @@ from .metal_access import require_feature
 class AccountMove(models.Model):
     _inherit = 'account.move'
 
+    mt_lc_id = fields.Many2one('metal.lc', 'Letter of Credit', copy=False, index='btree_not_null', readonly=True,
+                               help="The LC whose charges this vendor bill is for.")
     mt_packing_id = fields.Many2one('metal.packing.list', 'Shipping List', copy=False, index='btree_not_null',
                                     readonly=True, help="The vendor bill of this shipping list's supplier invoice.")
 
@@ -73,3 +75,23 @@ class AccountMoveLine(models.Model):
     def _compute_mt_allowed_count_uom_ids(self):
         for line in self:
             line.mt_allowed_count_uom_ids = line.product_id.product_tmpl_id.mt_form_ids.count_uom_id
+
+
+class AccountMoveLine(models.Model):
+    _inherit = 'account.move.line'
+
+    mt_cost_line_id = fields.Many2one('metal.lc.cost.line', 'LC Charge', copy=False, index='btree_not_null',
+                                      readonly=True)
+
+
+class AccountMovePostCosts(models.Model):
+    _inherit = 'account.move'
+
+    def _post(self, soft=True):
+        """A posted bill of LC charges confirms them at the real amount and lands them in the goods."""
+        posted = super()._post(soft=soft)
+        charges = posted.invoice_line_ids.mt_cost_line_id
+        if charges:
+            charges.sudo()._mt_bill_posted()
+            charges.shipment_id.sudo()._mt_try_auto_landed()
+        return posted

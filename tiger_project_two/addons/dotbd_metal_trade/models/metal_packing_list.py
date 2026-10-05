@@ -402,6 +402,7 @@ class MetalPackingList(models.Model):
             packing._mt_put_goods_under_lc()
             rows.action_receive()
             packing._mt_try_auto_cost()  # the bill may be paid already
+            packing.shipment_id._mt_try_auto_landed()  # charges billed before the goods came
             packing.message_post(body=self.env._(
                 "Delivery validated under %(lc)s: %(count)s coils and crates, %(weight)s kg.",
                 lc=packing.lc_id.display_name, count=len(rows), weight=_fmt(sum(rows.mapped('net_weight')))))

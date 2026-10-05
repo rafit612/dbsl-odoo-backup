@@ -173,6 +173,31 @@ class MetalLcShipment(models.Model):
             shares[line.product_id.id] += line.amount_company / total
         return dict(shares)
 
+    def _mt_try_auto_landed(self):
+        """Billed charges go into the cost of the received coils by themselves: never stops a bill or a delivery."""
+        for shipment in self.sudo():
+            lines = shipment.cost_line_ids.filtered(
+                lambda l: l.capitalize and l.state == 'confirmed' and l.bill_id.state == 'posted')
+            receipts = shipment.picking_ids.filtered(lambda p: p.state == 'done' and p.picking_type_code == 'incoming')
+            if not lines or not receipts:
+                continue  # the goods are not received yet: the delivery will land them
+            products = receipts.move_ids.product_id.filtered(lambda p: not p.lot_valuated)
+            if products:
+                warned = self.env.cr.precommit.data.setdefault('mt_auto_landed_warned', set())
+                if shipment.id not in warned:
+                    warned.add(shipment.id)
+                    shipment.message_post(body=self.env._(
+                        'The charges could not go into the goods cost by themselves: tick "Valuation by Lot/Serial" on %s '
+                        '(Inventory tab of the product), then press Put Costs in the Goods.',
+                        ', '.join(products.mapped('display_name'))))
+                continue
+            try:
+                with self.env.cr.savepoint():
+                    shipment._mt_landed_cost(lines).button_validate()
+            except UserError as error:
+                shipment.message_post(body=self.env._(
+                    "The charges could not go into the goods cost by themselves: %s", error.args[0]))
+
     def action_generate_landed_cost(self):
         """Turn the confirmed costs of this shipment into one landed cost on its own receipts."""
         self.ensure_one()
