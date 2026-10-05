@@ -7,6 +7,9 @@ from .metal_access import require_feature
 class AccountMove(models.Model):
     _inherit = 'account.move'
 
+    mt_packing_id = fields.Many2one('metal.packing.list', 'Shipping List', copy=False, index='btree_not_null',
+                                    readonly=True, help="The vendor bill of this shipping list's supplier invoice.")
+
     mt_previous_due = fields.Monetary(
         'Previous Due', compute='_compute_mt_due', currency_field='company_currency_id',
         help="Customer's open receivable without this invoice.")

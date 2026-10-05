@@ -575,16 +575,32 @@ check('25.3', 'order goes under the LC; shipment made with the B/L', (t1.mt_lc_i
 rest = t1.picking_ids.filtered(lambda p: p.state not in ('done', 'cancel'))
 check('25.3', 'the rest of the order waits for the next shipment', sorted(rest.move_ids.mapped('product_uom_qty')), [4000.0])
 
-# Step 25.4: the supplier invoice is paid by the LC and by TT; together they are the cost of the goods
+# Step 25.4: the supplier invoice is a vendor bill, paid by the LC and by TT; together they are the cost of the goods
 sl_a.quality = '7K'
 check('25.2', 'a quality follows the number after a dash', sl_a.name, t1.name + 'A-7K')
-check('25.4', 'invoice amount from the goods sent', sl_a.invoice_amount, 1650000.0)
-env['metal.packing.list.payment'].create({'packing_id': sl_a.id, 'kind': 'lc', 'amount_fc': 1000000.0, 'rate': 1.0})
+sl_a.invoice_no = 'INV-%s' % sl_a.name
+sl_a.action_create_bill()
+bill = sl_a.bill_id
+bill.invoice_line_ids.tax_ids = [Command.clear()]
+bill.action_post()
+check('25.4', 'vendor bill from the goods sent', (bill.mt_packing_id == sl_a, bill.amount_total, sl_a.invoice_amount), (True, 1650000.0, 1650000.0))
+
+
+def pay(kind, amount, rate=None):
+    wizard = env['account.payment.register'].with_context(active_model='account.move', active_ids=bill.ids).create(
+        {'amount': amount, 'mt_payment_kind': kind})
+    if rate:
+        wizard.mt_rate = rate
+    wizard._create_payments()
+    sl_a.invalidate_recordset()
+
+
+pay('lc', 1000000.0)
 check('25.4', 'TT balance = invoice - LC payment', (sl_a.lc_paid_fc, sl_a.tt_balance_fc, sl_a.due_fc), (1000000.0, 650000.0, 650000.0))
-env['metal.packing.list.payment'].create({'packing_id': sl_a.id, 'kind': 'tt', 'amount_fc': 650000.0, 'amount': 640000.0})
-check('25.4', 'paid in full, TT rate worked out', (sl_a.due_fc, sl_a.paid_amount, round(sl_a.tt_rate, 4)), (0.0, 1640000.0, round(640000.0 / 650000.0, 4)))
+pay('tt', 650000.0)
+check('25.4', 'paid in full; LC and TT counted', (sl_a.due_fc, sl_a.paid_amount, sorted(sl_a.payment_ids.mapped('mt_payment_kind'))), (0.0, 1650000.0, ['lc', 'tt']))
 sl_a.action_put_payments_in_goods()
-check('25.4', 'what was paid is the cost of the goods (10,000 less than the receipt valued)', sl_a.cost_line_id.amount, -10000.0)
+check('25.4', 'paid equals the receipt value: nothing to add to the goods', bool(sl_a.cost_line_id), False)
 
 env.cr.commit()
 print('WALKTHROUGH %s: %d checks, %d failed' % ('OK' if all(RESULTS) else 'FAILED', len(RESULTS), RESULTS.count(False)))

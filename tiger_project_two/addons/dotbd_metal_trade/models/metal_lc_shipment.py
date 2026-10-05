@@ -202,7 +202,8 @@ class MetalLcShipment(models.Model):
                 'price_unit': cost_line.amount,
                 'split_method': cost_line.cost_type_id.split_method,
                 # booked charges sit on the clearing account; the landed cost moves them into stock (AD-23)
-                'account_id': cost_line.move_id and cost_line._mt_debit_account().id or False,
+                'account_id': (cost_line.move_id and cost_line._mt_debit_account().id)
+                              or cost_line._mt_exchange_account().id or False,
             }))
         landed = self.env['stock.landed.cost'].create({
             'mt_lc_id': self.lc_id.id,

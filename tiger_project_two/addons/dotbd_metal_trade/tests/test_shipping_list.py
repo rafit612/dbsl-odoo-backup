@@ -185,16 +185,15 @@ class TestShippingList(MetalTradeCommon):
 
 @tagged('post_install', '-at_install')
 class TestShippingListPayments(MetalTradeCommon):
-    """LC payment + TT payment, each at its own rate, are the cost of the goods (client 2026-10-05)."""
+    """The vendor bill is paid by the LC and by TT, each at its own rate; together they are the cost (client 2026-10-05)."""
 
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
         cls.eur = cls.env.ref('base.EUR')
-        cls.eur.active = True
         if cls.eur == cls.company.currency_id:
             cls.eur = cls.env.ref('base.GBP')
-            cls.eur.active = True
+        cls.eur.active = True
         cls.env['res.currency.rate'].create({
             'currency_id': cls.eur.id, 'name': '2026-01-01', 'rate': 0.8, 'company_id': cls.company.id})
         cls.coil = cls._product('SS Mother Coil (pay)', [(cls.uom_mother, 0.0)], cost=300.0, price=330.0)
@@ -207,7 +206,8 @@ class TestShippingListPayments(MetalTradeCommon):
         """A shipping list of 10,000 kg at 300 in a foreign currency, delivered under the LC."""
         order = self.env['purchase.order'].create({
             'partner_id': self.vendor.id, 'currency_id': self.eur.id, 'date_order': '2026-06-01 10:00:00',
-            'order_line': [Command.create({'product_id': self.coil.id, 'product_qty': 10000.0, 'price_unit': 300.0})]})
+            'order_line': [Command.create({'product_id': self.coil.id, 'product_qty': 10000.0, 'price_unit': 300.0,
+                                           'tax_ids': [Command.clear()]})]})  # a foreign invoice has no tax
         order.button_confirm()
         wizard = self.env['metal.shipping.wizard'].with_context(
             active_model='purchase.order', active_ids=order.ids).create({})
@@ -218,33 +218,75 @@ class TestShippingListPayments(MetalTradeCommon):
         packing.action_validate_delivery()
         return packing
 
-    def _pay(self, packing, kind, amount_fc, rate):
-        return self.env['metal.packing.list.payment'].create({
-            'packing_id': packing.id, 'kind': kind, 'amount_fc': amount_fc, 'rate': rate})
+    def _billed(self):
+        packing = self._received()
+        packing.invoice_no = 'INV-T038A-7K'
+        packing.action_create_bill()
+        packing.bill_id.action_post()
+        return packing
+
+    def _pay(self, packing, kind, amount_fc, rate=None):
+        """Register a payment on the bill the way the user does: LC or TT, and the rate."""
+        wizard = self.env['account.payment.register'].with_context(
+            active_model='account.move', active_ids=packing.bill_id.ids).create({
+                'amount': amount_fc, 'mt_payment_kind': kind})
+        if rate is not None:
+            wizard.mt_rate = rate
+        payments = wizard._create_payments()
+        packing.invalidate_recordset()
+        return payments
+
+    def test_the_bill_follows_the_goods_sent_and_not_the_receipt(self):
+        packing = self._received()
+        packing.invoice_no = 'INV-1'
+        action = packing.action_create_bill()
+        bill = packing.bill_ids
+        self.assertEqual((action['res_id'], bill.move_type, bill.currency_id, bill.ref, bill.mt_packing_id),
+                         (bill.id, 'in_invoice', self.eur, 'INV-1', packing))
+        self.assertEqual((bill.invoice_line_ids.quantity, bill.invoice_line_ids.price_unit,
+                          bill.invoice_line_ids.purchase_line_id), (10000.0, 300.0, packing.goods_ids.purchase_line_id))
+        self.assertEqual(packing.invoice_amount, 3000000.0)
+        with self.assertRaises(UserError):  # one bill per list
+            packing.action_create_bill()
+
+    def test_an_lc_payment_brings_the_rate_of_the_day_and_a_tt_asks_for_its_own(self):
+        packing = self._billed()
+        wizard = self.env['account.payment.register'].with_context(
+            active_model='account.move', active_ids=packing.bill_id.ids).create({
+                'amount': 1800000.0, 'mt_payment_kind': 'lc', 'payment_date': '2026-09-01'})
+        self.assertTrue(wizard.mt_is_shipping_bill and wizard.mt_needs_rate)
+        self.assertAlmostEqual(wizard.mt_rate, 1.25)  # 1 / 0.8, from the daily rate
+        wizard.mt_payment_kind = 'tt'
+        self.assertEqual(wizard.mt_rate, 0.0)
+        with self.assertRaises(UserError):  # nobody typed the rate of the transfer
+            wizard._create_payments()
 
     def test_the_invoice_is_split_between_the_lc_and_the_tt_balance(self):
-        packing = self._received()
-        self.assertEqual((packing.currency_id, packing.invoice_amount), (self.eur, 3000000.0))
+        packing = self._billed()
         self._pay(packing, 'lc', 1800000.0, 1.30)
         self.assertEqual((packing.lc_paid_fc, packing.tt_balance_fc, packing.due_fc), (1800000.0, 1200000.0, 1200000.0))
-        tt = self._pay(packing, 'tt', 1200000.0, 1.20)
-        self.assertEqual(tt.amount, 1440000.0)  # the amount is worked out from the rate...
-        again = self.env['metal.packing.list.payment'].create({
-            'packing_id': packing.id, 'kind': 'tt', 'amount_fc': 100.0, 'amount': 120.0})
-        self.assertAlmostEqual(again.rate, 1.2)  # ...and the rate from the amount
-        again.unlink()
+        self._pay(packing, 'tt', 1200000.0, 1.20)
         self.assertEqual((packing.due_fc, packing.paid_amount), (0.0, 3780000.0))
         self.assertAlmostEqual(packing.blended_rate, 1.26)
         self.assertEqual((round(packing.lc_rate, 4), round(packing.tt_rate, 4)), (1.3, 1.2))
         self.assertAlmostEqual(packing.rate_saving, 120000.0)
+        self.assertEqual(sorted(packing.payment_ids.mapped('mt_payment_kind')), ['lc', 'tt'])
+        self.assertEqual(packing.bill_id.payment_state in ('paid', 'in_payment'), True)
+
+    def test_each_payment_is_booked_at_its_own_rate(self):
+        packing = self._billed()
+        lc = self._pay(packing, 'lc', 1800000.0, 1.30)
+        tt = self._pay(packing, 'tt', 1200000.0, 1.20)
+        self.assertAlmostEqual(abs(lc.move_id.line_ids.filtered(lambda l: l.account_id == lc.outstanding_account_id).balance), 2340000.0)
+        self.assertAlmostEqual(abs(tt.move_id.line_ids.filtered(lambda l: l.account_id == tt.outstanding_account_id).balance), 1440000.0)
 
     def test_what_was_paid_becomes_the_cost_of_the_goods(self):
-        packing = self._received()
-        value = packing._mt_receipt_value()
+        packing = self._billed()
         self._pay(packing, 'lc', 1800000.0, 1.30)
         with self.assertRaises(UserError):  # the TT balance is still due
             packing.action_put_payments_in_goods()
         self._pay(packing, 'tt', 1200000.0, 1.20)
+        value = packing._mt_receipt_value()
         packing.action_put_payments_in_goods()
         shipment = packing.shipment_id
         self.assertEqual(packing.cost_line_id.state, 'capitalized')
@@ -256,16 +298,13 @@ class TestShippingListPayments(MetalTradeCommon):
             packing.action_put_payments_in_goods()
 
     def test_a_cheaper_tt_rate_lowers_the_cost_of_the_goods(self):
-        packing = self._received()
-        value = packing._mt_receipt_value()
+        packing = self._billed()
         self._pay(packing, 'lc', 1800000.0, 1.25)
         self._pay(packing, 'tt', 1200000.0, 1.10)
         packing.action_put_payments_in_goods()
         self.assertLess(packing.cost_line_id.amount, 0.0)
-        self.assertAlmostEqual(packing.shipment_id.receipt_value + packing.shipment_id.direct_cost_total, 3570000.0)
         self.assertAlmostEqual(packing.shipment_id.cost_per_kg, 357.0)
         self.assertAlmostEqual(self.coil.standard_price, 357.0)
-        self.assertAlmostEqual(value - 3570000.0, -packing.cost_line_id.amount)
 
     def test_nothing_to_put_in_before_the_goods_are_received(self):
         order = self.env['purchase.order'].create({
@@ -275,6 +314,43 @@ class TestShippingListPayments(MetalTradeCommon):
         wizard = self.env['metal.shipping.wizard'].with_context(
             active_model='purchase.order', active_ids=order.ids).create({})
         packing = self.env['metal.packing.list'].browse(wizard.action_create()['res_id'])
-        self._pay(packing, 'lc', 30000.0, 1.0)
         with self.assertRaises(UserError):
             packing.action_put_payments_in_goods()
+
+
+@tagged('post_install', '-at_install')
+class TestShippingListPaymentsAutomaticValuation(TestShippingListPayments):
+    """The same, with stock valued automatically in accounting: stock carries what was paid, profit is untouched."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.category.property_valuation = 'real_time'
+
+    def _balance(self, account):
+        lines = self.env['account.move.line'].search([('account_id', '=', account.id), ('parent_state', '=', 'posted')])
+        return sum(lines.mapped('balance'))
+
+    def test_the_stock_account_carries_what_was_paid_and_profit_is_untouched(self):
+        valuation = self.category.property_stock_valuation_account_id
+        gain = self.company.income_currency_exchange_account_id
+        loss = self.company.expense_currency_exchange_account_id
+        before = (self._balance(valuation), self._balance(gain) + self._balance(loss))
+        packing = self._billed()
+        self._pay(packing, 'lc', 1800000.0, 1.30)
+        self._pay(packing, 'tt', 1200000.0, 1.20)
+        packing.action_put_payments_in_goods()
+        self.assertAlmostEqual(self._balance(valuation) - before[0], 3780000.0, places=0)
+        self.assertAlmostEqual(self._balance(gain) + self._balance(loss) - before[1], 0.0, places=0)
+
+    def test_a_cheaper_tt_rate_takes_cost_out_of_the_stock_account_and_profit_is_untouched(self):
+        valuation = self.category.property_stock_valuation_account_id
+        gain = self.company.income_currency_exchange_account_id
+        loss = self.company.expense_currency_exchange_account_id
+        before = (self._balance(valuation), self._balance(gain) + self._balance(loss))
+        packing = self._billed()
+        self._pay(packing, 'lc', 1800000.0, 1.25)
+        self._pay(packing, 'tt', 1200000.0, 1.10)
+        packing.action_put_payments_in_goods()
+        self.assertAlmostEqual(self._balance(valuation) - before[0], 3570000.0, places=0)
+        self.assertAlmostEqual(self._balance(gain) + self._balance(loss) - before[1], 0.0, places=0)

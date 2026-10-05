@@ -39,7 +39,6 @@ access_metal_lc_cost_type_user,metal.lc.cost.type user,model_metal_lc_cost_type,
 access_metal_lc_cost_type_manager,metal.lc.cost.type manager,model_metal_lc_cost_type,group_lc_manager,1,1,1,1
 access_metal_lc_cost_line_user,metal.lc.cost.line user,model_metal_lc_cost_line,group_lc_user,1,1,1,1
 access_metal_packing_list_user,metal.packing.list user,model_metal_packing_list,group_lc_user,1,1,1,1
-access_metal_packing_list_payment_user,metal.packing.list.payment user,model_metal_packing_list_payment,group_lc_user,1,1,1,1
 access_metal_packing_list_goods_user,metal.packing.list.goods user,model_metal_packing_list_goods,group_lc_user,1,1,1,1
 access_metal_packing_list_goods_read,metal.packing.list.goods read,model_metal_packing_list_goods,stock.group_stock_user,1,0,0,0
 access_metal_shipping_wizard,metal.shipping.wizard,model_metal_shipping_wizard,group_lc_user,1,1,1,1

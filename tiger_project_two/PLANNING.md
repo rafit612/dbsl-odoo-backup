@@ -57,6 +57,6 @@ Client finds attribute extra prices hard to maintain. Field `mt_variant_price` o
 T038 is the purchase order number. A shipment is a shipping list: order name + letter (T038A, T038B), joined side by side for two orders (T038BT039A), then -quality after a dash (T038DT043A-7K). Purchase order lines carry only product and kg (each product is one coil or crate of 12 pieces). The LC is chosen on the shipping list when the goods reach the port; N.W / G.W / label are entered then, at validation. Open: a purchase order stays under one LC (relax later if an order must span two LCs).
 
 
-## LC + TT payments are the cost — 2026-10-05
+## Vendor bill, LC + TT payments are the cost — 2026-10-05
 
-The supplier invoice is paid by the LC (bank, at the LC rate) and by TT (the company, directly, at its own rate). Their company-currency amounts together are the cost of the goods and are shared over the products by invoice value. Built as payments on the shipping list plus one cost line (type PAY) through the existing shipment landed cost. Not yet: accounting entries for the payments, an estimated rate before the TT is paid, LC covering only some products.
+The client's side: everything goes through the purchase (vendor) bill. The bill is made from the goods sent on the shipping list; Register Payment asks LC or TT and the dollar rate (LC: the rate of the day; TT: typed). Each payment is booked at its own rate; the company-currency amounts together are the cost of the goods and are shared over the products by invoice value. Open: accounting entries with automated stock valuation not yet checked with the accountant; an estimated rate before the TT is paid; LC covering only some products.

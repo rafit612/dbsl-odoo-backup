@@ -37,6 +37,7 @@ Metal trade toolkit for importers and traders of coils, sheets and pieces sold b
         'views/product_views.xml',
         'wizard/metal_lc_link_purchase_views.xml',
         'wizard/metal_shipping_wizard_views.xml',
+        'views/account_payment_views.xml',
         'views/metal_board_views.xml',
         'views/metal_lc_cost_views.xml',
         'views/metal_lc_shipment_views.xml',

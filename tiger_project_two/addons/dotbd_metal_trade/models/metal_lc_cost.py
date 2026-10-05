@@ -130,6 +130,15 @@ class MetalLcCostLine(models.Model):
                 'credit': line.partner_id.with_company(company).property_account_payable_id,
             }.get(line.payment_mode) or line.credit_account_id
 
+    def _mt_exchange_account(self):
+        """Payments are the cost of the goods: the extra cost is credited to the exchange difference account Odoo
+        debited when the bill was reconciled with the payments (and the other way round), so profit is untouched."""
+        self.ensure_one()
+        if self.cost_type_id != self.env.ref('dotbd_metal_trade.cost_type_goods_payment', raise_if_not_found=False):
+            return self.env['account.account']
+        company = self.company_id
+        return company.expense_currency_exchange_account_id if self.amount > 0 else company.income_currency_exchange_account_id
+
     def _mt_debit_account(self):
         self.ensure_one()
         if self.capitalize:

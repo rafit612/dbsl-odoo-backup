@@ -889,18 +889,24 @@ and the LC on it; a shipment of the LC is made for you, with the B/L; the receip
 and the 4,000 kg still to come wait on a backorder for the next shipment (T038B). Without a Letter of Credit the delivery
 cannot be validated. All the goods of one purchase order go under the same LC.
 
-### Step 25.4 The supplier invoice and what it cost: LC and TT
-The supplier's invoice is paid in two ways: the **LC** (the bank pays) and **TT** (the company pays the balance to the
-supplier directly, outside the LC). Open the list → tab **Invoice & Payments**. **Invoice Amount** is worked out from the
-goods sent (type the figure of the supplier's invoice if it differs). Add each payment: date, **Paid By** (LC payment or TT),
-the **Amount** in the invoice currency and what it really cost in company currency (or the rate, as on the bank's
-advice: either gives the other). A TT can come in several parts.
+### Step 25.4 The vendor bill, paid by the LC and by TT
+The supplier's invoice is a **vendor bill**, and the bill handles both payments. On the list → tab **Invoice & Payments**
+→ type the **Supplier Invoice No.** and date → **Create Vendor Bill**. The bill holds the goods sent at the order's prices
+(not what was received: payment does not wait for the delivery); the list's **Invoice Amount** is the bill's total. Post it.
 
-**Result:** **Paid by LC**, **TT Balance** (invoice − LC payment) and **Still Due** follow by themselves, with the **LC
-Rate**, the **TT Rate**, the **Average Rate** and the **Saving from the TT Rate**. When nothing is due any more, press
-**Put Payments in the Goods Cost**: the receipt valued the goods at the order's rate; the difference with what was really paid
-(LC + TT, in company currency) is shared over the products of the list by their invoice value, like any import cost, so every
-product's cost per kg is what was really paid. A cheaper TT rate lowers the cost. This can be done once per list.
+On the bill press **Register Payment** for each payment. Besides the amount, the window asks **Paid By** and **Rate**:
+- **LC payment (bank):** the rate of that payment date is brought for you.
+- **TT (paid directly):** the rate is asked: type the rate of that transfer. A TT can come in several parts.
+
+Each payment is booked at its own rate, so an LC and a TT on the same day can differ. The list shows **Paid by LC**, **TT
+Balance** (invoice − LC payment), **Paid by TT**, **Still Due**, the **LC Rate**, **TT Rate**, **Average Rate** and the
+**Saving from the TT Rate**.
+
+When nothing is due any more, press **Put Payments in the Goods Cost**: the goods were valued when received; the difference
+with what was really paid (LC + TT, in company currency) is shared over the products of the list by their invoice value,
+like any import cost, so every product's cost per kg is what was really paid. A cheaper TT rate lowers the cost. Once per
+list. If goods are valued automatically in accounting, the extra cost is credited to the exchange difference account that
+Odoo debited when it reconciled the bill with the payments, so profit does not change.
 
 **Port and factory:** to follow the goods from the port to the factory, set the warehouse to receive in two steps
 (*Inventory → Configuration → Warehouses*) and call its *Input* location "Port": validating the delivery receives the goods

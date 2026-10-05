@@ -383,9 +383,10 @@ Source checks: Odoo `sale/report/sale_report.py:51` exposes `order_reference` wi
 **Port / factory:** standard two-step reception (Input = Port); nothing custom.
 
 
-## AD-30 Payments are the cost of the goods (2026-10-05)
+## AD-30 The vendor bill carries the LC and TT payments; they are the cost of the goods (2026-10-05)
 
-**Decision:** `metal.packing.list.payment` keeps, per payment, the invoice-currency amount and the company-currency amount really paid (rate derived). When the invoice is fully paid, `action_put_payments_in_goods` creates one confirmed cost line (type PAY, capitalised, shared by invoice value) of `paid - receipt value` on the list's shipment and validates its landed cost, so stock carries what was paid (checked against `standard_price`).
-**Why not Odoo's rates:** Odoo keeps one rate per currency per day, so an LC rate and a TT rate on the same day cannot both be stored there; payments carry their own.
-**Receipt value:** Odoo 19 adds a validated landed cost into `stock.move.value`, so `shipment.receipt_value` and the list's receipt value subtract the done landed adjustments (before, `cost_per_kg` counted them twice).
-**Open:** accounting entries, estimate before the TT is paid.
+**Decision:** the supplier invoice of a shipping list is a real vendor bill (`account.move.mt_packing_id`), created from the goods sent, not from receipts. `account.payment` gets `mt_payment_kind` (LC / TT) and `mt_rate`; the register-payment wizard asks both (LC brings the rate of the payment date, TT is asked) and `_prepare_move_lines_per_type` books the payment at that rate (Odoo's `force_balance`). The list reads its totals from the bill's reconciled payments.
+**Why not Odoo's rates:** Odoo keeps one rate per currency per day, so an LC rate and a TT rate on the same day cannot both be stored there.
+**Cost:** when fully paid, `action_put_payments_in_goods` adds `paid - receipt value` (company currency) as one capitalised cost line (type PAY, shared by invoice value) on the shipment's landed cost; stock then carries what was paid (checked against `standard_price`). Its credit account is the exchange difference account Odoo debited on reconciliation (`_mt_exchange_account`), so profit is untouched with automated valuation (tested: the stock account carries exactly what was paid, the exchange accounts net to zero).
+**Receipt value:** Odoo 19 adds a validated landed cost into `stock.move.value`, so the receipt value subtracts done landed adjustments (`cost_per_kg` used to count them twice).
+**Open:** estimate before the TT is paid.

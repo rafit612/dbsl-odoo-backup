@@ -54,7 +54,10 @@ class MetalPackingList(models.Model):
         readonly=False, tracking=True,
         help="What the supplier's commercial invoice asks for these goods. Worked out from the goods sent; "
              "type the invoice figure if it differs.")
-    payment_ids = fields.One2many('metal.packing.list.payment', 'packing_id', 'Payments to the Supplier', copy=False)
+    bill_ids = fields.One2many('account.move', 'mt_packing_id', 'Vendor Bills')
+    bill_id = fields.Many2one('account.move', 'Vendor Bill', compute='_compute_bill_id')
+    payment_ids = fields.Many2many('account.payment', string='Payments to the Supplier', compute='_compute_payments',
+                                   help="Payments of the vendor bill: LC (the bank) or TT (the company).")
     lc_paid_fc = fields.Monetary('Paid by LC', currency_field='currency_id', compute='_compute_payments')
     tt_balance_fc = fields.Monetary('TT Balance', currency_field='currency_id', compute='_compute_payments',
                                     help="Invoice amount minus what the LC pays: the part paid to the supplier "
@@ -155,26 +158,37 @@ class MetalPackingList(models.Model):
         for packing in self:
             packing.currency_id = packing.goods_ids.purchase_id.currency_id[:1] or packing.company_id.currency_id
 
-    @api.depends('goods_ids.sent_qty', 'goods_ids.purchase_line_id.price_unit')
+    @api.depends('bill_ids.state')
+    def _compute_bill_id(self):
+        for packing in self:
+            packing.bill_id = packing.bill_ids.filtered(lambda b: b.state != 'cancel')[:1]
+
+    @api.depends('goods_ids.sent_qty', 'goods_ids.purchase_line_id.price_unit', 'bill_ids.amount_total', 'bill_ids.state')
     def _compute_invoice_amount(self):
         for packing in self:
-            if packing.goods_ids:
+            if packing.bill_id:
+                packing.invoice_amount = packing.bill_id.amount_total
+            elif packing.goods_ids:
                 packing.invoice_amount = sum(g.sent_qty * g.purchase_line_id.price_unit for g in packing.goods_ids)
 
-    @api.depends('payment_ids.amount_fc', 'payment_ids.amount', 'payment_ids.kind', 'invoice_amount')
+    @api.depends('invoice_amount', 'bill_ids.state', 'bill_ids.amount_residual')
     def _compute_payments(self):
         for packing in self:
-            lc = packing.payment_ids.filtered(lambda p: p.kind == 'lc')
-            tt = packing.payment_ids.filtered(lambda p: p.kind == 'tt')
-            packing.lc_paid_fc = sum(lc.mapped('amount_fc'))
-            packing.tt_paid_fc = sum(tt.mapped('amount_fc'))
+            payments = packing.sudo().bill_ids.filtered(lambda b: b.state != 'cancel').reconciled_payment_ids.filtered(
+                lambda p: p.state in ('in_process', 'paid'))
+            packing.payment_ids = payments
+            lc = payments.filtered(lambda p: p.mt_payment_kind == 'lc')
+            tt = payments - lc  # anything not marked LC was paid directly
+            company_amount = lambda recs: sum(abs(p.amount_company_currency_signed) for p in recs)  # noqa: E731
+            packing.lc_paid_fc = sum(lc.mapped('amount'))
+            packing.tt_paid_fc = sum(tt.mapped('amount'))
             packing.tt_balance_fc = packing.invoice_amount - packing.lc_paid_fc
             packing.due_fc = packing.invoice_amount - packing.lc_paid_fc - packing.tt_paid_fc
-            packing.paid_amount = sum(packing.payment_ids.mapped('amount'))
+            packing.paid_amount = company_amount(payments)
             paid_fc = packing.lc_paid_fc + packing.tt_paid_fc
             packing.blended_rate = packing.paid_amount / paid_fc if paid_fc else 0.0
-            packing.lc_rate = sum(lc.mapped('amount')) / packing.lc_paid_fc if packing.lc_paid_fc else 0.0
-            packing.tt_rate = sum(tt.mapped('amount')) / packing.tt_paid_fc if packing.tt_paid_fc else 0.0
+            packing.lc_rate = company_amount(lc) / packing.lc_paid_fc if packing.lc_paid_fc else 0.0
+            packing.tt_rate = company_amount(tt) / packing.tt_paid_fc if packing.tt_paid_fc else 0.0
             packing.rate_saving = (packing.lc_rate - packing.tt_rate) * packing.tt_paid_fc \
                 if packing.lc_rate and packing.tt_rate else 0.0
 
@@ -229,6 +243,32 @@ class MetalPackingList(models.Model):
                 top = max(top, int(tail))
         return top
 
+    # ------------------------------------------------------------------ the vendor bill
+
+    def action_create_bill(self):
+        """The supplier's invoice as a vendor bill: the goods sent, at the order's prices. Not by what was received."""
+        require_feature(self.env, 'group_lc_user', self.env._('Letters of Credit'))
+        self.ensure_one()
+        if self.bill_id:
+            raise UserError(self.env._("%(list)s already has the vendor bill %(bill)s.",
+                                       list=self.name, bill=self.bill_id.display_name))
+        if not self.goods_ids:
+            raise UserError(self.env._("Add the goods that were sent first."))
+        lines = []
+        for goods in self.goods_ids.sorted('sequence'):
+            pline = goods.purchase_line_id
+            lines.append(Command.create({
+                'product_id': goods.product_id.id, 'name': pline.name or goods.product_id.display_name,
+                'quantity': goods.sent_qty, 'price_unit': pline.price_unit, 'purchase_line_id': pline.id,
+                'product_uom_id': pline.product_uom_id.id, 'tax_ids': [Command.set(pline.tax_ids.ids)]}))
+        bill = self.env['account.move'].with_company(self.company_id).create({
+            'move_type': 'in_invoice', 'partner_id': self.partner_id.id, 'currency_id': self.currency_id.id,
+            'invoice_date': self.invoice_date or fields.Date.context_today(self), 'ref': self.invoice_no or self.name,
+            'company_id': self.company_id.id, 'mt_packing_id': self.id, 'invoice_line_ids': lines})
+        self.message_post(body=self.env._("Vendor bill %s made from the goods sent.", bill.display_name))
+        return {'type': 'ir.actions.act_window', 'res_model': 'account.move', 'res_id': bill.id,
+                'view_mode': 'form', 'name': bill.display_name}
+
     # ------------------------------------------------------------------ what was really paid goes into the goods
 
     def _mt_receipt_value(self):
@@ -253,7 +293,8 @@ class MetalPackingList(models.Model):
             if not packing.shipment_id or packing.state != 'done':
                 raise UserError(self.env._("Validate the delivery of %s first: the goods must be received.", packing.name))
             if not packing.payment_ids:
-                raise UserError(self.env._("Enter the LC payment and the TT payment of %s first.", packing.name))
+                raise UserError(self.env._(
+                    "Register the LC payment and the TT payment on the vendor bill of %s first.", packing.name))
             if not packing.currency_id.is_zero(packing.due_fc):
                 raise UserError(self.env._(
                     "%(name)s is not fully paid yet: %(due)s %(currency)s still due. Enter the payments first.",
@@ -340,55 +381,6 @@ class MetalPackingList(models.Model):
                        'message': ', '.join(self.mapped('name')),
                        'next': {'type': 'ir.actions.client', 'tag': 'soft_reload'}},
         }
-
-
-class MetalPackingListPayment(models.Model):
-    """One payment to the supplier for a shipping list: by the LC (the bank) or by TT (paid directly)."""
-    _name = 'metal.packing.list.payment'
-    _description = 'Shipping List Payment'
-    _order = 'date, id'
-    _check_company_auto = True
-
-    packing_id = fields.Many2one('metal.packing.list', required=True, ondelete='cascade', index=True)
-    company_id = fields.Many2one(related='packing_id.company_id', store=True)
-    currency_id = fields.Many2one(related='packing_id.currency_id', string='Currency')
-    company_currency_id = fields.Many2one(related='packing_id.company_currency_id')
-    date = fields.Date(required=True, default=fields.Date.context_today)
-    kind = fields.Selection([('lc', 'LC payment (bank)'), ('tt', 'TT (paid directly)')], 'Paid By',
-                            required=True, default='lc')
-    amount_fc = fields.Monetary('Amount', currency_field='currency_id', required=True,
-                                help="In the currency of the supplier's invoice.")
-    rate = fields.Float('Rate', digits=(12, 6),
-                        help="Company currency for one unit of the invoice currency, as on the bank's advice.")
-    amount = fields.Monetary('Paid (Company Currency)', currency_field='company_currency_id', required=True,
-                             help="What this payment really cost in company currency.")
-    reference = fields.Char('Reference', help="Bank advice or remittance number.")
-    note = fields.Char('Note')
-
-    @api.model_create_multi
-    def create(self, vals_list):
-        for vals in vals_list:
-            if vals.get('amount_fc') and vals.get('rate') and 'amount' not in vals:
-                vals['amount'] = vals['amount_fc'] * vals['rate']
-            elif vals.get('amount_fc') and vals.get('amount') and not vals.get('rate'):
-                vals['rate'] = vals['amount'] / vals['amount_fc']
-        return super().create(vals_list)
-
-    @api.onchange('amount_fc', 'rate')
-    def _onchange_rate(self):
-        if self.amount_fc and self.rate:
-            self.amount = self.amount_fc * self.rate
-
-    @api.onchange('amount')
-    def _onchange_amount(self):
-        if self.amount_fc and self.amount:
-            self.rate = self.amount / self.amount_fc
-
-    @api.constrains('amount_fc', 'amount')
-    def _check_mt_positive(self):
-        for payment in self:
-            if payment.amount_fc <= 0 or payment.amount <= 0:
-                raise ValidationError(self.env._("A payment must be above zero."))
 
 
 class MetalPackingListGoods(models.Model):
