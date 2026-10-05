@@ -4,69 +4,97 @@
         <field name="name">metal.packing.list.form</field>
         <field name="model">metal.packing.list</field>
         <field name="arch" type="xml">
-            <form string="Packing List">
+            <form string="Shipping List">
                 <header>
+                    <button name="action_validate_delivery" type="object" string="Validate Delivery" class="btn-primary"
+                            invisible="state == 'done' or not line_ids" groups="dotbd_metal_trade.group_lc_user"/>
                     <field name="state" widget="statusbar"/>
                 </header>
                 <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
                     <div class="oe_title">
                         <label for="name"/>
-                        <h1><field name="name" placeholder="e.g. T038A-7K"/></h1>
+                        <h1><field name="name" readonly="goods_ids or state != 'draft'" placeholder="e.g. T038A"/></h1>
                     </div>
                     <group>
                         <group>
-                            <field name="purchase_id" options="{'no_create': True}"/>
-                            <field name="lc_id" options="{'no_create': True}"/>
-                            <field name="shipment_id" options="{'no_create': True}"/>
                             <field name="partner_id"/>
+                            <field name="purchase_ids" widget="many2many_tags" readonly="1"/>
+                            <field name="lc_id" options="{'no_create': True}"
+                                   placeholder="Chosen when the goods reach the port"/>
+                            <field name="shipment_id" options="{'no_create': True}"/>
                         </group>
                         <group>
-                            <field name="packing_no"/>
-                            <field name="quality"/>
                             <field name="date"/>
                             <field name="bl_number"/>
+                            <field name="quality"/>
                             <label for="received_count" string="Received"/>
                             <div class="o_row">
                                 <field name="received_count" class="oe_inline"/> of
-                                <field name="total_count" class="oe_inline"/> coils ·
+                                <field name="total_count" class="oe_inline"/> coils and crates ·
                                 <field name="received_weight" class="oe_inline"/> of
                                 <field name="net_weight" class="oe_inline"/> kg
                             </div>
+                            <field name="sent_weight"/>
                             <field name="company_id" groups="base.group_multi_company"/>
                         </group>
                     </group>
-                    <div class="text-muted mb-2">
-                        Pick the product by its short code, type the label on the coil and the B/L, then press
-                        Receive on that line. When every coil of a purchase order is in, its receipt is validated.
-                    </div>
-                    <field name="line_ids" context="{'default_packing_id': id}">
-                        <list editable="bottom" decoration-success="state == 'received'">
-                            <field name="sequence" string="No."/>
-                            <field name="product_id" readonly="state == 'received'"
-                                   options="{'no_create': True}"/>
-                            <field name="item_ref" optional="show"/>
-                            <field name="pieces" optional="hide"/>
-                            <field name="product_code" optional="show"/>
-                            <field name="purchase_line_id" readonly="state == 'received'" optional="show"
-                                   options="{'no_create': True}"/>
-                            <field name="surface" optional="show"/>
-                            <field name="size"/>
-                            <field name="net_weight" sum="N.W"/>
-                            <field name="gross_weight" sum="G.W" optional="show"/>
-                            <field name="thickness_width" optional="hide"/>
-                            <field name="approx_kg" optional="hide"/>
-                            <field name="label_no" readonly="state == 'received'"/>
-                            <field name="bl_number" readonly="state == 'received'" optional="show"/>
-                            <field name="bl_net_weight" optional="hide" sum="B/L N.W"/>
-                            <field name="bl_gross_weight" optional="hide" sum="B/L G.W"/>
-                            <field name="container" optional="show"/>
-                            <field name="state" widget="badge"/>
-                            <button name="action_receive" type="object" string="Receive" icon="fa-check"
-                                    class="btn-link" invisible="state == 'received'"/>
-                            <field name="lc_id" column_invisible="True"/>
-                            <field name="company_id" column_invisible="True"/>
-                        </list>
-                    </field>
+                    <notebook>
+                        <page string="Goods Sent" name="goods">
+                            <div class="text-muted mb-2">
+                                What the supplier made ready for this shipment: order lines and the kg that go.
+                            </div>
+                            <field name="goods_ids" readonly="state != 'draft'">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="purchase_line_id" options="{'no_create': True}"/>
+                                    <field name="purchase_id"/>
+                                    <field name="product_id"/>
+                                    <field name="ordered_qty"/>
+                                    <field name="sent_qty" sum="Sent"/>
+                                    <field name="entered_qty" sum="Weighed"/>
+                                    <field name="letter" optional="hide"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Coils &amp; Crates" name="coils">
+                            <div class="text-muted mb-2">
+                                When the goods reach the port, choose the Letter of Credit above, add one line per coil or
+                                crate (label, N.W and G.W) and press Validate Delivery. Every coil or crate becomes its own lot
+                                under the LC.
+                            </div>
+                            <field name="line_ids" context="{'default_packing_id': id}">
+                                <list editable="bottom" decoration-success="state == 'received'">
+                                    <field name="sequence" string="No."/>
+                                    <field name="goods_id" readonly="state == 'received'" options="{'no_create': True}"/>
+                                    <field name="product_id" readonly="state == 'received' or goods_id"
+                                           options="{'no_create': True}" optional="show"/>
+                                    <field name="item_ref" optional="show"/>
+                                    <field name="pieces" optional="hide"/>
+                                    <field name="product_code" optional="hide"/>
+                                    <field name="purchase_line_id" readonly="state == 'received' or goods_id" optional="hide"
+                                           options="{'no_create': True}"/>
+                                    <field name="label_no" readonly="state == 'received'"/>
+                                    <field name="net_weight" sum="N.W" readonly="state == 'received'"/>
+                                    <field name="gross_weight" sum="G.W" readonly="state == 'received'"/>
+                                    <field name="surface" optional="hide"/>
+                                    <field name="size" optional="hide"/>
+                                    <field name="thickness_width" optional="hide"/>
+                                    <field name="approx_kg" optional="hide"/>
+                                    <field name="bl_number" readonly="state == 'received'" optional="hide"/>
+                                    <field name="bl_net_weight" optional="hide" sum="B/L N.W"/>
+                                    <field name="bl_gross_weight" optional="hide" sum="B/L G.W"/>
+                                    <field name="container" optional="show"/>
+                                    <field name="state" widget="badge"/>
+                                    <button name="action_receive" type="object" string="Receive" icon="fa-check"
+                                            class="btn-link" invisible="state == 'received'"/>
+                                    <field name="lc_id" column_invisible="True"/>
+                                    <field name="company_id" column_invisible="True"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
                 </sheet>
                 <chatter/>
             </form>
@@ -77,14 +105,15 @@
         <field name="name">metal.packing.list.list</field>
         <field name="model">metal.packing.list</field>
         <field name="arch" type="xml">
-            <list string="Packing Lists">
+            <list string="Shipping Lists">
                 <field name="name"/>
-                <field name="packing_no" optional="hide"/>
-                <field name="quality" optional="show"/>
                 <field name="date"/>
-                <field name="purchase_id" optional="show"/>
+                <field name="partner_id" optional="show"/>
+                <field name="purchase_ids" widget="many2many_tags" optional="show"/>
                 <field name="lc_id"/>
-                <field name="shipment_id" optional="show"/>
+                <field name="shipment_id" optional="hide"/>
+                <field name="quality" optional="hide"/>
+                <field name="sent_weight" sum="Sent" optional="show"/>
                 <field name="received_count" string="Received"/>
                 <field name="total_count" string="Coils"/>
                 <field name="net_weight" sum="Net Weight"/>
@@ -99,17 +128,18 @@
         <field name="model">metal.packing.list</field>
         <field name="arch" type="xml">
             <search>
-                <field name="name" string="Packing List" filter_domain="['|', '|', ('name', 'ilike', self), ('packing_no', 'ilike', self), ('quality', 'ilike', self)]"/>
-                <field name="purchase_id"/>
+                <field name="name" string="Shipping List"/>
+                <field name="purchase_ids" string="Purchase Order"
+                       filter_domain="['|', ('goods_ids.purchase_id', 'ilike', self), ('line_ids.purchase_order_id', 'ilike', self)]"/>
                 <field name="lc_id"/>
                 <field name="partner_id"/>
                 <field name="quality"/>
-                <filter name="to_receive" string="To Receive" domain="[('state', '!=', 'done')]"/>
-                <filter name="from_purchase" string="Entered on a Purchase Order" domain="[('purchase_id', '!=', False)]"/>
+                <filter name="on_the_way" string="On the Way" domain="[('state', '=', 'draft')]"/>
+                <filter name="no_lc" string="Not Under an LC" domain="[('lc_id', '=', False)]"/>
+                <filter name="archived" string="Cancelled" domain="[('active', '=', False)]"/>
                 <group>
-                    <filter name="group_purchase" string="Purchase Order" context="{'group_by': 'purchase_id'}"/>
                     <filter name="group_lc" string="Letter of Credit" context="{'group_by': 'lc_id'}"/>
-                    <filter name="group_quality" string="Quality" context="{'group_by': 'quality'}"/>
+                    <filter name="group_partner" string="Supplier" context="{'group_by': 'partner_id'}"/>
                     <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
                 </group>
             </search>
@@ -159,14 +189,14 @@
     </record>
 
     <record id="action_metal_packing_list" model="ir.actions.act_window">
-        <field name="name">Packing Lists</field>
+        <field name="name">Shipping Lists</field>
         <field name="res_model">metal.packing.list</field>
         <field name="view_mode">list,kanban,form</field>
         <field name="search_view_id" ref="view_metal_packing_list_search"/>
         <field name="help" type="html">
-            <p class="o_view_nocontent_smiling_face">Enter the supplier's packing list</p>
-            <p>Enter it from the purchase order (Add Packing List) or here. One line per coil with its label, weight and container. Import the supplier's Excel file with
-               Favorites &#8250; Import records, then receive the coils one by one at the gate.</p>
+            <p class="o_view_nocontent_smiling_face">No shipping list yet</p>
+            <p>When the supplier makes goods ready, open the purchase order and press Create Shipping List. When the
+               goods reach the port, choose the Letter of Credit, enter the coils and crates and validate the delivery.</p>
         </field>
     </record>
 

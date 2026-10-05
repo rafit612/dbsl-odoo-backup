@@ -518,45 +518,62 @@ check('24.3', 'extra follows the base price', (thick_v.lst_price, thick_v.price_
 thick_v.mt_variant_price = 0.0
 check('24.3', 'emptied: back to base + attribute extra', thick_v.lst_price, 125.0)
 
-# ---------------------------------------------------------------- Part 25: packing list on the purchase order
-po3 = env['purchase.order'].create({'partner_id': vendor.id, 'mt_lc_id': lc2.id, 'order_line': [Command.create({
-    'product_id': ss.id, 'mt_count_qty': 2, 'product_qty': 2000.0, 'price_unit': 250.0})]})
-new_packing = po3.action_mt_new_packing_list()['context']
-check('25.1', 'new packing list knows the order and the LC', (new_packing['default_purchase_id'], new_packing['default_lc_id']), (po3.id, lc2.id))
-pl3 = env['metal.packing.list'].create({
-    'packing_no': 'T038A', 'quality': '7K', 'purchase_id': po3.id, 'lc_id': lc2.id,
-    'line_ids': [Command.create({'sequence': 1, 'product_id': ss.id, 'purchase_line_id': po3.order_line.id,
-                                 'net_weight': 1000.0, 'label_no': 'T038A.01'})]})
-check('25.1', 'name is packing no. and quality', (pl3.name, pl3.packing_no, pl3.quality), ('T038A-7K', 'T038A', '7K'))
-po3.invalidate_recordset()
-lc2.invalidate_recordset()
-check('25.2', 'order and LC count their packing lists', (po3.mt_packing_count, lc2.packing_count), (1, 2))
-
-# ---------------------------------------------------------------- Part 26: one order line = one coil or crate
+# ---------------------------------------------------------------- Part 25: shipping lists, the LC at the port
 crate_uom = env.ref('dotbd_metal_trade.uom_crate')
 mother_uom = env.ref('dotbd_metal_trade.uom_mother_coil')
 mc_prod = env['product.product'].create({
-    'name': 'SS Mother Coil (Part 26)', 'type': 'consu', 'is_storable': True, 'tracking': 'lot', 'uom_id': kg.id,
-    'categ_id': ss.categ_id.id, 'mt_form_ids': [Command.create({'count_uom_id': mother_uom.id, 'mt_track_single': True})]})
+    'name': 'SS Mother Coil (Part 25)', 'type': 'consu', 'is_storable': True, 'tracking': 'lot', 'uom_id': kg.id,
+    'categ_id': ss.categ_id.id, 'mt_form_ids': [Command.create({'count_uom_id': mother_uom.id})]})
 cr_prod = env['product.product'].create({
-    'name': 'SS Crate (Part 26)', 'type': 'consu', 'is_storable': True, 'tracking': 'lot', 'uom_id': kg.id,
-    'categ_id': ss.categ_id.id,
-    'mt_form_ids': [Command.create({'count_uom_id': crate_uom.id, 'mt_track_single': True, 'piece_count': 12})]})
-po4 = env['purchase.order'].create({
-    'partner_id': vendor.id, 'mt_lc_id': lc2.id, 'mt_packing_no': 'T070A', 'mt_quality': '2B',
-    'order_line': [Command.create({'product_id': prod.id, 'product_qty': w, 'mt_gross_weight': g, 'price_unit': 250.0,
-                                   'mt_count_uom_id': prod.mt_form_ids.count_uom_id.id})
-                   for prod, w, g in ((mc_prod, 1010.0, 1030.0), (mc_prod, 995.0, 1015.0), (cr_prod, 600.0, 640.0))]})
-check('26.1', 'labels from the packing no., count 1', (po4.order_line.mapped('mt_label_no'), po4.order_line.mapped('mt_count_qty')),
-      (['T070A.01', 'T070A.02', 'T070A.03'], [1.0, 1.0, 1.0]))
-rows4 = po4.mt_packing_id.line_ids.sorted('sequence')
-check('26.2', 'packing list made from the lines', (po4.mt_packing_id.name, rows4.mapped('item_ref'), rows4.mapped('pieces')),
-      ('T070A-2B', ['Coil 1', 'Coil 2', 'Crate 1'], [0, 0, 12]))
-check('26.2', 'N.W / G.W on the rows', (rows4.mapped('net_weight'), rows4.mapped('gross_weight')),
-      ([1010.0, 995.0, 600.0], [1030.0, 1015.0, 640.0]))
-po4.button_confirm()
-check('26.3', 'receipt lots named after the labels', sorted(po4.picking_ids.move_ids.move_line_ids.mapped('lot_name')),
-      ['T070A.01', 'T070A.02', 'T070A.03'])
+    'name': 'SS Crate (Part 25)', 'type': 'consu', 'is_storable': True, 'tracking': 'lot', 'uom_id': kg.id,
+    'categ_id': ss.categ_id.id, 'mt_form_ids': [Command.create({'count_uom_id': crate_uom.id, 'piece_count': 12})]})
+
+
+def purchase(lines):
+    order = env['purchase.order'].create({'partner_id': vendor.id, 'order_line': [
+        Command.create({'product_id': p.id, 'product_qty': q, 'price_unit': 250.0}) for p, q in lines]})
+    order.button_confirm()
+    return order
+
+
+def ship(orders, send=None):
+    wizard = env['metal.shipping.wizard'].with_context(active_model='purchase.order', active_ids=orders.ids).create({})
+    for row in wizard.line_ids:
+        if send is not None:
+            if row.purchase_line_id in send:
+                row.qty = send[row.purchase_line_id]
+            else:
+                row.selected = False
+    return env['metal.packing.list'].browse(wizard.action_create()['res_id'])
+
+
+t1 = purchase([(mc_prod, 10000.0), (cr_prod, 600.0)])
+t2 = purchase([(mc_prod, 6000.0)])
+check('25.1', 'purchase orders carry no LC', (t1.mt_lc_id, t2.mt_lc_id), (env['metal.lc'], env['metal.lc']))
+sl_a = ship(t1, {t1.order_line[0]: 6000.0, t1.order_line[1]: 600.0})
+check('25.2', 'first shipment = order number + A', (sl_a.name, sl_a.goods_ids.mapped('sent_qty')), (t1.name + 'A', [6000.0, 600.0]))
+sl_b = ship(t1 | t2, {t1.order_line[0]: 4000.0, t2.order_line: 6000.0})
+check('25.2', 'two orders: combined number, each its own letter', sl_b.name, '%sB-%sA' % (t1.name, t2.name))
+goods_mc, goods_cr = sl_a.goods_ids.sorted('sequence')
+rows = env['metal.packing.list.line'].create(
+    [{'packing_id': sl_a.id, 'goods_id': goods_mc.id, 'net_weight': w, 'gross_weight': w + 30.0} for w in (3010.0, 2990.0)]
+    + [{'packing_id': sl_a.id, 'goods_id': goods_cr.id, 'net_weight': 600.0, 'gross_weight': 640.0}])
+check('25.3', 'labels made from the list number', rows.mapped('label_no'), [t1.name + 'A.01', t1.name + 'A.02', t1.name + 'A.03'])
+check('25.3', 'coil / crate numbers per product, crate holds 12 pieces', (rows.mapped('item_ref'), rows.mapped('pieces')), (['Coil 1', 'Coil 2', 'Crate 1'], [0, 0, 12]))
+try:
+    sl_a.action_validate_delivery()
+    blocked = False
+except Exception:
+    blocked = True
+check('25.3', 'no validation without the LC', blocked, True)
+sl_a.write({'lc_id': lc2.id, 'bl_number': 'BL-7001'})
+sl_a.action_validate_delivery()
+lots_a = env['stock.lot'].search([('name', '=like', t1.name + 'A.%')])
+check('25.3', 'lots named after the labels', sorted(lots_a.mapped('name')), [t1.name + 'A.01', t1.name + 'A.02', t1.name + 'A.03'])
+check('25.3', 'every lot is under the LC', set(lots_a.mapped('mt_lc_id').ids), {lc2.id})
+check('25.3', 'order goes under the LC; shipment made with the B/L', (t1.mt_lc_id == lc2, sl_a.shipment_id.bl_number, sl_a.state), (True, 'BL-7001', 'done'))
+rest = t1.picking_ids.filtered(lambda p: p.state not in ('done', 'cancel'))
+check('25.3', 'the rest of the order waits for the next shipment', sorted(rest.move_ids.mapped('product_uom_qty')), [4000.0])
 
 env.cr.commit()
 print('WALKTHROUGH %s: %d checks, %d failed' % ('OK' if all(RESULTS) else 'FAILED', len(RESULTS), RESULTS.count(False)))

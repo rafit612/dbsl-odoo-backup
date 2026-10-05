@@ -1,0 +1,176 @@
+from odoo import Command
+from odoo.exceptions import UserError
+from odoo.tests import Form, tagged
+
+from .common import MetalTradeCommon
+
+
+@tagged('post_install', '-at_install')
+class TestShippingList(MetalTradeCommon):
+    """The supplier ships part of an order: a shipping list T038A, T038B...; the LC comes at the port (client 2026-10-05)."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.uom_crate = cls.env.ref('dotbd_metal_trade.uom_crate')
+        cls.coil = cls._product('SS Mother Coil (ship)', [(cls.uom_mother, 0.0)], cost=300.0, price=330.0)
+        cls.crate = cls._product('SS Crate (ship)', [(cls.uom_crate, 0.0)], cost=300.0, price=330.0)
+        cls.crate.mt_form_ids.write({'piece_count': 12})
+        cls.lc = cls.env['metal.lc'].create({
+            'name': 'LC-SL-001', 'partner_id': cls.vendor.id, 'currency_id': cls.company.currency_id.id,
+            'amount': 5000000.0})
+        cls.lc.action_open()
+        cls.lc2 = cls.env['metal.lc'].create({
+            'name': 'LC-SL-002', 'partner_id': cls.vendor.id, 'currency_id': cls.company.currency_id.id,
+            'amount': 5000000.0})
+        cls.po1 = cls._po(cls, [(cls.coil, 10000.0), (cls.crate, 600.0)])
+        cls.po2 = cls._po(cls, [(cls.coil, 6000.0)])
+
+    def _po(self, lines, vendor=None):
+        order = self.env['purchase.order'].create({
+            'partner_id': (vendor or self.vendor).id,
+            'order_line': [Command.create({'product_id': p.id, 'product_qty': q, 'price_unit': 300.0}) for p, q in lines]})
+        order.button_confirm()
+        return order
+
+    def _wizard(self, orders, send=None):
+        """Create a shipping list through the wizard; send = {order line: kg}, others are left out."""
+        wizard = self.env['metal.shipping.wizard'].with_context(
+            active_model='purchase.order', active_ids=orders.ids).create({})
+        for row in wizard.line_ids:
+            if send is None:
+                continue
+            if row.purchase_line_id in send:
+                row.qty = send[row.purchase_line_id]
+            else:
+                row.selected = False
+        action = wizard.action_create()
+        return self.env['metal.packing.list'].browse(action['res_id'])
+
+    def _coils(self, packing, goods, weights):
+        return self.env['metal.packing.list.line'].create([{
+            'packing_id': packing.id, 'goods_id': goods.id, 'net_weight': w, 'gross_weight': w + 25.0}
+            for w in weights])
+
+    def test_the_number_is_the_order_number_and_a_letter(self):
+        first_line = self.po1.order_line[0]
+        first = self._wizard(self.po1, {first_line: 6000.0})
+        self.assertEqual(first.name, '%sA' % self.po1.name)
+        self.assertEqual(first.goods_ids.sent_qty, 6000.0)
+        self.assertEqual(first.state, 'draft')
+        # the rest of the order goes later: the wizard only offers what is left, and the letter moves on
+        wizard = self.env['metal.shipping.wizard'].with_context(
+            active_model='purchase.order', active_ids=self.po1.ids).create({})
+        left = {row.purchase_line_id: (row.sent_qty, row.qty) for row in wizard.line_ids}
+        self.assertEqual(left[first_line], (6000.0, 4000.0))
+        self.assertEqual(left[self.po1.order_line[1]], (0.0, 600.0))
+        second = self._wizard(self.po1)
+        self.assertEqual(second.name, '%sB' % self.po1.name)
+        self.assertEqual(second.goods_ids.mapped('sent_qty'), [4000.0, 600.0])
+
+    def test_goods_of_two_orders_give_a_combined_number_with_each_orders_own_letter(self):
+        self._wizard(self.po1, {self.po1.order_line[0]: 6000.0})  # po1 -> A
+        both = self._wizard(self.po1 | self.po2, {self.po1.order_line[0]: 4000.0, self.po2.order_line: 6000.0})
+        self.assertEqual(both.name, '%sB-%sA' % (self.po1.name, self.po2.name))
+        self.assertEqual(sorted(both.purchase_ids.mapped('name')), sorted([self.po1.name, self.po2.name]))
+
+    def test_one_supplier_per_list_and_only_confirmed_orders(self):
+        other_vendor = self.env['res.partner'].create({'name': 'Other Vendor', 'is_company': True})
+        other = self._po([(self.coil, 100.0)], vendor=other_vendor)
+        with self.assertRaises(UserError):
+            self.env['metal.shipping.wizard'].with_context(
+                active_model='purchase.order', active_ids=(self.po1 | other).ids).create({})
+        draft = self.env['purchase.order'].create({
+            'partner_id': self.vendor.id, 'order_line': [Command.create({
+                'product_id': self.coil.id, 'product_qty': 10.0, 'price_unit': 1.0})]})
+        with self.assertRaises(UserError):
+            draft.action_mt_new_packing_list()
+
+    def test_every_coil_gets_its_label_from_its_own_order(self):
+        packing = self._wizard(self.po1 | self.po2, {self.po1.order_line[0]: 6000.0, self.po2.order_line: 6000.0})
+        goods1 = packing.goods_ids.filtered(lambda g: g.purchase_id == self.po1)
+        goods2 = packing.goods_ids.filtered(lambda g: g.purchase_id == self.po2)
+        rows1 = self._coils(packing, goods1, [3010.0, 2990.0])
+        rows2 = self._coils(packing, goods2, [6000.0])
+        self.assertEqual(rows1.mapped('label_no'), ['%sA.01' % self.po1.name, '%sA.02' % self.po1.name])
+        self.assertEqual(rows2.label_no, '%sA.01' % self.po2.name)
+        self.assertEqual((rows1[0].product_id, rows1[0].purchase_line_id), (self.coil, self.po1.order_line[0]))
+        self.assertEqual(rows1.mapped('item_ref'), ['Coil 1', 'Coil 2'])
+        self.assertEqual(goods1.entered_qty, 6000.0)
+
+    def test_the_delivery_cannot_be_validated_without_the_lc_or_the_coils(self):
+        packing = self._wizard(self.po1, {self.po1.order_line[0]: 6000.0})
+        self._coils(packing, packing.goods_ids, [3010.0])
+        with self.assertRaises(UserError):  # no LC yet
+            packing.action_validate_delivery()
+        packing.lc_id = self.lc
+        empty = self._wizard(self.po2)
+        empty.lc_id = self.lc
+        with self.assertRaises(UserError):  # no coils entered
+            empty.action_validate_delivery()
+
+    def test_validating_puts_the_goods_under_the_lc_and_names_each_lot_after_its_label(self):
+        packing = self._wizard(self.po1, {self.po1.order_line[0]: 6000.0, self.po1.order_line[1]: 600.0})
+        coil_goods, crate_goods = packing.goods_ids.sorted('sequence')
+        self._coils(packing, coil_goods, [3010.0, 2990.0])
+        self._coils(packing, crate_goods, [600.0])
+        packing.write({'lc_id': self.lc.id, 'bl_number': 'BL-5521'})
+        self.assertFalse(self.po1.mt_lc_id)
+        packing.action_validate_delivery()
+        prefix = '%sA' % self.po1.name
+        self.assertEqual(packing.state, 'done')
+        self.assertEqual(self.po1.mt_lc_id, self.lc)
+        lots = self.env['stock.lot'].search([('mt_lc_id', '=', self.lc.id)])
+        self.assertEqual(sorted(lots.mapped('name')), ['%s.01' % prefix, '%s.02' % prefix, '%s.03' % prefix])
+        self.assertEqual(set(lots.mapped('mt_shipment_id')), {packing.shipment_id})
+        # a shipment was made for the LC, with the B/L and one line per order line
+        self.assertEqual((packing.shipment_id.lc_id, packing.shipment_id.bl_number), (self.lc, 'BL-5521'))
+        self.assertEqual(sorted(packing.shipment_id.line_ids.mapped('qty')), [600.0, 6000.0])
+        # 6,000 of 10,000 kg came: the rest waits on a backorder receipt for the next shipment
+        receipt = self.po1.picking_ids.filtered(lambda p: p.state == 'done')
+        self.assertEqual(sum(receipt.move_ids.filtered(lambda m: m.product_id == self.coil).mapped('quantity')), 6000.0)
+        backorder = self.po1.picking_ids - receipt
+        self.assertEqual(backorder.move_ids.product_uom_qty, 4000.0)
+
+    def test_the_next_shipment_of_the_order_goes_under_the_same_lc_only(self):
+        first = self._wizard(self.po1, {self.po1.order_line[0]: 6000.0})
+        self._coils(first, first.goods_ids, [6000.0])
+        first.lc_id = self.lc
+        first.action_validate_delivery()
+        second = self._wizard(self.po1, {self.po1.order_line[0]: 4000.0})
+        self.assertEqual(second.name, '%sB' % self.po1.name)
+        self._coils(second, second.goods_ids, [4000.0])
+        second.lc_id = self.lc2
+        with self.assertRaises(UserError):  # one purchase order stays under one LC
+            second.action_validate_delivery()
+        second.lc_id = self.lc
+        second.action_validate_delivery()
+        self.assertEqual(second.state, 'done')
+        self.assertEqual(second.line_ids.label_no, '%sB.01' % self.po1.name)
+
+    def test_a_cancelled_list_frees_its_goods(self):
+        packing = self._wizard(self.po2)
+        self.assertEqual(packing.goods_ids.sent_qty, 6000.0)
+        packing.active = False
+        wizard = self.env['metal.shipping.wizard'].with_context(
+            active_model='purchase.order', active_ids=self.po2.ids).create({})
+        self.assertEqual(wizard.line_ids.qty, 6000.0)
+        self.assertEqual(self._wizard(self.po2).name, '%sA' % self.po2.name)
+
+    def test_the_order_counts_its_shipping_lists(self):
+        self._wizard(self.po1, {self.po1.order_line[0]: 6000.0})
+        self._wizard(self.po1)
+        self.po1.invalidate_recordset()
+        self.assertEqual(self.po1.mt_packing_count, 2)
+        action = self.po1.action_mt_view_packing_lists()
+        self.assertEqual(len(self.env['metal.packing.list'].search(action['domain'])), 2)
+
+    def test_the_form_gives_the_label_while_the_coil_is_typed(self):
+        packing = self._wizard(self.po1, {self.po1.order_line[0]: 6000.0})
+        with Form(packing) as form:
+            for number, weight in ((1, 3010.0), (2, 2990.0)):
+                with form.line_ids.new() as line:
+                    line.goods_id = packing.goods_ids
+                    self.assertEqual(line.label_no, '%sA.%02d' % (self.po1.name, number))
+                    line.net_weight = weight
+        self.assertEqual(packing.line_ids.mapped('label_no'), ['%sA.01' % self.po1.name, '%sA.02' % self.po1.name])

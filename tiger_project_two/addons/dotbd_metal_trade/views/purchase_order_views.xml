@@ -6,50 +6,22 @@
         <field name="inherit_id" ref="purchase.purchase_order_form"/>
         <field name="arch" type="xml">
             <xpath expr="//header" position="inside">
-                <button name="action_mt_new_packing_list" type="object" string="Add Packing List"
-                        invisible="not mt_lc_id or state == 'cancel'" groups="dotbd_metal_trade.group_lc_user"/>
+                <button name="action_mt_new_packing_list" type="object" string="Create Shipping List"
+                        invisible="state not in ('purchase', 'done')" groups="dotbd_metal_trade.group_lc_user"/>
             </xpath>
             <xpath expr="//div[@name='button_box']" position="inside">
                 <button name="action_mt_view_packing_lists" type="object" class="oe_stat_button" icon="fa-list-alt"
-                        invisible="not mt_lc_id and not mt_packing_count" groups="dotbd_metal_trade.group_lc_user">
-                    <field name="mt_packing_count" widget="statinfo" string="Packing Lists"/>
+                        invisible="not mt_packing_count" groups="dotbd_metal_trade.group_lc_user">
+                    <field name="mt_packing_count" widget="statinfo" string="Shipping Lists"/>
                 </button>
             </xpath>
             <xpath expr="//field[@name='partner_ref']" position="after">
-                <field name="mt_lc_id" context="{'default_partner_id': partner_id}"/>
-                <field name="mt_packing_no" placeholder="e.g. T038A"/>
-                <field name="mt_quality" placeholder="e.g. 7K"/>
-                <field name="mt_packing_id" invisible="not mt_packing_id" groups="dotbd_metal_trade.group_lc_user"/>
+                <field name="mt_lc_id" readonly="1" invisible="not mt_lc_id"/>  <!-- set when the goods reach the port -->
             </xpath>
             <xpath expr="//field[@name='order_line']/list/field[@name='product_qty']" position="before">
                 <field name="mt_allowed_count_uom_ids" column_invisible="True"/>
-                <field name="mt_count_uom_id" string="Coil / Crate" optional="hide" options="{'no_create': True}"/>
-                <field name="mt_count_qty" string="Count" optional="hide"/>
-            </xpath>
-            <xpath expr="//field[@name='order_line']/list/field[@name='product_qty']" position="attributes">
-                <attribute name="string">N.W (kg)</attribute>
-            </xpath>
-            <xpath expr="//field[@name='order_line']/list/field[@name='product_qty']" position="after">
-                <field name="mt_gross_weight" optional="show"/>
-                <field name="mt_label_no" optional="show"/>
-            </xpath>
-            <xpath expr="//notebook" position="inside">
-                <page string="Coils &amp; Crates" name="mt_packing" invisible="not mt_packing_line_ids"
-                      groups="dotbd_metal_trade.group_lc_user,stock.group_stock_user">
-                    <div class="text-muted mb-2">Made for you from the order lines: one row per coil or crate, numbered per product.</div>
-                    <field name="mt_packing_line_ids" nolabel="1">
-                        <list create="false" delete="false" decoration-success="state == 'received'">
-                            <field name="sequence" string="No."/>
-                            <field name="product_id"/>
-                            <field name="item_ref"/>
-                            <field name="label_no"/>
-                            <field name="net_weight" sum="N.W"/>
-                            <field name="gross_weight" sum="G.W"/>
-                            <field name="pieces" optional="show"/>
-                            <field name="state" widget="badge"/>
-                        </list>
-                    </field>
-                </page>
+                <field name="mt_count_uom_id" optional="hide" options="{'no_create': True}"/>
+                <field name="mt_count_qty" optional="hide"/>
             </xpath>
         </field>
     </record>

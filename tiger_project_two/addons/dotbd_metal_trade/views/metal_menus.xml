@@ -60,7 +60,7 @@
     <menuitem id="menu_lc_lcs" name="Letters of Credit" parent="menu_lc_operations" sequence="1" action="action_metal_lc"/>
     <menuitem id="menu_lc_shipments" name="Shipments" parent="menu_lc_operations" sequence="2"
               action="action_metal_lc_shipment"/>
-    <menuitem id="menu_lc_packing" name="Packing Lists" parent="menu_lc_operations" sequence="3"
+    <menuitem id="menu_lc_packing" name="Shipping Lists" parent="menu_lc_operations" sequence="3"
               action="action_metal_packing_list"/>
     <menuitem id="menu_lc_receive_labels" name="Receive Coils by Label" parent="menu_lc_operations" sequence="4"
               action="action_metal_packing_receive"/>

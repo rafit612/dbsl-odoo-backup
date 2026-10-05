@@ -124,9 +124,6 @@ class StockMove(models.Model):
 
     # ------------------------------------------------------------------ LC lots on receipt
 
-    mt_label_no = fields.Char('Label No.', related='purchase_line_id.mt_label_no')
-    mt_gross_weight = fields.Float('G.W (kg)', related='purchase_line_id.mt_gross_weight', digits='Product Unit')
-
     def _mt_lc(self):
         self.ensure_one()
         return self.purchase_line_id.order_id.mt_lc_id
@@ -135,11 +132,7 @@ class StockMove(models.Model):
         vals = super()._prepare_move_line_vals(quantity=quantity, reserved_quant=reserved_quant)
         vals['mt_count_uom_id'] = self.mt_count_uom_id.id
         lc = self._mt_lc()
-        label = self.purchase_line_id.mt_label_no
-        if (label and not vals.get('lot_id') and self.product_id.tracking == 'lot'
-                and self.picking_type_id.use_create_lots):
-            vals['lot_name'] = label  # one coil or crate, its own lot named by its label
-        elif (lc and not vals.get('lot_id') and self.product_id.tracking == 'lot'
+        if (lc and not vals.get('lot_id') and self.product_id.tracking == 'lot'
                 and self.picking_type_id.use_create_lots):
             # goods of the second shipment get their own lot, so their costs never average with the first
             shipment = self.picking_id.mt_shipment_id

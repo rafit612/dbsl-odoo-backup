@@ -376,8 +376,8 @@ Source checks: Odoo `sale/report/sale_report.py:51` exposes `order_reference` wi
 **Trap avoided:** core `_set_product_lst_price` writes `lst_price - price_extra` into the *template's* `list_price`, repricing every variant. For a variant with its own price the inverse now edits `mt_variant_price`.
 **Not a feature group (AD-12):** a field on the product form is not an entry point; product edit rights already decide who can type a price. 0 means "not set".
 
-## AD-29 Order line = one coil or crate; labels and the packing list come from the order (2026-10-04)
+## AD-29 Shipping lists: part shipments, the LC at the port (2026-10-05)
 
-**Decision:** gated by the order's Packing No. When set, lines whose form is "Own Lot per Item" get `<packing no>.<NN>` (max + 1 over order lines, packing rows and lots), count 1, and the order's packing list is synced from the lines (`from_order` rows only; sudo, because a buyer needs no LC right to buy).
-**Why N.W = product_qty:** the quantity of the move and of the invoice stays the one source of weight; only the column is relabelled.
-**Receipt:** `_prepare_move_line_vals` sets `lot_name` to the label before the LC-name rule, so a coil's lot is its label; `action_receive` ignores the placeholder of its own move when checking duplicates.
+**Decision:** `metal.packing.list` (UI "Shipping List") is created from the purchase order with the goods and kg sent (`metal.packing.list.goods`); name = order name + letter, joined by `-` for several orders; the letter of an order is the first unused A, B, C... among its active lists. The coil rows (label, N.W, G.W) are entered when the goods reach the port; *Validate Delivery* needs the LC, sets `mt_lc_id` on each order (an order may not already be under another LC), creates a shipment (so landed costs stay per shipment) and receives every row through the existing per-coil engine (`action_receive`: lot = label, backorder for the unsent rest).
+**Why the order carries the LC:** every LC figure (purchased value, receipts, costing, lots) already hangs on `purchase.order.mt_lc_id`; setting it at validation keeps them correct without a second linking model. The limit is one LC per order.
+**Port / factory:** standard two-step reception (Input = Port); nothing custom.

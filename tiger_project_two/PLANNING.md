@@ -52,10 +52,6 @@ Validation: isolated database `tiger2_kpi_20260923`, 8 dashboard regression test
 
 Client finds attribute extra prices hard to maintain. Field `mt_variant_price` on `product.product` (empty = usual pricing). `_compute_product_price_extra` returns `mt_variant_price - list_price` when set, which covers `lst_price`, `_price_compute` (pricelists) and quotation lines because they all read `price_extra`. The Sales Price inverse is redirected to the variant price, otherwise Odoo writes the difference into the template's shared `list_price`.
 
-## Packing list on the purchase order — 2026-10-04
+## Shipping lists — 2026-10-05
 
-Packing list names are `<packing no>-<quality>` (T038A-7K). New `purchase_id` on the header (optional: older lists spanning several orders keep working), entered from the purchase order while buying (the order may still be a quotation). Smart buttons on the order and the LC.
-
-## One order line = one coil or crate — 2026-10-04
-
-The order line is one coil or one crate: N.W is the line quantity, G.W and the label are added, the coil/crate count is 1 and no longer typed. Label = order Packing No. + running number. The packing list (Packing No. + Quality) and its rows are made from the lines by `purchase.order._mt_sync_packing_list` (rows flagged `from_order`; received rows never touched). Receipt move lines are prefilled with lot_name = label.
+T038 is the purchase order number. A shipment is a shipping list: order name + letter (T038A, T038B), combined with a dash for two orders (T038B-T039A). Purchase order lines carry only product and kg (each product is one coil or crate of 12 pieces). The LC is chosen on the shipping list when the goods reach the port; N.W / G.W / label are entered then, at validation. Open: a purchase order stays under one LC (relax later if an order must span two LCs).

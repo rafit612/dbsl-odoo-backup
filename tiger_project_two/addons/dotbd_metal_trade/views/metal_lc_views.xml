@@ -26,7 +26,7 @@
                             <field name="purchase_count" widget="statinfo" string="Purchases"/>
                         </button>
                         <button name="action_view_packing_lists" type="object" class="oe_stat_button" icon="fa-list-alt">
-                            <field name="packing_count" widget="statinfo" string="Packing Lists"/>
+                            <field name="packing_count" widget="statinfo" string="Shipping Lists"/>
                         </button>
                         <button name="action_view_receipts" type="object" class="oe_stat_button" icon="fa-truck">
                             <field name="receipt_count" widget="statinfo" string="Receipts"/>

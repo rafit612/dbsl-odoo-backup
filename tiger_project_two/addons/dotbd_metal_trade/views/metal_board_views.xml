@@ -153,12 +153,12 @@
                 <field name="state"/>
                 <field name="received_count"/>
                 <field name="total_count"/>
-                <field name="purchase_id"/>
+                <field name="purchase_ids"/>
                 <templates>
                     <t t-name="card">
                         <field name="name" class="fw-bold fs-5"/>
                         <field name="lc_id" class="text-muted"/>
-                        <div class="small" t-if="record.purchase_id.raw_value"><field name="purchase_id"/></div>
+                        <div class="small"><field name="purchase_ids" widget="many2many_tags"/></div>
                         <div class="small">B/L <field name="bl_number"/> &#8226; <field name="date" widget="date"/></div>
                         <div class="progress mt-2" style="height: 6px;" role="progressbar" aria-label="Coils received">
                             <div class="progress-bar bg-success"

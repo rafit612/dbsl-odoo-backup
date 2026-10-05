@@ -551,7 +551,7 @@ its own coils and its own costs, so one shipment's duty never lands on another s
 
 ## Part 17 — Receive coil by coil from the packing list
 
-1. **Letters of Credit → Packing Lists → New**: Packing List No. `PL-7781` · LC `LC-0925-002` · Shipment S1 ·
+1. **Letters of Credit → Shipping Lists → New** (a list typed by hand, without the purchase order button): Shipping List No. `PL-7781` · LC `LC-0925-002` · Shipment S1 ·
    B/L No. `BL-5521`.
 2. One line per coil, as on the supplier's list:
 
@@ -849,61 +849,49 @@ The *Variants* list shows **Variant Selling Price** and **Extra Price** columns,
 one go. Typing a *Sales Price* on a variant that already has its own price changes that price only, never the
 template's.
 
-## Part 25 — The packing list on the purchase order
+## Part 25 — Shipping lists: part shipments, and the LC at the port
 
-The supplier's packing list is known when you buy, so it is entered on the purchase order. A packing list is named
-**Packing No. + Quality**, for example `T038A-7K`: `T038A` is the supplier's packing number and `7K` the quality.
-These steps continue with `LC-0925-002` from Part 16.
+The supplier does not send an order in one go. Some goods are ready first, or a part of a quantity, or a whole order.
+Each time goods are sent there is a **shipping list**, named after the purchase order and a letter: **T038A** for the
+first shipment of order T038, **T038B** for the next. Goods of two orders in one shipment give **T038B-T039A**. The goods
+go under a Letter of Credit only when they reach the port.
 
-### Step 25.1 Add the packing list from the order
-*Purchasing → Orders → New*, Vendor as before, **Letter of Credit** `LC-0925-002`, product `SS 304 Coil 2.0 mm`,
-quantity `2000`. Click **Add Packing List** (it appears once the order has an LC).
+Every product is one mother coil or one crate (12 pieces in it), counted by its weight in kg: nobody types a coil or
+crate quantity. The weights of each coil come when the goods arrive.
 
-**Result:** a new packing list that already knows the purchase order and the LC (and the supplier). Type **Packing No.**
-`T038A` and **Quality** `7K`: the title becomes **T038A-7K**. Typing `T038A-7K` in the title fills the two fields the
-other way round. Add the coils (product, N.W, label...) and save. The order may still be a quotation: choosing the
-product fills its order line.
+### Step 25.1 The purchase orders
+Order **T038**: SS Mother Coil `10000` kg, SS Crate `600` kg. Order **T039**: SS Mother Coil `6000` kg. Only the product
+and the kg. No Letter of Credit, no coil weights yet. Confirm both.
 
-### Step 25.2 Find it again
-- The purchase order shows a **Packing Lists** smart button with the number of lists; it opens them.
-- The Letter of Credit shows the same button for **all** its packing lists (many orders, many lists).
-- *Letters of Credit → Packing Lists* lists every packing list, including those entered on a purchase order: columns
-  **Quality** and **Purchase Order**, filter **Entered on a Purchase Order**, group by Quality or Purchase Order.
+### Step 25.2 The supplier sends goods: Create Shipping List
+Open order T038 → **Create Shipping List**. The window lists the order lines with *Ordered*, *Already Sent* and
+*Sent Now*: keep the goods that are ready, type the kg (a part of a line is fine): mother coil `6000`, crate `600`.
 
-A packing list can belong to one purchase order only, and that order must be under the same LC; a coil can then only be
-taken from that order's lines. Older lists without an order keep working as before: the receipt is validated when every
-coil of an order is in.
+**Result:** shipping list **T038A** (state *On the Way*), tab **Goods Sent**. The next time, the window offers what is
+left (mother coil 4,000 kg) and the list is **T038B**. Tick several orders of one supplier in the purchase order list and
+choose *Create Shipping List* from the Action menu to put goods of two orders in one shipment: **T038B-T039A**. Each
+order keeps its own letter. A shipping list holds one supplier's goods. To cancel a list, archive it: its goods can be
+sent again.
 
-## Part 26 — One order line is one coil or one crate
+### Step 25.3 The goods reach the port: validate the delivery
+Open **T038A**. Choose the **Letter of Credit** `LC-0925-002` (and the B/L No.). Tab **Coils & Crates**: add one line per
+coil or crate: choose the *Goods*, and type **N.W** and **G.W**. The **Label No.** is made for you: `T038A.01`,
+`T038A.02`... (`T039A.01` for the goods of order T039). Then **Validate Delivery**.
 
-On a purchase order every product is one mother coil or one crate (12 pieces in it), bought one by one: the order has
-one line per coil or crate and you type only its weight in kg. Nobody types a coil or crate quantity, and the form
-(Coil / Crate) is taken from the product. This is for the purchase order only; sales and deliveries keep their quantities.
-Only a line whose form is counted in pieces gets no label. These steps continue with `LC-0925-002` from Part 16.
+| Goods | N.W (kg) | G.W (kg) | Label |
+|---|---|---|---|
+| SS Mother Coil | 3010 | 3040 | T038A.01 |
+| SS Mother Coil | 2990 | 3020 | T038A.02 |
+| SS Crate | 600 | 640 | T038A.03 |
 
-### Step 26.1 The order lines
-*Purchasing → Orders → New*: Vendor as before, **Letter of Credit** `LC-0925-002`, **Packing No.** `T070A`,
-**Quality** `2B`. Add three lines, choosing the product and typing the weights:
+**Result:** the goods are under the LC; each coil and crate is its own **lot named after its label**, with its real weight
+and the LC on it; a shipment of the LC is made for you, with the B/L; the receipt is validated for the 6,600 kg that came
+and the 4,000 kg still to come wait on a backorder for the next shipment (T038B). Without a Letter of Credit the delivery
+cannot be validated. All the goods of one purchase order go under the same LC.
 
-| Product | N.W (kg) | G.W (kg) |
-|---|---|---|
-| SS Mother Coil | 1010 | 1030 |
-| SS Mother Coil | 995 | 1015 |
-| SS Crate | 600 | 640 |
-
-**Result:** each line shows its **Label No.** by itself, made from the Packing No.: `T070A.01`, `T070A.02`, `T070A.03`;
-a line is one coil or crate, so the count is 1. A line added later gets `T070A.04`. A label is used only once, ever.
-Type the Packing No. last and the labels are filled for the lines already there.
-
-### Step 26.2 The table made for you
-Save. The tab **Coils & Crates** shows one row per coil or crate: **Coil 1**, **Coil 2**, **Crate 1** (numbered per
-product), the label, N.W, G.W and, for a crate, its 12 pieces. Behind it is the packing list **T070A-2B**
-(Packing No. + Quality), made for you and kept in step when you change a line; the **Packing Lists** smart button opens
-it. Rows already received are never changed.
-
-### Step 26.3 The receipt
-Confirm the order. The receipt shows the same lines with their **Label No.**, and each line's lot is named after its
-label (`T070A.01`...), so every coil and crate is one lot with its own weight.
+**Port and factory:** to follow the goods from the port to the factory, set the warehouse to receive in two steps
+(*Inventory → Configuration → Warehouses*) and call its *Input* location "Port": validating the delivery receives the goods
+at the port, and an internal transfer sends them on to the factory. The lot and its LC stay the same.
 
 ---
 
@@ -932,8 +920,7 @@ label (`T070A.01`...), so every coil and crate is one lot with its own weight.
 | Order query and demand not served | 19 | quotation 2,995 kg; 1,005 kg recorded |
 | Market demand, KPIs, LC planning | 20 | 1 demand of 5,000; short of 2,005 → Buy |
 | Amendment, cash part, Incoterm, progress, expiry | 23 | AMD-1 applied; 20,000 cash due; CIF freight refused; to-do created |
-| Packing list on the purchase order | 25 | T038A-7K = T038A + 7K; order 1 list; LC 2 lists |
-| One line = one coil or crate, labels, table made for you | 26 | T070A.01…03; Coil 1, Coil 2, Crate 1 (12 pieces); list T070A-2B |
+| Shipping lists: part shipments, labels, LC at the port | 25 | T038A, T038B-T039A; lots T038A.01…; no validation without LC |
 | Variant selling price | 24 | 2.0 mm: price 130, extra 30; base 110 → extra 20 |
 | Weighbridge, alerts, delivery report | 21 | net 3,010, difference 15; alert Low; WH 2,995 kg |
 

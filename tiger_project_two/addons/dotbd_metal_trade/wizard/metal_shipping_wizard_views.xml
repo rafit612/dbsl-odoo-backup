@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_metal_shipping_wizard_form" model="ir.ui.view">
+        <field name="name">metal.shipping.wizard.form</field>
+        <field name="model">metal.shipping.wizard</field>
+        <field name="arch" type="xml">
+            <form string="New Shipping List">
+                <div class="text-muted mb-2">
+                    The supplier made some goods ready and sends them. Tick the order lines and type the kg that go in this
+                    shipment: the whole line or a part of it. The shipping list number is the purchase order number and a
+                    letter (T038A, then T038B for the next shipment).
+                </div>
+                <group>
+                    <group>
+                        <field name="partner_id"/>
+                        <field name="date"/>
+                    </group>
+                    <group>
+                        <field name="bl_number"/>
+                        <field name="company_id" invisible="1"/>
+                    </group>
+                </group>
+                <field name="line_ids" nolabel="1">
+                    <list editable="bottom" create="false" delete="false">
+                        <field name="selected"/>
+                        <field name="purchase_id"/>
+                        <field name="product_id"/>
+                        <field name="ordered_qty"/>
+                        <field name="sent_qty"/>
+                        <field name="qty"/>
+                        <field name="purchase_line_id" column_invisible="True"/>
+                    </list>
+                </field>
+                <footer>
+                    <button name="action_create" type="object" string="Create Shipping List" class="btn-primary"/>
+                    <button string="Cancel" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- also from the purchase order list: tick several orders of one supplier -->
+    <record id="action_metal_shipping_wizard" model="ir.actions.act_window">
+        <field name="name">Create Shipping List</field>
+        <field name="res_model">metal.shipping.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="binding_model_id" ref="purchase.model_purchase_order"/>
+        <field name="binding_view_types">list</field>
+        <field name="group_ids" eval="[Command.link(ref('dotbd_metal_trade.group_lc_user'))]"/>
+    </record>
+</odoo>

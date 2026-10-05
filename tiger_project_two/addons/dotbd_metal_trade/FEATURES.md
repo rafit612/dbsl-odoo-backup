@@ -56,13 +56,14 @@ numbers, and `03_ARCHITECTURE.md` for the technical decisions behind each item.
   adjust/short and the amount still due.
 - **Incoterms** on each shipment: a charge the Incoterm already covers (sea freight or insurance on CIF) cannot be
   added twice by mistake.
-- **Packing list on the purchase order**: a list is named *Packing No. + Quality* (T038A-7K). It is entered from the
-  purchase order (Add Packing List, already filled with the order and the LC), shows as a smart button on the order and on
-  the LC, and appears in the Packing Lists menu with its quality and order. Coils can only come from the list's order.
-- **One order line, one coil or crate** (purchase orders only): the line carries only N.W and G.W (no coil, crate or form to type) and a
-  **Label No.** made from the order's Packing No. (T038A.01, T038A.02...), shown while typing. **Crate** is a form that
-  holds 12 pieces. A table of coils and crates (Coil 1, Coil 2, Crate 1... per product) and the packing list are made
-  for you from the lines; the receipt names each coil's lot after its label.
+- **Shipping lists**: the supplier ships an order in parts (some products, a part of a quantity, a whole order). Each
+  shipment is a shipping list named after the purchase order and a letter (T038A, T038B; T038B-T039A for two orders),
+  made from the purchase order (Create Shipping List) with the kg that go. The purchase order carries only the product
+  and the kg; every product is one coil or one crate (12 pieces).
+- **The LC at the port**: when the goods reach the port the list gets its Letter of Credit, the coils and crates are
+  entered (label made from the list number, N.W, G.W) and *Validate Delivery* receives them: every coil or crate is its
+  own lot under the LC, a shipment is made, the rest of the order waits on a backorder. No LC, no validation; one
+  purchase order stays under one LC.
 - **Shipment progress** ("2 / 4 received"), **expiry warnings** (banner, colour in list and kanban, a to-do for the
   responsible person 30, 15 and 7 days before), and the **LC amount in the company currency** at the bank's rate.
 - **Margin released shipment by shipment**: each shipment's share of the margin (by invoice value) is released back
