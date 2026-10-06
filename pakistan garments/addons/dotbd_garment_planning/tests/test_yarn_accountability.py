@@ -153,3 +153,53 @@ class TestYarnAccountability(GarmentCommon):
             'plan_id': self.plan.id, 'fabric_plan_id': self.fabric.id, 'vendor_id': self.knitter.id})
         with self.assertRaises(ValidationError):
             record.line_ids = [(0, 0, {'product_id': self.cotton.id, 'qty': 0.0})]
+
+    def test_a_return_cannot_carry_yarn_the_allocation_never_issued(self):
+        """Client questionnaire, points 5 and 17: the wrong yarn must not reach stock.
+
+        The knitter returns leftovers from one specific issue. A different count coming back means
+        the wrong bag was picked, and once it is received it has polluted stock, costing and the
+        knitter's measured yield.
+        """
+        allocation = self.env['garment.yarn.allocation'].browse(self.fabric.action_create_allocation()['res_id'])
+        allocation.action_issue()
+        issued = allocation.line_ids[0]
+        stranger = self.env['product.product'].create({
+            'name': 'Cotton 40/1 Combed', 'type': 'consu', 'is_storable': True,
+            'garment_item_type': 'yarn', 'uom_id': self.env.ref('uom.product_uom_kgm').id})
+
+        wrong = self.env['garment.yarn.return'].create({
+            'plan_id': self.plan.id, 'fabric_plan_id': self.fabric.id, 'vendor_id': self.knitter.id,
+            'allocation_id': allocation.id,
+            'line_ids': [(0, 0, {'product_id': stranger.id, 'qty': 5.0})]})
+        with self.assertRaises(UserError, msg="yarn outside the allocation must be refused"):
+            wrong.action_confirm()
+        with self.assertRaises(UserError, msg="and refused on the transfer too, not only on confirm"):
+            wrong.action_create_transfer()
+
+        # more than is still out at the knitter is refused as well
+        too_much = self.env['garment.yarn.return'].create({
+            'plan_id': self.plan.id, 'fabric_plan_id': self.fabric.id, 'vendor_id': self.knitter.id,
+            'allocation_id': allocation.id,
+            'line_ids': [(0, 0, {'product_id': issued.product_id.id, 'qty': issued.allocated_kg + 1})]})
+        with self.assertRaises(UserError):
+            too_much.action_confirm()
+
+        # the yarn that really went out, within what went out, is accepted
+        good = self.env['garment.yarn.return'].create({
+            'plan_id': self.plan.id, 'fabric_plan_id': self.fabric.id, 'vendor_id': self.knitter.id,
+            'allocation_id': allocation.id,
+            'line_ids': [(0, 0, {'product_id': issued.product_id.id, 'qty': 1.0})]})
+        good.action_confirm()
+        self.assertEqual(good.state, 'confirmed')
+
+    def test_choosing_the_allocation_fills_in_the_yarn_that_went_out(self):
+        """Point 5: the user should not have to type the yarn at all."""
+        allocation = self.env['garment.yarn.allocation'].browse(self.fabric.action_create_allocation()['res_id'])
+        allocation.action_issue()
+        record = self.env['garment.yarn.return'].new({'vendor_id': self.knitter.id})
+        record.allocation_id = allocation
+        record._onchange_allocation_id()
+        self.assertEqual(record.line_ids.product_id, allocation.line_ids.product_id,
+                         "the allocation's yarn is proposed, and only that yarn")
+        self.assertEqual(record.vendor_id, allocation.knitter_id)

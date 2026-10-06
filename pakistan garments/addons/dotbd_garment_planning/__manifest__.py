@@ -1,6 +1,6 @@
 {
     'name': 'Garment Manufacturing ERP: Yarn, Knitting, Dyeing, Cutting & Export Planning',
-    'version': '19.0.3.26.0',
+    'version': '19.0.3.27.0',
     'category': 'Manufacturing/Manufacturing',
     'summary': 'Garment and apparel manufacturing ERP for knitwear exporters: yarn requirement, knitting and dyeing subcontracting, Time & Action calendar, cutting reconciliation, costing, packing list and export documents',
     'description': """

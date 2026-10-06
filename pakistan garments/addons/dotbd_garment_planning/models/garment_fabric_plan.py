@@ -573,6 +573,7 @@ class GarmentFabricPlan(models.Model):
     def action_generate_bag_register(self):
         """One row per expected bag, pre-filled with the standard weight; the store keeper types the actual one."""
         self.ensure_one()
+        self._garment_check_yarn_quality()
         Bag = self.env['garment.yarn.bag']
         created = Bag
         for line in self.yarn_line_ids:
@@ -623,6 +624,29 @@ class GarmentFabricPlan(models.Model):
 
     def action_view_rolls(self):
         return self.plan_id._garment_action('garment.fabric.roll', self.roll_ids, _('Grey Fabric Rolls'))
+
+    def _garment_check_yarn_quality(self):
+        """No bag register while the yarn of this plan is sitting on a failed inspection (questionnaire point 3).
+
+        Registering bags is the step that accepts the delivery as the factory's own: weights are recorded,
+        the claim against the spinner is calculated and the yarn is treated as usable. Doing that for yarn
+        that failed inspection buries the failure. A Quality Manager can do it anyway.
+        """
+        self.ensure_one()
+        if self.env.user.has_group('dotbd_garment_planning.group_garment_quality_manager'):
+            return
+        failed = self.env['quality.check'].search([
+            ('picking_id', 'in', self.purchase_order_ids.picking_ids.ids),
+            ('quality_state', '=', 'fail'),
+        ]).filtered(lambda c: c.product_id in self.yarn_line_ids.product_id)
+        if failed:
+            raise UserError(_(
+                "%(plan)s has yarn waiting on a failed inspection: %(yarn)s.\n\n"
+                "Settle it first - pass the inspection after a re-test, or record the decision on "
+                "Garments > Quality > Rejected Goods (rework, downgrade, scrap, or return to the supplier). "
+                "A Quality Manager can register the bags anyway.",
+                plan=self.name,
+                yarn=', '.join(check.product_id.display_name for check in failed)))
 
     def action_view_bags(self):
         return self.plan_id._garment_action('garment.yarn.bag', self.bag_ids, _('Bag Register'))

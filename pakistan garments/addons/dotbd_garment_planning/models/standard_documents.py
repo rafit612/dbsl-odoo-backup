@@ -162,9 +162,34 @@ class StockPicking(models.Model):
     garment_packing_plan_ids = fields.One2many('garment.packing.plan', 'picking_id', 'Packing Lists')
 
     def button_validate(self):
+        self._garment_check_failed_quality()
         if not self.env.user.has_group('dotbd_garment_planning.group_garment_delivery_override'):
             self._garment_check_delivery_against_production()
         return super().button_validate()
+
+    def _garment_check_failed_quality(self):
+        """A receipt with a failed garment inspection cannot be put away (questionnaire points 2 and 4).
+
+        Validating it would move failed yarn or fabric into stock, where it is available to a plan and
+        hard to pull back. The check has to be settled first: pass it after a re-test, or decide what
+        happens to the goods on a Rejected Goods record (rework, downgrade, scrap, return to supplier).
+        A Quality Manager can validate anyway, for the cases a rule cannot foresee.
+        """
+        if self.env.user.has_group('dotbd_garment_planning.group_garment_quality_manager'):
+            return
+        for picking in self.filtered(lambda p: p.picking_type_code == 'incoming'
+                                     and p.state not in ('done', 'cancel')):
+            failed = picking.check_ids.filtered(lambda c: c.quality_state == 'fail')
+            garment = failed.filtered(lambda c: c.product_id.garment_item_type in
+                                      ('yarn', 'grey_fabric', 'dyed_fabric'))
+            if garment:
+                raise UserError(_(
+                    "%(picking)s cannot be validated: %(what)s failed inspection.\n\n"
+                    "Settle the inspection first - pass it after a re-test, or open Garments > Quality > "
+                    "Rejected Goods and record the decision (rework, downgrade, scrap, or return to the "
+                    "supplier). A Quality Manager can validate anyway.",
+                    picking=picking.name,
+                    what=', '.join(check.product_id.display_name for check in garment)))
 
     def _garment_check_delivery_against_production(self):
         """DEL-02: a garment sales line cannot ship more than its production orders produced."""

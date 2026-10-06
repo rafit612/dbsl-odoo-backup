@@ -311,6 +311,65 @@ class GarmentYarnReturn(models.Model):
         for record in self:
             record.returned_kg = sum(record.line_ids.mapped('qty'))
 
+    @api.onchange('allocation_id')
+    def _onchange_allocation_id(self):
+        """Pick the allocation and the yarn it issued is already there, with the balance still out.
+
+        Typing the yarn by hand is how the wrong one gets received (client questionnaire, points 5 and 17).
+        """
+        for record in self.filtered('allocation_id'):
+            allocation = record.allocation_id
+            record.vendor_id = allocation.knitter_id
+            record.fabric_plan_id = allocation.fabric_plan_id
+            record.plan_id = allocation.plan_id
+            record.line_ids = [(5, 0, 0)] + [
+                (0, 0, {'product_id': line.product_id.id,
+                        'qty': max(line.allocated_kg - record._garment_returned_before(line.product_id), 0.0)})
+                for line in allocation.line_ids
+            ]
+
+    def _garment_returned_before(self, product):
+        """Kilos of this yarn already committed back against the same allocation, on other documents.
+
+        Only confirmed and received returns count. A draft is somebody still typing, and an abandoned
+        one would otherwise block every later return of that yarn for good.
+        """
+        self.ensure_one()
+        if not self.allocation_id:
+            return 0.0
+        lines = self.env['garment.yarn.return.line'].search([
+            ('return_id.allocation_id', '=', self.allocation_id.id),
+            ('return_id.state', 'in', ('confirmed', 'done')),
+            ('product_id', '=', product.id),
+        ])
+        return sum(lines.filtered(lambda l: l.return_id != self).mapped('qty'))
+
+    def _garment_check_against_allocation(self):
+        """Block yarn the allocation never issued, and quantities above what actually went out.
+
+        The knitter returns leftovers from a specific issue, so a different count or blend coming
+        back means the wrong bag was picked. Catching it here keeps it out of stock, costing and the
+        knitter's yield figures (client questionnaire, points 5 and 17).
+        """
+        for record in self.filtered('allocation_id'):
+            issued = {line.product_id: line.allocated_kg for line in record.allocation_id.line_ids}
+            for line in record.line_ids:
+                if line.product_id not in issued:
+                    raise UserError(_(
+                        "%(yarn)s was never issued on %(allocation)s, so it cannot come back against it.\n\n"
+                        "That allocation issued: %(issued)s.\n\n"
+                        "Receive this yarn on a return without an allocation, or correct the line.",
+                        yarn=line.product_id.display_name, allocation=record.allocation_id.name,
+                        issued=', '.join(product.display_name for product in issued) or _('nothing')))
+                already = record._garment_returned_before(line.product_id)
+                if line.qty > issued[line.product_id] - already + 0.001:
+                    raise UserError(_(
+                        "%(yarn)s: %(back)s kg is more than is still out at the knitter.\n\n"
+                        "Issued on %(allocation)s: %(issued)s kg%(before)s.",
+                        yarn=line.product_id.display_name, back='%.2f' % line.qty,
+                        allocation=record.allocation_id.name, issued='%.2f' % issued[line.product_id],
+                        before=(_(", already returned: %s kg", '%.2f' % already) if already else '')))
+
     @api.model_create_multi
     def create(self, vals_list):
         Fabric = self.env['garment.fabric.plan']
@@ -325,12 +384,14 @@ class GarmentYarnReturn(models.Model):
                 continue
             if not record.line_ids:
                 raise UserError(_("Add the yarn returned on %s.", record.name))
+            record._garment_check_against_allocation()
             record.state = 'confirmed'
         return True
 
     def action_create_transfer(self):
         """A real incoming transfer from the knitter's location, so the yarn is back in stock."""
         created = self.env['stock.picking']
+        self._garment_check_against_allocation()   # also guards a draft sent straight to a transfer
         for record in self:
             if record.state not in ('confirmed', 'draft'):
                 raise UserError(_("Confirm %s first.", record.name))
@@ -397,12 +458,20 @@ class GarmentYarnReturnLine(models.Model):
     company_id = fields.Many2one(related='return_id.company_id', store=True)
     state = fields.Selection(related='return_id.state')
     vendor_id = fields.Many2one(related='return_id.vendor_id', store=True)
+    allocation_product_ids = fields.Many2many('product.product', compute='_compute_allocation_product_ids',
+                                              help="The yarn the chosen allocation issued: the list to pick from.")
     product_id = fields.Many2one('product.product', 'Yarn', required=True,
-                                 domain=[('garment_item_type', '=', 'yarn')])
+                                 domain="allocation_product_ids and [('id', 'in', allocation_product_ids)]"
+                                        " or [('garment_item_type', '=', 'yarn')]")
     qty = fields.Float('Returned KG', digits=(12, 2))
     lot_id = fields.Many2one('stock.lot', 'Lot / Batch', domain="[('product_id', '=', product_id)]")
     bag_ids = fields.Many2many('garment.yarn.bag', string='Bags')
     note = fields.Char('Remarks')
+
+    @api.depends('return_id.allocation_id')
+    def _compute_allocation_product_ids(self):
+        for line in self:
+            line.allocation_product_ids = line.return_id.allocation_id.line_ids.product_id
 
     @api.constrains('qty')
     def _check_qty(self):
