@@ -12,7 +12,7 @@
                 </div>
                 <group>
                     <group>
-                        <field name="partner_id"/>
+                        <field name="partner_id" readonly="1" force_save="1"/>
                         <field name="date"/>
                     </group>
                     <group>
@@ -25,10 +25,10 @@
                         <field name="selected"/>
                         <field name="purchase_id"/>
                         <field name="product_id"/>
-                        <field name="ordered_qty"/>
-                        <field name="sent_qty"/>
+                        <field name="ordered_qty" readonly="1" force_save="1"/>
+                        <field name="sent_qty" readonly="1" force_save="1"/>
                         <field name="qty"/>
-                        <field name="purchase_line_id" column_invisible="True"/>
+                        <field name="purchase_line_id" column_invisible="True" force_save="1"/>
                     </list>
                 </field>
                 <footer>

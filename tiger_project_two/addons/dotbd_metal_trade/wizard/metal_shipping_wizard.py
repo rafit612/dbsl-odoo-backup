@@ -11,7 +11,7 @@ class MetalShippingWizard(models.TransientModel):
     _check_company_auto = True
 
     company_id = fields.Many2one('res.company', required=True, default=lambda self: self.env.company)
-    partner_id = fields.Many2one('res.partner', 'Supplier', readonly=True)
+    partner_id = fields.Many2one('res.partner', 'Supplier')
     date = fields.Date(default=fields.Date.context_today, required=True)
     bl_number = fields.Char('B/L No.', help="If the supplier already gave it.")
     line_ids = fields.One2many('metal.shipping.wizard.line', 'wizard_id', 'Goods')
@@ -69,9 +69,9 @@ class MetalShippingWizardLine(models.TransientModel):
 
     wizard_id = fields.Many2one('metal.shipping.wizard', required=True, ondelete='cascade')
     selected = fields.Boolean('Sent', default=True)
-    purchase_line_id = fields.Many2one('purchase.order.line', 'Order Line', required=True, readonly=True)
+    purchase_line_id = fields.Many2one('purchase.order.line', 'Order Line', required=True)
     purchase_id = fields.Many2one(related='purchase_line_id.order_id', string='Purchase Order')
     product_id = fields.Many2one(related='purchase_line_id.product_id', string='Product')
-    ordered_qty = fields.Float('Ordered (kg)', digits='Product Unit', readonly=True)
-    sent_qty = fields.Float('Already Sent (kg)', digits='Product Unit', readonly=True)
+    ordered_qty = fields.Float('Ordered (kg)', digits='Product Unit')
+    sent_qty = fields.Float('Already Sent (kg)', digits='Product Unit')
     qty = fields.Float('Sent Now (kg)', digits='Product Unit', help="Whole line or a part of it.")

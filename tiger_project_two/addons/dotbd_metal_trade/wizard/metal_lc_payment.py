@@ -15,10 +15,10 @@ class MetalLcPayment(models.TransientModel):
     _description = 'LC Payment'
     _check_company_auto = True
 
-    lc_id = fields.Many2one('metal.lc', 'Letter of Credit', required=True, readonly=True)
+    lc_id = fields.Many2one('metal.lc', 'Letter of Credit', required=True)
     company_id = fields.Many2one(related='lc_id.company_id')
     company_currency_id = fields.Many2one(related='company_id.currency_id', string='Company Currency')
-    currency_id = fields.Many2one('res.currency', 'Currency', readonly=True,
+    currency_id = fields.Many2one('res.currency', 'Currency',
                                   help="The currency of the supplier's invoices.")
     date = fields.Date(required=True, default=fields.Date.context_today)
     journal_id = fields.Many2one('account.journal', 'Paid From', required=True, check_company=True,
@@ -142,7 +142,7 @@ class MetalLcPaymentLine(models.TransientModel):
 
     wizard_id = fields.Many2one('metal.lc.payment', required=True, ondelete='cascade')
     currency_id = fields.Many2one(related='wizard_id.currency_id')
-    bill_id = fields.Many2one('account.move', 'Vendor Bill', required=True, readonly=True)
+    bill_id = fields.Many2one('account.move', 'Vendor Bill', required=True)
     packing_id = fields.Many2one(related='bill_id.mt_packing_id', string='Shipping List')
     invoice_amount = fields.Monetary(related='bill_id.amount_total', currency_field='currency_id', string='Invoice')
     due = fields.Monetary(related='bill_id.amount_residual', currency_field='currency_id', string='Still to Pay')
