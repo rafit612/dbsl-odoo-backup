@@ -77,6 +77,9 @@ class MetalLc(models.Model):
                                    'Margin Entries', readonly=True, copy=False)
     shipment_count = fields.Integer(compute='_compute_counts')
     purchase_ids = fields.One2many('purchase.order', 'mt_lc_id', 'Purchase Orders')
+    all_purchase_ids = fields.Many2many('purchase.order', string='Purchase Orders of this LC', compute='_compute_all_purchase_ids',
+                                        help="Every order with goods sent under this LC, and the orders put on it by hand. "
+                                             "An order can have goods under several LCs: each shipment brings its own LC.")
     landed_cost_ids = fields.One2many('stock.landed.cost', 'mt_lc_id', 'Landed Costs')
     lot_ids = fields.One2many('stock.lot', 'mt_lc_id', 'Lots')
     process_ids = fields.One2many('metal.process.order', 'lc_id', 'Processing Orders')
@@ -115,8 +118,47 @@ class MetalLc(models.Model):
 
     # ------------------------------------------------------------------ computes
 
+    def _mt_goods(self):
+        """The goods sent under this LC (shipping lists whose Letter of Credit is this one)."""
+        self.ensure_one()
+        return self.env['metal.packing.list.goods'].sudo().search([('packing_id.lc_id', '=', self.id)])
+
+    def _mt_legacy_orders(self):
+        """Orders put on this LC by hand that no shipping list has touched: they count whole, as before."""
+        self.ensure_one()
+        Goods = self.env['metal.packing.list.goods'].sudo().with_context(active_test=False)
+        return self.purchase_ids.filtered(lambda o: not Goods.search_count([('purchase_id', '=', o.id)]))
+
+    def _compute_all_purchase_ids(self):
+        for lc in self:
+            lc.all_purchase_ids = lc.purchase_ids | lc._mt_goods().purchase_id
+
+    def _mt_purchase_parts(self):
+        """[(order, untaxed, total, weight)]: what this LC buys. A shipment brings its own LC, so an order whose goods
+        come under two LCs counts here only for the goods sent under this one (client 2026-10-06)."""
+        self.ensure_one()
+        parts = []
+        for goods in self._mt_goods().filtered(lambda g: g.purchase_id.state in ('purchase', 'done')):
+            line = goods.purchase_line_id
+            ratio = goods.sent_qty / line.product_qty if line.product_qty else 0.0
+            weight = line.product_uom_id._compute_quantity(goods.sent_qty, line.product_id.uom_id, round=False)
+            parts.append((line.order_id, line.price_subtotal * ratio, line.price_total * ratio, weight))
+        for order in self._mt_legacy_orders().filtered(lambda o: o.state in ('purchase', 'done')):
+            weight = sum(l.product_uom_id._compute_quantity(l.product_qty, l.product_id.uom_id, round=False)
+                         for l in order.order_line if l.product_id and not l.display_type)
+            parts.append((order, order.amount_untaxed, order.amount_total, weight))
+        return parts
+
     def _mt_receipts(self):
-        return self.purchase_ids.picking_ids.filtered(lambda p: p.picking_type_code == 'incoming' and p.state == 'done')
+        """The done receipts of this LC: those of its shipments, and of the orders put on it by hand."""
+        self.ensure_one()
+        pickings = self.shipment_ids.picking_ids | self._mt_legacy_orders().picking_ids
+        return pickings.filtered(lambda p: p.picking_type_code == 'incoming' and p.state == 'done')
+
+    def _mt_all_receipts(self):
+        self.ensure_one()
+        pickings = self.shipment_ids.picking_ids | self._mt_legacy_orders().picking_ids
+        return pickings.filtered(lambda p: p.picking_type_code == 'incoming')
 
     def _mt_done_lines(self):
         return self.env['stock.move.line'].sudo().search([('lot_id', 'in', self.lot_ids.ids), ('state', '=', 'done')])
@@ -124,9 +166,9 @@ class MetalLc(models.Model):
     def _compute_counts(self):
         for lc in self:
             lines = lc._mt_done_lines()
-            lc.purchase_count = len(lc.purchase_ids)
+            lc.purchase_count = len(lc.all_purchase_ids)
             lc.shipment_count = len(lc.shipment_ids)
-            lc.receipt_count = len(lc.purchase_ids.picking_ids.filtered(lambda p: p.picking_type_code == 'incoming'))
+            lc.receipt_count = len(lc._mt_all_receipts())
             lc.delivery_count = len(lines.filtered(lambda l: l.location_dest_id.usage == 'customer').picking_id)
             lc.lot_count = len(lc.lot_ids)
             lc.landed_cost_count = len(lc.landed_cost_ids)
@@ -142,12 +184,11 @@ class MetalLc(models.Model):
             per_product = defaultdict(lambda: defaultdict(float))
             per_product_counts = defaultdict(lambda: defaultdict(float))
 
-            orders = lc.purchase_ids.filtered(lambda p: p.state in ('purchase', 'done'))
+            parts = lc._mt_purchase_parts()
             lc.purchase_value = sum(
-                po.currency_id._convert(po.amount_untaxed, currency, company, po.date_order or today) for po in orders)
-            lc.purchased_qty = sum(
-                line.product_uom_id._compute_quantity(line.product_qty, line.product_id.uom_id, round=False)
-                for line in orders.order_line.filtered(lambda l: l.product_id and not l.display_type))
+                order.currency_id._convert(untaxed, currency, company, order.date_order or today)
+                for order, untaxed, _total, _weight in parts)
+            lc.purchased_qty = sum(weight for _order, _untaxed, _total, weight in parts)
             lc.landed_cost_value = sum(lc.landed_cost_ids.filtered(lambda c: c.state == 'done').mapped('amount_total'))
 
             received = sold = returned = revenue = cogs = 0.0
@@ -363,13 +404,12 @@ class MetalLc(models.Model):
 
     def action_view_purchases(self):
         self.ensure_one()
-        return self._mt_window('purchase.purchase_form_action', [('mt_lc_id', '=', self.id)], {
-            'default_mt_lc_id': self.id, 'default_partner_id': self.partner_id.id})
+        return self._mt_window('purchase.purchase_form_action', [('id', 'in', self.all_purchase_ids.ids)], {
+            'default_partner_id': self.partner_id.id})
 
     def action_view_receipts(self):
         self.ensure_one()
-        pickings = self.purchase_ids.picking_ids.filtered(lambda p: p.picking_type_code == 'incoming')
-        return self._mt_window('stock.action_picking_tree_all', [('id', 'in', pickings.ids)], {'create': False})
+        return self._mt_window('stock.action_picking_tree_all', [('id', 'in', self._mt_all_receipts().ids)], {'create': False})
 
     def action_view_deliveries(self):
         self.ensure_one()

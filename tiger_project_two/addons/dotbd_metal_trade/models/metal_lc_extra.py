@@ -114,8 +114,8 @@ class MetalLc(models.Model):
     def _compute_po_value(self):
         for lc in self:
             total = 0.0
-            for order in lc.purchase_ids.filtered(lambda o: o.state in ('purchase', 'done')):
-                total += order.currency_id._convert(order.amount_total, lc.currency_id, lc.company_id,
+            for order, _untaxed, with_tax, _weight in lc._mt_purchase_parts():
+                total += order.currency_id._convert(with_tax, lc.currency_id, lc.company_id,
                                                     order.date_order or fields.Date.context_today(lc))
             lc.po_value = total
 

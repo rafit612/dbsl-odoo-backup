@@ -62,8 +62,8 @@ numbers, and `03_ARCHITECTURE.md` for the technical decisions behind each item.
   and the kg; every product is one coil or one crate (12 pieces).
 - **The LC at the port**: when the goods reach the port the list gets its Letter of Credit, the coils and crates are
   entered (label made from the list number, N.W, G.W) and *Validate Delivery* receives them: every coil or crate is its
-  own lot under the LC, a shipment is made, the rest of the order waits on a backorder. No LC, no validation; one
-  purchase order stays under one LC.
+  own lot under the LC, a shipment is made, the rest of the order waits on a backorder. No LC, no validation. The LC belongs to the shipping list: the next shipment of the same order may come under a new LC
+  (or the old one), each coil keeps the LC of its own shipment, and each LC counts only the goods that came under it.
 - **One LC payment shared over the bills**: *Register LC Payment* on the LC takes the amount the bank paid and the rate, shares it over the
   vendor bills of the shipping lists under the LC (by what each has to pay, or as you set), and pays each bill with its share.
 - **Vendor bill, LC payment + TT payment = the cost**: the supplier invoice of a shipping list is a vendor bill made from the goods sent

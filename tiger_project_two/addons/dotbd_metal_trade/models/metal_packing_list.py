@@ -388,11 +388,7 @@ class MetalPackingList(models.Model):
         """The goods of every order of this list go under the LC; an order stays under one LC."""
         self.ensure_one()
         for order in self.line_ids.purchase_order_id:
-            if order.mt_lc_id and order.mt_lc_id != self.lc_id:
-                raise UserError(self.env._(
-                    "Purchase order %(order)s is already under Letter of Credit %(lc)s. All the goods of one "
-                    "purchase order go under the same LC.", order=order.name, lc=order.mt_lc_id.display_name))
-            if not order.mt_lc_id:
+            if not order.mt_lc_id:  # the first LC of the order; a later shipment may come under a new one
                 order.mt_lc_id = self.lc_id
         if not self.shipment_id:
             lines = []
@@ -656,10 +652,6 @@ class MetalPackingListLine(models.Model):
                     "Choose the Letter of Credit of shipping list %s first: the goods go under it when they reach "
                     "the port.", line.packing_id.name))
             order = line.purchase_line_id.order_id
-            if order.mt_lc_id and order.mt_lc_id != line.packing_id.lc_id:
-                raise UserError(self.env._(
-                    "Purchase order %(order)s is already under Letter of Credit %(lc)s. All the goods of one "
-                    "purchase order go under the same LC.", order=order.name, lc=order.mt_lc_id.display_name))
             if order and not order.mt_lc_id:
                 order.mt_lc_id = line.packing_id.lc_id
             if not line.product_id or not line.purchase_line_id:

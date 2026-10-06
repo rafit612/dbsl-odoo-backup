@@ -139,7 +139,8 @@ class TestShippingList(MetalTradeCommon):
         backorder = self.po1.picking_ids - receipt
         self.assertEqual(backorder.move_ids.product_uom_qty, 4000.0)
 
-    def test_the_next_shipment_of_the_order_goes_under_the_same_lc_only(self):
+    def test_the_next_shipment_of_the_order_comes_under_its_own_lc(self):
+        """The first shipment came under one LC; the rest of the order comes under a NEW one (client 2026-10-06)."""
         first = self._wizard(self.po1, {self.po1.order_line[0]: 6000.0})
         self._coils(first, first.goods_ids, [6000.0])
         first.lc_id = self.lc
@@ -148,12 +149,33 @@ class TestShippingList(MetalTradeCommon):
         self.assertEqual(second.name, '%sB' % self.po1.name)
         self._coils(second, second.goods_ids, [4000.0])
         second.lc_id = self.lc2
-        with self.assertRaises(UserError):  # one purchase order stays under one LC
-            second.action_validate_delivery()
-        second.lc_id = self.lc
         second.action_validate_delivery()
         self.assertEqual(second.state, 'done')
         self.assertEqual(second.line_ids.label_no, '%sB.01' % self.po1.name)
+        # each coil carries the LC of its own shipment
+        self.assertEqual(first.line_ids.lot_id.mt_lc_id, self.lc)
+        self.assertEqual(second.line_ids.lot_id.mt_lc_id, self.lc2)
+        self.assertEqual(self.po1.mt_lc_ids, self.lc | self.lc2)
+        # each LC counts only what came under it
+        (self.lc | self.lc2).invalidate_recordset()
+        self.assertEqual((self.lc.purchased_qty, self.lc2.purchased_qty), (6000.0, 4000.0))
+        self.assertEqual((self.lc.purchase_count, self.lc2.purchase_count), (1, 1))
+        self.assertEqual((self.lc.shipment_count, self.lc2.shipment_count), (1, 1))
+        self.assertEqual(self.lc.receipt_count + self.lc2.receipt_count, 2)
+        self.assertEqual(self.lc2._mt_receipts(), second.shipment_id.picking_ids)
+
+    def test_the_next_shipment_can_also_go_under_the_old_lc(self):
+        first = self._wizard(self.po1, {self.po1.order_line[0]: 6000.0})
+        self._coils(first, first.goods_ids, [6000.0])
+        first.lc_id = self.lc
+        first.action_validate_delivery()
+        second = self._wizard(self.po1, {self.po1.order_line[0]: 4000.0})
+        self._coils(second, second.goods_ids, [4000.0])
+        second.lc_id = self.lc
+        second.action_validate_delivery()
+        self.assertEqual(set((first | second).line_ids.lot_id.mt_lc_id.ids), {self.lc.id})
+        self.lc.invalidate_recordset()
+        self.assertEqual(self.lc.purchased_qty, 10000.0)
 
     def test_the_goods_have_a_readable_name_and_can_be_searched(self):
         packing = self._wizard(self.po1, {self.po1.order_line[0]: 6000.0})

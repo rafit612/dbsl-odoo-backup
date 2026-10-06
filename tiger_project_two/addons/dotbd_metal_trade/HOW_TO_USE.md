@@ -887,7 +887,7 @@ coil or crate: choose the *Goods*, and type **N.W** and **G.W**. The **Label No.
 **Result:** the goods are under the LC; each coil and crate is its own **lot named after its label**, with its real weight
 and the LC on it; a shipment of the LC is made for you, with the B/L; the receipt is validated for the 6,600 kg that came
 and the 4,000 kg still to come wait on a backorder for the next shipment (T038B). Without a Letter of Credit the delivery
-cannot be validated. All the goods of one purchase order go under the same LC.
+cannot be validated. The next shipment of the same purchase order may come under a **new** LC (or the old one): the LC belongs to the shipping list, and each coil keeps the LC of its own shipment.
 
 ### Step 25.4 The vendor bill, paid by the LC and by TT
 The supplier's invoice is a **vendor bill**, and the bill handles both payments. On the list → tab **Invoice & Payments**

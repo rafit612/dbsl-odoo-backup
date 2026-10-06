@@ -191,7 +191,7 @@
                             <button name="%(dotbd_metal_trade.action_metal_lc_link_purchase)d" type="action"
                                     string="Add Existing Purchase Orders" class="btn-link" icon="oi-arrow-right"
                                     context="{'default_lc_id': id}" invisible="not id"/>
-                            <field name="purchase_ids" context="{'default_mt_lc_id': id, 'default_partner_id': partner_id}">
+                            <field name="all_purchase_ids" readonly="1">
                                 <list>
                                     <field name="name"/>
                                     <field name="partner_id"/>

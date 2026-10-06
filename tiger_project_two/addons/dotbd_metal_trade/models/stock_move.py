@@ -202,7 +202,9 @@ class StockMoveLine(models.Model):
 
     def _prepare_new_lot_vals(self):
         vals = super()._prepare_new_lot_vals()
-        lc = self.move_id.purchase_line_id.order_id.mt_lc_id or self.move_id.mt_process_id.lc_id
+        # the LC of the shipping list the coil came with (an order's next shipment may come under a new LC)
+        lc = (self.mt_packing_line_id.packing_id.lc_id or self.move_id.purchase_line_id.order_id.mt_lc_id
+              or self.move_id.mt_process_id.lc_id)
         if lc:
             vals['mt_lc_id'] = lc.id
         shipment = self.picking_id.mt_shipment_id

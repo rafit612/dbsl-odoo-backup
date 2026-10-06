@@ -15,6 +15,13 @@ class PurchaseOrder(models.Model):
         domain="[('company_id', 'parent_of', company_id), ('state', 'not in', ('closed', 'cancel'))]",
         help="Goods received for this order get a lot named after the LC number.")
     mt_count_summary = fields.Char('Coils / Pieces', compute='_compute_mt_count_summary')
+    mt_lc_ids = fields.Many2many('metal.lc', string='Letters of Credit', compute='_compute_mt_lc_ids',
+                                 help="Every LC this order's goods came under: each shipment brings its own.")
+
+    def _compute_mt_lc_ids(self):
+        Goods = self.env['metal.packing.list.goods'].sudo()
+        for order in self:
+            order.mt_lc_ids = order.mt_lc_id | Goods.search([('purchase_id', '=', order.id)]).packing_id.lc_id if order.id else order.mt_lc_id
     mt_packing_count = fields.Integer('Shipping Lists', compute='_compute_mt_packing_count')
 
     def _mt_packing_domain(self):

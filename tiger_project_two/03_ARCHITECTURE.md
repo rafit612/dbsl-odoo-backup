@@ -378,7 +378,7 @@ Source checks: Odoo `sale/report/sale_report.py:51` exposes `order_reference` wi
 
 ## AD-29 Shipping lists: part shipments, the LC at the port (2026-10-05)
 
-**Decision:** `metal.packing.list` (UI "Shipping List") is created from the purchase order with the goods and kg sent (`metal.packing.list.goods`); name = order name + letter, joined side by side for several orders, then `-quality` when a quality is set; the letter of an order is the first unused A, B, C... among its active lists. The coil rows (label, N.W, G.W) are entered when the goods reach the port; *Validate Delivery* needs the LC, sets `mt_lc_id` on each order (an order may not already be under another LC), creates a shipment (so landed costs stay per shipment) and receives every row through the existing per-coil engine (`action_receive`: lot = label, backorder for the unsent rest).
+**Decision:** `metal.packing.list` (UI "Shipping List") is created from the purchase order with the goods and kg sent (`metal.packing.list.goods`); name = order name + letter, joined side by side for several orders, then `-quality` when a quality is set; the letter of an order is the first unused A, B, C... among its active lists. The coil rows (label, N.W, G.W) are entered when the goods reach the port; *Validate Delivery* needs the LC, (an order's `mt_lc_id` only keeps its FIRST LC, informationally), creates a shipment (so landed costs stay per shipment) and receives every row through the existing per-coil engine (`action_receive`: lot = label, backorder for the unsent rest).
 **Why the order carries the LC:** every LC figure (purchased value, receipts, costing, lots) already hangs on `purchase.order.mt_lc_id`; setting it at validation keeps them correct without a second linking model. The limit is one LC per order.
 **Port / factory:** standard two-step reception (Input = Port); nothing custom.
 
@@ -398,3 +398,7 @@ Source checks: Odoo `sale/report/sale_report.py:51` exposes `order_reference` wi
 **Valued by lot:** like the payments, the automatic landing needs "Valuation by Lot/Serial" with average cost, otherwise one delivery's charges would change the whole product; it leaves a note instead and the manual button stays.
 **Accounting:** the bill debits the charge product's expense account and the landed cost credits the same account, so the bill nets out of profit and the stock carries the charge (Odoo's own landed cost design).
 **Report:** `metal.landed.cost.report`, SQL view over validated landed costs, one row per product line.
+
+## AD-32 The LC belongs to the shipment, not to the order (2026-10-06)
+
+**Decision:** the client's later shipments of one order come under a NEW LC (or the old one). So the LC of a coil is the LC of its shipping list: `_prepare_new_lot_vals` takes it from `mt_packing_line_id.packing_id.lc_id`; `metal.lc.all_purchase_ids` (computed) = orders put on the LC by hand + orders with goods sent under it; `_mt_purchase_parts()` counts, per LC, only the goods sent under it (legacy hand-linked orders without any shipping list still count whole); receipts are those of the LC's shipments (+ legacy orders'). `purchase.order.mt_lc_ids` shows every LC of an order; `mt_lc_id` keeps the first. The old rule "one order, one LC" is gone.
