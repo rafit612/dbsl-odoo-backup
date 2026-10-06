@@ -7,6 +7,14 @@ from .metal_access import require_feature
 from .product import _fmt
 
 
+def _kg(value):
+    """3,010 or 6,000.5: weights in a sentence."""
+    return ('{:,.2f}'.format(value or 0.0)).rstrip('0').rstrip('.')
+
+
+MT_SHORT_TOLERANCE = 0.02  # what is weighed may fall 2% short of what was sent and still count as received
+
+
 def _letter(index):
     """0 -> A, 1 -> B ... 25 -> Z, 26 -> AA: the suffix of the shipments of one purchase order."""
     letters, number = '', index + 1
@@ -86,6 +94,7 @@ class MetalPackingList(models.Model):
     net_weight = fields.Float('Net Weight', digits='Product Unit', compute='_compute_totals')
     received_weight = fields.Float('Received Weight', digits='Product Unit', compute='_compute_totals')
     sent_weight = fields.Float('Sent Weight', digits='Product Unit', compute='_compute_totals')
+    progress_text = fields.Char('Progress', compute='_compute_totals')
 
     _name_company_uniq = models.Constraint('unique(name, company_id)', 'This shipping list number already exists.')
 
@@ -207,11 +216,24 @@ class MetalPackingList(models.Model):
             if len(packing.goods_ids.purchase_id.currency_id) > 1:
                 raise ValidationError(self.env._("One shipping list holds the goods of one currency only."))
 
-    @api.depends('line_ids.state')
+    @api.depends('line_ids.state', 'line_ids.net_weight', 'goods_ids.sent_qty')
     def _compute_state(self):
+        """Received = every coil entered is received AND what was sent has been weighed (a short of 2% is allowed).
+
+        A list that says Received while 200 of its 10,000 kg arrived would take the whole invoice into the cost
+        of those few coils, so the rest keeps it Partly Received until it is weighed or the kg sent are corrected.
+        """
         for packing in self:
             states = set(packing.line_ids.mapped('state'))
-            packing.state = 'done' if states == {'received'} else ('partial' if 'received' in states else 'draft')
+            sent = sum(packing.goods_ids.mapped('sent_qty'))
+            weighed = sum(packing.line_ids.filtered(lambda l: l.state == 'received').mapped('net_weight'))
+            complete = not sent or weighed >= sent * (1 - MT_SHORT_TOLERANCE)
+            if states == {'received'} and complete:
+                packing.state = 'done'
+            elif 'received' in states:
+                packing.state = 'partial'
+            else:
+                packing.state = 'draft'
 
     @api.depends('line_ids.state', 'line_ids.net_weight', 'goods_ids.sent_qty')
     def _compute_totals(self):
@@ -222,6 +244,11 @@ class MetalPackingList(models.Model):
             packing.net_weight = sum(packing.line_ids.mapped('net_weight'))
             packing.received_weight = sum(received.mapped('net_weight'))
             packing.sent_weight = sum(packing.goods_ids.mapped('sent_qty'))
+            expected = packing.sent_weight or packing.net_weight
+            packing.progress_text = self.env._(
+                '%(count)s of %(total)s coils and crates received · %(weight)s of %(expected)s kg',
+                count=packing.received_count, total=packing.total_count, weight=_kg(packing.received_weight),
+                expected=_kg(expected))
 
     @api.onchange('lc_id')
     def _onchange_lc_id(self):
@@ -439,6 +466,12 @@ class MetalPackingListGoods(models.Model):
 
     _line_uniq = models.Constraint('unique(packing_id, purchase_line_id)',
                                    'The same order line is already on this shipping list.')
+    _rec_names_search = ['purchase_id.name', 'product_id.name', 'product_id.default_code']
+
+    @api.depends('purchase_id.name', 'product_id.display_name')
+    def _compute_display_name(self):
+        for goods in self:
+            goods.display_name = '%s · %s' % (goods.purchase_id.name or '', goods.product_id.display_name or '')
 
     @api.depends('packing_id.line_ids.net_weight', 'packing_id.line_ids.purchase_line_id')
     def _compute_entered_qty(self):
@@ -475,7 +508,8 @@ class MetalPackingListLine(models.Model):
     packing_id = fields.Many2one('metal.packing.list', required=True, ondelete='cascade', index=True)
     company_id = fields.Many2one(related='packing_id.company_id', store=True)
     lc_id = fields.Many2one(related='packing_id.lc_id', store=True)
-    sequence = fields.Integer('No.', default=10)
+    sequence = fields.Integer('Order', default=10)
+    number = fields.Integer('No.', compute='_compute_number')
     goods_id = fields.Many2one('metal.packing.list.goods', 'Goods', ondelete='restrict',
                                domain="[('packing_id', '=', packing_id)]",
                                help="Which order line this coil or crate belongs to.")
@@ -505,6 +539,12 @@ class MetalPackingListLine(models.Model):
     state = fields.Selection([('pending', 'To Receive'), ('received', 'Received')], default='pending', required=True)
     move_line_id = fields.Many2one('stock.move.line', 'Receipt Line', readonly=True, copy=False)
     lot_id = fields.Many2one('stock.lot', 'Coil Lot', readonly=True, copy=False)
+
+    @api.depends('sequence', 'packing_id.line_ids')
+    def _compute_number(self):
+        for line in self:
+            ordered = line.packing_id.line_ids.sorted(lambda l: (l.sequence, l.id if isinstance(l.id, int) else 0))
+            line.number = (list(ordered).index(line) + 1) if line in ordered else len(ordered) + 1
 
     def _mt_form(self):
         """The form of this coil: the one chosen on its purchase line, else the product's single-item form."""

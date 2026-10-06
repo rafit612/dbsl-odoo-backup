@@ -15,6 +15,17 @@ class AccountPayment(models.Model):
         help="Company currency for one unit of the payment currency, as the bank gave it for this payment. Odoo "
              "keeps one rate per currency per day, so an LC and a TT on the same day need their own.")
 
+    mt_cost_amount = fields.Monetary('Cost', currency_field='company_currency_id', compute='_compute_mt_cost',
+                                     help="What this payment cost, in company currency.")
+    mt_effective_rate = fields.Float('Real Rate', digits=(12, 6), compute='_compute_mt_cost',
+                                     help="Company currency for one unit of the payment currency, as it really was.")
+
+    @api.depends('amount', 'amount_company_currency_signed')
+    def _compute_mt_cost(self):
+        for payment in self:
+            payment.mt_cost_amount = abs(payment.amount_company_currency_signed)
+            payment.mt_effective_rate = payment.mt_cost_amount / payment.amount if payment.amount else 0.0
+
     def _prepare_move_lines_per_type(self, write_off_line_vals=None, force_balance=None):
         """The journal entry of the payment is booked at the rate typed on it, not at the daily rate."""
         self.ensure_one()
@@ -39,7 +50,7 @@ class AccountPaymentRegister(models.TransientModel):
     def _compute_mt_is_shipping_bill(self):
         for wizard in self:
             moves = wizard.line_ids.move_id
-            wizard.mt_is_shipping_bill = bool(moves) and all(moves.mapped('mt_packing_id'))
+            wizard.mt_is_shipping_bill = bool(moves) and all(move.mt_packing_id for move in moves)
             wizard.mt_needs_rate = wizard.mt_is_shipping_bill and wizard.currency_id != wizard.company_currency_id
 
     @api.depends('mt_payment_kind', 'payment_date', 'currency_id', 'company_currency_id', 'mt_is_shipping_bill')

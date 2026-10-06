@@ -864,7 +864,7 @@ Order **T038**: SS Mother Coil `10000` kg, SS Crate `600` kg. Order **T039**: SS
 and the kg. No Letter of Credit, no coil weights yet. Confirm both.
 
 ### Step 25.2 The supplier sends goods: Create Shipping List
-Open order T038 → **Create Shipping List**. The window lists the order lines with *Ordered*, *Already Sent* and
+Open order T038 → **Create Shipping List**. The window lists the order lines with *Ordered*, *Sent Before* and
 *Sent Now*: keep the goods that are ready, type the kg (a part of a line is fine): mother coil `6000`, crate `600`.
 
 **Result:** shipping list **T038A** (state *On the Way*), tab **Goods Sent**. The next time, the window offers what is
@@ -921,6 +921,8 @@ set to *Valuation by Lot/Serial* (Inventory tab of the product) with average cos
 (old stock 300, this delivery 390, the next 330) and a sale takes the cost of the coil that goes. Without it the delivery's
 cost would blend into one average for all the stock, and Odoo refuses. If goods are valued automatically in accounting, the extra cost is credited to the exchange difference account that
 Odoo debited when it reconciled the bill with the payments, so profit does not change.
+
+A list is **Received** only when what was sent has been weighed (a short of 2% is allowed); until then it stays **Partly Received** and the list says how many kg of the kg sent are in. Add the remaining coils and validate again, or correct the kg sent if the supplier really sent less. The payments go into the cost only when the list is Received, so a few coils never carry a whole invoice.
 
 **Port and factory:** to follow the goods from the port to the factory, set the warehouse to receive in two steps
 (*Inventory → Configuration → Warehouses*) and call its *Input* location "Port": validating the delivery receives the goods

@@ -28,13 +28,13 @@ class MetalLandedCostReport(models.Model):
     landed_cost_id = fields.Many2one('stock.landed.cost', 'Landed Cost', readonly=True)
     product_id = fields.Many2one('product.product', 'Product', readonly=True)
     cost_type_id = fields.Many2one('metal.lc.cost.type', 'Charge Type', readonly=True)
-    charge = fields.Char('Charge', readonly=True)
+    charge = fields.Char('Charge Name', readonly=True)
     quantity = fields.Float('Quantity', digits='Product Unit', readonly=True, aggregator='sum')
     former_cost = fields.Monetary('Cost Before', currency_field='company_currency_id', readonly=True, aggregator='sum')
-    additional_cost = fields.Monetary('Charge on the Goods', currency_field='company_currency_id', readonly=True,
+    additional_cost = fields.Monetary('Charge', currency_field='company_currency_id', readonly=True,
                                       aggregator='sum')
     final_cost = fields.Monetary('Cost After', currency_field='company_currency_id', readonly=True, aggregator='sum')
-    per_unit = fields.Float('Charge per Unit', digits='Product Price', readonly=True, aggregator='avg')
+    per_unit = fields.Float('Per Unit', digits='Product Price', readonly=True, aggregator='avg')
 
     def init(self):
         tools.drop_view_if_exists(self.env.cr, self._table)

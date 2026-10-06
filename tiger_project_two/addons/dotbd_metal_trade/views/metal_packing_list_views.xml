@@ -8,7 +8,7 @@
                 <header>
                     <button name="action_validate_delivery" type="object" string="Validate Delivery" class="btn-primary"
                             invisible="state == 'done' or not line_ids" groups="dotbd_metal_trade.group_lc_user"/>
-                    <button name="action_create_bill" type="object" string="Create Vendor Bill" class="btn-primary"
+                    <button name="action_create_bill" type="object" string="Create Vendor Bill"
                             invisible="bill_id or not goods_ids" groups="dotbd_metal_trade.group_lc_user"/>
                     <button name="action_put_payments_in_goods" type="object" string="Put Payments in the Goods Cost"
                             invisible="state != 'done' or cost_in_goods or not payment_ids"
@@ -34,14 +34,7 @@
                             <field name="date"/>
                             <field name="bl_number"/>
                             <field name="quality"/>
-                            <label for="received_count" string="Received"/>
-                            <div class="o_row">
-                                <field name="received_count" class="oe_inline"/> of
-                                <field name="total_count" class="oe_inline"/> coils and crates ·
-                                <field name="received_weight" class="oe_inline"/> of
-                                <field name="net_weight" class="oe_inline"/> kg
-                            </div>
-                            <field name="sent_weight"/>
+                            <field name="progress_text" string="Received"/>
                             <field name="company_id" groups="base.group_multi_company"/>
                         </group>
                     </group>
@@ -50,7 +43,7 @@
                             <div class="text-muted mb-2">
                                 What the supplier made ready for this shipment: order lines and the kg that go.
                             </div>
-                            <field name="goods_ids" readonly="state != 'draft'">
+                            <field name="goods_ids" readonly="state == 'done'">
                                 <list editable="bottom">
                                     <field name="sequence" widget="handle"/>
                                     <field name="purchase_line_id" options="{'no_create': True}"/>
@@ -71,10 +64,11 @@
                             </div>
                             <field name="line_ids" context="{'default_packing_id': id}">
                                 <list editable="bottom" decoration-success="state == 'received'">
-                                    <field name="sequence" string="No."/>
+                                    <field name="number"/>
+                                    <field name="sequence" optional="hide"/>
                                     <field name="goods_id" readonly="state == 'received'" options="{'no_create': True}"/>
                                     <field name="product_id" readonly="state == 'received' or goods_id"
-                                           options="{'no_create': True}" optional="show"/>
+                                           options="{'no_create': True}" optional="hide"/>
                                     <field name="item_ref" optional="show"/>
                                     <field name="pieces" optional="hide"/>
                                     <field name="product_code" optional="hide"/>
@@ -128,10 +122,11 @@
                                     <field name="date"/>
                                     <field name="mt_payment_kind"/>
                                     <field name="amount" sum="Paid"/>
-                                    <field name="mt_rate"/>
-                                    <field name="amount_company_currency_signed" string="Cost (Company Currency)" sum="Cost"/>
+                                    <field name="mt_effective_rate"/>
+                                    <field name="mt_cost_amount" sum="Cost"/>
                                     <field name="memo" optional="hide"/>
                                     <field name="currency_id" column_invisible="True"/>
+                                    <field name="company_currency_id" column_invisible="True"/>
                                 </list>
                             </field>
                             <group>

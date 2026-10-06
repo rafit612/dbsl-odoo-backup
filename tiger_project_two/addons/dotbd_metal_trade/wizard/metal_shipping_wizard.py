@@ -73,5 +73,5 @@ class MetalShippingWizardLine(models.TransientModel):
     purchase_id = fields.Many2one(related='purchase_line_id.order_id', string='Purchase Order')
     product_id = fields.Many2one(related='purchase_line_id.product_id', string='Product')
     ordered_qty = fields.Float('Ordered (kg)', digits='Product Unit')
-    sent_qty = fields.Float('Already Sent (kg)', digits='Product Unit')
+    sent_qty = fields.Float('Sent Before (kg)', digits='Product Unit')
     qty = fields.Float('Sent Now (kg)', digits='Product Unit', help="Whole line or a part of it.")

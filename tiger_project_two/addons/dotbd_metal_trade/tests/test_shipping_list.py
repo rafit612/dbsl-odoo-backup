@@ -155,6 +155,38 @@ class TestShippingList(MetalTradeCommon):
         self.assertEqual(second.state, 'done')
         self.assertEqual(second.line_ids.label_no, '%sB.01' % self.po1.name)
 
+    def test_the_goods_have_a_readable_name_and_can_be_searched(self):
+        packing = self._wizard(self.po1, {self.po1.order_line[0]: 6000.0})
+        goods = packing.goods_ids
+        self.assertEqual(goods.display_name, '%s · %s' % (self.po1.name, self.coil.display_name))
+        Goods = self.env['metal.packing.list.goods']
+        self.assertIn(goods, Goods.name_search_records('SS Mother', limit=10) if hasattr(Goods, 'name_search_records')
+                      else Goods.browse([r[0] for r in Goods.name_search('SS Mother')]))
+        self.assertIn(goods.id, [r[0] for r in Goods.name_search(self.po1.name)])
+
+    def test_the_coils_are_numbered_one_two_three(self):
+        packing = self._wizard(self.po1, {self.po1.order_line[0]: 6000.0})
+        rows = self._coils(packing, packing.goods_ids, [2000.0, 2000.0, 2000.0])
+        self.assertEqual(rows.mapped('number'), [1, 2, 3])
+        self.assertIn('0 of 3 coils and crates received', packing.progress_text)
+
+    def test_a_list_is_partly_received_until_what_was_sent_is_weighed(self):
+        packing = self._wizard(self.po1, {self.po1.order_line[0]: 6000.0})
+        packing.lc_id = self.lc
+        self._coils(packing, packing.goods_ids, [3010.0])
+        packing.action_validate_delivery()
+        self.assertEqual(packing.state, 'partial')  # 3,010 of 6,000 kg
+        self.assertIn('3,010 of 6,000 kg', packing.progress_text)
+        self._coils(packing, packing.goods_ids, [2990.0])
+        packing.action_validate_delivery()
+        self.assertEqual(packing.state, 'done')
+        # a short of 2% still counts as received
+        second = self._wizard(self.po2, {self.po2.order_line: 6000.0})
+        second.lc_id = self.lc
+        self._coils(second, second.goods_ids, [5900.0])
+        second.action_validate_delivery()
+        self.assertEqual(second.state, 'done')
+
     def test_a_cancelled_list_frees_its_goods(self):
         packing = self._wizard(self.po2)
         self.assertEqual(packing.goods_ids.sent_qty, 6000.0)
@@ -487,6 +519,52 @@ class TestShippingListPayments(MetalTradeCommon):
         packing.action_validate_delivery()  # now received: paid 3,780,000 is the cost
         self.assertTrue(packing.cost_in_goods)
         self.assertAlmostEqual(self.coil.standard_price, 378.0)
+
+    def test_the_cost_waits_until_what_was_sent_is_weighed(self):
+        """200 of 10,000 kg arrived and the whole invoice is paid: the cost must not land on those few coils."""
+        order = self.env['purchase.order'].create({
+            'partner_id': self.vendor.id, 'currency_id': self.eur.id, 'date_order': '2026-06-01 10:00:00',
+            'order_line': [Command.create({'product_id': self.coil.id, 'product_qty': 10000.0, 'price_unit': 300.0,
+                                           'tax_ids': [Command.clear()]})]})
+        order.button_confirm()
+        wizard = self.env['metal.shipping.wizard'].with_context(
+            active_model='purchase.order', active_ids=order.ids).create({})
+        packing = self.env['metal.packing.list'].browse(wizard.action_create()['res_id'])
+        self.env['metal.packing.list.line'].create([
+            {'packing_id': packing.id, 'goods_id': packing.goods_ids.id, 'net_weight': 100.0} for _ in range(2)])
+        packing.lc_id = self.lc
+        packing.action_validate_delivery()
+        self.assertEqual(packing.state, 'partial')
+        packing.action_create_bill()
+        packing.bill_id.action_post()
+        self._pay(packing, 'lc', 1800000.0, 1.30)
+        self._pay(packing, 'tt', 1200000.0, 1.20)
+        self.assertEqual(packing.due_fc, 0.0)
+        self.assertFalse(packing.cost_in_goods)  # waits for the rest of the coils
+        self.env['metal.packing.list.line'].create([
+            {'packing_id': packing.id, 'goods_id': packing.goods_ids.id, 'net_weight': 4900.0} for _ in range(2)])
+        packing.action_validate_delivery()
+        self.assertEqual(packing.state, 'done')
+        self.assertTrue(packing.cost_in_goods)
+        self.assertAlmostEqual(self.coil.standard_price, 378.0)
+
+    def test_paid_by_belongs_to_the_bills_of_shipping_lists_only(self):
+        bill = self.env['account.move'].create({
+            'move_type': 'in_invoice', 'partner_id': self.vendor.id, 'currency_id': self.eur.id,
+            'invoice_date': '2026-09-01',
+            'invoice_line_ids': [Command.create({'name': 'A charge', 'quantity': 1.0, 'price_unit': 1000.0})]})
+        bill.action_post()
+        wizard = self.env['account.payment.register'].with_context(
+            active_model='account.move', active_ids=bill.ids).create({'amount': 1000.0})
+        self.assertFalse(wizard.mt_is_shipping_bill or wizard.mt_needs_rate)
+        payment = wizard._create_payments()
+        self.assertFalse(payment.mt_payment_kind or payment.mt_rate)
+
+    def test_the_payment_list_shows_a_plain_cost_and_the_real_rate(self):
+        packing = self._billed()
+        payment = self._pay(packing, 'lc', 1800000.0, 1.30)
+        self.assertAlmostEqual(payment.mt_cost_amount, 2340000.0)
+        self.assertAlmostEqual(payment.mt_effective_rate, 1.30)
 
     def test_nothing_to_put_in_before_the_goods_are_received(self):
         order = self.env['purchase.order'].create({
