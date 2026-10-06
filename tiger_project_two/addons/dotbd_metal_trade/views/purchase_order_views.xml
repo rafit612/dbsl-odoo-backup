@@ -20,7 +20,7 @@
             </xpath>
             <xpath expr="//field[@name='order_line']/list/field[@name='product_qty']" position="before">
                 <field name="mt_allowed_count_uom_ids" column_invisible="True"/>
-                <field name="mt_count_uom_id" optional="hide" options="{'no_create': True}"/>
+                <field name="mt_count_uom_id" string="Coil / Crate" optional="show" options="{'no_create': True}"/>
                 <field name="mt_count_qty" optional="hide"/>
             </xpath>
         </field>

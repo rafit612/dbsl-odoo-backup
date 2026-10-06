@@ -164,6 +164,24 @@ class TestShippingList(MetalTradeCommon):
                       else Goods.browse([r[0] for r in Goods.name_search('SS Mother')]))
         self.assertIn(goods.id, [r[0] for r in Goods.name_search(self.po1.name)])
 
+    def test_the_order_says_coil_or_crate_and_the_list_follows(self):
+        """A product with only a Mother Coil form can still be bought by the crate: the purchase line says so."""
+        line = self.po1.order_line[0]
+        self.assertEqual(line.mt_count_uom_id, self.uom_mother)
+        self.assertIn(self.uom_crate, line.mt_allowed_count_uom_ids)
+        crate_order = self.env['purchase.order'].create({
+            'partner_id': self.vendor.id, 'order_line': [Command.create({
+                'product_id': self.coil.id, 'product_qty': 600.0, 'price_unit': 300.0,
+                'mt_count_uom_id': self.uom_crate.id, 'tax_ids': [Command.clear()]})]})
+        crate_order.button_confirm()
+        packing = self._wizard(crate_order)
+        rows = self._coils(packing, packing.goods_ids, [300.0, 300.0])
+        self.assertEqual(rows.mapped('item_ref'), ['Crate 1', 'Crate 2'])
+        self.assertEqual(rows.mapped('pieces'), [12, 12])
+        packing.lc_id = self.lc
+        packing.action_validate_delivery()
+        self.assertEqual(packing.line_ids.move_line_id.mt_count_uom_id, self.uom_crate)
+
     def test_the_coils_are_numbered_one_two_three(self):
         packing = self._wizard(self.po1, {self.po1.order_line[0]: 6000.0})
         rows = self._coils(packing, packing.goods_ids, [2000.0, 2000.0, 2000.0])

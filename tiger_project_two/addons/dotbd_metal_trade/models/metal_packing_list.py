@@ -560,8 +560,10 @@ class MetalPackingListLine(models.Model):
         crate = self.env.ref('dotbd_metal_trade.uom_crate', raise_if_not_found=False)
         for line in self:
             form = line._mt_form() if line.product_id else False
-            kind = self.env._('Crate') if form and crate and form.count_uom_id == crate else self.env._('Coil')
-            line.pieces = form.piece_count if form and crate and form.count_uom_id == crate else 0
+            ordered = line.purchase_line_id.mt_count_uom_id  # the order says coil or crate
+            is_crate = bool(crate) and (ordered == crate or (not ordered and form and form.count_uom_id == crate))
+            kind = self.env._('Crate') if is_crate else self.env._('Coil')
+            line.pieces = (line.product_id.product_tmpl_id._mt_form(crate).piece_count or 12) if is_crate else 0
             siblings = (line.packing_id.line_ids).filtered(lambda l: l.product_id == line.product_id)
             ordered = siblings.sorted(lambda l: (l.sequence, l.id if isinstance(l.id, int) else (l._origin.id or 0)))
             position = (list(ordered).index(line) + 1) if line in ordered else len(ordered) + 1
@@ -685,13 +687,14 @@ class MetalPackingListLine(models.Model):
             placeholders = move.move_line_ids.filtered(lambda ml: not ml.mt_packing_line_id and ml.state != 'done')
             placeholders.unlink()
             picking = move.picking_id
-            form = line.product_id.product_tmpl_id.mt_form_ids.filtered('mt_track_single')[:1] \
-                or line.product_id.product_tmpl_id.mt_form_ids[:1]
+            # what the order said: a coil or a crate
+            form_uom = line.purchase_line_id.mt_count_uom_id or line.product_id.product_tmpl_id.mt_form_ids.filtered(
+                'mt_track_single')[:1].count_uom_id or line.product_id.product_tmpl_id.mt_form_ids[:1].count_uom_id
             move_line = self.env['stock.move.line'].create({
                 'move_id': move.id, 'picking_id': picking.id, 'product_id': line.product_id.id,
                 'product_uom_id': move.product_uom.id, 'quantity': line.net_weight,
                 'location_id': move.location_id.id, 'location_dest_id': move.location_dest_id.id,
-                'lot_name': line.label_no, 'mt_count_qty': 1, 'mt_count_uom_id': form.count_uom_id.id,
+                'lot_name': line.label_no, 'mt_count_qty': 1, 'mt_count_uom_id': form_uom.id,
                 'mt_packing_line_id': line.id, 'picked': True,
             })
             if line.packing_id.shipment_id and not picking.mt_shipment_id:

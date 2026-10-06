@@ -69,7 +69,7 @@
                                     <field name="goods_id" readonly="state == 'received'" options="{'no_create': True}"/>
                                     <field name="product_id" readonly="state == 'received' or goods_id"
                                            options="{'no_create': True}" optional="hide"/>
-                                    <field name="item_ref" optional="show"/>
+                                    <field name="item_ref" optional="hide"/>
                                     <field name="pieces" optional="hide"/>
                                     <field name="product_code" optional="hide"/>
                                     <field name="purchase_line_id" readonly="state == 'received' or goods_id" optional="hide"

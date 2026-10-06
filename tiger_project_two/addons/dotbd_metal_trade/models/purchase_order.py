@@ -57,21 +57,26 @@ class PurchaseOrderLine(models.Model):
 
     mt_allowed_count_uom_ids = fields.Many2many('uom.uom', compute='_compute_mt_allowed_count_uom_ids')
     mt_count_uom_id = fields.Many2one(
-        'uom.uom', 'Coil/Piece', compute='_compute_mt_count_uom_id', store=True, readonly=False, precompute=True,
+        'uom.uom', 'Coil / Crate', compute='_compute_mt_count_uom_id', store=True, readonly=False, precompute=True,
         domain="[('id', 'in', mt_allowed_count_uom_ids)]")
     mt_count_qty = fields.Float('Coil/Piece Qty', digits='Product Unit', help="Coils or pieces ordered.")
 
     @api.depends('product_id')
     def _compute_mt_allowed_count_uom_ids(self):
+        """The forms of the product, and always Mother Coil / Coil / Crate: the order says which one it buys."""
+        single = self.env['metal.product.form']._mt_single_item_uoms()
         for line in self:
-            line.mt_allowed_count_uom_ids = line.product_id.product_tmpl_id.mt_form_ids.count_uom_id
+            line.mt_allowed_count_uom_ids = line.product_id.product_tmpl_id.mt_form_ids.count_uom_id | single
 
     @api.depends('product_id')
     def _compute_mt_count_uom_id(self):
         for line in self:
-            forms = line.product_id.product_tmpl_id.mt_form_ids.count_uom_id
-            if line.mt_count_uom_id not in forms:
-                line.mt_count_uom_id = forms[:1]
+            if not line.product_id:
+                continue
+            allowed = line.mt_allowed_count_uom_ids
+            if line.mt_count_uom_id not in allowed or not line.mt_count_uom_id:
+                forms = line.product_id.product_tmpl_id.mt_form_ids.count_uom_id
+                line.mt_count_uom_id = forms[:1] or self.env.ref('dotbd_metal_trade.uom_mother_coil', raise_if_not_found=False)
 
     @api.onchange('mt_count_qty', 'mt_count_uom_id')
     def _onchange_mt_count_qty(self):
