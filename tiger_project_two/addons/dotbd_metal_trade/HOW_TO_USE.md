@@ -894,6 +894,8 @@ The supplier's invoice is a **vendor bill**, and the bill handles both payments.
 → type the **Supplier Invoice No.** and date → **Create Vendor Bill**. The bill holds the goods sent at the order's prices
 (not what was received: payment does not wait for the delivery); the list's **Invoice Amount** is the bill's total. Post it.
 
+The bill has two buttons at its top, **Shipping List** and **Letter of Credit**, to jump to them.
+
 On the bill press **Register Payment** for each payment. Besides the amount, the window asks **Paid By** and **Rate**:
 - **LC payment (bank):** the rate of that payment date is brought for you.
 - **TT (paid directly):** the rate is asked: type the rate of that transfer. A TT can come in several parts.

@@ -309,6 +309,17 @@ class TestShippingListPayments(MetalTradeCommon):
         packing.invalidate_recordset()
         return payments
 
+    def test_the_bill_opens_its_shipping_list_and_its_lc(self):
+        packing = self._received()
+        packing.action_create_bill()
+        bill = packing.bill_id
+        self.assertEqual(bill.mt_lc_link_id, self.lc)
+        self.assertEqual(bill.action_mt_open_packing_list()['res_id'], packing.id)
+        self.assertEqual(bill.action_mt_open_lc()['res_id'], self.lc.id)
+        view = self.env['account.move'].get_view(self.env.ref('account.view_move_form').id)['arch']
+        self.assertIn('action_mt_open_packing_list', view)
+        self.assertIn('action_mt_open_lc', view)
+
     def test_the_bill_follows_the_goods_sent_and_not_the_receipt(self):
         packing = self._received()
         packing.invoice_no = 'INV-1'
