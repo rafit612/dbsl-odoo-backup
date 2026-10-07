@@ -63,6 +63,50 @@ class MetalLc(models.Model):
                                         compute='_compute_cash')
     cash_due = fields.Monetary('Cash Still Due', currency_field='currency_id', compute='_compute_cash')
 
+    # TT paid on the vendor bills of the shipping lists under this LC (Register Payment, Paid By TT)
+    mt_tt_payment_ids = fields.Many2many('account.payment', string='TT Payments on the Bills',
+                                         compute='_compute_mt_tt_payment_ids', groups='account.group_account_invoice')
+    mt_tt_currency_id = fields.Many2one('res.currency', 'Bill Currency', compute='_compute_mt_tt')
+    mt_tt_balance = fields.Monetary('TT Balance (Bills)', currency_field='mt_tt_currency_id', compute='_compute_mt_tt',
+                                    help="Invoice of each shipping list minus what the LC paid: the part the supplier "
+                                         "is paid outside the LC.")
+    mt_tt_paid = fields.Monetary('TT Paid (Bills)', currency_field='mt_tt_currency_id', compute='_compute_mt_tt')
+    mt_tt_paid_company = fields.Monetary('TT Paid (Company Currency)', currency_field='company_currency_id',
+                                         compute='_compute_mt_tt')
+    mt_tt_rate = fields.Float('TT Average Rate', digits=(12, 6), compute='_compute_mt_tt')
+    mt_tt_due = fields.Monetary('TT Still Due (Bills)', currency_field='mt_tt_currency_id', compute='_compute_mt_tt')
+
+    def _mt_tt_packings(self):
+        self.ensure_one()
+        if not self.id:
+            return self.env['metal.packing.list']
+        return self.env['metal.packing.list'].sudo().search([('lc_id', '=', self.id)])
+
+    def _compute_mt_tt_payment_ids(self):
+        for lc in self:
+            lc.mt_tt_payment_ids = lc._mt_tt_packings().payment_ids.filtered(lambda p: p.mt_payment_kind != 'lc')
+
+    def _compute_mt_tt(self):
+        """In the bills' own currency (the supplier's invoice), so balance, paid and due add up; LC currency only when
+        the lists are in several currencies."""
+        for lc in self:
+            packings = lc._mt_tt_packings()
+            payments = packings.payment_ids.sudo().filtered(lambda p: p.mt_payment_kind != 'lc')
+            currency = packings.currency_id if len(packings.currency_id) == 1 else lc.currency_id
+            today = fields.Date.context_today(lc)
+
+            def convert(amount, from_currency, date):
+                if not from_currency or from_currency == currency:
+                    return amount
+                return from_currency._convert(amount, currency, lc.company_id, date or today)
+
+            lc.mt_tt_currency_id = currency
+            lc.mt_tt_balance = sum(convert(p.tt_balance_fc, p.currency_id, p.invoice_date or p.date) for p in packings)
+            lc.mt_tt_due = sum(convert(p.due_fc, p.currency_id, p.invoice_date or p.date) for p in packings)
+            lc.mt_tt_paid = sum(convert(p.amount, p.currency_id, p.date) for p in payments)
+            lc.mt_tt_paid_company = sum(abs(p.amount_company_currency_signed) for p in payments)
+            lc.mt_tt_rate = lc.mt_tt_paid_company / lc.mt_tt_paid if lc.mt_tt_paid else 0.0
+
     @api.depends('currency_id', 'company_id', 'open_date')
     def _compute_exchange_rate(self):
         for lc in self:

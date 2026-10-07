@@ -407,6 +407,29 @@ class TestShippingListPayments(MetalTradeCommon):
         with self.assertRaises(UserError):
             self.lc.action_mt_land_lc_charges()
 
+    def test_the_tt_paid_on_the_bills_shows_on_the_lc_as_paid_outside_the_lc(self):
+        packing = self._billed()  # invoice 3,000,000 in the foreign currency
+        self._pay(packing, 'lc', 1000000.0)
+        self._pay(packing, 'tt', 500000.0, rate=1.30)
+        self.lc.invalidate_recordset()
+        self.assertEqual(self.lc.mt_tt_payment_ids.mt_payment_kind, 'tt')
+        # in the bill's own currency, so balance, paid and due add up
+        self.assertEqual(self.lc.mt_tt_currency_id, self.eur)
+        self.assertEqual((self.lc.mt_tt_balance, self.lc.mt_tt_paid, self.lc.mt_tt_due),
+                         (2000000.0, 500000.0, 1500000.0))
+        self.assertAlmostEqual(self.lc.mt_tt_paid_company, 650000.0, places=2)
+        self.assertAlmostEqual(self.lc.mt_tt_rate, 1.30, places=4)
+        # an LC user without accounting sees the totals, not the payments
+        clerk = self.env['res.users'].create({
+            'name': 'LC clerk', 'login': 'lc_clerk_tt', 'company_id': self.company.id,
+            'company_ids': [Command.link(self.company.id)],
+            'group_ids': [Command.link(self.env.ref('base.group_user').id),
+                          Command.link(self.env.ref('dotbd_metal_trade.group_lc_user').id)]})
+        self.assertFalse(clerk.has_group('account.group_account_invoice'))
+        lc = self.lc.with_user(clerk)
+        self.assertAlmostEqual(lc.mt_tt_paid_company, 650000.0, places=2)
+        lc.get_view(view_type='form')
+
     def test_the_bill_follows_the_goods_sent_and_not_the_receipt(self):
         packing = self._received()
         packing.invoice_no = 'INV-1'

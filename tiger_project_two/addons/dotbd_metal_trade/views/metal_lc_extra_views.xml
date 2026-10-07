@@ -49,10 +49,38 @@
             <xpath expr="//page[@name='margin']" position="after">
                 <page string="Paid Outside the LC" name="cash_part">
                     <p class="text-muted">
-                        Part of the goods value paid to the supplier directly (cash or TT), not through the bank.
-                        Record each payment as it is made: 1st, 2nd, 3rd...
+                        The TT paid on the vendor bills of the shipping lists under this LC shows here by itself
+                        (Register Payment, Paid By TT). Below it, record any other payment made outside the bank
+                        that has no bill: 1st, 2nd, 3rd...
                     </p>
-                    <group>
+                    <group string="TT on the Vendor Bills">
+                        <group>
+                            <field name="mt_tt_balance"/>
+                            <field name="mt_tt_paid"/>
+                            <field name="mt_tt_due" decoration-danger="mt_tt_due &gt; 0" decoration-success="mt_tt_due == 0"/>
+                        </group>
+                        <group>
+                            <field name="mt_tt_paid_company"/>
+                            <field name="mt_tt_rate" invisible="not mt_tt_rate"/>
+                            <field name="mt_tt_currency_id" invisible="1"/>
+                        </group>
+                    </group>
+                    <field name="mt_tt_payment_ids" readonly="1" invisible="not mt_tt_payment_ids"
+                           groups="account.group_account_invoice">
+                        <list create="0" delete="0">
+                            <field name="date"/>
+                            <field name="name"/>
+                            <field name="partner_id"/>
+                            <field name="memo" optional="show"/>
+                            <field name="journal_id"/>
+                            <field name="amount" sum="Paid"/>
+                            <field name="currency_id"/>
+                            <field name="mt_effective_rate"/>
+                            <field name="mt_cost_amount" sum="Paid (company)"/>
+                            <field name="state" widget="badge"/>
+                        </list>
+                    </field>
+                    <group string="Other Payments Outside the LC (no bill)">
                         <group>
                             <field name="po_value"/>
                             <field name="amount" string="LC Amount" readonly="1"/>
