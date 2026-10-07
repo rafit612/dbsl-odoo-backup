@@ -12,7 +12,7 @@ class AccountMove(models.Model):
     mt_packing_id = fields.Many2one('metal.packing.list', 'Shipping List', copy=False, index='btree_not_null',
                                     readonly=True, help="The vendor bill of this shipping list's supplier invoice.")
 
-    mt_lc_link_id = fields.Many2one('metal.lc', 'Letter of Credit', compute='_compute_mt_lc_link_id',
+    mt_lc_link_id = fields.Many2one('metal.lc', 'Bill LC', compute='_compute_mt_lc_link_id',
                                     help="The LC of this bill: the one of its shipping list, or of the charges it bills.")
 
     @api.depends('mt_packing_id.lc_id', 'mt_lc_id')
