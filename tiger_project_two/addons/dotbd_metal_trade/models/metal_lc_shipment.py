@@ -279,6 +279,22 @@ class MetalLcShipment(models.Model):
 
     # ------------------------------------------------------------------ states
 
+    def _mt_follow_packing_lists(self):
+        """Validating a shipping list moves its shipment on: Arrived while partly received, Goods Received when all is in."""
+        for shipment in self:
+            if shipment.state not in ('draft', 'in_transit', 'arrived'):
+                continue
+            packings = self.env['metal.packing.list'].search([('shipment_id', '=', shipment.id)])
+            if not packings.filtered(lambda p: p.state != 'draft'):
+                continue
+            vals = {'state': 'received' if all(p.state == 'done' for p in packings) else 'arrived'}
+            if not shipment.arrival_date:
+                vals['arrival_date'] = fields.Date.context_today(shipment)
+            if not shipment.bl_number and packings.filtered('bl_number'):
+                vals['bl_number'] = packings.filtered('bl_number')[0].bl_number
+            if vals['state'] != shipment.state or len(vals) > 1:
+                shipment.write(vals)
+
     def action_in_transit(self):
         self.write({'state': 'in_transit'})
 

@@ -29,3 +29,4 @@ from . import metal_dashboard
 from . import metal_lc_extra
 from . import metal_landed_cost_report
 from . import metal_shipping_print
+from . import metal_trade_links

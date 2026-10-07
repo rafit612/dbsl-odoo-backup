@@ -1,6 +1,7 @@
 from collections import defaultdict
 
 from odoo import models
+from odoo.exceptions import UserError
 
 
 class MetalPackingList(models.Model):
@@ -104,16 +105,25 @@ class MetalPackingList(models.Model):
             'total_text': self._mt_print_number(total_kg / 1000.0),
             'total_amount': total_amount,
             'container_count': self._mt_print_container_count(),
-            'payment_rows': [
-                {
-                    'label': 'LC PAYMENT %s %s*MT' % (
-                        currency_label, self._mt_print_number(average_price_mt, 2)),
-                    'amount': self.lc_paid_fc,
-                },
-                {'label': 'TT BALANCE', 'amount': self.tt_balance_fc},
-                {'label': 'STILL DUE', 'amount': self.due_fc},
-            ],
+            'net_weight_text': self._mt_print_number(sum(self.line_ids.mapped('net_weight')), 2),
+            'gross_weight_text': self._mt_print_number(sum(self.line_ids.mapped('gross_weight')), 2),
+            'coil_count': len(self.line_ids),
+            'lc_price_label': 'LC PAYMENT %s %s*MT' % (currency_label, self._mt_print_number(average_price_mt, 2)),
         }
+
+    def _mt_print_payments(self):
+        """Payment rows: amount in the list's currency, the rate it was paid at, and the company-currency amount."""
+        self.ensure_one()
+        lc_company = self.lc_paid_fc * self.lc_rate
+        tt_company = self.tt_paid_fc * self.tt_rate
+        return [
+            {'label': 'LC PAYMENT', 'amount': self.lc_paid_fc, 'rate': self.lc_rate, 'company': lc_company},
+            {'label': 'TT BALANCE', 'amount': self.tt_balance_fc, 'rate': 0.0, 'company': 0.0},
+            {'label': 'TT PAID', 'amount': self.tt_paid_fc, 'rate': self.tt_rate, 'company': tt_company},
+            {'label': 'STILL DUE', 'amount': self.due_fc, 'rate': 0.0, 'company': 0.0},
+            {'label': 'TOTAL PAID', 'amount': self.lc_paid_fc + self.tt_paid_fc, 'rate': self.blended_rate,
+             'company': self.paid_amount, 'total': True},
+        ]
 
     def _mt_print_packing_list(self):
         """Build coil rows grouped and subtotalled by container."""
@@ -145,13 +155,13 @@ class MetalPackingList(models.Model):
                     'number': line.number,
                     'surface': line.surface or self._mt_print_product_label(line.product_id),
                     'size': line.size or '',
-                    'net_weight_text': self._mt_print_number(line.net_weight, 3, True),
-                    'gross_weight_text': self._mt_print_number(line.gross_weight, 3, True),
+                    'net_weight_text': self._mt_print_number(line.net_weight, 2, True),
+                    'gross_weight_text': self._mt_print_number(line.gross_weight, 2, True),
                     'thickness_width': line.thickness_width or '',
-                    'approx_kg_text': self._mt_print_number(line.approx_kg, 3, True),
+                    'approx_kg_text': self._mt_print_number(line.approx_kg, 2, True),
                     'label_no': line.label_no or '',
-                    'bl_net_weight_text': self._mt_print_number(line.bl_net_weight, 3, True),
-                    'bl_gross_weight_text': self._mt_print_number(line.bl_gross_weight, 3, True),
+                    'bl_net_weight_text': self._mt_print_number(line.bl_net_weight, 2, True),
+                    'bl_gross_weight_text': self._mt_print_number(line.bl_gross_weight, 2, True),
                 })
                 total_count += 1
                 for key, value in values.items():
@@ -162,7 +172,7 @@ class MetalPackingList(models.Model):
                 'container': container,
                 'rows': rows,
                 'count': len(lines),
-                'subtotal': {key + '_text': self._mt_print_number(value, 3, True)
+                'subtotal': {key + '_text': self._mt_print_number(value, 2, True)
                              for key, value in subtotal.items()},
             })
         return {
@@ -170,7 +180,7 @@ class MetalPackingList(models.Model):
             'container_count': self._mt_print_container_count(),
             'total_count': total_count,
             'totals': {
-                key + '_text': self._mt_print_number(totals[key], 3, True)
+                key + '_text': self._mt_print_number(totals[key], 2, True)
                 for key in ('net_weight', 'gross_weight', 'approx_kg', 'bl_net_weight', 'bl_gross_weight')
             },
         }
@@ -178,6 +188,20 @@ class MetalPackingList(models.Model):
 
 class MetalLc(models.Model):
     _inherit = 'metal.lc'
+
+    def _mt_print_shipping_lists(self, report):
+        """Print one document for every shipping list under the LC."""
+        self.ensure_one()
+        packings = self.env['metal.packing.list'].search([('lc_id', '=', self.id)], order='date, id')
+        if not packings:
+            raise UserError(self.env._("No shipping list is under this LC yet."))
+        return self.env.ref(report).report_action(packings)
+
+    def action_mt_print_packing_lists(self):
+        return self._mt_print_shipping_lists('dotbd_metal_trade.action_report_metal_packing_list')
+
+    def action_mt_print_commercial_invoices(self):
+        return self._mt_print_shipping_lists('dotbd_metal_trade.action_report_metal_commercial_invoice')
 
     def _mt_print_tracking_sheet(self):
         """Build the LC order-tracking matrix and shipping-list summary."""

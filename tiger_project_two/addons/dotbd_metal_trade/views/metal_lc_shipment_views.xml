@@ -20,6 +20,11 @@
                             help="Create one landed cost from the confirmed charges of this shipment."/>
                     <button name="action_costed" type="object" string="Mark Costed" invisible="state != 'received'"/>
                     <button name="action_close" type="object" string="Close" invisible="state != 'costed'"/>
+                    <button name="action_mt_bill_costs" type="object" string="Bill the Costs"
+                            invisible="not cost_line_ids" groups="dotbd_metal_trade.group_lc_user"
+                            help="One vendor bill per supplier for every charge of this shipment not billed yet."/>
+                    <button name="%(dotbd_metal_trade.action_report_metal_shipment_cost_sheet)d" type="action"
+                            string="Print Cost Sheet"/>
                     <button name="action_draft" type="object" string="Reset to Draft" invisible="state == 'draft'"/>
                     <field name="state" widget="statusbar" statusbar_visible="draft,in_transit,arrived,received,costed"/>
                 </header>
@@ -28,6 +33,44 @@
                         <button name="action_view_pickings" type="object" class="oe_stat_button" icon="fa-truck"
                                 invisible="not picking_count">
                             <field name="picking_count" widget="statinfo" string="Receipts"/>
+                        </button>
+                        <button name="action_mt_link_lcs" type="object" class="oe_stat_button" icon="fa-university"
+                                invisible="not mt_link_lc_count">
+                            <field name="mt_link_lc_count" widget="statinfo" string="Letter of Credit"/>
+                        </button>
+                        <button name="action_mt_link_packings" type="object" class="oe_stat_button" icon="fa-list-alt"
+                                invisible="not mt_link_packing_count">
+                            <field name="mt_link_packing_count" widget="statinfo" string="Shipping Lists"/>
+                        </button>
+                        <button name="action_mt_link_purchases" type="object" class="oe_stat_button" icon="fa-shopping-cart"
+                                invisible="not mt_link_purchase_count" groups="purchase.group_purchase_user">
+                            <field name="mt_link_purchase_count" widget="statinfo" string="Purchases"/>
+                        </button>
+                        <button name="action_mt_link_products" type="object" class="oe_stat_button" icon="fa-cube"
+                                invisible="not mt_link_product_count">
+                            <field name="mt_link_product_count" widget="statinfo" string="Products"/>
+                        </button>
+                        <button name="action_mt_link_stock" type="object" class="oe_stat_button" icon="fa-cubes" string="Stock" groups="stock.group_stock_user"/>
+                        <button name="action_mt_link_moves" type="object" class="oe_stat_button" icon="fa-exchange"
+                                invisible="not mt_link_move_count" groups="stock.group_stock_user">
+                            <field name="mt_link_move_count" widget="statinfo" string="Stock History"/>
+                        </button>
+                        <button name="action_mt_link_valuation" type="object" class="oe_stat_button" icon="fa-line-chart"
+                                invisible="not mt_link_valuation_count" groups="stock.group_stock_manager">
+                            <field name="mt_link_valuation_count" widget="statinfo" string="Valuation"/>
+                        </button>
+                        <button name="action_mt_link_cost_history" type="object" class="oe_stat_button" icon="fa-history" string="Unit Cost History" groups="stock.group_stock_manager"/>
+                        <button name="action_mt_link_sales" type="object" class="oe_stat_button" icon="fa-dollar"
+                                invisible="not mt_link_sale_count" groups="sales_team.group_sale_salesman">
+                            <field name="mt_link_sale_count" widget="statinfo" string="Sales"/>
+                        </button>
+                        <button name="action_mt_link_bills" type="object" class="oe_stat_button" icon="fa-pencil-square-o"
+                                invisible="not mt_link_bill_count" groups="account.group_account_invoice">
+                            <field name="mt_link_bill_count" widget="statinfo" string="Vendor Bills"/>
+                        </button>
+                        <button name="action_mt_link_landed" type="object" class="oe_stat_button" icon="fa-plus-square"
+                                invisible="not mt_link_landed_count">
+                            <field name="mt_link_landed_count" widget="statinfo" string="Landed Costs"/>
                         </button>
                     </div>
                     <div class="oe_title">

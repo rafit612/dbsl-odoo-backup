@@ -135,6 +135,7 @@ class TestShippingList(MetalTradeCommon):
         # a shipment was made for the LC, with the B/L and one line per order line
         self.assertEqual((packing.shipment_id.lc_id, packing.shipment_id.bl_number), (self.lc, 'BL-5521'))
         self.assertEqual(sorted(packing.shipment_id.line_ids.mapped('qty')), [600.0, 6000.0])
+        self.assertEqual(packing.shipment_id.state, 'received')  # the delivery moves the shipment on by itself
         # 6,000 of 10,000 kg came: the rest waits on a backorder receipt for the next shipment
         receipt = self.po1.picking_ids.filtered(lambda p: p.state == 'done')
         self.assertEqual(sum(receipt.move_ids.filtered(lambda m: m.product_id == self.coil).mapped('quantity')), 6000.0)
@@ -219,9 +220,10 @@ class TestShippingList(MetalTradeCommon):
         packing.action_validate_delivery()
         self.assertEqual(packing.state, 'partial')  # 3,010 of 6,000 kg
         self.assertIn('3,010 of 6,000 kg', packing.progress_text)
+        self.assertEqual(packing.shipment_id.state, 'arrived')
         self._coils(packing, packing.goods_ids, [2990.0])
         packing.action_validate_delivery()
-        self.assertEqual(packing.state, 'done')
+        self.assertEqual((packing.state, packing.shipment_id.state), ('done', 'received'))
         # a short of 2% still counts as received
         second = self._wizard(self.po2, {self.po2.order_line: 6000.0})
         second.lc_id = self.lc
@@ -335,14 +337,53 @@ class TestShippingListPayments(MetalTradeCommon):
         for text in ('COMMERCIAL INVOICE', packing.name, '10.000', '300,000.00', 'TOTAL 2FCL', 'LC PAYMENT', 'TT BALANCE'):
             self.assertIn(text, invoice)
         packing_list = text_of('dotbd_metal_trade.action_report_metal_packing_list', packing.ids)
-        for text in ('PACKING LIST', 'CONTAINER 1 NO.: FCIU1234567', 'CONTAINER 2', 'TOTAL 2FCL', '10,000.000',
+        for text in ('PACKING LIST', 'CONTAINER 1 NO.: FCIU1234567', 'CONTAINER 2', 'TOTAL 2FCL', '10,000.00',
                      packing.line_ids[0].label_no):
             self.assertIn(text, packing_list)
         tracking = text_of('dotbd_metal_trade.action_report_metal_lc_tracking', self.lc.ids)
         for text in ('ORDER TRACKING', packing.name, 'TOTAL SHIPPED', '2FCL'):
             self.assertIn(text, tracking)
+        for text in ('TT PAID', 'TOTAL PAID', 'N.W/KG: 10,000.00'):
+            self.assertIn(text, invoice)
+        self.assertIn('TOTAL PAID', packing_list)
+        sheet = text_of('dotbd_metal_trade.action_report_metal_shipment_cost_sheet', packing.shipment_id.ids)
+        for text in ('SHIPMENT COST SHEET', packing.shipment_id.name, 'COSTS OF THIS SHIPMENT', 'COST PER KG'):
+            self.assertIn(text, sheet)
+        action = self.lc.with_context(discard_logo_check=True).action_mt_print_packing_lists()
+        self.assertEqual((action['report_name'], action['context']['active_ids']),
+                         ('dotbd_metal_trade.report_metal_packing_list', packing.ids))
         form = self.env['metal.packing.list'].get_view(view_type='form')['arch']
         self.assertIn(str(self.env.ref('dotbd_metal_trade.action_report_metal_packing_list').id), form)
+
+    def test_the_lc_the_shipment_and_the_list_open_everything_linked_to_their_coils(self):
+        packing = self._billed()
+        shipment = packing.shipment_id
+        self.assertEqual(shipment.state, 'received')
+        for record in (packing, shipment, self.lc):
+            self.assertEqual((record.mt_link_product_count, record.mt_link_purchase_count, record.mt_link_lc_count,
+                              record.mt_link_shipment_count, record.mt_link_packing_count, record.mt_link_bill_count),
+                             (1, 1, 1, 1, 1, 1), record._name)
+            self.assertEqual(record.mt_link_move_count, 2, record._name)  # the two coils received
+            self.assertEqual(record.mt_link_valuation_count, 1, record._name)
+            for method in ('action_mt_link_products', 'action_mt_link_stock', 'action_mt_link_moves',
+                           'action_mt_link_valuation', 'action_mt_link_cost_history', 'action_mt_link_sales',
+                           'action_mt_link_purchases', 'action_mt_link_bills', 'action_mt_link_landed',
+                           'action_mt_link_lcs', 'action_mt_link_shipments', 'action_mt_link_packings'):
+                action = getattr(record, method)()
+                self.assertTrue(action.get('res_model'), '%s %s' % (record._name, method))
+        stock = shipment.action_mt_link_stock()
+        self.assertEqual(self.env['stock.quant'].search(stock['domain']).filtered(
+            lambda q: q.location_id.usage == 'internal').mapped('quantity'), [5000.0, 5000.0])
+        # the charges of the shipment become one bill per supplier
+        cost_type = self.env['metal.lc.cost.type'].search([('capitalize', '=', True)], limit=1)
+        agent = self.env['res.partner'].create({'name': 'Port Agent'})
+        self.env['metal.lc.cost.line'].create([{
+            'lc_id': self.lc.id, 'shipment_id': shipment.id, 'cost_type_id': cost_type.id, 'partner_id': agent.id,
+            'currency_id': self.company.currency_id.id, 'amount_fc': amount} for amount in (30000.0, 2000.0, 1000.0)])
+        shipment.action_mt_bill_costs()
+        self.assertEqual(len(shipment.cost_line_ids.bill_id), 1)
+        self.assertEqual(shipment.cost_line_ids.bill_id.amount_total, 33000.0)
+        self.assertEqual(shipment.mt_link_bill_count, 2)
 
     def test_the_bill_follows_the_goods_sent_and_not_the_receipt(self):
         packing = self._received()

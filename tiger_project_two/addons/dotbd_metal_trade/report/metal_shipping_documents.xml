@@ -14,6 +14,20 @@
         <field name="dpi">90</field>
     </record>
 
+    <record id="paperformat_metal_shipping_portrait" model="report.paperformat">
+        <field name="name">Metal Shipping Portrait A4</field>
+        <field name="default" eval="False"/>
+        <field name="format">A4</field>
+        <field name="orientation">Portrait</field>
+        <field name="margin_top">28</field>
+        <field name="margin_bottom">14</field>
+        <field name="margin_left">7</field>
+        <field name="margin_right">7</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">20</field>
+        <field name="dpi">90</field>
+    </record>
+
     <record id="action_report_metal_commercial_invoice" model="ir.actions.report">
         <field name="name">Commercial Invoice</field>
         <field name="model">metal.packing.list</field>
@@ -23,7 +37,7 @@
         <field name="print_report_name">'Commercial Invoice - %s' % object.name</field>
         <field name="binding_model_id" ref="model_metal_packing_list"/>
         <field name="binding_type">report</field>
-        <field name="paperformat_id" ref="base.paperformat_euro"/>
+        <field name="paperformat_id" ref="paperformat_metal_shipping_portrait"/>
     </record>
 
     <record id="action_report_metal_packing_list" model="ir.actions.report">
@@ -49,6 +63,41 @@
         <field name="binding_type">report</field>
         <field name="paperformat_id" ref="paperformat_metal_shipping_landscape"/>
     </record>
+
+    <record id="action_report_metal_shipment_cost_sheet" model="ir.actions.report">
+        <field name="name">Shipment Cost Sheet</field>
+        <field name="model">metal.lc.shipment</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dotbd_metal_trade.report_metal_shipment_cost_sheet</field>
+        <field name="report_file">dotbd_metal_trade.report_metal_shipment_cost_sheet</field>
+        <field name="print_report_name">'Cost Sheet - %s' % object.name</field>
+        <field name="binding_model_id" ref="model_metal_lc_shipment"/>
+        <field name="binding_type">report</field>
+        <field name="paperformat_id" ref="paperformat_metal_shipping_landscape"/>
+    </record>
+
+    <!-- what the LC and TT paid, each at its own rate; called with o = the shipping list -->
+    <template id="report_metal_shipping_payments">
+        <table class="table table-sm table-bordered ms-auto" style="width:70%; font-size:10px;">
+            <thead style="background-color:#eeeeee; font-weight:bold;">
+                <tr>
+                    <th>PAYMENTS</th>
+                    <th class="text-end">AMOUNT (<span t-out="o.currency_id.name"/>)</th>
+                    <th class="text-end">RATE</th>
+                    <th class="text-end">AMOUNT (<span t-out="o.company_currency_id.name"/>)</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr t-foreach="o._mt_print_payments()" t-as="payment"
+                    t-att-style="'font-weight:bold; color:#c00;' if payment.get('total') else None">
+                    <td><strong><span t-out="lc_label if payment['label'] == 'LC PAYMENT' and lc_label else payment['label']"/></strong></td>
+                    <td class="text-end"><span t-out="payment['amount']" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></td>
+                    <td class="text-end"><span t-if="payment['rate']" t-out="'{:,.4f}'.format(payment['rate'])"/></td>
+                    <td class="text-end"><span t-if="payment['company']" t-out="payment['company']" t-options="{'widget': 'monetary', 'display_currency': o.company_currency_id}"/></td>
+                </tr>
+            </tbody>
+        </table>
+    </template>
 
     <template id="report_metal_commercial_invoice">
         <t t-call="web.html_container">
@@ -122,15 +171,14 @@
                             </tbody>
                         </table>
 
-                        <table class="table table-sm table-bordered ms-auto" style="width:55%; font-size:10px;">
-                            <tbody>
-                                <tr t-foreach="data['payment_rows']" t-as="payment">
-                                    <td><strong><span t-out="payment['label']"/></strong></td>
-                                    <td class="text-end"><span t-out="payment['amount']" t-options="{'widget': 'monetary', 'display_currency': currency}"/></td>
-                                </tr>
-                            </tbody>
-                        </table>
-
+                        <p class="mb-2" style="font-size:10px;">
+                            <strong>N.W/KG:</strong> <span t-out="data['net_weight_text']"/>
+                            &#160;&#160;<strong>G.W/KG:</strong> <span t-out="data['gross_weight_text']"/>
+                            &#160;&#160;<strong>COILS/CRATES:</strong> <span t-out="data['coil_count']"/>
+                        </p>
+                        <t t-call="dotbd_metal_trade.report_metal_shipping_payments">
+                            <t t-set="lc_label" t-value="data['lc_price_label']"/>
+                        </t>
                         <table class="table table-sm table-borderless" style="margin-top:55px; font-size:10px;">
                             <tr>
                                 <td style="width:45%; border-top:1px solid #000;">Seller Signature</td>
@@ -165,7 +213,7 @@
                                 </td>
                             </tr>
                         </table>
-                        <table class="table table-sm table-bordered" style="font-size:8.5px;">
+                        <table class="table table-sm table-bordered" style="font-size:10px;">
                             <thead style="background-color:#eeeeee; font-weight:bold; text-transform:uppercase;">
                                 <tr>
                                     <th class="text-center">NO.</th><th>SURFACE</th><th>SIZE</th>
@@ -215,6 +263,9 @@
                                 </tr>
                             </tbody>
                         </table>
+                        <t t-call="dotbd_metal_trade.report_metal_shipping_payments">
+                            <t t-set="lc_label" t-value="False"/>
+                        </t>
                     </div>
                 </t>
             </t>
@@ -297,6 +348,107 @@
                                     <td class="text-end"><span t-out="row['due']" t-options="{'widget': 'monetary', 'display_currency': row['currency']}"/></td>
                                 </tr>
                             </tbody>
+                        </table>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <template id="report_metal_shipment_cost_sheet">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <t t-set="cur" t-value="o.company_currency_id"/>
+                    <div class="page" style="font-size:10px;">
+                        <h2 class="text-center" style="font-size:18px; font-weight:bold;">SHIPMENT COST SHEET</h2>
+                        <table class="table table-sm table-borderless mb-2" style="font-size:10px;">
+                            <tr>
+                                <td><strong>SHIPMENT:</strong> <span t-field="o.name"/></td>
+                                <td><strong>L/C NO.:</strong> <span t-field="o.lc_id.name"/></td>
+                                <td><strong>SUPPLIER:</strong> <span t-field="o.partner_id"/></td>
+                                <td><strong>STAGE:</strong> <span t-field="o.state"/></td>
+                            </tr>
+                            <tr>
+                                <td><strong>B/L NO.:</strong> <span t-field="o.bl_number"/></td>
+                                <td><strong>ARRIVED ON:</strong> <span t-field="o.arrival_date"/></td>
+                                <td><strong>VESSEL:</strong> <span t-field="o.vessel"/></td>
+                                <td/>
+                            </tr>
+                        </table>
+
+                        <table class="table table-sm table-bordered" style="font-size:10px;">
+                            <thead style="background-color:#eeeeee; font-weight:bold;">
+                                <tr>
+                                    <th>PRODUCT</th>
+                                    <th class="text-end">QUANTITY (KG)</th>
+                                    <th class="text-end">UNIT PRICE (<span t-out="o.currency_id.name"/>)</th>
+                                    <th class="text-end">AMOUNT (<span t-out="o.currency_id.name"/>)</th>
+                                    <th class="text-end">AMOUNT (<span t-out="cur.name"/>)</th>
+                                    <th class="text-end">SHARE</th>
+                                    <th class="text-end">ALLOCATED COST</th>
+                                    <th class="text-end">TOTAL COST</th>
+                                    <th class="text-end">LANDED COST / KG</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="o.line_ids" t-as="line">
+                                    <td><span t-field="line.product_id"/></td>
+                                    <td class="text-end"><span t-out="'{:,.2f}'.format(line.qty)"/></td>
+                                    <td class="text-end"><span t-field="line.price_unit"/></td>
+                                    <td class="text-end"><span t-field="line.amount_fc"/></td>
+                                    <td class="text-end"><span t-field="line.amount_company"/></td>
+                                    <td class="text-end"><span t-out="'{:,.2f}%'.format(line.value_share * 100)"/></td>
+                                    <td class="text-end"><span t-field="line.allocated_cost"/></td>
+                                    <td class="text-end"><span t-field="line.total_cost"/></td>
+                                    <td class="text-end"><span t-out="'{:,.2f}'.format(line.landed_unit_cost)"/></td>
+                                </tr>
+                                <tr style="font-weight:bold; color:#c00;">
+                                    <td>TOTAL</td>
+                                    <td class="text-end"><span t-out="'{:,.2f}'.format(sum(o.line_ids.mapped('qty')))"/></td>
+                                    <td/>
+                                    <td class="text-end"><span t-out="sum(o.line_ids.mapped('amount_fc'))" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></td>
+                                    <td class="text-end"><span t-out="sum(o.line_ids.mapped('amount_company'))" t-options="{'widget': 'monetary', 'display_currency': cur}"/></td>
+                                    <td/>
+                                    <td class="text-end"><span t-out="sum(o.line_ids.mapped('allocated_cost'))" t-options="{'widget': 'monetary', 'display_currency': cur}"/></td>
+                                    <td class="text-end"><span t-out="sum(o.line_ids.mapped('total_cost'))" t-options="{'widget': 'monetary', 'display_currency': cur}"/></td>
+                                    <td/>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <h4 style="font-size:12px; font-weight:bold;">COSTS OF THIS SHIPMENT</h4>
+                        <table class="table table-sm table-bordered" style="font-size:10px;">
+                            <thead style="background-color:#eeeeee; font-weight:bold;">
+                                <tr>
+                                    <th>DATE</th><th>COST TYPE</th><th>DESCRIPTION</th><th>PAID TO</th>
+                                    <th class="text-end">AMOUNT</th><th class="text-end">RATE</th>
+                                    <th class="text-end">AMOUNT (<span t-out="cur.name"/>)</th>
+                                    <th>VENDOR BILL</th><th>STATE</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="o.cost_line_ids.filtered(lambda l: l.state != 'cancel').sorted('date')" t-as="cost">
+                                    <td><span t-field="cost.date"/></td>
+                                    <td><span t-field="cost.cost_type_id"/></td>
+                                    <td><span t-field="cost.name"/></td>
+                                    <td><span t-field="cost.partner_id"/></td>
+                                    <td class="text-end"><span t-field="cost.amount_fc"/></td>
+                                    <td class="text-end"><span t-out="'{:,.4f}'.format(cost.rate)"/></td>
+                                    <td class="text-end"><span t-field="cost.amount"/></td>
+                                    <td><span t-field="cost.bill_id"/></td>
+                                    <td><span t-field="cost.state"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <table class="table table-sm table-bordered ms-auto" style="width:45%; font-size:10px;">
+                            <tr><td>GOODS VALUE</td><td class="text-end"><span t-field="o.invoice_value"/></td></tr>
+                            <tr><td>COSTS ENTERED</td><td class="text-end"><span t-field="o.cost_committed"/></td></tr>
+                            <tr><td>COSTS IN THE GOODS</td><td class="text-end"><span t-field="o.cost_capitalized"/></td></tr>
+                            <tr><td>COSTS NOT YET IN THE GOODS</td><td class="text-end"><span t-field="o.cost_pending"/></td></tr>
+                            <tr><td>RECEIVED WEIGHT (KG)</td><td class="text-end"><span t-out="'{:,.2f}'.format(o.received_qty)"/></td></tr>
+                            <tr style="font-weight:bold; color:#c00;"><td>COST PER KG</td><td class="text-end"><span t-out="'{:,.2f}'.format(o.cost_per_kg)"/></td></tr>
                         </table>
                     </div>
                 </t>

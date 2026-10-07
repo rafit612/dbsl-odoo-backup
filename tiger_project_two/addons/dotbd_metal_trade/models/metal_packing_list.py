@@ -424,6 +424,7 @@ class MetalPackingList(models.Model):
                     raise UserError(self.env._("Type the N.W of coil %s.", row.label_no or row.sequence))
             packing._mt_put_goods_under_lc()
             rows.action_receive()
+            packing.shipment_id._mt_follow_packing_lists()
             packing._mt_try_auto_cost()  # the bill may be paid already
             packing.shipment_id._mt_try_auto_landed()  # charges billed before the goods came
             packing.message_post(body=self.env._(

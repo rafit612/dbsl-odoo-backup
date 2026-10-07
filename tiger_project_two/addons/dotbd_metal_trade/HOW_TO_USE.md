@@ -933,7 +933,18 @@ subtotal per container and the total in red, and **Print Commercial Invoice** pr
 price per MT and amount, a subtotal per order when the list covers several orders, the container count, and what the
 LC paid, the TT balance and what is still due. On the LC, **Print Order Tracking** prints every ordered product against
 the shipping lists under the LC: ordered, sent on each list, total shipped and the balance still to come.
-Both also sit under the **Print** menu (gear icon) of the record.
+The LC also has **Print Packing Lists** and **Print Commercial Invoices** (every shipping list under the LC), and the
+shipment has **Print Cost Sheet** (products, value share, allocated cost, landed cost per kg, and its charges).
+All of them also sit under the **Print** menu (gear icon) of the record. The payments block of both shipping list
+documents shows what the LC paid and what TT paid, each at its own rate, the TT balance and what is still due.
+
+**Smart buttons.** The LC, the shipment and the shipping list each open what belongs to them: Products, Stock (on
+hand, per location), Stock History (every move of their coils), Valuation (the value of each move in and out), Unit
+Cost History (Odoo's average cost after each move), Sales (orders that took their coils), Purchases, Vendor Bills,
+Landed Costs, and the LC / shipment / shipping lists they belong to.
+
+**Shipment stage.** Validating a shipping list moves its shipment on by itself: *Arrived* while it is partly received,
+*Goods Received* when every list of the shipment is received. *Costed* and *Closed* stay manual.
 
 **Port and factory:** to follow the goods from the port to the factory, set the warehouse to receive in two steps
 (*Inventory → Configuration → Warehouses*) and call its *Input* location "Port": validating the delivery receives the goods
