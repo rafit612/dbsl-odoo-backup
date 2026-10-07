@@ -72,6 +72,7 @@
                             <field name="partner_id"/>
                             <field name="purchase_ids" widget="many2many_tags" readonly="1"/>
                             <field name="lc_id" options="{'no_create': True}"
+                                   domain="[('company_id', 'parent_of', company_id), ('state', 'not in', ('draft', 'closed', 'cancel'))]"
                                    placeholder="Chosen when the goods reach the port"/>
                             <field name="shipment_id" options="{'no_create': True}"/>
                         </group>

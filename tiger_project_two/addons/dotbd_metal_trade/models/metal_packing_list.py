@@ -216,6 +216,18 @@ class MetalPackingList(models.Model):
             if len(packing.goods_ids.purchase_id.currency_id) > 1:
                 raise ValidationError(self.env._("One shipping list holds the goods of one currency only."))
 
+    @api.constrains('lc_id', 'goods_ids')
+    def _check_mt_lc_supplier(self):
+        """The LC pays the supplier of the goods: a list under another beneficiary's LC is a mistake."""
+        for packing in self:
+            supplier = packing.goods_ids.purchase_id.partner_id.commercial_partner_id
+            beneficiary = packing.lc_id.partner_id.commercial_partner_id
+            if supplier and beneficiary and supplier != beneficiary:
+                raise ValidationError(self.env._(
+                    "Shipping list %(list)s is from %(supplier)s, but the beneficiary of %(lc)s is %(beneficiary)s. "
+                    "Choose an LC opened for this supplier.", list=packing.name, supplier=supplier.display_name,
+                    lc=packing.lc_id.display_name, beneficiary=beneficiary.display_name))
+
     @api.depends('line_ids.state', 'line_ids.net_weight', 'goods_ids.sent_qty')
     def _compute_state(self):
         """Received = every coil entered is received AND what was sent has been weighed (a short of 2% is allowed).
@@ -413,6 +425,8 @@ class MetalPackingList(models.Model):
                     raise UserError(self.env._("Type the N.W of coil %s.", row.label_no or row.sequence))
             packing._mt_put_goods_under_lc()
             rows.action_receive()
+            if packing.lc_id.state == 'open':  # its first goods are in: the LC is no longer only opened
+                packing.lc_id.action_shipped()
             packing.shipment_id._mt_follow_packing_lists()
             packing._mt_try_auto_cost()  # the bill may be paid already
             packing.shipment_id._mt_try_auto_landed()  # charges billed before the goods came

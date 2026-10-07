@@ -24,6 +24,21 @@ class AccountMove(models.Model):
     mt_shipment_link_id = fields.Many2one('metal.lc.shipment', 'Bill Shipment', compute='_compute_mt_lc_link_id',
                                           help="The shipment of this bill's shipping list.")
 
+    def write(self, vals):
+        """The supplier invoice number and date typed on the bill are those of its shipping list."""
+        result = super().write(vals)
+        if {'ref', 'invoice_date'} & set(vals):
+            for move in self.filtered('mt_packing_id'):
+                packing = move.mt_packing_id.sudo()
+                updates = {}
+                if 'ref' in vals and move.ref and move.ref != packing.invoice_no:
+                    updates['invoice_no'] = move.ref
+                if 'invoice_date' in vals and move.invoice_date != packing.invoice_date:
+                    updates['invoice_date'] = move.invoice_date
+                if updates:
+                    packing.write(updates)
+        return result
+
     def action_mt_open_shipment(self):
         self.ensure_one()
         shipment = self.mt_shipment_link_id

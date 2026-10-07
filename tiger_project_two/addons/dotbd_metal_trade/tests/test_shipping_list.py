@@ -1,7 +1,7 @@
 import re
 
 from odoo import Command
-from odoo.exceptions import UserError
+from odoo.exceptions import UserError, ValidationError
 from odoo.tests import Form, tagged
 
 from .common import MetalTradeCommon
@@ -479,6 +479,21 @@ class TestShippingListPayments(MetalTradeCommon):
         self.assertEqual(bill.action_mt_open_shipment()['res_id'], shipment.id)
         self.assertEqual(bill.invoice_line_ids.purchase_line_id.order_id, order)
         self.assertIn(bill, order.invoice_ids)
+
+    def test_the_bill_and_the_list_share_the_invoice_and_the_lc_follows_its_goods(self):
+        self.assertEqual(self.lc.state, 'open')
+        packing = self._received()
+        self.assertEqual(self.lc.state, 'shipped')  # its first goods are in
+        packing.action_create_bill()
+        packing.bill_id.write({'ref': 'CI-2026-55', 'invoice_date': '2026-06-20'})
+        self.assertEqual((packing.invoice_no, str(packing.invoice_date)), ('CI-2026-55', '2026-06-20'))
+        self.assertEqual(packing.shipment_id.supplier_invoice_ref, 'CI-2026-55')
+        # an LC of another beneficiary does not pay this supplier
+        other = self.env['metal.lc'].create({
+            'name': 'LC-OTHER', 'partner_id': self.env['res.partner'].create({'name': 'Other Mill'}).id,
+            'currency_id': self.company.currency_id.id, 'amount': 1000.0})
+        with self.assertRaises(ValidationError):
+            packing.lc_id = other
 
     def test_the_bill_follows_the_goods_sent_and_not_the_receipt(self):
         packing = self._received()
