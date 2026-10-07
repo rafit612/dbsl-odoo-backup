@@ -4,6 +4,7 @@ from odoo import Command, api, fields, models
 from odoo.exceptions import UserError
 
 from .metal_access import require_feature
+from .product import _fmt
 
 
 class MetalLcCostType(models.Model):
@@ -205,8 +206,11 @@ class MetalLcCostLine(models.Model):
             raise UserError(self.env._("Choose charges that are not yet billed, cancelled or in the goods."))
         if lines.filtered('move_id'):
             raise UserError(self.env._("A charge already booked as a journal entry cannot also get a vendor bill."))
-        if lines.filtered(lambda l: not l.partner_id):
-            raise UserError(self.env._("Choose who each charge is paid to (Paid To) first: it is the supplier of the bill."))
+        missing = lines.filtered(lambda l: not l.partner_id)
+        if missing:
+            raise UserError(self.env._(
+                "Choose who each charge is paid to (Paid To) first: it is the supplier of the bill. Missing on: %s",
+                ', '.join('%s %s' % (l.cost_type_id.name, _fmt(l.amount_fc)) for l in missing)))
         groups = defaultdict(lambda: self.env['metal.lc.cost.line'])
         for line in lines:
             groups[(line.partner_id, line.currency_id, line.company_id)] |= line

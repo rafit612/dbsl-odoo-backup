@@ -197,6 +197,10 @@ class MetalLcShipment(models.Model):
             lambda l: l.state in ('draft', 'confirmed') and not l.bill_id and not l.is_deposit and not l.move_id)
         if not charges:
             raise UserError(self.env._("Every charge of %s is billed already.", self.display_name))
+        # one agent usually bills them all: a charge left without Paid To goes to the only one given
+        paid_to = charges.partner_id
+        if len(paid_to) == 1:
+            charges.filtered(lambda l: not l.partner_id).partner_id = paid_to
         return charges.action_create_vendor_bill()
 
 

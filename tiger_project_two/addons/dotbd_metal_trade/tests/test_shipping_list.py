@@ -389,12 +389,21 @@ class TestShippingListPayments(MetalTradeCommon):
         cost_type = self.env['metal.lc.cost.type'].search([('capitalize', '=', True)], limit=1)
         agent = self.env['res.partner'].create({'name': 'Port Agent'})
         self.env['metal.lc.cost.line'].create([{
-            'lc_id': self.lc.id, 'shipment_id': shipment.id, 'cost_type_id': cost_type.id, 'partner_id': agent.id,
+            'lc_id': self.lc.id, 'shipment_id': shipment.id, 'cost_type_id': cost_type.id,
+            'partner_id': agent.id if amount == 30000.0 else False,  # Paid To typed on the first line only
             'currency_id': self.company.currency_id.id, 'amount_fc': amount} for amount in (30000.0, 2000.0, 1000.0)])
         shipment.action_mt_bill_costs()
+        self.assertEqual(shipment.cost_line_ids.filtered(lambda l: l.amount_fc > 0).partner_id, agent)
         self.assertEqual(len(shipment.cost_line_ids.bill_id), 1)
         self.assertEqual(shipment.cost_line_ids.bill_id.amount_total, 33000.0)
         self.assertEqual(shipment.mt_link_bill_count, 2)
+        # with no Paid To at all, the message names the charges
+        charge = self.env['metal.lc.cost.line'].create({
+            'lc_id': self.lc.id, 'shipment_id': shipment.id, 'cost_type_id': cost_type.id,
+            'currency_id': self.company.currency_id.id, 'amount_fc': 750.0})
+        with self.assertRaisesRegex(UserError, 'Missing on: .*750'):
+            shipment.action_mt_bill_costs()
+        self.assertFalse(charge.bill_id)
 
     def test_a_charge_of_the_lc_goes_into_the_coils_of_the_lc_when_all_goods_are_in(self):
         packing = self._received()
