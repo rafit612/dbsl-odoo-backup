@@ -14,6 +14,14 @@
                         invisible="not mt_packing_count" groups="dotbd_metal_trade.group_lc_user">
                     <field name="mt_packing_count" widget="statinfo" string="Shipping Lists"/>
                 </button>
+                <button name="action_mt_view_lcs" type="object" class="oe_stat_button" icon="fa-university"
+                        invisible="not mt_lc_count" groups="dotbd_metal_trade.group_lc_user">
+                    <field name="mt_lc_count" widget="statinfo" string="Letters of Credit"/>
+                </button>
+                <button name="action_mt_view_shipments" type="object" class="oe_stat_button" icon="fa-ship"
+                        invisible="not mt_shipment_count" groups="dotbd_metal_trade.group_lc_user">
+                    <field name="mt_shipment_count" widget="statinfo" string="Shipments"/>
+                </button>
             </xpath>
             <xpath expr="//field[@name='partner_ref']" position="after">
                 <field name="mt_lc_ids" widget="many2many_tags" readonly="1" invisible="not mt_lc_ids"/>  <!-- set when the goods reach the port -->

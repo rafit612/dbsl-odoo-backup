@@ -21,8 +21,31 @@ class PurchaseOrder(models.Model):
     def _compute_mt_lc_ids(self):
         Goods = self.env['metal.packing.list.goods'].sudo()
         for order in self:
-            order.mt_lc_ids = order.mt_lc_id | Goods.search([('purchase_id', '=', order.id)]).packing_id.lc_id if order.id else order.mt_lc_id
+            packings = Goods.search([('purchase_id', '=', order.id)]).packing_id if order.id else Goods.packing_id
+            order.mt_lc_ids = order.mt_lc_id | packings.lc_id
+            order.mt_shipment_ids = packings.shipment_id | order.sudo().picking_ids.mt_shipment_id
+            order.mt_lc_count = len(order.mt_lc_ids)
+            order.mt_shipment_count = len(order.mt_shipment_ids)
     mt_packing_count = fields.Integer('Shipping Lists', compute='_compute_mt_packing_count')
+    mt_lc_count = fields.Integer('LC Count', compute='_compute_mt_lc_ids')
+    mt_shipment_ids = fields.Many2many('metal.lc.shipment', string='Shipments', compute='_compute_mt_lc_ids')
+    mt_shipment_count = fields.Integer('Shipment Count', compute='_compute_mt_lc_ids')
+
+    def action_mt_view_lcs(self):
+        self.ensure_one()
+        action = self.env['ir.actions.act_window']._for_xml_id('dotbd_metal_trade.action_metal_lc')
+        action.update({'domain': [('id', 'in', self.mt_lc_ids.ids)], 'context': {'create': False}})
+        if len(self.mt_lc_ids) == 1:
+            action.update({'view_mode': 'form', 'views': [(False, 'form')], 'res_id': self.mt_lc_ids.id})
+        return action
+
+    def action_mt_view_shipments(self):
+        self.ensure_one()
+        action = self.env['ir.actions.act_window']._for_xml_id('dotbd_metal_trade.action_metal_lc_shipment')
+        action.update({'domain': [('id', 'in', self.mt_shipment_ids.ids)], 'context': {'create': False}})
+        if len(self.mt_shipment_ids) == 1:
+            action.update({'view_mode': 'form', 'views': [(False, 'form')], 'res_id': self.mt_shipment_ids.id})
+        return action
 
     def _mt_packing_domain(self):
         """Shipping lists carrying goods of these orders (older lists: coils on their purchase lines)."""

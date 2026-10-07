@@ -13,6 +13,13 @@
                         <field name="mt_packing_id" class="o_stat_value"/>
                     </div>
                 </button>
+                <button name="action_mt_open_shipment" type="object" class="oe_stat_button" icon="fa-ship"
+                        invisible="not mt_shipment_link_id" groups="dotbd_metal_trade.group_lc_user">
+                    <div class="o_field_widget o_stat_info">
+                        <span class="o_stat_text">Shipment</span>
+                        <field name="mt_shipment_link_id" class="o_stat_value"/>
+                    </div>
+                </button>
                 <button name="action_mt_open_lc" type="object" class="oe_stat_button" icon="fa-university"
                         invisible="not mt_lc_link_id" groups="dotbd_metal_trade.group_lc_user">
                     <div class="o_field_widget o_stat_info">

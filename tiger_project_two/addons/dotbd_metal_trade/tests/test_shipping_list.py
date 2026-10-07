@@ -441,6 +441,45 @@ class TestShippingListPayments(MetalTradeCommon):
         self.assertAlmostEqual(lc.mt_tt_paid_company, 650000.0, places=2)
         lc.get_view(view_type='form')
 
+    def test_the_list_the_shipment_the_lc_the_order_and_the_bill_point_to_each_other(self):
+        order = self.env['purchase.order'].create({
+            'partner_id': self.vendor.id, 'currency_id': self.eur.id, 'date_order': '2026-06-01 10:00:00',
+            'order_line': [Command.create({'product_id': self.coil.id, 'product_qty': 10000.0, 'price_unit': 300.0,
+                                           'tax_ids': [Command.clear()]})]})
+        order.button_confirm()
+        wizard = self.env['metal.shipping.wizard'].with_context(
+            active_model='purchase.order', active_ids=order.ids).create({})
+        packing = self.env['metal.packing.list'].browse(wizard.action_create()['res_id'])
+        packing.write({'lc_id': self.lc.id, 'invoice_no': 'CI-777', 'invoice_date': '2026-06-10',
+                       'bl_number': 'BL-9'})
+        self.env['metal.packing.list.line'].create({
+            'packing_id': packing.id, 'goods_id': packing.goods_ids.id, 'net_weight': 5000.0, 'container': 'FCIU1'})
+        packing.action_validate_delivery()  # half of it: the shipment starts
+        shipment = packing.shipment_id
+        self.assertEqual(shipment.packing_ids, packing)
+        self.assertEqual((shipment.supplier_invoice_ref, shipment.bl_number, shipment.container_ref),
+                         ('CI-777', 'BL-9', 'FCIU1'))
+        self.assertAlmostEqual(shipment.amount, self.eur._convert(3000000.0, self.lc.currency_id, self.company,
+                                                                  packing.invoice_date), places=2)
+        self.assertEqual(shipment.line_ids.qty, 5000.0)
+        # the rest of the coils arrive later on the same list: the shipment follows
+        self.env['metal.packing.list.line'].create({
+            'packing_id': packing.id, 'goods_id': packing.goods_ids.id, 'net_weight': 5000.0, 'container': 'FCIU2'})
+        packing.action_validate_delivery()
+        self.assertEqual(shipment.line_ids.qty, 10000.0)
+        self.assertEqual(shipment.container_ref, 'FCIU1, FCIU2')
+        self.assertEqual(shipment.state, 'received')
+        # the order opens its LC and shipment; the bill opens its list, shipment, LC and order
+        self.assertEqual((order.mt_lc_count, order.mt_shipment_count), (1, 1))
+        self.assertEqual(order.action_mt_view_lcs()['res_id'], self.lc.id)
+        self.assertEqual(order.action_mt_view_shipments()['res_id'], shipment.id)
+        packing.action_create_bill()
+        bill = packing.bill_id
+        self.assertEqual((bill.mt_shipment_link_id, bill.mt_lc_link_id), (shipment, self.lc))
+        self.assertEqual(bill.action_mt_open_shipment()['res_id'], shipment.id)
+        self.assertEqual(bill.invoice_line_ids.purchase_line_id.order_id, order)
+        self.assertIn(bill, order.invoice_ids)
+
     def test_the_bill_follows_the_goods_sent_and_not_the_receipt(self):
         packing = self._received()
         packing.invoice_no = 'INV-1'

@@ -1,6 +1,6 @@
 from collections import defaultdict
 
-from odoo import api, fields, models
+from odoo import Command, api, fields, models
 from odoo.exceptions import UserError
 
 from .product import _fmt, counts_text
@@ -28,19 +28,25 @@ class MetalLcShipment(models.Model):
     company_currency_id = fields.Many2one(related='company_id.currency_id')
     partner_id = fields.Many2one(related='lc_id.partner_id', string='Supplier', store=True)
 
-    supplier_invoice_ref = fields.Char('Supplier Invoice', tracking=True)
-    bl_number = fields.Char('B/L Number', tracking=True, help="Bill of lading of this shipment.")
+    packing_ids = fields.One2many('metal.packing.list', 'shipment_id', 'Shipping Lists')
+    # filled from the shipping lists of this shipment; typed by hand only when it has none
+    supplier_invoice_ref = fields.Char('Supplier Invoice', tracking=True, compute='_compute_from_packing_lists',
+                                       store=True, readonly=False)
+    bl_number = fields.Char('B/L Number', tracking=True, compute='_compute_from_packing_lists', store=True,
+                            readonly=False, help="Bill of lading of this shipment.")
     bl_date = fields.Date('B/L Date', tracking=True)
     etd = fields.Date('Shipped On')
     eta = fields.Date('Expected Arrival')
     arrival_date = fields.Date('Arrived On', tracking=True)
     vessel = fields.Char('Vessel / Flight')
-    container_ref = fields.Char('Containers', help="Container numbers of this shipment, as on the packing list.")
+    container_ref = fields.Char('Containers', compute='_compute_from_packing_lists', store=True, readonly=False,
+                                help="Container numbers of this shipment, as on the packing list.")
     be_number = fields.Char('Customs Reference')
     be_date = fields.Date('Customs Date')
 
     amount = fields.Monetary('Invoice Amount', currency_field='currency_id', tracking=True,
-                             help="Value of this shipment in the LC currency.")
+                             compute='_compute_from_packing_lists', store=True, readonly=False,
+                             help="Value of this shipment in the LC currency: the invoices of its shipping lists.")
     exchange_rate = fields.Float('Exchange Rate', digits=(12, 6), default=1.0,
                                  help="Rate used for this shipment, as on the costing sheet.")
     amount_company = fields.Monetary('Invoice Amount (Company)', currency_field='company_currency_id',
@@ -252,9 +258,63 @@ class MetalLcShipment(models.Model):
         for shipment in self:
             shipment.picking_count = len(shipment.picking_ids)
 
+    @api.depends('packing_ids.invoice_no', 'packing_ids.invoice_amount', 'packing_ids.invoice_date',
+                 'packing_ids.bl_number', 'packing_ids.line_ids.container', 'packing_ids.line_ids.bl_number',
+                 'packing_ids.active')
+    def _compute_from_packing_lists(self):
+        for shipment in self:
+            packings = shipment.packing_ids
+            if not packings:  # a shipment entered by hand keeps what was typed
+                shipment.supplier_invoice_ref = shipment.supplier_invoice_ref
+                shipment.bl_number = shipment.bl_number
+                shipment.container_ref = shipment.container_ref
+                shipment.amount = shipment.amount
+                continue
+
+            def joined(values):
+                return ', '.join(dict.fromkeys(v.strip() for v in values if v and v.strip())) or False
+
+            # a value the lists do not have stays as typed on the shipment
+            shipment.supplier_invoice_ref = joined(packings.mapped('invoice_no')) or shipment.supplier_invoice_ref
+            shipment.bl_number = joined(packings.mapped('bl_number') + packings.line_ids.mapped('bl_number')) \
+                or shipment.bl_number
+            shipment.container_ref = joined(packings.line_ids.mapped('container')) or shipment.container_ref
+            today = fields.Date.context_today(shipment)
+            amount = sum(
+                packing.currency_id._convert(packing.invoice_amount, shipment.currency_id, shipment.company_id,
+                                             packing.invoice_date or packing.date or today)
+                if packing.currency_id and shipment.currency_id else packing.invoice_amount
+                for packing in packings)
+            shipment.amount = amount or shipment.amount
+
+    def _mt_sync_lines_from_packing_lists(self):
+        """One product line per purchase line, with the kg of every coil of the shipment's shipping lists."""
+        for shipment in self:
+            weights = defaultdict(float)
+            for row in shipment.packing_ids.line_ids.filtered('purchase_line_id'):
+                weights[row.purchase_line_id] += row.net_weight
+            commands = []
+            for pline, qty in weights.items():
+                line = shipment.line_ids.filtered(lambda l: l.purchase_line_id == pline)[:1] or \
+                    shipment.line_ids.filtered(lambda l: not l.purchase_line_id and l.product_id == pline.product_id)[:1]
+                if line:  # a line typed by hand for the same product is the same goods
+                    if line.qty != qty or line.purchase_line_id != pline:
+                        commands.append(Command.update(line.id, {'qty': qty, 'purchase_line_id': pline.id}))
+                    continue
+                price = pline.order_id.currency_id._convert(
+                    pline.price_unit, shipment.currency_id, shipment.company_id,
+                    pline.order_id.date_order or fields.Date.context_today(shipment))
+                commands.append(Command.create({
+                    'product_id': pline.product_id.id, 'purchase_line_id': pline.id, 'qty': qty, 'price_unit': price}))
+            if commands:
+                shipment.write({'line_ids': commands})
+
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
+            if 'exchange_rate' not in vals and vals.get('lc_id'):
+                # the LC's rate, not 1.0, when the LC is in a foreign currency
+                vals['exchange_rate'] = self.env['metal.lc'].browse(vals['lc_id']).exchange_rate or 1.0
             if vals.get('name', self.env._('New')) == self.env._('New'):
                 lc = self.env['metal.lc'].browse(vals['lc_id']) if vals.get('lc_id') else False
                 company = lc.company_id if lc else self.env.company

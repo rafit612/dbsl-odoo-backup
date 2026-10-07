@@ -391,19 +391,8 @@ class MetalPackingList(models.Model):
             if not order.mt_lc_id:  # the first LC of the order; a later shipment may come under a new one
                 order.mt_lc_id = self.lc_id
         if not self.shipment_id:
-            lines = []
-            rows_by_line = {}
-            for row in self.line_ids:
-                rows_by_line.setdefault(row.purchase_line_id, []).append(row)
-            for pline, rows in rows_by_line.items():
-                price = pline.order_id.currency_id._convert(
-                    pline.price_unit, self.lc_id.currency_id, self.company_id,
-                    pline.order_id.date_order or fields.Date.context_today(self))
-                lines.append(Command.create({
-                    'product_id': pline.product_id.id, 'purchase_line_id': pline.id,
-                    'qty': sum(row.net_weight for row in rows), 'price_unit': price}))
-            self.shipment_id = self.env['metal.lc.shipment'].create({
-                'lc_id': self.lc_id.id, 'bl_number': self.bl_number, 'line_ids': lines})
+            self.shipment_id = self.env['metal.lc.shipment'].create({'lc_id': self.lc_id.id})
+        self.shipment_id._mt_sync_lines_from_packing_lists()
 
     def action_validate_delivery(self):
         """The goods are at the port: they go under the LC and every coil and crate is received with its label."""
