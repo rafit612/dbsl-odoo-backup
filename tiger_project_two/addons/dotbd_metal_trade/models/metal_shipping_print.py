@@ -9,7 +9,7 @@ def _mt_label_lines(packings):
 
 
 def _mt_print_labels(packings):
-    """The stickers of every coil and crate of these shipping lists, eight to an A4 page."""
+    """The stickers of every coil and crate of these shipping lists, six to an A4 page."""
     lines = _mt_label_lines(packings)
     if not lines:
         raise UserError(packings.env._("Enter the coils and crates of the shipping list first."))
@@ -356,7 +356,20 @@ class MetalPackingListLine(models.Model):
             ('On Hand (kg)', fmt(on_hand, 2) if lot else ''),
             ('Cost / kg', '%s %s' % (fmt(cost, 2), currency.name or '') if lot else ''),
         ]
+        # the QR stays short (a phone camera reads big squares, and less text gives bigger squares)
+        kg = lambda value: ('%.2f' % value).rstrip('0').rstrip('.')  # noqa: E731
+        qr = [
+            self.label_no or lot.name or '',
+            product,
+            'NW %s GW %s kg' % (kg(self.net_weight), kg(self.gross_weight)),
+            packing.partner_id.name or '',
+            ' | '.join(filter(None, ('LC ' + lc.name if lc else '', 'PO ' + (self.purchase_order_id.name or '')))),
+            ' | '.join(filter(None, (packing.shipment_id.name, packing.name))),
+            ' | '.join(filter(None, (self.bl_number or packing.bl_number, self.container))),
+        ]
+        if lot:
+            qr.append('On hand %s kg | %s %s/kg' % (kg(on_hand), kg(cost), currency.name or ''))
         return {
             'rows': [(label, value) for label, value in values if value],
-            'qr': '\n'.join('%s: %s' % (label, value) for label, value in values if value),
+            'qr': '\n'.join(line for line in qr if line.strip(' |')),
         }

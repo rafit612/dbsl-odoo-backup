@@ -353,7 +353,7 @@ class TestShippingListPayments(MetalTradeCommon):
         for text in (packing.line_ids[0].label_no, 'LC-PAY-001', packing.name, packing.shipment_id.name,
                      'On Hand (kg)', 'Cost / kg', self.vendor.name):
             self.assertIn(text, labels)
-        self.assertIn('Supplier: %s' % self.vendor.name, packing.line_ids[0]._mt_label_data()['qr'])
+        self.assertIn(self.vendor.name, packing.line_ids[0]._mt_label_data()['qr'])
         html = self.env['ir.actions.report']._render_qweb_html(
             'dotbd_metal_trade.action_report_metal_coil_labels', packing.line_ids.ids)[0].decode()
         self.assertEqual(html.count('<img'), 4)  # a QR code and a barcode on each of the two stickers

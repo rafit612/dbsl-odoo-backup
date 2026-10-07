@@ -939,7 +939,7 @@ All of them also sit under the **Print** menu (gear icon) of the record. The pay
 documents shows what the LC paid and what TT paid, each at its own rate, the TT balance and what is still due.
 
 **Coil labels.** **Print Coil Labels** (on the shipping list, the shipment and the LC) prints one sticker per coil or
-crate, eight to an A4 page: coil number, product, coil/crate no., N.W, G.W, supplier, LC, purchase order, shipment,
+crate, six to an A4 page: coil number, product, coil/crate no., N.W, G.W, supplier, LC, purchase order, shipment,
 shipping list, B/L, container, what is on hand of that coil and its cost per kg, with a QR code carrying all of it and a
 barcode of the coil number. Print it after the delivery is validated so on-hand and cost are filled.
 
