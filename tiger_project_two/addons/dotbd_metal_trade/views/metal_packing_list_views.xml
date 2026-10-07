@@ -13,6 +13,10 @@
                     <button name="action_put_payments_in_goods" type="object" string="Put Payments in the Goods Cost"
                             invisible="state != 'done' or cost_in_goods or not payment_ids"
                             groups="dotbd_metal_trade.group_lc_user"/>
+                    <button name="%(dotbd_metal_trade.action_report_metal_packing_list)d" type="action"
+                            string="Print Packing List" invisible="not line_ids"/>
+                    <button name="%(dotbd_metal_trade.action_report_metal_commercial_invoice)d" type="action"
+                            string="Print Commercial Invoice" invisible="not goods_ids"/>
                     <field name="state" widget="statusbar"/>
                 </header>
                 <sheet>

@@ -926,6 +926,15 @@ Odoo debited when it reconciled the bill with the payments, so profit does not c
 
 A list is **Received** only when what was sent has been weighed (a short of 2% is allowed); until then it stays **Partly Received** and the list says how many kg of the kg sent are in. Add the remaining coils and validate again, or correct the kg sent if the supplier really sent less. The payments go into the cost only when the list is Received, so a few coils never carry a whole invoice.
 
+### Step 25.5 Print the documents
+
+On a shipping list, **Print Packing List** prints the coils container by container (N.W, G.W, label, B/L weights) with a
+subtotal per container and the total in red, and **Print Commercial Invoice** prints the goods with quantity in MT,
+price per MT and amount, a subtotal per order when the list covers several orders, the container count, and what the
+LC paid, the TT balance and what is still due. On the LC, **Print Order Tracking** prints every ordered product against
+the shipping lists under the LC: ordered, sent on each list, total shipped and the balance still to come.
+Both also sit under the **Print** menu (gear icon) of the record.
+
 **Port and factory:** to follow the goods from the port to the factory, set the warehouse to receive in two steps
 (*Inventory → Configuration → Warehouses*) and call its *Input* location "Port": validating the delivery receives the goods
 at the port, and an internal transfer sends them on to the factory. The lot and its LC stay the same.

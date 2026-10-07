@@ -19,6 +19,8 @@
                             help="Checks what is still open, then closes and prints the reconciliation."/>
                     <button name="%(dotbd_metal_trade.action_report_metal_lc_reconciliation)d" string="Reconciliation"
                             type="action" invisible="state == 'draft'"/>
+                    <button name="%(dotbd_metal_trade.action_report_metal_lc_tracking)d" string="Print Order Tracking"
+                            type="action" invisible="packing_count == 0"/>
                     <button name="action_cancel" string="Cancel" type="object" invisible="state in ('closed', 'cancel')"/>
                     <button name="action_draft" string="Reset to Draft" type="object" invisible="state != 'cancel'"/>
                     <field name="state" widget="statusbar" statusbar_visible="draft,open,shipped,received,closed"/>

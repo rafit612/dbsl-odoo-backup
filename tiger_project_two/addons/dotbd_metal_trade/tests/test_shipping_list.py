@@ -1,3 +1,5 @@
+import re
+
 from odoo import Command
 from odoo.exceptions import UserError
 from odoo.tests import Form, tagged
@@ -319,6 +321,28 @@ class TestShippingListPayments(MetalTradeCommon):
         view = self.env['account.move'].get_view(self.env.ref('account.view_move_form').id)['arch']
         self.assertIn('action_mt_open_packing_list', view)
         self.assertIn('action_mt_open_lc', view)
+
+    def test_the_shipping_list_and_the_lc_print_like_the_suppliers_documents(self):
+        packing = self._billed()
+        packing.line_ids[0].container = 'FCIU1234567'
+        packing.line_ids[1].container = 'FCIU7654321'
+        self._pay(packing, 'lc', 1170000.0)
+        def text_of(report, ids):
+            html = self.env['ir.actions.report']._render_qweb_html(report, ids)[0].decode()
+            return ' '.join(re.sub(r'<[^>]+>', ' ', html).split())
+
+        invoice = text_of('dotbd_metal_trade.action_report_metal_commercial_invoice', packing.ids)
+        for text in ('COMMERCIAL INVOICE', packing.name, '10.000', '300,000.00', 'TOTAL 2FCL', 'LC PAYMENT', 'TT BALANCE'):
+            self.assertIn(text, invoice)
+        packing_list = text_of('dotbd_metal_trade.action_report_metal_packing_list', packing.ids)
+        for text in ('PACKING LIST', 'CONTAINER 1 NO.: FCIU1234567', 'CONTAINER 2', 'TOTAL 2FCL', '10,000.000',
+                     packing.line_ids[0].label_no):
+            self.assertIn(text, packing_list)
+        tracking = text_of('dotbd_metal_trade.action_report_metal_lc_tracking', self.lc.ids)
+        for text in ('ORDER TRACKING', packing.name, 'TOTAL SHIPPED', '2FCL'):
+            self.assertIn(text, tracking)
+        form = self.env['metal.packing.list'].get_view(view_type='form')['arch']
+        self.assertIn(str(self.env.ref('dotbd_metal_trade.action_report_metal_packing_list').id), form)
 
     def test_the_bill_follows_the_goods_sent_and_not_the_receipt(self):
         packing = self._received()

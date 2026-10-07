@@ -1,0 +1,306 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="paperformat_metal_shipping_landscape" model="report.paperformat">
+        <field name="name">Metal Shipping Landscape A4</field>
+        <field name="default" eval="False"/>
+        <field name="format">A4</field>
+        <field name="orientation">Landscape</field>
+        <field name="margin_top">28</field>
+        <field name="margin_bottom">14</field>
+        <field name="margin_left">7</field>
+        <field name="margin_right">7</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">20</field>
+        <field name="dpi">90</field>
+    </record>
+
+    <record id="action_report_metal_commercial_invoice" model="ir.actions.report">
+        <field name="name">Commercial Invoice</field>
+        <field name="model">metal.packing.list</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dotbd_metal_trade.report_metal_commercial_invoice</field>
+        <field name="report_file">dotbd_metal_trade.report_metal_commercial_invoice</field>
+        <field name="print_report_name">'Commercial Invoice - %s' % object.name</field>
+        <field name="binding_model_id" ref="model_metal_packing_list"/>
+        <field name="binding_type">report</field>
+        <field name="paperformat_id" ref="base.paperformat_euro"/>
+    </record>
+
+    <record id="action_report_metal_packing_list" model="ir.actions.report">
+        <field name="name">Packing List</field>
+        <field name="model">metal.packing.list</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dotbd_metal_trade.report_metal_packing_list</field>
+        <field name="report_file">dotbd_metal_trade.report_metal_packing_list</field>
+        <field name="print_report_name">'Packing List - %s' % object.name</field>
+        <field name="binding_model_id" ref="model_metal_packing_list"/>
+        <field name="binding_type">report</field>
+        <field name="paperformat_id" ref="paperformat_metal_shipping_landscape"/>
+    </record>
+
+    <record id="action_report_metal_lc_tracking" model="ir.actions.report">
+        <field name="name">Order Tracking Sheet</field>
+        <field name="model">metal.lc</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dotbd_metal_trade.report_metal_lc_tracking</field>
+        <field name="report_file">dotbd_metal_trade.report_metal_lc_tracking</field>
+        <field name="print_report_name">'Order Tracking - %s' % object.name</field>
+        <field name="binding_model_id" ref="model_metal_lc"/>
+        <field name="binding_type">report</field>
+        <field name="paperformat_id" ref="paperformat_metal_shipping_landscape"/>
+    </record>
+
+    <template id="report_metal_commercial_invoice">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <t t-set="data" t-value="o._mt_print_commercial_invoice()"/>
+                    <t t-set="currency" t-value="o.currency_id"/>
+                    <div class="page" style="font-size:10px;">
+                        <h2 class="text-center" style="font-size:20px; font-weight:bold;">COMMERCIAL INVOICE</h2>
+                        <table class="table table-sm table-borderless mb-2" style="font-size:10px;">
+                            <tbody>
+                                <tr>
+                                    <td style="width:60%; vertical-align:top;">
+                                        <strong>BUYER:</strong><br/>
+                                        <strong><span t-field="o.company_id.name"/></strong>
+                                        <div t-field="o.company_id.partner_id"
+                                             t-options="{'widget': 'contact', 'fields': ['address'], 'no_marker': True}"/>
+                                        <div class="mt-2"><strong>SELLER:</strong><br/>
+                                            <strong><span t-field="o.partner_id.name"/></strong>
+                                            <div t-field="o.partner_id"
+                                                 t-options="{'widget': 'contact', 'fields': ['address'], 'no_marker': True}"/>
+                                        </div>
+                                    </td>
+                                    <td style="width:40%; vertical-align:top;">
+                                        <table class="table table-sm table-borderless mb-0" style="font-size:10px;">
+                                            <tr><td><strong>NO.:</strong></td><td><span t-field="o.name"/></td></tr>
+                                            <tr><td><strong>DATE:</strong></td><td><span t-field="o.invoice_date" t-if="o.invoice_date"/><span t-field="o.date" t-else=""/></td></tr>
+                                            <tr><td><strong>L/C NO.:</strong></td><td><span t-field="o.lc_id.name"/></td></tr>
+                                            <tr><td><strong>B/L NO.:</strong></td><td><span t-field="o.bl_number"/></td></tr>
+                                        </table>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <table class="table table-sm table-bordered mb-2" style="font-size:9px;">
+                            <thead style="background-color:#eeeeee; font-weight:bold; text-transform:uppercase;">
+                                <tr>
+                                    <th class="text-center">NO.</th>
+                                    <th>GRADE / SURFACE</th>
+                                    <th>SIZE (MM) T*W*L</th>
+                                    <th class="text-end">QUANTITY (MT)</th>
+                                    <th class="text-end">UNIT PRICE (<span t-out="currency.name"/>/MT)</th>
+                                    <th class="text-end">AMOUNT (<span t-out="currency.name"/>)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr><td colspan="6"><strong>COMMODITY: <span t-out="data['commodity']"/></strong></td></tr>
+                                <t t-foreach="data['rows']" t-as="row">
+                                    <tr t-if="row['kind'] == 'goods'">
+                                        <td class="text-center"><span t-out="row['number']"/></td>
+                                        <td><span t-out="row['grade_surface']"/></td>
+                                        <td><span t-out="row['size']"/></td>
+                                        <td class="text-end"><span t-out="row['quantity_text']"/></td>
+                                        <td class="text-end"><span t-out="row['unit_price_mt']" t-options="{'widget': 'monetary', 'display_currency': currency}"/></td>
+                                        <td class="text-end"><span t-out="row['amount']" t-options="{'widget': 'monetary', 'display_currency': currency}"/></td>
+                                    </tr>
+                                    <tr t-else="" style="background-color:#fff59d; font-weight:bold;">
+                                        <td colspan="3">SUBTOTAL <span t-out="row['label']"/></td>
+                                        <td class="text-end"><span t-out="row['quantity_text']"/></td>
+                                        <td/>
+                                        <td class="text-end"><span t-out="row['amount']" t-options="{'widget': 'monetary', 'display_currency': currency}"/></td>
+                                    </tr>
+                                </t>
+                                <tr style="font-weight:bold;">
+                                    <td colspan="3">TOTAL<t t-if="data['container_count']"> <span t-out="'%sFCL' % data['container_count']"/></t></td>
+                                    <td class="text-end"><span t-out="data['total_text']"/></td>
+                                    <td/>
+                                    <td class="text-end"><span t-out="data['total_amount']" t-options="{'widget': 'monetary', 'display_currency': currency}"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <table class="table table-sm table-bordered ms-auto" style="width:55%; font-size:10px;">
+                            <tbody>
+                                <tr t-foreach="data['payment_rows']" t-as="payment">
+                                    <td><strong><span t-out="payment['label']"/></strong></td>
+                                    <td class="text-end"><span t-out="payment['amount']" t-options="{'widget': 'monetary', 'display_currency': currency}"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <table class="table table-sm table-borderless" style="margin-top:55px; font-size:10px;">
+                            <tr>
+                                <td style="width:45%; border-top:1px solid #000;">Seller Signature</td>
+                                <td style="width:10%;"/>
+                                <td class="text-end" style="width:45%; border-top:1px solid #000;">Buyer Signature</td>
+                            </tr>
+                        </table>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <template id="report_metal_packing_list">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <t t-set="data" t-value="o._mt_print_packing_list()"/>
+                    <div class="page" style="font-size:9px;">
+                        <h2 class="text-center" style="font-size:20px; font-weight:bold;">PACKING LIST</h2>
+                        <table class="table table-sm table-borderless mb-2" style="font-size:9px;">
+                            <tr>
+                                <td style="width:60%; vertical-align:top;">
+                                    <strong>BUYER:</strong> <span t-field="o.company_id.name"/><br/>
+                                    <strong>SELLER:</strong> <span t-field="o.partner_id.name"/>
+                                </td>
+                                <td style="width:40%; vertical-align:top;">
+                                    <strong>NO.:</strong> <span t-field="o.name"/><br/>
+                                    <strong>DATE:</strong> <span t-field="o.date"/><br/>
+                                    <strong>L/C NO.:</strong> <span t-field="o.lc_id.name"/><br/>
+                                    <strong>B/L NO.:</strong> <span t-field="o.bl_number"/>
+                                </td>
+                            </tr>
+                        </table>
+                        <table class="table table-sm table-bordered" style="font-size:8.5px;">
+                            <thead style="background-color:#eeeeee; font-weight:bold; text-transform:uppercase;">
+                                <tr>
+                                    <th class="text-center">NO.</th><th>SURFACE</th><th>SIZE</th>
+                                    <th class="text-end">N.W/KG</th><th class="text-end">G.W/KG</th>
+                                    <th>T*W</th><th class="text-end">≈KG</th><th>LABEL NO.</th>
+                                    <th class="text-end">B/L N.W</th><th class="text-end">B/L G.W</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-foreach="data['groups']" t-as="group">
+                                    <t t-foreach="group['rows']" t-as="row">
+                                        <tr t-if="row['kind'] == 'product'" style="font-weight:bold; background-color:#f7f7f7;">
+                                            <td colspan="10"><span t-out="row['label']"/></td>
+                                        </tr>
+                                        <tr t-else="">
+                                            <td class="text-center"><span t-out="row['number']"/></td>
+                                            <td><span t-out="row['surface']"/></td><td><span t-out="row['size']"/></td>
+                                            <td class="text-end"><span t-out="row['net_weight_text']"/></td>
+                                            <td class="text-end"><span t-out="row['gross_weight_text']"/></td>
+                                            <td><span t-out="row['thickness_width']"/></td>
+                                            <td class="text-end"><span t-out="row['approx_kg_text']"/></td>
+                                            <td><span t-out="row['label_no']"/></td>
+                                            <td class="text-end"><span t-out="row['bl_net_weight_text']"/></td>
+                                            <td class="text-end"><span t-out="row['bl_gross_weight_text']"/></td>
+                                        </tr>
+                                    </t>
+                                    <tr style="font-weight:bold; background-color:#eeeeee;">
+                                        <td colspan="3"><t t-if="group['container']">CONTAINER <span t-out="group['index']"/> NO.: <span t-out="group['container']"/></t><t t-else="">WITHOUT CONTAINER</t> (<span t-out="group['count']"/> COILS/CRATES)</td>
+                                        <td class="text-end"><span t-out="group['subtotal']['net_weight_text']"/></td>
+                                        <td class="text-end"><span t-out="group['subtotal']['gross_weight_text']"/></td>
+                                        <td/>
+                                        <td class="text-end"><span t-out="group['subtotal']['approx_kg_text']"/></td>
+                                        <td/>
+                                        <td class="text-end"><span t-out="group['subtotal']['bl_net_weight_text']"/></td>
+                                        <td class="text-end"><span t-out="group['subtotal']['bl_gross_weight_text']"/></td>
+                                    </tr>
+                                </t>
+                                <tr style="font-weight:bold; color:#c00;">
+                                    <td colspan="3">TOTAL <span t-if="data['container_count']" t-out="'%sFCL' % data['container_count']"/> (<span t-out="data['total_count']"/> COILS/CRATES)</td>
+                                    <td class="text-end"><span t-out="data['totals']['net_weight_text']"/></td>
+                                    <td class="text-end"><span t-out="data['totals']['gross_weight_text']"/></td>
+                                    <td/>
+                                    <td class="text-end"><span t-out="data['totals']['approx_kg_text']"/></td>
+                                    <td/>
+                                    <td class="text-end"><span t-out="data['totals']['bl_net_weight_text']"/></td>
+                                    <td class="text-end"><span t-out="data['totals']['bl_gross_weight_text']"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <template id="report_metal_lc_tracking">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="lc">
+                <t t-call="web.external_layout">
+                    <t t-set="data" t-value="lc._mt_print_tracking_sheet()"/>
+                    <div class="page" style="font-size:9px;">
+                        <h2 class="text-center" style="font-size:18px; font-weight:bold;"><span t-field="lc.name"/> — ORDER TRACKING</h2>
+                        <table class="table table-sm table-borderless mb-2" style="font-size:9px;">
+                            <tr>
+                                <td><strong>SUPPLIER:</strong> <span t-field="lc.partner_id"/></td>
+                                <td><strong>LC NUMBER:</strong> <span t-field="lc.name"/></td>
+                                <td><strong>LC DATE:</strong> <span t-field="lc.open_date"/></td>
+                                <td class="text-end"><strong>LC AMOUNT:</strong> <span t-field="lc.amount" t-options="{'widget': 'monetary', 'display_currency': lc.currency_id}"/></td>
+                            </tr>
+                            <tr><td colspan="4"><strong>PURCHASE ORDERS:</strong> <span t-out="data['purchase_names']"/></td></tr>
+                        </table>
+
+                        <table class="table table-sm table-bordered" style="font-size:8px;">
+                            <thead style="background-color:#eeeeee; font-weight:bold; text-transform:uppercase;">
+                                <tr>
+                                    <th rowspan="2">GRADE</th><th rowspan="2">FINISH</th><th rowspan="2">SIZE</th>
+                                    <th rowspan="2" class="text-end">ORDERED (MT)</th>
+                                    <th t-foreach="data['columns']" t-as="column" class="text-center"><span t-out="column['name']"/></th>
+                                    <th rowspan="2" class="text-end">TOTAL SHIPPED (MT)</th>
+                                    <th rowspan="2" class="text-end">BALANCE (MT)</th>
+                                </tr>
+                                <tr>
+                                    <th t-foreach="data['columns']" t-as="column" class="text-center">
+                                        <span t-out="column['fcl']"/><br/><span t-out="column['detail']"/>
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-foreach="data['category_groups']" t-as="group">
+                                    <tr style="font-weight:bold; background-color:#f7f7f7;">
+                                        <td t-att-colspan="data['commodity_colspan']">COMMODITY: <span t-out="group['category']"/></td>
+                                    </tr>
+                                    <tr t-foreach="group['rows']" t-as="row">
+                                        <td><span t-out="row['grade']"/></td><td><span t-out="row['finish']"/></td><td><span t-out="row['size']"/></td>
+                                        <td class="text-end"><span t-out="row['ordered_text']"/></td>
+                                        <td t-foreach="row['shipped']" t-as="shipment" class="text-end"><span t-out="shipment['text']"/></td>
+                                        <td class="text-end"><span t-out="row['total_shipped_text']"/></td>
+                                        <td class="text-end"><span t-out="row['balance_text']"/></td>
+                                    </tr>
+                                </t>
+                                <tr style="font-weight:bold; color:#c00;">
+                                    <td colspan="3">TOTAL</td>
+                                    <td class="text-end"><span t-out="data['total_ordered_text']"/></td>
+                                    <td t-foreach="data['packing_totals']" t-as="total" class="text-end"><span t-out="total"/></td>
+                                    <td class="text-end"><span t-out="data['total_shipped_text']"/></td>
+                                    <td class="text-end"><span t-out="data['balance_text']"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <h4 style="font-size:12px; font-weight:bold;">Shipping lists</h4>
+                        <table class="table table-sm table-bordered" style="font-size:8.5px;">
+                            <thead style="background-color:#eeeeee; font-weight:bold; text-transform:uppercase;">
+                                <tr>
+                                    <th>NAME</th><th>DATE</th><th>STATE</th><th class="text-end">NET WEIGHT (MT)</th>
+                                    <th class="text-end">INVOICE AMOUNT</th><th class="text-end">PAID BY LC</th>
+                                    <th class="text-end">TT BALANCE</th><th class="text-end">STILL DUE</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="data['shipping_rows']" t-as="row">
+                                    <td><span t-out="row['name']"/></td>
+                                    <td><span t-out="row['date']" t-options="{'widget': 'date'}"/></td>
+                                    <td><span t-out="row['state']"/></td>
+                                    <td class="text-end"><span t-out="row['net_weight_text']"/></td>
+                                    <td class="text-end"><span t-out="row['invoice_amount']" t-options="{'widget': 'monetary', 'display_currency': row['currency']}"/></td>
+                                    <td class="text-end"><span t-out="row['lc_paid']" t-options="{'widget': 'monetary', 'display_currency': row['currency']}"/></td>
+                                    <td class="text-end"><span t-out="row['tt_balance']" t-options="{'widget': 'monetary', 'display_currency': row['currency']}"/></td>
+                                    <td class="text-end"><span t-out="row['due']" t-options="{'widget': 'monetary', 'display_currency': row['currency']}"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>
