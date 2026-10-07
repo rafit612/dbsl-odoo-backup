@@ -12,6 +12,9 @@
                     <button name="action_register_lc_payment" string="Register LC Payment" type="object"
                             invisible="state in ('draft', 'cancel', 'closed')" groups="dotbd_metal_trade.group_lc_user"
                             help="The bank paid the LC: the amount is shared over the vendor bills of the shipping lists under it"/>
+                    <button name="action_mt_land_lc_charges" string="Put LC Charges in the Goods" type="object"
+                            invisible="state in ('draft', 'cancel')" groups="dotbd_metal_trade.group_lc_user"
+                            help="The LC's own charges that add to the goods go into the cost of the coils received under this LC, by value. Done by itself at Mark Goods Received."/>
                     <button name="action_create_landed_cost" string="Add LC Costs" type="object" invisible="state in ('draft', 'cancel', 'closed')"
                             help="Bank margin, duty, freight... added to the cost of the goods of this LC"/>
                     <button name="action_mt_close_wizard" string="Close LC" type="object"

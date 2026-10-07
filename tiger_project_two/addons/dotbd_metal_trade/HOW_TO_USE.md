@@ -943,6 +943,13 @@ hand, per location), Stock History (every move of their coils), Valuation (the v
 Cost History (Odoo's average cost after each move), Sales (orders that took their coils), Purchases, Vendor Bills,
 Landed Costs, and the LC / shipment / shipping lists they belong to.
 
+**Shipment charges and LC charges.** A charge entered on a *shipment* (C&F agent, freight, duty, toll, labour...)
+goes into the cost of that shipment's coils only, by value, when its bill is posted and the goods are received. A
+charge entered on the *LC itself* (Costs tab of the LC: bank commission, amendment, premium) is a period expense unless
+**Adds to the Goods** is ticked; when ticked, it goes into the cost of every coil received under the LC, by value, as
+soon as the LC is marked **Goods Received** (or earlier with **Put LC Charges in the Goods**, over what has arrived so
+far). Either way each coil (lot) keeps its own average cost, and a margin (security deposit) never goes into the goods.
+
 **Shipment stage.** Validating a shipping list moves its shipment on by itself: *Arrived* while it is partly received,
 *Goods Received* when every list of the shipment is received. *Costed* and *Closed* stay manual.
 

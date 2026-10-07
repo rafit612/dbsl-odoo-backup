@@ -383,6 +383,77 @@ class MetalLc(models.Model):
 
     def action_received(self):
         self.write({'state': 'received'})
+        self._mt_try_auto_landed_lc()
+
+    # ------------------------------------------------------------------ charges of the credit itself
+
+    def _mt_lc_charges_to_land(self):
+        """Charges entered on the LC (not on a shipment) that add to the goods and are not in them yet."""
+        self.ensure_one()
+        return self.cost_line_ids.filtered(
+            lambda l: not l.shipment_id and l.capitalize and not l.is_deposit and l.state == 'confirmed'
+            and not l.landed_cost_id and (not l.bill_id or l.bill_id.state == 'posted'))
+
+    def _mt_land_lc_charges(self, lines):
+        """One landed cost over every received coil of the LC: each delivery takes its share by value, and each
+        coil (lot) its own share of that, so the average cost moves per lot, never for the whole product."""
+        self.ensure_one()
+        receipts = self._mt_all_receipts().filtered(lambda p: p.state == 'done')
+        if not receipts:
+            raise UserError(self.env._("Receive goods under %s first.", self.display_name))
+        products = receipts.move_ids.product_id.filtered(lambda p: not p.lot_valuated)
+        if products:
+            raise UserError(self.env._(
+                'Tick "Valuation by Lot/Serial" on %s (Inventory tab of the product) so the charges stay on the coils '
+                'of this LC.', ', '.join(products.mapped('display_name'))))
+        landed = self.env['stock.landed.cost'].create({
+            'mt_lc_id': self.id,
+            'date': fields.Date.context_today(self),
+            'picking_ids': [(6, 0, receipts.ids)],
+            'cost_lines': [(0, 0, {
+                'name': line.name or line.cost_type_id.name,
+                'product_id': line.cost_type_id._mt_product().id,
+                'price_unit': line.amount,
+                # the invoice-value split needs one shipment; over several, Odoo's value split does the same
+                'split_method': 'by_current_cost_price' if line.cost_type_id.split_method == 'mt_by_invoice_value'
+                else line.cost_type_id.split_method,
+                'account_id': (line.move_id and line._mt_debit_account().id) or False,
+            }) for line in lines],
+        })
+        lines.write({'landed_cost_id': landed.id})
+        landed.button_validate()
+        self.message_post(body=self.env._(
+            "LC charges put in the goods (%(name)s): %(amount)s over %(count)s receipt(s).",
+            name=landed.name or '', amount=_fmt(sum(lines.mapped('amount'))), count=len(receipts)))
+        return landed
+
+    def _mt_try_auto_landed_lc(self):
+        """When every shipment is in (Goods Received), billed LC charges go into the goods by themselves."""
+        for lc in self.sudo().filtered(lambda l: l.state in ('received', 'closed')):
+            lines = lc._mt_lc_charges_to_land()
+            if not lines:
+                continue
+            try:
+                with self.env.cr.savepoint():
+                    lc._mt_land_lc_charges(lines)
+            except UserError as error:
+                lc.message_post(body=self.env._(
+                    "The LC charges could not go into the goods by themselves: %s", error.args[0]))
+
+    def action_mt_land_lc_charges(self):
+        """Put the LC's own charges in the goods now, over what has been received so far."""
+        self.ensure_one()
+        require_feature(self.env, 'group_lc_user', self.env._('Letters of Credit'))
+        lines = self._mt_lc_charges_to_land()
+        if not lines:
+            raise UserError(self.env._(
+                "No LC charge is waiting: confirm the charge (or post its vendor bill) and tick Adds to the Goods."))
+        landed = self._mt_land_lc_charges(lines)
+        return {
+            'type': 'ir.actions.client', 'tag': 'display_notification',
+            'params': {'type': 'success', 'sticky': False, 'title': self.env._('LC charges in the goods'),
+                       'message': landed.name or '', 'next': {'type': 'ir.actions.client', 'tag': 'soft_reload'}},
+        }
 
     def action_close(self):
         self.write({'state': 'closed'})

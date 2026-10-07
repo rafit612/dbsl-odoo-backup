@@ -385,6 +385,28 @@ class TestShippingListPayments(MetalTradeCommon):
         self.assertEqual(shipment.cost_line_ids.bill_id.amount_total, 33000.0)
         self.assertEqual(shipment.mt_link_bill_count, 2)
 
+    def test_a_charge_of_the_lc_goes_into_the_coils_of_the_lc_when_all_goods_are_in(self):
+        packing = self._received()
+        lots = packing.line_ids.lot_id
+        before = sum(lots.mapped('total_value'))
+        commission = self.env.ref('dotbd_metal_trade.cost_type_bank_charge')
+        charge = self.env['metal.lc.cost.line'].create({
+            'lc_id': self.lc.id, 'cost_type_id': commission.id, 'capitalize': True,
+            'currency_id': self.company.currency_id.id, 'amount_fc': 20000.0})
+        charge.action_confirm()
+        self.assertFalse(charge.landed_cost_id)  # the LC still waits for its goods
+        self.lc.action_received()
+        self.assertEqual(charge.state, 'capitalized')
+        lots.invalidate_recordset()
+        self.assertAlmostEqual(sum(lots.mapped('total_value')) - before, 20000.0, places=2)
+        # a charge kept as an expense never touches the goods
+        expense = self.env['metal.lc.cost.line'].create({
+            'lc_id': self.lc.id, 'cost_type_id': commission.id, 'capitalize': False,
+            'currency_id': self.company.currency_id.id, 'amount_fc': 500.0})
+        expense.action_confirm()
+        with self.assertRaises(UserError):
+            self.lc.action_mt_land_lc_charges()
+
     def test_the_bill_follows_the_goods_sent_and_not_the_receipt(self):
         packing = self._received()
         packing.invoice_no = 'INV-1'

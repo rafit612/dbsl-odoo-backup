@@ -113,4 +113,5 @@ class AccountMovePostCosts(models.Model):
         if charges:
             charges.sudo()._mt_bill_posted()
             charges.shipment_id.sudo()._mt_try_auto_landed()
+            charges.filtered(lambda c: not c.shipment_id).lc_id.sudo()._mt_try_auto_landed_lc()
         return posted
