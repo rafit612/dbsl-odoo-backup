@@ -4,6 +4,25 @@ from odoo import models
 from odoo.exceptions import UserError
 
 
+def _mt_label_lines(packings):
+    return packings.line_ids.sorted(lambda l: (l.packing_id.date, l.packing_id.id, l.sequence, l.id))
+
+
+def _mt_print_labels(packings):
+    """The stickers of every coil and crate of these shipping lists, eight to an A4 page."""
+    lines = _mt_label_lines(packings)
+    if not lines:
+        raise UserError(packings.env._("Enter the coils and crates of the shipping list first."))
+    return packings.env.ref('dotbd_metal_trade.action_report_metal_coil_labels').report_action(lines)
+
+
+class MetalLcShipment(models.Model):
+    _inherit = 'metal.lc.shipment'
+
+    def action_mt_print_labels(self):
+        return _mt_print_labels(self.env['metal.packing.list'].search([('shipment_id', 'in', self.ids)]))
+
+
 class MetalPackingList(models.Model):
     _inherit = 'metal.packing.list'
 
@@ -125,6 +144,9 @@ class MetalPackingList(models.Model):
              'company': self.paid_amount, 'total': True},
         ]
 
+    def action_mt_print_labels(self):
+        return _mt_print_labels(self)
+
     def _mt_print_packing_list(self):
         """Build coil rows grouped and subtotalled by container."""
         self.ensure_one()
@@ -202,6 +224,9 @@ class MetalLc(models.Model):
 
     def action_mt_print_commercial_invoices(self):
         return self._mt_print_shipping_lists('dotbd_metal_trade.action_report_metal_commercial_invoice')
+
+    def action_mt_print_labels(self):
+        return _mt_print_labels(self.env['metal.packing.list'].search([('lc_id', 'in', self.ids)]))
 
     def _mt_print_tracking_sheet(self):
         """Build the LC order-tracking matrix and shipping-list summary."""
@@ -297,4 +322,41 @@ class MetalLc(models.Model):
             'balance_text': Packing._mt_print_number((total_ordered - total_shipped) / 1000.0),
             'shipping_rows': shipping_rows,
             'purchase_names': ', '.join(self.all_purchase_ids.sorted('name').mapped('name')),
+        }
+
+
+class MetalPackingListLine(models.Model):
+    _inherit = 'metal.packing.list.line'
+
+    def _mt_label_data(self):
+        """What is printed on the sticker of one coil or crate, and the text its QR code carries."""
+        self.ensure_one()
+        packing = self.packing_id
+        lot = self.lot_id
+        lc = packing.lc_id
+        fmt = packing._mt_print_number
+        product = packing._mt_print_product_label(self.product_id)
+        on_hand = lot.product_qty if lot else 0.0
+        cost = lot.avg_cost if lot else 0.0
+        currency = lot.company_currency_id or packing.company_currency_id
+        values = [
+            ('Coil No.', self.label_no or lot.name or ''),
+            ('Item', self.item_ref or ''),
+            ('Product', product),
+            ('N.W (kg)', fmt(self.net_weight, 2)),
+            ('G.W (kg)', fmt(self.gross_weight, 2, True)),
+            ('Supplier', packing.partner_id.name or ''),
+            ('LC', lc.name or ''),
+            ('LC Bank Ref.', lc.bank_reference or ''),
+            ('Purchase', self.purchase_order_id.name or ''),
+            ('Shipment', packing.shipment_id.name or ''),
+            ('Shipping List', packing.name or ''),
+            ('B/L', self.bl_number or packing.bl_number or ''),
+            ('Container', self.container or ''),
+            ('On Hand (kg)', fmt(on_hand, 2) if lot else ''),
+            ('Cost / kg', '%s %s' % (fmt(cost, 2), currency.name or '') if lot else ''),
+        ]
+        return {
+            'rows': [(label, value) for label, value in values if value],
+            'qr': '\n'.join('%s: %s' % (label, value) for label, value in values if value),
         }

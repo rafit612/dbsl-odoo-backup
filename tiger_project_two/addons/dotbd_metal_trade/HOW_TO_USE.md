@@ -938,6 +938,11 @@ shipment has **Print Cost Sheet** (products, value share, allocated cost, landed
 All of them also sit under the **Print** menu (gear icon) of the record. The payments block of both shipping list
 documents shows what the LC paid and what TT paid, each at its own rate, the TT balance and what is still due.
 
+**Coil labels.** **Print Coil Labels** (on the shipping list, the shipment and the LC) prints one sticker per coil or
+crate, eight to an A4 page: coil number, product, coil/crate no., N.W, G.W, supplier, LC, purchase order, shipment,
+shipping list, B/L, container, what is on hand of that coil and its cost per kg, with a QR code carrying all of it and a
+barcode of the coil number. Print it after the delivery is validated so on-hand and cost are filled.
+
 **Smart buttons.** The LC, the shipment and the shipping list each open what belongs to them: Products, Stock (on
 hand, per location), Stock History (every move of their coils), Valuation (the value of each move in and out), Unit
 Cost History (Odoo's average cost after each move), Sales (orders that took their coils), Purchases, Vendor Bills,

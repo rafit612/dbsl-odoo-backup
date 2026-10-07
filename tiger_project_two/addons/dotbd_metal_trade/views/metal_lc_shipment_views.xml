@@ -23,6 +23,7 @@
                     <button name="action_mt_bill_costs" type="object" string="Bill the Costs"
                             invisible="not cost_line_ids" groups="dotbd_metal_trade.group_lc_user"
                             help="One vendor bill per supplier for every charge of this shipment not billed yet."/>
+                    <button name="action_mt_print_labels" type="object" string="Print Coil Labels"/>
                     <button name="%(dotbd_metal_trade.action_report_metal_shipment_cost_sheet)d" type="action"
                             string="Print Cost Sheet"/>
                     <button name="action_draft" type="object" string="Reset to Draft" invisible="state == 'draft'"/>

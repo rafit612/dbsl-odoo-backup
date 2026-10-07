@@ -349,6 +349,17 @@ class TestShippingListPayments(MetalTradeCommon):
         sheet = text_of('dotbd_metal_trade.action_report_metal_shipment_cost_sheet', packing.shipment_id.ids)
         for text in ('SHIPMENT COST SHEET', packing.shipment_id.name, 'COSTS OF THIS SHIPMENT', 'COST PER KG'):
             self.assertIn(text, sheet)
+        labels = text_of('dotbd_metal_trade.action_report_metal_coil_labels', packing.line_ids.ids)
+        for text in (packing.line_ids[0].label_no, 'LC-PAY-001', packing.name, packing.shipment_id.name,
+                     'On Hand (kg)', 'Cost / kg', self.vendor.name):
+            self.assertIn(text, labels)
+        self.assertIn('Supplier: %s' % self.vendor.name, packing.line_ids[0]._mt_label_data()['qr'])
+        html = self.env['ir.actions.report']._render_qweb_html(
+            'dotbd_metal_trade.action_report_metal_coil_labels', packing.line_ids.ids)[0].decode()
+        self.assertEqual(html.count('<img'), 4)  # a QR code and a barcode on each of the two stickers
+        for record in (packing, packing.shipment_id, self.lc):
+            action = record.with_context(discard_logo_check=True).action_mt_print_labels()
+            self.assertEqual(action['context']['active_ids'], packing.line_ids.ids)
         action = self.lc.with_context(discard_logo_check=True).action_mt_print_packing_lists()
         self.assertEqual((action['report_name'], action['context']['active_ids']),
                          ('dotbd_metal_trade.report_metal_packing_list', packing.ids))

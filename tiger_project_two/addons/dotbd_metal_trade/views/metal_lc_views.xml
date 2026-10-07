@@ -24,6 +24,7 @@
                             type="action" invisible="state == 'draft'"/>
                     <button name="%(dotbd_metal_trade.action_report_metal_lc_tracking)d" string="Print Order Tracking"
                             type="action" invisible="packing_count == 0"/>
+                    <button name="action_mt_print_labels" type="object" string="Print Coil Labels" invisible="packing_count == 0"/>
                     <button name="action_mt_print_packing_lists" string="Print Packing Lists" type="object"
                             invisible="packing_count == 0"/>
                     <button name="action_mt_print_commercial_invoices" string="Print Commercial Invoices" type="object"
