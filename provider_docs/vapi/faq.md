@@ -1,0 +1,101 @@
+<!-- source: https://docs.vapi.ai/faq.md -->
+
+> For clean Markdown of any page, append .md to the page URL.
+> For a complete documentation index, see https://docs.vapi.ai/llms.txt.
+> For AI client integration (Claude Code, Cursor, etc.), connect to the MCP server at https://docs.vapi.ai/_mcp/server.
+
+# Frequently Asked Questions
+
+> Answers to common questions about Vapi, covering use-case fit, latency, pricing at volume, concurrency, compliance, security, and deployment options.
+
+#### Is Vapi right for my usecase?
+
+If you are **a developer building a voice AI application simulating human conversation** (w/ LLMs — to whatever degree of application complexity) — Vapi is built for you.
+
+Whether you are building for a completely "turn-based" use case (like appointment setting), all the way to robust agentic voice applications (like virtual assistants), Vapi is tooled to solve for your voice AI workflow.
+
+Vapi runs on any platform: the web, mobile, or even embedded systems (given network access).
+
+#### Sounds good, but I’m building a custom X for Y...
+
+Not a problem, we can likely already support it. Vapi is designed to be modular at every level of the voice pipeline: Text-to-speech, LLM, Speech-to-text.
+
+You can bring your own custom models for any part of the pipeline.
+
+* **If they’re hosted with one of our providers:** you just need to add your [provider keys](customization/provider-keys), then specify the custom model in your API requests.
+* **If they are hosted elsewhere:** you can use the `Custom LLM` provider and specify the [URL to your model](customization/custom-llm/fine-tuned-openai-models) in your API request.
+
+Everything is interchangeable, mix & match to suit your usecase.
+
+#### Why is Vapi best in class?
+
+Vapi solves problems of orchestration and call quality that dramatically improve the experience of your users. We've built extremely low-latency, highly intelligent steps that work with multiple model providers.
+
+Most of the cost of running a voice agent comes from the underlying providers (speech-to-text, LLM, text-to-speech). Vapi adds a per-minute hosting fee on top of those provider costs for the orchestration, quality, and reliability it manages for you.
+
+You pay only for what you use. When you need more support, reliability, or capacity, you can add an optional Success Package.
+
+See the [Vapi pricing page](https://vapi.ai/pricing) for current rates and [Pricing and Success Packages](/billing/pricing-and-success-packages) to understand Usage only, optional Success Packages, and add-ons.
+
+#### Is it going to be hard to set up?
+
+No — in fact, the setup could not be easier:
+
+* **Web Dashboard:** It can take minutes to get up & running with our [dashboard](https://dashboard.vapi.ai/).
+* **Client SDKs:** You can start calls with 1 line of code with any of our [client SDKs](/sdks).
+
+For more advanced features like function calling, you will have to set up a [Server URL](/server-url) to receive and respond to messages.
+
+#### How is Vapi different from other Voice AI services?
+
+Vapi focuses on developers. Giving developers modular, simple, & robust tooling to build any voice AI application imaginable.
+
+Vapi also has some of the lowest latency & (equally important) highest reliability amongst any other voice AI platform built for developers.
+
+#### Can we achieve latency of around 800 milliseconds?
+
+Yes, Vapi is designed to achieve low latency, typically around 800 milliseconds for end-to-end voice processing. Our infrastructure is optimized for real-time communication, and we continuously work to minimize latency through various optimizations in our pipeline.
+
+#### Do you offer volume pricing?
+
+Yes, volume pricing is available as you scale. See the [Vapi pricing page](https://vapi.ai/pricing) for details.
+
+#### Can your platform handle high levels of concurrency, ideally between 100 to 500 sessions daily?
+
+Absolutely. Vapi is built to support high-volume workloads. Daily session volume and concurrency are separate: your subscription's [concurrent call lines](/calls/call-concurrency) determine how many calls can run at once, and organizations in the same subscription share that capacity. You can add concurrent call lines for more capacity or contact Sales about Premier for custom limits.
+
+#### Are you compliant with HIPAA, SOC 2, and GDPR?
+
+Yes, we take compliance seriously. Vapi is:
+
+* HIPAA compliant for healthcare applications
+* SOC 2 Type II certified
+* GDPR compliant for handling EU data
+* Regularly audited to maintain these certifications
+
+For detailed compliance documentation and reports, please visit our [security portal](https://security.vapi.ai/).
+
+#### How do you handle PII and PHI securely?
+
+We implement multiple layers of security for PII and PHI:
+
+* End-to-end encryption for all data in transit
+* Secure storage with encryption at rest
+* Strict access controls and audit logging
+* Regular security assessments and penetration testing
+* Data minimization practices
+* Secure data deletion protocols
+
+All data handling practices are documented in our security policies and compliance frameworks.
+
+#### Do you support white-labeling?
+
+Yes, Vapi is a API-first platform. This means can bake it in your product without using Vapi branding.
+
+#### Do you support on-premise deployments?
+
+No, Vapi does not support on-premise deployments.
+
+#### Do you support multi-tenancy?
+
+Yes, Vapi is a API-first platform. The integration model of multi-tenancy is similar to Stripe where your application logic will take care of it.

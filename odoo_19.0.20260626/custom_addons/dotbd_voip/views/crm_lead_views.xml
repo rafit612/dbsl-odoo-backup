@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="crm_lead_view_form_dotbd_voip" model="ir.ui.view">
+        <field name="name">crm.lead.form.dotbd.voip</field>
+        <field name="model">crm.lead</field>
+        <field name="inherit_id" ref="crm.crm_lead_view_form"/>
+        <field name="arch" type="xml">
+            <div name="button_box" position="inside">
+                <field name="dotbd_voip_quotation_count" invisible="1"/>
+                <button name="action_view_dotbd_voip_quotations" type="object" class="oe_stat_button"
+                        icon="fa-pencil-square-o" invisible="not dotbd_voip_quotation_count">
+                    <field name="dotbd_voip_quotation_count" widget="statinfo" string="VoIP Quotations"/>
+                </button>
+                <field name="dotbd_voip_in_call_queue" invisible="1"/>
+                <button name="action_dotbd_voip_add_to_call_queue" type="object" class="oe_stat_button"
+                        icon="fa-list-ul" groups="dotbd_voip.group_voip_user" invisible="dotbd_voip_in_call_queue">
+                    <div class="o_stat_info"><span class="o_stat_text">Add to</span><span class="o_stat_text">Call Queue</span></div>
+                </button>
+                <button name="action_dotbd_voip_remove_from_call_queue" type="object" class="oe_stat_button"
+                        icon="fa-list-ul" groups="dotbd_voip.group_voip_user" invisible="not dotbd_voip_in_call_queue">
+                    <div class="o_stat_info"><span class="o_stat_text">In Call Queue</span><span class="o_stat_text">(remove)</span></div>
+                </button>
+            </div>
+        </field>
+    </record>
+
+    <record id="action_server_crm_lead_add_to_call_queue" model="ir.actions.server">
+        <field name="name">Add to Call Queue</field>
+        <field name="model_id" ref="crm.model_crm_lead"/>
+        <field name="binding_model_id" ref="crm.model_crm_lead"/>
+        <field name="binding_view_types">list,kanban</field>
+        <field name="group_ids" eval="[Command.link(ref('dotbd_voip.group_voip_user'))]"/>
+        <field name="state">code</field>
+        <field name="code">action = records.action_dotbd_voip_add_to_call_queue()</field>
+    </record>
+
+    <record id="action_server_crm_lead_remove_from_call_queue" model="ir.actions.server">
+        <field name="name">Remove from Call Queue</field>
+        <field name="model_id" ref="crm.model_crm_lead"/>
+        <field name="binding_model_id" ref="crm.model_crm_lead"/>
+        <field name="binding_view_types">list,kanban</field>
+        <field name="group_ids" eval="[Command.link(ref('dotbd_voip.group_voip_user'))]"/>
+        <field name="state">code</field>
+        <field name="code">action = records.action_dotbd_voip_remove_from_call_queue()</field>
+    </record>
+</odoo>

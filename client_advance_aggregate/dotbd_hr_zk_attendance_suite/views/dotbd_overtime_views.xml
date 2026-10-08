@@ -1,0 +1,464 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         OVERTIME RULE: "count regular hours only" on the weekly rule
+    ═══════════════════════════════════════════════════════════════════ -->
+    <record id="dotbd_overtime_rule_view_form" model="ir.ui.view">
+        <field name="name">hr.attendance.overtime.rule.form.dotbd</field>
+        <field name="model">hr.attendance.overtime.rule</field>
+        <field name="inherit_id" ref="hr_attendance.hr_attendance_overtime_rule_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='employer_tolerance']" position="before">
+                <field name="dotbd_regular_hours_only"
+                       invisible="base_off != 'quantity' or quantity_period != 'week' or expected_hours_from_contract"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         OVERTIME LINES: approval list
+    ═══════════════════════════════════════════════════════════════════ -->
+    <record id="dotbd_overtime_line_view_list" model="ir.ui.view">
+        <field name="name">hr.attendance.overtime.line.list.dotbd</field>
+        <field name="model">hr.attendance.overtime.line</field>
+        <field name="arch" type="xml">
+            <list string="Overtime" editable="bottom" create="0"
+                  decoration-warning="status == 'to_approve'"
+                  decoration-muted="status == 'refused'">
+                <header>
+                    <button name="action_dotbd_approve" string="Approve"
+                            type="object" class="btn-primary"/>
+                    <button name="action_dotbd_refuse" string="Refuse"
+                            type="object"/>
+                </header>
+                <field name="employee_id" readonly="1"/>
+                <field name="date" readonly="1"/>
+                <field name="dotbd_ot_type" readonly="1" widget="badge"
+                       decoration-info="dotbd_ot_type == 'overtime'"
+                       decoration-warning="dotbd_ot_type == 'rest_day'"
+                       decoration-danger="dotbd_ot_type == 'holiday'"/>
+                <field name="dotbd_work_location_id" readonly="1" optional="show"/>
+                <field name="time_start" readonly="1" optional="hide"/>
+                <field name="time_stop" readonly="1" optional="hide"/>
+                <field name="duration" string="Hours Found" readonly="1"
+                       widget="float_time" sum="Found"/>
+                <field name="manual_duration" string="Hours to Pay"
+                       widget="float_time" sum="To pay"
+                       readonly="status == 'refused'"/>
+                <field name="amount_rate" string="Rate ×" readonly="1"/>
+                <field name="rule_ids" widget="many2many_tags" readonly="1"
+                       optional="hide"/>
+                <field name="status" widget="badge"
+                       decoration-success="status == 'approved'"
+                       decoration-warning="status == 'to_approve'"
+                       decoration-danger="status == 'refused'"/>
+                <field name="dotbd_approved_by" optional="show"/>
+                <field name="dotbd_approved_on" optional="hide"/>
+                <button name="action_dotbd_approve" string="Approve"
+                        type="object" class="btn-link"
+                        invisible="status == 'approved'"/>
+                <button name="action_dotbd_refuse" string="Refuse"
+                        type="object" class="btn-link"
+                        invisible="status == 'refused'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="dotbd_overtime_line_view_search" model="ir.ui.view">
+        <field name="name">hr.attendance.overtime.line.search.dotbd</field>
+        <field name="model">hr.attendance.overtime.line</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="employee_id"/>
+                <field name="dotbd_work_location_id"/>
+                <filter name="to_approve" string="To Approve"
+                        domain="[('status', '=', 'to_approve')]"/>
+                <filter name="approved" string="Approved"
+                        domain="[('status', '=', 'approved')]"/>
+                <filter name="refused" string="Refused"
+                        domain="[('status', '=', 'refused')]"/>
+                <separator/>
+                <filter name="type_overtime" string="Overtime"
+                        domain="[('dotbd_ot_type', '=', 'overtime')]"/>
+                <filter name="type_rest_day" string="Rest Day"
+                        domain="[('dotbd_ot_type', '=', 'rest_day')]"/>
+                <filter name="type_holiday" string="Holiday"
+                        domain="[('dotbd_ot_type', '=', 'holiday')]"/>
+                <separator/>
+                <filter name="date" string="Date" date="date"/>
+                <group>
+                    <filter name="group_employee" string="Employee"
+                            domain="[]" context="{'group_by': 'employee_id'}"/>
+                    <filter name="group_type" string="Overtime Type"
+                            domain="[]" context="{'group_by': 'dotbd_ot_type'}"/>
+                    <filter name="group_location" string="Work Location"
+                            domain="[]" context="{'group_by': 'dotbd_work_location_id'}"/>
+                    <filter name="group_date" string="Day"
+                            domain="[]" context="{'group_by': 'date:day'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_dotbd_overtime_line" model="ir.actions.act_window">
+        <field name="name">Overtime Approval</field>
+        <field name="res_model">hr.attendance.overtime.line</field>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="dotbd_overtime_line_view_list"/>
+        <field name="search_view_id" ref="dotbd_overtime_line_view_search"/>
+        <field name="domain">[('duration', '>', 0)]</field>
+        <field name="context">{'search_default_to_approve': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No overtime waiting for approval</p>
+            <p>Overtime appears here when an employee works more than the
+               daily or weekly limit, on a rest day, or on a public holiday.
+               Only approved hours are paid.</p>
+        </field>
+    </record>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         LOCATION RATES
+    ═══════════════════════════════════════════════════════════════════ -->
+    <record id="dotbd_location_rate_view_list" model="ir.ui.view">
+        <field name="name">dotbd.location.rate.list</field>
+        <field name="model">dotbd.location.rate</field>
+        <field name="arch" type="xml">
+            <list string="Rates by Location">
+                <field name="work_location_id"/>
+                <field name="rate_overtime"/>
+                <field name="rate_rest_day"/>
+                <field name="rate_holiday"/>
+                <field name="hourly_rate"/>
+                <field name="allowance_per_day"/>
+                <field name="date_from"/>
+                <field name="date_to"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="currency_id" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="dotbd_location_rate_view_form" model="ir.ui.view">
+        <field name="name">dotbd.location.rate.form</field>
+        <field name="model">dotbd.location.rate</field>
+        <field name="arch" type="xml">
+            <form string="Rates by Location">
+                <header>
+                    <button name="action_recalculate_overtime"
+                            string="Apply to Recorded Overtime" type="object"
+                            class="btn-primary"
+                            confirm="Recalculate the overtime already recorded at this location with these rates? Approvals are kept. Confirmed payslips are not changed."/>
+                </header>
+                <sheet>
+                    <group>
+                        <group string="Location">
+                            <field name="work_location_id"/>
+                            <field name="company_id"
+                                   groups="base.group_multi_company"/>
+                            <field name="date_from"/>
+                            <field name="date_to"/>
+                            <field name="active" widget="boolean_toggle"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                        <group string="Multipliers">
+                            <field name="rate_overtime"/>
+                            <field name="rate_rest_day"/>
+                            <field name="rate_holiday"/>
+                        </group>
+                        <group string="Pay at this location">
+                            <field name="hourly_rate"/>
+                            <field name="allowance_per_day"/>
+                            <field name="note"/>
+                        </group>
+                    </group>
+                    <div class="text-muted">
+                        A multiplier of 0 means "use the rate of the overtime rule".
+                        An hourly rate of 0 means "use the employee's own rate".
+                        To change rates from a given date, set an end date on
+                        this row and create a new one.
+                    </div>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_dotbd_location_rate" model="ir.actions.act_window">
+        <field name="name">Rates by Location</field>
+        <field name="res_model">dotbd.location.rate</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Set overtime rates for a work location</p>
+            <p>Locations without a row use the rates of the overtime rules.</p>
+        </field>
+    </record>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         DEVICE and ATTENDANCE: work location
+    ═══════════════════════════════════════════════════════════════════ -->
+    <record id="dotbd_overtime_device_view_form" model="ir.ui.view">
+        <field name="name">biometric.device.details.form.dotbd.overtime</field>
+        <field name="model">biometric.device.details</field>
+        <field name="inherit_id" ref="biometric_device_details_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='address_id']" position="after">
+                <field name="dotbd_work_location_id"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="dotbd_overtime_attendance_view_form" model="ir.ui.view">
+        <field name="name">hr.attendance.form.dotbd.overtime</field>
+        <field name="model">hr.attendance</field>
+        <field name="inherit_id" ref="hr_attendance.hr_attendance_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@name='group_employee']" position="inside">
+                <field name="dotbd_work_location_id"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         SALARY TEMPLATE: overtime components
+    ═══════════════════════════════════════════════════════════════════ -->
+    <record id="dotbd_overtime_salary_template_view_form" model="ir.ui.view">
+        <field name="name">dotbd.salary.template.form.overtime</field>
+        <field name="model">dotbd.salary.template</field>
+        <field name="inherit_id" ref="dotbd_salary_template_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='working_days_per_month']" position="after">
+                <field name="uses_overtime" invisible="1"/>
+                <field name="ot_hours_per_month"
+                       invisible="not uses_overtime or wage_type not in ('monthly', 'fixed')"/>
+                <field name="ot_hours_per_day"
+                       invisible="not uses_overtime or wage_type != 'daily'"/>
+            </xpath>
+            <xpath expr="//field[@name='component_ids']/list/field[@name='calculation_type']" position="after">
+                <field name="ot_type"
+                       invisible="calculation_type != 'overtime'"
+                       required="calculation_type == 'overtime'"
+                       optional="show"/>
+            </xpath>
+            <xpath expr="//field[@name='component_ids']/list/field[@name='percentage']" position="attributes">
+                <attribute name="invisible">calculation_type not in ('percentage', 'percentage_gross')</attribute>
+            </xpath>
+            <xpath expr="//page[@name='components']" position="inside">
+                <div class="text-muted mt-2" style="font-size:13px;"
+                     invisible="not uses_overtime">
+                    Overtime components pay approved hours × hourly rate ×
+                    multiplier. The multiplier comes from the overtime rules
+                    and the rates by location. With an hourly wage, the basic
+                    line pays regular hours only, so no hour is paid twice.
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         PAYSLIP: hours breakdown
+    ═══════════════════════════════════════════════════════════════════ -->
+    <record id="dotbd_overtime_payslip_view_form" model="ir.ui.view">
+        <field name="name">dotbd.payslip.form.overtime</field>
+        <field name="model">dotbd.payslip</field>
+        <field name="inherit_id" ref="view_dotbd_payslip_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='earnings']" position="before">
+                <page string="Hours Breakdown" name="hours_breakdown"
+                      invisible="not uses_overtime">
+                    <field name="uses_overtime" invisible="1"/>
+                    <div class="alert alert-warning" role="alert"
+                         invisible="ot_pending_hours &lt;= 0">
+                        <field name="ot_pending_hours" widget="float_time"
+                               class="oe_inline"/>
+                        hours of overtime in this period are not approved yet
+                        and are not paid on this payslip. Approve them, then
+                        press Recalculate.
+                    </div>
+                    <group>
+                        <group>
+                            <field name="ot_regular_hours"/>
+                            <field name="ot_overtime_hours"/>
+                        </group>
+                        <group>
+                            <field name="ot_rest_day_hours"/>
+                            <field name="ot_holiday_hours"/>
+                        </group>
+                    </group>
+                    <field name="hour_line_ids"
+                           readonly="state != 'draft' or not manual_override">
+                        <list editable="bottom"
+                              decoration-muted="not paid"
+                              decoration-info="manual">
+                            <field name="date"/>
+                            <field name="hour_type"/>
+                            <field name="work_location_id"/>
+                            <field name="hours" sum="Hours"/>
+                            <field name="hourly_rate"/>
+                            <field name="multiplier"/>
+                            <field name="amount" sum="Amount"/>
+                            <field name="allowance" optional="show" sum="Allowance"/>
+                            <field name="paid" optional="hide"/>
+                            <field name="manual" optional="show"/>
+                            <field name="currency_id" column_invisible="True"/>
+                        </list>
+                    </field>
+                    <div class="text-muted" style="font-size:13px;">
+                        To correct hours by hand: turn on Manual Override,
+                        edit the rows, then press Recalculate. Every change
+                        is recorded in the history below.
+                    </div>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         SETUP WIZARD
+    ═══════════════════════════════════════════════════════════════════ -->
+    <record id="dotbd_overtime_setup_wizard_view_form" model="ir.ui.view">
+        <field name="name">dotbd.overtime.setup.wizard.form</field>
+        <field name="model">dotbd.overtime.setup.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Hourly Overtime Setup">
+                <sheet>
+                    <field name="currency_id" invisible="1"/>
+                    <group>
+                        <field name="company_id"
+                               groups="base.group_multi_company"/>
+                    </group>
+                    <notebook>
+                        <page string="1. Rules" name="rules">
+                            <group>
+                                <group string="Regular hours">
+                                    <field name="daily_hours"/>
+                                    <field name="weekly_hours"/>
+                                    <field name="require_approval"/>
+                                </group>
+                                <group string="Default multipliers">
+                                    <field name="rate_overtime"/>
+                                    <field name="rate_rest_day"/>
+                                    <field name="rate_holiday"/>
+                                </group>
+                            </group>
+                            <div class="text-muted">
+                                Hours above the daily or the weekly limit are
+                                overtime. An hour is counted once. Rest days
+                                are the days without working hours in the
+                                employee's working schedule. The week runs
+                                Monday to Sunday.
+                            </div>
+                        </page>
+                        <page string="2. Public Holidays" name="holidays">
+                            <group>
+                                <group>
+                                    <field name="holiday_preset"/>
+                                    <field name="holiday_year"
+                                           invisible="holiday_preset == 'none'"/>
+                                </group>
+                            </group>
+                            <field name="holiday_line_ids"
+                                   invisible="holiday_preset == 'none'">
+                                <list editable="bottom">
+                                    <field name="selected"/>
+                                    <field name="date"/>
+                                    <field name="name"/>
+                                </list>
+                            </field>
+                            <div class="text-muted"
+                                 invisible="holiday_preset == 'none'">
+                                Check this list against the official
+                                announcement before applying. Dates already
+                                in the company calendar are skipped.
+                            </div>
+                        </page>
+                        <page string="3. Locations" name="locations">
+                            <field name="location_line_ids">
+                                <list editable="bottom">
+                                    <field name="work_location_id"/>
+                                    <field name="name"
+                                           placeholder="Type a name to create a new location"/>
+                                    <field name="rate_overtime"/>
+                                    <field name="rate_rest_day"/>
+                                    <field name="rate_holiday"/>
+                                    <field name="hourly_rate"/>
+                                    <field name="allowance_per_day"/>
+                                    <field name="currency_id" column_invisible="True"/>
+                                </list>
+                            </field>
+                            <div class="text-muted">
+                                Leave this empty when every location uses the
+                                default multipliers.
+                            </div>
+                        </page>
+                        <page string="4. Payroll" name="payroll">
+                            <group>
+                                <field name="template_mode" widget="radio"/>
+                                <field name="template_id"
+                                       invisible="template_mode != 'existing'"
+                                       required="template_mode == 'existing'"/>
+                                <field name="new_template_name"
+                                       invisible="template_mode != 'new'"
+                                       required="template_mode == 'new'"/>
+                            </group>
+                        </page>
+                        <page string="5. Employees" name="employees">
+                            <group>
+                                <field name="employee_ids"
+                                       widget="many2many_tags"/>
+                                <field name="default_location_id"/>
+                                <field name="recompute_from"/>
+                            </group>
+                        </page>
+                        <page string="6. Review" name="review">
+                            <field name="preview" nolabel="1"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <footer>
+                    <button name="action_apply" string="Apply" type="object"
+                            class="btn-primary"/>
+                    <button string="Cancel" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_dotbd_overtime_setup_wizard" model="ir.actions.act_window">
+        <field name="name">Hourly Overtime Setup</field>
+        <field name="res_model">dotbd.overtime.setup.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         MENUS
+    ═══════════════════════════════════════════════════════════════════ -->
+    <menuitem id="menu_dotbd_overtime_root"
+              name="Overtime"
+              parent="menu_dotbd_payroll_app_root"
+              sequence="15"
+              groups="dotbd_hr_zk_attendance_suite.group_dotbd_payroll_visible"/>
+    <menuitem id="menu_dotbd_overtime_approval"
+              name="Overtime Approval"
+              parent="menu_dotbd_overtime_root"
+              action="action_dotbd_overtime_line"
+              sequence="10"/>
+    <menuitem id="menu_dotbd_location_rate"
+              name="Rates by Location"
+              parent="menu_dotbd_overtime_root"
+              action="action_dotbd_location_rate"
+              sequence="20"/>
+    <menuitem id="menu_dotbd_overtime_rulesets"
+              name="Overtime Rules"
+              parent="menu_dotbd_overtime_root"
+              action="hr_attendance.hr_attendance_overtime_ruleset_action"
+              sequence="30"/>
+    <menuitem id="menu_dotbd_overtime_setup"
+              name="Hourly Overtime Setup"
+              parent="menu_dotbd_overtime_root"
+              action="action_dotbd_overtime_setup_wizard"
+              sequence="40"
+              groups="dotbd_hr_zk_attendance_suite.group_attendance_manager"/>
+
+</odoo>

@@ -1,0 +1,226 @@
+<!-- source: https://docs.vapi.ai/calls/assistant-based-warm-transfer.md -->
+
+> For clean Markdown of any page, append .md to the page URL.
+> For a complete documentation index, see https://docs.vapi.ai/llms.txt.
+> For AI client integration (Claude Code, Cursor, etc.), connect to the MCP server at https://docs.vapi.ai/_mcp/server.
+
+# Configure assistant-based warm transfer
+
+> Configure an assistant-based warm transfer in the Vapi Dashboard or API, including operator prompts, fallback behavior, summaries, custom audio, and testing.
+
+Assistant-based warm transfer places the customer on hold while a transfer assistant calls the destination. The transfer assistant can give the operator context, confirm that a person is ready, and then complete or cancel the transfer.
+
+Use this mode when the destination must accept the call or receive context before speaking with the customer. For a direct transfer without an operator conversation, use the [Transfer Call tool](/tools/transfer-call) with its default blind-transfer mode.
+
+## Prerequisites
+
+Before you configure the transfer, prepare:
+
+* A Vapi assistant that handles phone calls
+* A destination phone number in E.164 format, for example, `+14155550100`
+* A [private Vapi API key](/security-and-privacy/api-keys) for the curl method
+* A publicly accessible MP3 or WAV file if you want custom hold or completion audio
+
+## How assistant-based warm transfer works
+
+When the original assistant invokes the transfer call tool:
+
+1. The customer hears the configured transfer message and is placed on hold.
+2. Vapi calls the destination and starts the transfer assistant.
+3. The transfer assistant speaks with the operator and uses the previous conversation as context by default.
+4. The transfer assistant calls `transferSuccessful` to connect the parties or `transferCancel` to return the customer to the original assistant.
+5. If the destination is busy, unreachable, or not human, the fallback plan determines what the customer hears and whether the call ends.
+
+The `transferSuccessful` and `transferCancel` tools are always available to the transfer assistant. You can customize them through the API, but you do not need to add them to a basic configuration.
+
+## Configure the warm transfer
+
+Create a reusable transfer call tool, configure a phone-number destination, and add the tool to the original assistant.
+
+#### Dashboard
+
+#### Create a transfer call tool
+
+In the Vapi Dashboard, open **Tools**, click **Create Tool**, and select **Transfer Call**. Enter a name and a description that state when the assistant should use the tool.
+
+#### Add a phone-number destination
+
+Under **Destinations**, click **Add Destination**, then select **Phone Number**. Enter the destination in E.164 format and describe when the assistant should select it.
+
+#### Select assistant-based warm transfer
+
+Expand **Transfer Plan**. Under **Transfer Mode**, select **Warm Transfer - Experimental**.
+
+#### Configure the operator experience
+
+Enter the **Message to Operator**. Under **Fallback Plan**, set the message spoken to the customer when the transfer fails and choose whether to end the call. Under **Summary Plan**, choose whether to generate a conversation summary for the operator.
+
+#### Save and add the tool to the assistant
+
+Click **Save**. Open **Assistants**, select the original assistant, and add the tool from the assistant's **Tools** section. Update the system prompt with the conditions for starting the transfer, then save the assistant.
+
+The Dashboard exposes the transfer mode, operator message, fallback plan, and summary plan. Use the API to configure a custom transfer-assistant [model](/providers/model/overview), prompt, timeouts, voice, hold audio, or completion audio.
+
+#### curl
+
+#### Create the warm transfer tool
+
+Replace `YOUR_API_KEY`, then create the reusable tool with the [Create Tool endpoint](/api-reference/tools/create).
+
+```bash
+curl --request POST \
+  --url https://api.vapi.ai/tool \
+  --header 'Authorization: Bearer YOUR_API_KEY' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "type": "transferCall",
+    "destinations": [
+      {
+        "type": "number",
+        "number": "+14155550100",
+        "description": "Transfer to an account specialist after the customer agrees",
+        "transferPlan": {
+          "mode": "warm-transfer-experimental",
+          "transferAssistant": {
+            "firstMessage": "Hello, I have a customer who needs help with an account issue. Are you available to take the call?",
+            "firstMessageMode": "assistant-speaks-first",
+            "maxDurationSeconds": 120,
+            "silenceTimeoutSeconds": 30,
+            "model": {
+              "provider": "openai",
+              "model": "gpt-4o",
+              "messages": [
+                {
+                  "role": "system",
+                  "content": "Confirm that a human operator is ready. Use transferSuccessful when the operator accepts the call. Use transferCancel for voicemail, no answer, or a declined transfer. Keep the conversation focused on the transfer."
+                }
+              ]
+            }
+          },
+          "holdAudioUrl": "https://example.com/audio/hold.mp3",
+          "transferCompleteAudioUrl": "https://example.com/audio/transfer-complete.mp3",
+          "fallbackPlan": {
+            "message": "I could not reach an account specialist. I can continue helping you.",
+            "endCallEnabled": false
+          }
+        }
+      }
+    ],
+    "messages": [
+      {
+        "type": "request-start",
+        "content": "I will call an account specialist now. Please hold."
+      },
+      {
+        "type": "request-failed",
+        "content": "I could not start the transfer."
+      }
+    ]
+  }'
+```
+
+The response contains the reusable tool's `id`. Save it as `TOOL_ID` for the next request.
+
+#### Add the tool to the original assistant
+
+Replace `ASSISTANT_ID` and `TOOL_ID`, then update the assistant with the [Update Assistant endpoint](/api-reference/assistants/update).
+
+```bash
+curl --request PATCH \
+  --url https://api.vapi.ai/assistant/ASSISTANT_ID \
+  --header 'Authorization: Bearer YOUR_API_KEY' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "model": {
+      "toolIds": ["TOOL_ID"]
+    }
+  }'
+```
+
+If the assistant already has reusable tools, include their IDs in `toolIds` so this update does not remove them.
+
+## Configure transfer behavior
+
+Use these fields to control the transfer assistant and the two call legs. See the [Create Tool API reference](/api-reference/tools/create) for complete field definitions and configuration options.
+
+| Field                                     | Controls                                                          | Default or constraint                                                     |
+| ----------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `transferAssistant.firstMessage`          | What the transfer assistant says when the operator answers        | If omitted, the assistant waits for the operator and generates a response |
+| `transferAssistant.firstMessageMode`      | Whether the transfer assistant speaks first or waits              | `assistant-speaks-first`                                                  |
+| `transferAssistant.maxDurationSeconds`    | Maximum length of the transfer-assistant conversation             | 120 seconds; allowed range is 10–43,200 seconds                           |
+| `transferAssistant.silenceTimeoutSeconds` | Silence allowed before the transfer is canceled                   | 30 seconds; allowed range is 5–3,600 seconds                              |
+| `transferAssistant.model`                 | Model and instructions used for the operator conversation         | Required when you configure `transferAssistant`                           |
+| `holdAudioUrl`                            | MP3 or WAV audio played to the customer while on hold             | Default hold audio                                                        |
+| `transferCompleteAudioUrl`                | MP3 or WAV audio played to the destination after the introduction | No custom completion audio                                                |
+| `fallbackPlan`                            | Customer message and end-call behavior when the transfer fails    | Default fallback behavior when omitted                                    |
+| `summaryPlan`                             | Operator summary content and generation timeout                   | Configure with `enabled`, `messages`, and `timeoutSeconds`                |
+| `contextEngineeringPlan`                  | Conversation context provided to the transfer assistant           | All previous messages                                                     |
+
+`firstMessageMode` also accepts `assistant-waits-for-user` and `assistant-speaks-first-with-model-generated-message`. Use the model-generated option when the introduction should adapt to the preceding conversation.
+
+## Prompt the transfer assistant
+
+Keep the transfer assistant's system message focused on the operator conversation. Define when to use each built-in tool:
+
+* Call `transferSuccessful` after a human operator confirms that they will take the call
+* Call `transferCancel` for voicemail, a busy signal, no answer, an IVR or automated hold queue, or an operator who declines
+* Answer questions about the transfer or give a brief customer summary
+* Avoid unrelated conversation and complete the decision before `maxDurationSeconds`
+
+For example:
+
+**`System prompt`**
+
+```text title="System prompt"
+Call transferCancel if the destination plays an IVR message, automated queue announcement, or hold message. Call transferSuccessful only after a live operator responds and accepts the call.
+```
+
+The transfer assistant receives the previous conversation by default. Set `contextEngineeringPlan.type` to `none` when the operator must not receive that context, or use `lastNMessages` to limit it.
+
+## Verify the warm transfer
+
+Place a test call and trigger the transfer. Confirm that:
+
+1. The customer hears the transfer message and hold audio.
+2. The destination receives the call and hears the transfer assistant.
+3. Accepting the call connects the customer and operator.
+4. Declining the call or reaching voicemail returns the customer to the original assistant or ends the call according to `fallbackPlan`.
+
+In [**Logs → Calls**](/observability/logs/call-logs), inspect the original call, destination call leg, transcript, and ended reason. To retrieve these details through the API, see the [Get Call API reference](/api-reference/calls/get). An `assistant-forwarded-call` ended reason confirms that the transfer was initiated; it does not confirm that the destination answered.
+
+## Troubleshooting
+
+| Symptom                                                                 | Likely cause                                                           | Resolution                                                                                                                                         |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The customer is transferred without an operator conversation            | The destination uses a blind or non-assistant warm-transfer mode       | Set `transferPlan.mode` to `warm-transfer-experimental`.                                                                                           |
+| The transfer assistant never speaks                                     | `firstMessage` is omitted or `firstMessageMode` waits for the operator | Set `firstMessage` and use `assistant-speaks-first`, or let the operator speak first.                                                              |
+| The transfer assistant talks but never connects the parties             | The prompt does not require `transferSuccessful`                       | Tell the transfer assistant to call `transferSuccessful` immediately after the operator accepts.                                                   |
+| Voicemail, an IVR, a hold queue, or a declined transfer connects anyway | The prompt does not define cancellation conditions                     | Require `transferCancel` for non-human destinations, busy signals, no answer, and declined transfers.                                              |
+| The customer hears summary text instead of the fallback message         | The transfer produced unexpected `warm-transfer-experimental` behavior | Record the affected call ID, the message the customer heard, whether `summaryPlan` was enabled, and the `endedReason`, then contact support.       |
+| The customer hears the wrong audio                                      | Hold audio was configured as a tool message                            | Put customer hold audio in `transferPlan.holdAudioUrl`. Use `transferCompleteAudioUrl` for audio played to the destination after the introduction. |
+| The customer cannot continue after a failed transfer                    | `fallbackPlan.endCallEnabled` is `true`                                | Set it to `false` so the original assistant remains on the call.                                                                                   |
+| The transfer ends during a long operator interaction                    | A duration or silence timeout is too short                             | Increase `maxDurationSeconds` or `silenceTimeoutSeconds` within the supported ranges.                                                              |
+
+Check the affected call's **Logs** tab in [**Logs → Calls**](/observability/logs/call-logs) for validation and transfer errors. If Vapi initiated the transfer but the destination never rings, inspect the telephony provider's call detail records and follow [Troubleshoot call forwarding drops](/phone-calling/in-call-control/transfer-calls/debug-forwarding-drops).
+
+## API reference
+
+The [Create Tool API reference](/api-reference/tools/create) documents transfer destinations and transfer-plan fields. This guide shows the additional transfer-assistant configuration used with `warm-transfer-experimental`.
+
+## Related guides
+
+#### [Transfer Call tool](/tools/transfer-call)
+
+Create a transfer call tool and configure its destinations.
+
+#### [Warm transfer](/tools/transfer-call/warm-transfer)
+
+Introduce the caller with a message, summary, or TwiML.
+
+#### [Dynamic call transfers](/calls/call-dynamic-transfers)
+
+Choose a transfer destination at runtime.
+
+#### [Troubleshoot forwarding drops](/phone-calling/in-call-control/transfer-calls/debug-forwarding-drops)
+
+Diagnose failed or incomplete transfers.

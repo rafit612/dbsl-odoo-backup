@@ -22,6 +22,8 @@ class TestAboutCapabilities(HttpCase):
             'dotbd_hr_zk_attendance_suite',
             'dotbd_hr_hikvision_attendance_suite',
             'dotbd_hr_zkteco_hikvision',
+            'dotbd_kormi_chat',
+            'dotbd_kormi_ai',
         }
 
     def _capabilities(self):
@@ -51,3 +53,25 @@ class TestAboutCapabilities(HttpCase):
         self.assertEqual(company['name'], self.employee.company_id.name)
         self.assertEqual(set(company), {'name', 'address', 'email', 'phone', 'website'})
         self.assertTrue(all(isinstance(value, str) for value in company.values()))
+
+    def test_platform_and_newer_odoo_features(self):
+        from odoo import release
+        data = self._capabilities()
+        self.assertEqual(data['platform']['version'], release.version_info[0])
+        enterprise = bool(self.env['ir.module.module'].search_count(
+            [('name', '=', 'web_enterprise'), ('state', '=', 'installed')]))
+        self.assertEqual(data['platform']['edition'], 'enterprise' if enterprise else 'community')
+        features = data['odoo_features']
+        # Present exactly where this Odoo has them.
+        self.assertEqual(features['polls'], 'mail.poll' in self.env)
+        self.assertEqual(features['favorite_channels'],
+                         'is_favorite' in self.env['discuss.channel.member']._fields)
+        self.assertEqual(features['leave_count_days_as'], 'hr.work.entry.type' in self.env
+                         and 'count_days_as' in self.env['hr.work.entry.type']._fields)
+        if 'in_image' in self.env['hr.attendance']._fields:
+            self.env.company.attendance_capture_check_in = False
+            self.assertFalse(self._capabilities()['odoo_features']['checkin_photo'])
+            self.env.company.attendance_capture_check_in = True
+            self.assertTrue(self._capabilities()['odoo_features']['checkin_photo'])
+        else:
+            self.assertFalse(features['checkin_photo'])

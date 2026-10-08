@@ -1,0 +1,25 @@
+<!-- source: https://elevenlabs.io/docs/help-center/account/workspaces/how-do-i-assign-a-basic-seat.md -->
+
+> This is a page from the ElevenLabs documentation. For a complete page index, fetch https://elevenlabs.io/docs/llms.txt. For the full documentation in a single file, fetch https://elevenlabs.io/docs/llms-full.txt.
+
+# How do I assign a Basic Seat?
+
+Workspace admins can manage seat types at any time.
+
+To assign or change a seat:
+
+Click your profile icon in the top right corner of the website to open your account menu.
+
+Select **Workspace settings**
+
+Go to the [Members](https://elevenlabs.io/app/workspace/members) tab
+
+Find the user you want to update
+
+Select their seat type and choose Basic, Full, or Admin
+
+The available seat types depends on your subscription plan. Additional Full and Admin seats are available on Pro, Scale, Business, and Enterprise plans. Self-serve workspaces can have up to 11 Full Seats in total. See [Members](/docs/overview/administration/workspaces/members#additional-full-seats) for how to buy and remove seats.
+
+You can also assign the seat type when inviting a new member to your workspace.
+
+![](https://fdr-prod-docs-files-public.s3.us-east-1.amazonaws.com/elevenlabs.docs.buildwithfern.com/f051e400bf855eb868241f39d03470294541917158d48cb1c5a20952a372e7c4/assets/images/help-center/account/workspaces/how-do-i-assign-a-basic-seat.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=AKIA6KXJSKKNFOCF7G4B%2F20261003%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20261003T095701Z&X-Amz-Expires=604800&X-Amz-Signature=6a80aac2cb73814f51fdc95df45916d2b5046127a742df5053b9117530d56109&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject)

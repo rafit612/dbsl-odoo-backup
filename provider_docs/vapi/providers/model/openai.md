@@ -1,0 +1,92 @@
+<!-- source: https://docs.vapi.ai/providers/model/openai.md -->
+
+> For clean Markdown of any page, append .md to the page URL.
+> For a complete documentation index, see https://docs.vapi.ai/llms.txt.
+> For AI client integration (Claude Code, Cursor, etc.), connect to the MCP server at https://docs.vapi.ai/_mcp/server.
+
+# OpenAI
+
+> Configure OpenAI as your Vapi assistant's language model and choose from the GPT models Vapi supports.
+
+OpenAI provides language models for Vapi voice agents.
+
+You can use OpenAI through Vapi's default integration, or connect your own account in [Integrations](/providers/integrations).
+
+## Supported capability
+
+| Capability     | Provider value |
+| -------------- | -------------- |
+| Language model | `openai`       |
+
+## Language model
+
+Set `model.provider` to `openai` and `model.model` to a GPT model.
+
+```bash
+curl -X PATCH "https://api.vapi.ai/assistant/ASSISTANT_ID" \
+  -H "Authorization: Bearer $VAPI_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": { "provider": "openai", "model": "gpt-4.1" }
+  }'
+```
+
+For additional API configuration options, review the [`OpenAIModel` fields](/api-reference/assistants/create#request.body.model.OpenAIModel) in the Create Assistant API reference.
+
+| Model                | Model ID                       |
+| -------------------- | ------------------------------ |
+| GPT 5.6 Sol          | `gpt-5.6-sol`                  |
+| GPT 5.6 Terra        | `gpt-5.6-terra`                |
+| GPT 5.6 Luna         | `gpt-5.6-luna`                 |
+| GPT 5.5              | `gpt-5.5`                      |
+| GPT Instant (latest) | `chat-latest`                  |
+| GPT 5.4              | `gpt-5.4`                      |
+| GPT 5.4 Mini         | `gpt-5.4-mini`                 |
+| GPT 5.4 Nano         | `gpt-5.4-nano`                 |
+| GPT 5.2              | `gpt-5.2`                      |
+| GPT 5.1              | `gpt-5.1`                      |
+| GPT 5                | `gpt-5`                        |
+| GPT 5 Mini           | `gpt-5-mini`                   |
+| GPT 5 Nano           | `gpt-5-nano`                   |
+| GPT 4.1              | `gpt-4.1`                      |
+| GPT 4.1 Mini         | `gpt-4.1-mini`                 |
+| GPT 4o Mini          | `gpt-4o-mini`                  |
+| GPT Realtime Cluster | `gpt-realtime-2025-08-28`      |
+| GPT Realtime Mini    | `gpt-realtime-mini-2025-12-15` |
+| GPT Realtime 2       | `gpt-realtime-2`               |
+| o3                   | `o3`                           |
+
+## Service tier
+
+For latency-sensitive assistants, you can request OpenAI's faster processing tier by setting `model.serviceTier` on a supported model.
+
+| Value     | Behavior                                                                                                                                                                         |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fast`    | Requests OpenAI's fast processing tier for lower latency, billed at OpenAI's fast-tier rates. If OpenAI downgrades the request under load, the call is billed at standard rates. |
+| `auto`    | Uses the service tier configured for your OpenAI project.                                                                                                                        |
+| `default` | Standard processing and billing.                                                                                                                                                 |
+
+`serviceTier` applies only to models that support fast processing: `gpt-5.6-sol`, `gpt-5.6-terra`, `gpt-5.6-luna`, and `gpt-5.5`. It is ignored for other models. When unset, Vapi uses the service tier configured for your OpenAI project. See [OpenAI's pricing](https://openai.com/api/pricing) for fast-tier rates.
+
+```bash
+curl -X PATCH "https://api.vapi.ai/assistant/ASSISTANT_ID" \
+  -H "Authorization: Bearer $VAPI_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": { "provider": "openai", "model": "gpt-5.6-sol", "serviceTier": "fast" }
+  }'
+```
+
+## Related
+
+#### [OpenAI text-to-speech](/providers/voice/openai)
+
+Configure OpenAI for text-to-speech.
+
+#### [OpenAI speech-to-text](/providers/transcriber/openai)
+
+Configure OpenAI for speech-to-text.
+
+#### [Model providers](/providers/model/overview)
+
+Compare every language model provider Vapi supports.

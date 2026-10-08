@@ -1,0 +1,373 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<templates xml:space="preserve">
+    <t t-name="dotbd_voip.CallDashboard">
+        <div class="o_dotbd_voip_dashboard p-3 p-lg-4">
+            <div class="o_dotbd_voip_header d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+                <div>
+                    <h1 class="mb-1">Call Center Dashboard</h1>
+                    <span t-if="this.state.data" class="text-muted" t-out="this.state.data.period_label"/>
+                </div>
+                <div class="d-flex gap-2">
+                    <select class="form-select w-auto"
+                            t-on-change="(event) => this.setPeriod(event)" t-att-disabled="this.state.loading"
+                            aria-label="Analytics period">
+                        <option value="7" t-att-selected="this.state.periodDays === 7">Last 7 days</option>
+                        <option value="30" t-att-selected="this.state.periodDays === 30">Last 30 days</option>
+                        <option value="90" t-att-selected="this.state.periodDays === 90">Last 90 days</option>
+                        <option value="365" t-att-selected="this.state.periodDays === 365">Last 365 days</option>
+                    </select>
+                    <button class="btn btn-secondary" t-on-click="() => this.refresh()" t-att-disabled="this.state.loading">
+                        <i class="oi me-1" data-icon="refresh"/> Refresh
+                    </button>
+                </div>
+            </div>
+            <div t-if="this.state.loading and !this.state.data" class="text-center p-5"><span class="spinner-border spinner-border-sm me-2"/>Loading call analytics…</div>
+            <div t-elif="this.state.error" class="alert alert-warning" role="alert" t-out="this.state.error"/>
+            <t t-elif="this.state.data">
+                <ul class="nav nav-tabs o_dotbd_voip_tabs mb-4" role="tablist">
+                    <li t-foreach="this.tabs" t-as="tab" t-key="tab.id" class="nav-item" role="presentation">
+                        <button t-att-class="'nav-link' + (this.state.tab === tab.id ? ' active' : '')" role="tab"
+                                t-att-aria-selected="this.state.tab === tab.id ? 'true' : 'false'"
+                                t-on-click="() => this.setTab(tab.id)" t-out="tab.label"/>
+                    </li>
+                </ul>
+
+                <t t-if="this.state.tab === 'overview'">
+                    <div t-if="this.state.data.ai_warnings.length" class="mb-3" aria-live="polite">
+                        <div t-foreach="this.state.data.ai_warnings" t-as="warning" t-key="warning_index"
+                             t-att-class="'alert py-2 mb-2 ' + (warning.severity === 'danger' ? 'alert-danger' : 'alert-warning')" role="status">
+                            <strong t-out="warning.title"/> <span t-out="warning.detail"/>
+                        </div>
+                    </div>
+                    <div class="row g-3 mb-4">
+                        <div class="col-6 col-xl-3"><div class="o_dotbd_voip_kpi o_dotbd_voip_kpi_hero"><span>Total calls</span><strong t-out="this.fmt(this.state.data.total_calls)"/><small><t t-out="this.fmt(this.state.data.incoming_calls)"/> incoming · <t t-out="this.fmt(this.state.data.outgoing_calls)"/> outgoing</small></div></div>
+                        <div class="col-6 col-xl-3"><div t-att-class="'o_dotbd_voip_kpi o_dotbd_voip_kpi_hero' + (this.missedRate &gt; 20 ? ' o_dotbd_voip_kpi_alert' : '')"><span>Answer rate</span><strong><t t-out="this.answerRate"/>%</strong><small><t t-out="this.fmt(this.state.data.missed_calls)"/> missed (<t t-out="this.missedRate"/>%)</small></div></div>
+                        <div class="col-6 col-xl-3"><div class="o_dotbd_voip_kpi o_dotbd_voip_kpi_hero"><span>Average call duration</span><strong><t t-out="this.state.data.average_minutes"/> min</strong><small>Answered calls</small></div></div>
+                        <div class="col-6 col-xl-3"><div t-att-class="'o_dotbd_voip_kpi o_dotbd_voip_kpi_hero' + ((this.state.data.failed_ai_calls + this.state.data.automated_outbound_failed) ? ' o_dotbd_voip_kpi_alert' : '')"><span>Automated calls</span><strong t-out="this.fmt(this.state.data.automated_outbound_calls)"/><small><t t-out="this.fmt(this.state.data.pending_ai_calls)"/> waiting · <t t-out="this.fmt(this.state.data.automated_outbound_failed)"/> failed</small></div></div>
+                    </div>
+                    <div class="row g-3 mb-4">
+                        <div class="col-12 col-xl-8">
+                            <section class="o_dotbd_voip_panel">
+                                <h2>Call volume</h2>
+                            <div class="o_dotbd_voip_volume_chart" role="img" t-att-aria-label="'Call volume ' + this.state.data.period_label">
+                                <div t-foreach="this.state.data.call_volume" t-as="bucket" t-key="bucket.label"
+                                     class="o_dotbd_voip_volume_column" t-att-title="bucket.label + ': ' + bucket.count + ' calls'">
+                                    <span class="o_dotbd_voip_volume_count" t-out="bucket.count"/>
+                                    <span class="o_dotbd_voip_volume_bar" t-att-style="'height: ' + this.callVolumeHeight(bucket.count) + '%'"/>
+                                    <small t-if="bucket.show_label" t-out="bucket.label"/>
+                                </div>
+                            </div>
+                            </section>
+                        </div>
+                        <div class="col-12 col-xl-4">
+                            <section class="o_dotbd_voip_panel">
+                                <h2>Calls by agent</h2>
+                                <div t-if="!this.state.data.agents.length" class="text-muted">No calls in this period.</div>
+                                <div t-foreach="this.state.data.agents" t-as="agent" t-key="agent.name" class="o_dotbd_voip_model_bar_row">
+                                    <span class="o_dotbd_voip_model_bar_label" t-out="agent.name"/>
+                                    <div class="o_dotbd_voip_usage_track"><span t-att-style="'width: ' + (agent.count / this.maxAgentCount * 100) + '%'"/></div>
+                                    <strong t-out="this.fmt(agent.count)"/>
+                                </div>
+                            </section>
+                        </div>
+                    </div>
+                    <section class="o_dotbd_voip_panel mb-4">
+                        <h2>Recent calls</h2>
+                            <div class="table-responsive">
+                                <table class="table table-hover mb-0">
+                                    <thead><tr><th>Customer / number</th><th>Direction</th><th>Status</th><th>Duration</th><th>Created</th></tr></thead>
+                                    <tbody>
+                                        <tr t-foreach="this.state.data.recent_calls" t-as="call" t-key="call.id">
+                                            <td><button class="btn btn-link p-0 text-start" t-on-click="() => this.openCall(call.id)" t-out="call.name"/><small class="d-block text-muted" t-out="call.phone"/></td>
+                                            <td t-out="call.direction"/><td><span t-att-class="this.stateBadge(call.state_key)" t-out="call.state"/></td><td><t t-out="call.duration"/> min</td><td t-out="call.date"/>
+                                        </tr>
+                                        <tr t-if="!this.state.data.recent_calls.length"><td colspan="5" class="text-muted">No recent calls.</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                    </section>
+                </t>
+
+                <t t-if="this.state.tab === 'calls'">
+                    <div class="row g-3 mb-4">
+                        <div class="col-6 col-xl-3"><div class="o_dotbd_voip_kpi"><span>Missed calls</span><strong t-out="this.fmt(this.state.data.missed_calls)"/><small>Calls not answered</small></div></div>
+                        <div class="col-6 col-xl-3"><div class="o_dotbd_voip_kpi"><span>Recordings</span><strong t-out="this.fmt(this.state.data.recordings)"/><small>Calls with saved audio</small></div></div>
+                        <div class="col-6 col-xl-3"><div class="o_dotbd_voip_kpi"><span>Incoming SMS</span><strong t-out="this.fmt(this.state.data.inbound_sms)"/><small><t t-out="this.fmt(this.state.data.sms_forwarded)"/> forwarded · <t t-out="this.fmt(this.state.data.sms_failed)"/> failed</small></div></div>
+                        <div class="col-6 col-xl-3"><div class="o_dotbd_voip_kpi"><span>Outgoing SMS</span><strong t-out="this.fmt(this.state.data.outgoing_sms)"/><small><t t-out="this.fmt(this.state.data.outgoing_sms_delivered)"/> sent · <t t-out="this.fmt(this.state.data.outgoing_sms_failed)"/> failed</small></div></div>
+                        <div class="col-6 col-xl-4"><div class="o_dotbd_voip_kpi"><span>Customer requests</span><strong t-out="this.fmt(this.state.data.customer_requests)"/><small>Created from calls</small></div></div>
+                        <div class="col-6 col-xl-4"><div class="o_dotbd_voip_kpi"><span>CRM opportunities</span><strong t-out="this.fmt(this.state.data.opportunities)"/><small>AI-qualified sales leads</small></div></div>
+                        <div class="col-12 col-xl-4"><div class="o_dotbd_voip_kpi"><span>Quotations / orders</span><strong t-out="this.fmt(this.state.data.quotations)"/><small>Linked to requests</small></div></div>
+                    </div>
+                    <div class="row g-4">
+                        <div class="col-12 col-xl-6">
+                            <section class="o_dotbd_voip_panel">
+                                <h2>Recent SMS</h2>
+                            <div class="table-responsive"><table class="table table-hover mb-0">
+                                <thead><tr><th>Direction</th><th>Contact / number</th><th>Message</th><th>Status</th><th>Date</th></tr></thead>
+                                <tbody>
+                                    <tr t-foreach="this.state.data.recent_sms" t-as="sms" t-key="sms.id">
+                                        <td t-out="sms.direction"/>
+                                        <td><button class="btn btn-link p-0 text-start" t-on-click="() => this.openSms(sms.id)" t-out="sms.name"/><small class="d-block text-muted" t-out="sms.phone"/></td>
+                                        <td t-out="sms.body"/><td t-out="sms.status"/><td t-out="sms.date"/>
+                                    </tr>
+                                    <tr t-if="!this.state.data.recent_sms.length"><td colspan="5" class="text-muted">No SMS in this period.</td></tr>
+                                </tbody>
+                            </table></div>
+                        </section>
+                        </div>
+                        <div class="col-12 col-xl-6">
+                            <section class="o_dotbd_voip_panel">
+                                <h2>Recent recordings</h2>
+                            <div class="table-responsive"><table class="table table-hover mb-0">
+                                <thead><tr><th>Contact / number</th><th>Source</th><th>Recorded</th><th>Favorite</th></tr></thead>
+                                <tbody>
+                                    <tr t-foreach="this.state.data.recent_recordings" t-as="recording" t-key="recording.id">
+                                        <td><button class="btn btn-link p-0 text-start" t-on-click="() => this.openRecording(recording.id)" t-out="recording.name"/><small class="d-block text-muted" t-out="recording.phone"/></td>
+                                        <td t-out="recording.source"/><td t-out="recording.date"/><td><i t-if="recording.favorite" class="oi text-warning" data-icon="star"/></td>
+                                    </tr>
+                                    <tr t-if="!this.state.data.recent_recordings.length"><td colspan="4" class="text-muted">No recordings in this period.</td></tr>
+                                </tbody>
+                            </table></div>
+                        </section>
+                        </div>
+                    </div>
+                </t>
+
+                <t t-if="this.state.tab === 'automation'">
+                    <div class="row g-3 mb-4">
+                        <div class="col-6 col-xl-3"><div class="o_dotbd_voip_kpi"><span>Automated outbound calls</span><strong t-out="this.fmt(this.state.data.automated_outbound_calls)"/><small><t t-out="this.fmt(this.state.data.automated_outbound_failed)"/> failed · <t t-out="this.fmt(this.state.data.vapi_calls)"/> via Vapi</small></div></div>
+                        <div class="col-6 col-xl-3"><div t-att-class="'o_dotbd_voip_kpi' + (this.state.data.stuck_ai_calls ? ' o_dotbd_voip_kpi_alert' : '')"><span>Waiting lifecycle calls</span><strong t-out="this.fmt(this.state.data.pending_ai_calls)"/><small><t t-out="this.fmt(this.state.data.failed_ai_calls)"/> failed and need review</small></div></div>
+                        <div class="col-6 col-xl-3"><div class="o_dotbd_voip_kpi"><span>Website order checks</span><strong t-out="this.fmt(this.state.data.order_verifications)"/><small><t t-out="this.fmt(this.state.data.verification_confirmed)"/> confirmed</small></div></div>
+                        <div class="col-6 col-xl-3"><div t-att-class="'o_dotbd_voip_kpi' + (this.state.data.verification_review ? ' o_dotbd_voip_kpi_alert' : '')"><span>Verification needs review</span><strong t-out="this.fmt(this.state.data.verification_review)"/><small>Declined or no response</small></div></div>
+                    </div>
+                    <div t-if="this.state.data.stuck_ai_calls" class="alert alert-warning d-flex flex-wrap align-items-center justify-content-between gap-2" role="status">
+                        <span><strong><t t-out="this.fmt(this.state.data.stuck_ai_calls)"/> automated calls are stuck</strong>: they never reported an end, or keep missing their time, and can block the queue.</span>
+                        <button class="btn btn-warning" t-on-click="() => this.fixQueue()" t-att-disabled="this.state.loading">Fix Queue</button>
+                    </div>
+                    <div t-else="" class="d-flex justify-content-end mb-2">
+                        <button class="btn btn-sm btn-light border" t-on-click="() => this.fixQueue()" t-att-disabled="this.state.loading" title="Wake the outbound queue now">Run queue now</button>
+                    </div>
+                    <section class="o_dotbd_voip_panel mb-4">
+                        <h2>Quotation, invoice and delivery call queue</h2>
+                            <p class="text-muted">Calls wait for the delay set in Phone settings and, when call spacing is on, start one after another with the configured gap. Each sales order has one lifecycle call, so confirmation, invoice and delivery changes do not create duplicate calls.</p>
+                            <div class="table-responsive"><table class="table table-hover mb-0">
+                                <thead><tr><th>Customer / number</th><th>Call type</th><th>Current Odoo stage</th><th>Queue status</th><th>Scheduled</th></tr></thead>
+                                <tbody>
+                                    <tr t-foreach="this.state.data.recent_ai_calls" t-as="outbound" t-key="outbound.id">
+                                        <td><button class="btn btn-link p-0 text-start" t-on-click="() => this.openVerification(outbound.id)" t-out="outbound.name"/><small class="d-block text-muted" t-out="outbound.phone"/></td>
+                                        <td t-out="outbound.event_type"/><td t-out="outbound.stage"/><td><span t-att-class="this.stateBadge(outbound.state_key)" t-out="outbound.state"/></td><td t-out="outbound.scheduled_at"/>
+                                    </tr>
+                                    <tr t-if="!this.state.data.recent_ai_calls.length"><td colspan="5" class="text-muted">No pending or failed quotation, invoice, or delivery calls.</td></tr>
+                                </tbody>
+                            </table></div>
+                    </section>
+                    <section class="o_dotbd_voip_panel mb-4">
+                        <h2>Recent website order verifications</h2>
+                            <div class="table-responsive"><table class="table table-hover mb-0">
+                                <thead><tr><th>Customer / number</th><th>Call status</th><th>Verification result</th><th>Created</th></tr></thead>
+                                <tbody>
+                                    <tr t-foreach="this.state.data.recent_verifications" t-as="verification" t-key="verification.id">
+                                        <td><button class="btn btn-link p-0 text-start" t-on-click="() => this.openVerification(verification.id)" t-out="verification.name"/><small class="d-block text-muted" t-out="verification.phone"/></td>
+                                        <td t-out="verification.state"/><td t-out="verification.verification_status"/><td t-out="verification.date"/>
+                                    </tr>
+                                    <tr t-if="!this.state.data.recent_verifications.length"><td colspan="4" class="text-muted">No website order verification calls in this period.</td></tr>
+                                </tbody>
+                            </table></div>
+                        </section>
+                <section class="o_dotbd_voip_panel mb-4" t-if="this.state.data.voice_campaigns">
+                    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+                        <div><h2>Voice marketing campaigns</h2><p class="text-muted">Audience reach and playback results for campaigns created in this period.</p></div>
+                        <button class="btn btn-secondary" t-on-click="() => this.openVoiceCampaignReports()">Open campaign reports</button>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-6 col-xl-3"><div class="o_dotbd_voip_kpi"><span>Campaigns</span><strong t-out="this.state.data.voice_campaigns.total"/></div></div>
+                        <div class="col-6 col-xl-3"><div class="o_dotbd_voip_kpi"><span>Scheduled / running</span><strong><t t-out="this.state.data.voice_campaigns.scheduled"/> / <t t-out="this.state.data.voice_campaigns.running"/></strong></div></div>
+                        <div class="col-6 col-xl-3"><div class="o_dotbd_voip_kpi"><span>Answered · heard 5+ / 10+ sec</span><strong><t t-out="this.state.data.voice_campaigns.answered"/> · <t t-out="this.state.data.voice_campaigns.heard_5"/> / <t t-out="this.state.data.voice_campaigns.heard_10"/></strong></div></div>
+                        <div class="col-6 col-xl-3"><div class="o_dotbd_voip_kpi"><span>Failed outcomes</span><strong t-out="this.state.data.voice_campaigns.failed"/></div></div>
+                    </div>
+                    <div class="table-responsive"><table class="table table-hover mb-0">
+                        <thead><tr><th>Campaign</th><th>Status</th><th>Scheduled</th><th>Recipients</th><th>Answered</th><th>Heard 10+ sec</th><th>Completed audio</th><th>Failed</th></tr></thead>
+                        <tbody>
+                            <tr t-foreach="this.state.data.voice_campaigns.recent" t-as="campaign" t-key="campaign.id">
+                                <td><button class="btn btn-link p-0" t-on-click="() => this.openVoiceCampaign(campaign.id)" t-out="campaign.name"/></td>
+                                <td t-out="campaign.state"/><td t-out="campaign.scheduled_at"/><td t-out="campaign.total"/>
+                                <td t-out="campaign.answered"/><td t-out="campaign.heard_10"/><td t-out="campaign.completed_audio"/><td t-out="campaign.failed"/>
+                            </tr>
+                            <tr t-if="!this.state.data.voice_campaigns.recent.length"><td colspan="8" class="text-muted">No voice campaigns in this period.</td></tr>
+                        </tbody>
+                    </table></div>
+                </section>
+                </t>
+
+                <t t-if="this.state.tab === 'ai'">
+                    <div class="row g-3 mb-4">
+                        <div class="col-6 col-xl-3"><div class="o_dotbd_voip_kpi"><span>AI tokens in period</span><strong t-out="this.fmt(this.totalAiTokens)"/><small><t t-out="this.fmt(this.totalAiRequests)"/> AI requests</small></div></div>
+                        <div class="col-6 col-xl-3"><div class="o_dotbd_voip_kpi"><span>Tokens this month</span><strong t-out="this.fmt(this.state.data.ai_tokens_this_month)"/><small t-if="this.state.data.ai_token_budget"><t t-out="this.fmt(this.state.data.ai_tokens_remaining)"/> left · resets <t t-out="this.state.data.ai_token_reset_at"/></small><small t-else="">No monthly budget set</small></div></div>
+                        <div class="col-12 col-xl-6">
+                            <div class="o_dotbd_voip_kpi">
+                                <span>Tokens by job</span>
+                                <div t-if="!this.state.data.ai_job_usage.length" class="text-muted">No AI usage in this period.</div>
+                                <div t-foreach="this.state.data.ai_job_usage" t-as="job" t-key="job.job" class="o_dotbd_voip_model_bar_row">
+                                    <span class="o_dotbd_voip_model_bar_label" t-out="job.job"/>
+                                    <div class="o_dotbd_voip_usage_track"><span t-att-style="'width: ' + (job.total_tokens / this.maxJobTokens * 100) + '%'"/></div>
+                                    <strong><t t-out="this.fmt(job.total_tokens)"/><small t-if="job.characters" class="text-muted"> · <t t-out="this.fmt(job.characters)"/> chars</small></strong>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                <section class="o_dotbd_voip_panel mb-4">
+                    <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-3">
+                        <div><h2 class="mb-1">AI provider and model usage</h2><p class="text-muted mb-0">Provider and model usage for <t t-out="this.state.data.period_label"/>.</p></div>
+                    </div>
+                    <div t-if="this.state.data.ai_warnings.length" class="o_dotbd_voip_ai_warnings mb-3" aria-live="polite">
+                        <div t-foreach="this.state.data.ai_warnings" t-as="warning" t-key="warning_index"
+                             t-att-class="'alert mb-2 ' + (warning.severity === 'danger' ? 'alert-danger' : 'alert-warning')" role="status">
+                            <strong t-out="warning.title"/><div t-out="warning.detail"/>
+                        </div>
+                    </div>
+                    <div class="row g-3 mb-4">
+                        <div t-foreach="this.state.data.ai_provider_usage" t-as="provider" t-key="provider.provider" class="col-12 col-md-6 col-xxl-3">
+                            <article class="o_dotbd_voip_provider_card">
+                                <div class="d-flex justify-content-between align-items-center gap-2">
+                                    <h3 t-out="provider.label"/>
+                                    <span t-att-class="'badge ' + (provider.status === 'error' ? 'text-bg-danger' : provider.status === 'resting' ? 'text-bg-warning' : provider.status === 'ready' ? 'text-bg-success' : 'text-bg-secondary')"
+                                          t-out="provider.status.replace('_', ' ')"/>
+                                </div>
+                                <strong class="o_dotbd_voip_provider_metric"><t t-out="provider.usage_value"/> <small t-out="provider.usage_unit"/></strong>
+                                <div t-if="provider.usage_limit" class="o_dotbd_voip_usage_track" role="img"
+                                     t-att-aria-label="this.providerUsagePercent(provider) + '% of allowance used'">
+                                    <span t-att-style="'width: ' + this.providerUsagePercent(provider) + '%'"/>
+                                </div>
+                                <small class="text-muted" t-if="provider.usage_limit"><t t-out="provider.usage_limit - provider.usage_value"/> remaining of <t t-out="provider.usage_limit"/></small>
+                                <small class="text-muted" t-else="">Usage limit not available from provider</small>
+                                <div class="o_dotbd_voip_provider_meta"><t t-out="provider.active_profiles"/> active profile(s) · <t t-out="provider.enabled_models_count"/> enabled model(s)</div>
+                                <small class="text-muted d-block" t-if="provider.reset_at">Resets <t t-out="provider.reset_at"/></small>
+                                <small class="text-muted d-block" t-out="provider.usage_detail"/>
+                            </article>
+                        </div>
+                    </div>
+                    <div class="row g-4">
+                        <div class="col-12 col-xl-5">
+                            <h3 class="o_dotbd_voip_subheading">Model token usage</h3>
+                            <div t-if="!this.aiModelTokenRows.length" class="text-muted">No provider-reported model tokens for this period.</div>
+                            <div t-if="this.aiModelTokenRows.length" class="o_dotbd_voip_model_chart" role="img" aria-label="AI model token usage chart">
+                                <div t-foreach="this.aiModelTokenRows" t-as="model" t-key="model.provider + ':' + model.task + ':' + model.model"
+                                     class="o_dotbd_voip_model_bar_row" t-att-title="model.provider_label + ' · ' + model.model + ': ' + model.total_tokens + ' tokens'">
+                                    <span class="o_dotbd_voip_model_bar_label"><t t-out="model.provider_label"/> · <t t-out="model.model"/></span>
+                                    <div class="o_dotbd_voip_usage_track"><span t-att-style="'width: ' + this.aiModelUsageWidth(model.total_tokens) + '%'"/></div>
+                                    <strong t-out="model.total_tokens"/>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-12 col-xl-7">
+                            <h3 class="o_dotbd_voip_subheading">All configured and recently used models</h3>
+                            <div class="o_dotbd_voip_models_table table-responsive" tabindex="0" aria-label="All configured and recently used AI models">
+                                <table class="table table-hover table-sm mb-0">
+                                    <thead><tr><th>Provider / model</th><th>Job</th><th>Status</th><th>Input</th><th>Output</th><th>Total tokens</th><th>Requests</th></tr></thead>
+                                    <tbody>
+                                        <tr t-foreach="this.state.data.ai_model_usage" t-as="model" t-key="model.provider + ':' + model.task + ':' + model.model">
+                                            <td><strong t-out="model.provider_label"/><small class="d-block" t-out="model.model"/><small class="d-block text-muted" t-out="model.usage_detail"/></td>
+                                            <td t-out="model.task"/>
+                                            <td><span t-att-class="'badge ' + (model.enabled ? 'text-bg-success' : 'text-bg-secondary')" t-out="model.enabled ? 'Enabled' : 'Inactive / historical'"/></td>
+                                            <td t-out="model.prompt_tokens"/><td t-out="model.response_tokens"/><td t-out="model.total_tokens"/><td t-out="model.requests"/>
+                                        </tr>
+                                        <tr t-if="!this.state.data.ai_model_usage.length"><td colspan="7" class="text-muted">No models configured or used.</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <small class="text-muted d-block mt-2">Gemini and Groq provide per-model token counts. ElevenLabs usage is account-level characters; Vapi shows Odoo-tracked calls because its model billing usage is not available in this connector.</small>
+                        </div>
+                    </div>
+                </section>
+                </t>
+
+                <t t-if="this.state.tab === 'costing' and this.state.data.call_costing.enabled">
+                <section class="o_dotbd_voip_panel o_dotbd_voip_costing mb-4" t-if="this.state.data.call_costing.enabled">
+                    <div class="d-flex align-items-start justify-content-between flex-wrap gap-3 mb-3">
+                        <div>
+                            <h2 class="mb-1">PBX call costing</h2>
+                            <p class="text-muted mb-0">Rates and purchased minutes are tracked separately for each PBX provider. Cost history keeps the tariff applied when each call was recorded.</p>
+                        </div>
+                        <div class="d-flex align-items-end flex-wrap gap-2">
+                            <label class="o_dotbd_voip_cost_date">From
+                                <input class="form-control" type="date" name="cost_date_from" t-att-value="this.state.costDateFrom" t-on-change="(event) => this.setCostDate(event)" t-att-disabled="this.state.loading"/>
+                            </label>
+                            <label class="o_dotbd_voip_cost_date">To
+                                <input class="form-control" type="date" name="cost_date_to" t-att-value="this.state.costDateTo" t-on-change="(event) => this.setCostDate(event)" t-att-disabled="this.state.loading"/>
+                            </label>
+                            <button class="btn btn-primary" t-on-click="() => this.refresh()" t-att-disabled="this.state.loading">Apply dates</button>
+                        </div>
+                    </div>
+                    <div class="row g-3 mb-4">
+                        <div class="col-6 col-xl-3"><div class="o_dotbd_voip_kpi"><span>PBX calls</span><strong t-out="this.state.data.call_costing.calls"/><small>In selected costing dates</small></div></div>
+                        <div class="col-6 col-xl-3"><div class="o_dotbd_voip_kpi"><span>PBX-measured cost</span><strong t-out="this.formatCost(this.state.data.call_costing.confirmed_amount)"/><small>Connected seconds received from PBX</small></div></div>
+                        <div class="col-6 col-xl-3"><div class="o_dotbd_voip_kpi"><span>Estimated cost</span><strong t-out="this.formatCost(this.state.data.call_costing.estimated_amount)"/><small>Odoo call duration estimate</small></div></div>
+                        <div class="col-6 col-xl-3"><div class="o_dotbd_voip_kpi"><span>Unrated calls</span><strong t-out="this.state.data.call_costing.unrated_calls"/><small>No matching provider rate configured</small></div></div>
+                    </div>
+                    <div class="row g-4">
+                        <div class="col-12 col-xl-6">
+                            <h3 class="o_dotbd_voip_subheading">Usage by PBX provider</h3>
+                            <div class="table-responsive"><table class="table table-hover mb-0">
+                                <thead><tr><th>PBX provider</th><th>Calls</th><th>Billed minutes</th><th>Bundle minutes</th><th>Pay as you go</th><th>Cost</th></tr></thead>
+                                <tbody>
+                                    <tr t-foreach="this.state.data.call_costing.by_provider" t-as="providerCost" t-key="providerCost.id">
+                                        <td t-out="providerCost.name"/><td t-out="providerCost.calls"/>
+                                        <td t-out="this.formatMinutes(providerCost.billed_seconds)"/>
+                                        <td t-out="this.formatMinutes(providerCost.bundle_seconds)"/>
+                                        <td t-out="this.formatMinutes(providerCost.payg_seconds)"/>
+                                        <td t-out="this.formatCost(providerCost.amount)"/>
+                                    </tr>
+                                    <tr t-if="!this.state.data.call_costing.by_provider.length"><td colspan="6" class="text-muted">No rated or unrated calls in this date range.</td></tr>
+                                </tbody>
+                            </table></div>
+                        </div>
+                        <div class="col-12 col-xl-6">
+                            <h3 class="o_dotbd_voip_subheading">Purchased minute balances</h3>
+                            <div class="table-responsive"><table class="table table-hover mb-0">
+                                <thead><tr><th>PBX provider</th><th>Bundle</th><th>Destination</th><th>Purchased</th><th>Remaining</th><th>Paid</th></tr></thead>
+                                <tbody>
+                                    <tr t-foreach="this.state.data.call_costing.bundles" t-as="bundle" t-key="bundle_index">
+                                        <td t-out="bundle.provider"/><td t-out="bundle.name"/>
+                                        <td><t t-out="bundle.country"/> · <t t-out="bundle.route"/></td>
+                                        <td><t t-out="bundle.purchased_minutes"/> min</td>
+                                        <td><t t-out="this.formatMinutes(bundle.remaining_seconds)"/> min</td>
+                                        <td><t t-out="bundle.purchase_amount"/> <t t-out="bundle.currency"/></td>
+                                    </tr>
+                                    <tr t-if="!this.state.data.call_costing.bundles.length"><td colspan="6" class="text-muted">No active minute bundles configured.</td></tr>
+                                </tbody>
+                            </table></div>
+                        </div>
+                        <div class="col-12 col-xl-6">
+                            <h3 class="o_dotbd_voip_subheading">Cost by destination route</h3>
+                            <div class="table-responsive"><table class="table table-hover mb-0">
+                                <thead><tr><th>Route</th><th>Calls</th><th>Cost</th></tr></thead>
+                                <tbody>
+                                    <tr t-foreach="this.state.data.call_costing.by_route" t-as="routeCost" t-key="routeCost.name">
+                                        <td t-out="routeCost.name"/><td t-out="routeCost.calls"/><td t-out="this.formatCost(routeCost.amount)"/>
+                                    </tr>
+                                    <tr t-if="!this.state.data.call_costing.by_route.length"><td colspan="3" class="text-muted">No route totals are available for these dates.</td></tr>
+                                </tbody>
+                            </table></div>
+                        </div>
+                        <div class="col-12">
+                            <h3 class="o_dotbd_voip_subheading">Recent call cost records</h3>
+                            <div class="table-responsive"><table class="table table-hover mb-0">
+                                <thead><tr><th>Date</th><th>PBX provider</th><th>Number</th><th>Country / route</th><th>Connected / billed</th><th>Basis</th><th>Cost</th></tr></thead>
+                                <tbody>
+                                    <tr t-foreach="this.state.data.call_costing.recent" t-as="cost" t-key="cost.id">
+                                        <td t-out="cost.date"/><td t-out="cost.provider"/><td t-out="cost.phone"/>
+                                        <td><t t-out="cost.country"/> · <t t-out="cost.route"/></td>
+                                        <td><t t-out="this.formatMinutes(cost.seconds)"/> / <t t-out="this.formatMinutes(cost.billed_seconds)"/> min</td>
+                                        <td t-out="cost.status"/><td t-out="this.formatCost(cost.amount)"/>
+                                    </tr>
+                                    <tr t-if="!this.state.data.call_costing.recent.length"><td colspan="7" class="text-muted">No call cost records in this date range.</td></tr>
+                                </tbody>
+                            </table></div>
+                        </div>
+                    </div>
+                </section>
+                </t>
+            </t>
+        </div>
+    </t>
+</templates>

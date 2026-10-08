@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_kormi_root" name="kormiDotHRM" sequence="95"
+              groups="dotbd_kormi_hr.group_kormi_officer"
+             />
+
+    <menuitem id="menu_kormi_access" name="Access" parent="menu_kormi_root" sequence="10"/>
+    <menuitem id="menu_kormi_grant" name="Mobile Access Grants"
+              parent="menu_kormi_access" action="action_kormi_grant" sequence="10"/>
+    <menuitem id="menu_kormi_device" name="Enrolled Devices"
+              parent="menu_kormi_access" action="action_kormi_device" sequence="20"/>
+
+    <menuitem id="menu_kormi_reporting" name="Reporting" parent="menu_kormi_root" sequence="20"/>
+    <menuitem id="menu_kormi_audit" name="Audit Log"
+              parent="menu_kormi_reporting" action="action_kormi_audit" sequence="10"/>
+    <menuitem id="menu_kormi_notification" name="App Notifications"
+              parent="menu_kormi_reporting" action="action_kormi_notification" sequence="20"/>
+
+    <!-- Also surfaced inside the Employees app. Whoever administers people is
+         the person who decides who gets the app and what they may do, and they
+         live in Employees all day — making them leave for a separate top-level
+         menu is how grants end up unmanaged. Same actions, so there is one
+         source of truth, not a second screen that can drift. -->
+    <menuitem id="menu_kormi_hr_mobile" name="Mobile Access"
+              parent="hr.menu_hr_root" sequence="55"
+              groups="dotbd_kormi_hr.group_kormi_officer"/>
+    <menuitem id="menu_kormi_hr_grant" name="Mobile Access Grants"
+              parent="menu_kormi_hr_mobile" action="action_kormi_grant" sequence="10"/>
+    <menuitem id="menu_kormi_hr_device" name="Enrolled Devices"
+              parent="menu_kormi_hr_mobile" action="action_kormi_device" sequence="20"/>
+    <menuitem id="menu_kormi_hr_audit" name="Mobile Audit Log"
+              parent="menu_kormi_hr_mobile" action="action_kormi_audit" sequence="30"/>
+
+    <menuitem id="menu_kormi_settings" name="Configuration" parent="menu_kormi_root" sequence="90"
+              groups="dotbd_kormi_hr.group_kormi_admin"/>
+    <menuitem id="menu_kormi_site" name="Sites"
+              parent="menu_kormi_settings" action="action_kormi_site" sequence="10"/>
+    <menuitem id="menu_kormi_config" name="Settings"
+              parent="menu_kormi_settings" action="action_kormi_config_open" sequence="20"/>
+</odoo>

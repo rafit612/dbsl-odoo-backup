@@ -36,5 +36,5 @@
     <menuitem id="menu_kormi_site" name="Sites"
               parent="menu_kormi_settings" action="action_kormi_site" sequence="10"/>
     <menuitem id="menu_kormi_config" name="Settings"
-              parent="menu_kormi_settings" action="action_kormi_config" sequence="20"/>
+              parent="menu_kormi_settings" action="action_kormi_config_open" sequence="20"/>
 </odoo>

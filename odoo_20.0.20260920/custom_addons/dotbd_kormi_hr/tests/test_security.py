@@ -60,6 +60,11 @@ class TestKormiSecurityInvariants(TransactionCase):
     PUBLIC_ROUTES = [
         '/kormi/api/v1/auth/login',
         '/kormi/api/v1/auth/session',
+        # A photo next to a name: images load with a plain GET that carries no
+        # session. Serves only an avatar, only with an HMAC signature the
+        # server hands out to users who may already see that person
+        # (controllers/avatar.py); a wrong signature is a 404.
+        '/kormi/api/v1/avatar/<string:kind>/<int:record_id>/<string:token>',
         '/kormi/api/v1/info',
     ]
 

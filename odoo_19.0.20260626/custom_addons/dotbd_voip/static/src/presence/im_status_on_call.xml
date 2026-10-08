@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-inherit="mail.ImStatus" t-inherit-mode="extension">
+        <xpath expr="//i[@aria-label='User is a bot']" position="after">
+            <i t-elif="persona.im_status === 'on_call'" class="fa fa-phone text-danger" title="On a call" role="img" aria-label="On a call"/>
+        </xpath>
+    </t>
+</templates>

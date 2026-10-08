@@ -75,9 +75,9 @@ class HrAttendance(models.Model):
     # "ZKTeco device · Gate 1", "Kormi app", "Web browser · Chrome", "Automatic
     # check-out". Not stored — derived from the suites' punch logs, Odoo's
     # in_mode/in_browser and the Kormi origin, so nothing needs migrating.
-    kormi_in_source = fields.Char('Check-in Source', compute='_compute_kormi_sources',
+    kormi_in_source = fields.Char('Check-in Source (Kormi)', compute='_compute_kormi_sources',
                                   compute_sudo=True)
-    kormi_out_source = fields.Char('Check-out Source', compute='_compute_kormi_sources',
+    kormi_out_source = fields.Char('Check-out Source (Kormi)', compute='_compute_kormi_sources',
                                    compute_sudo=True)
 
     @api.depends('kormi_in_offline', 'kormi_out_offline')

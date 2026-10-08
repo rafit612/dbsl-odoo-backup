@@ -1,0 +1,41 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+dotbd_voip_call_rule_own,Calls: own calls only,model_dotbd_voip_call,dotbd_voip.group_voip_user,1,1,1,0
+dotbd_voip_call_rule_all,Calls: all calls,model_dotbd_voip_call,dotbd_voip.group_voip_officer,1,1,1,0
+dotbd_voip_call_rule_all_1,Calls: all calls,model_dotbd_voip_call,dotbd_voip.group_voip_manager,1,1,1,1
+access_dotbd_voip_provider_user,dotbd.voip.provider user,model_dotbd_voip_provider,dotbd_voip.group_voip_user,1,0,0,0
+access_dotbd_voip_provider_manager,dotbd.voip.provider manager,model_dotbd_voip_provider,dotbd_voip.group_voip_manager,1,1,1,1
+access_dotbd_voip_desk_phone_user,dotbd.voip.desk.phone user,model_dotbd_voip_desk_phone,dotbd_voip.group_voip_user,1,0,0,0
+access_dotbd_voip_desk_phone_manager,dotbd.voip.desk.phone manager,model_dotbd_voip_desk_phone,dotbd_voip.group_voip_manager,1,1,1,1
+access_dotbd_voip_call_tag_user,dotbd.voip.call.tag user,model_dotbd_voip_call_tag,dotbd_voip.group_voip_user,1,0,0,0
+access_dotbd_voip_call_tag_manager,dotbd.voip.call.tag manager,model_dotbd_voip_call_tag,dotbd_voip.group_voip_manager,1,1,1,1
+access_dotbd_voip_request_user,dotbd.voip.request user,model_dotbd_voip_request,dotbd_voip.group_voip_user,1,1,1,0
+access_dotbd_voip_request_officer,dotbd.voip.request officer,model_dotbd_voip_request,dotbd_voip.group_voip_officer,1,1,1,1
+access_dotbd_voip_department_user,dotbd.voip.department user,model_dotbd_voip_department,dotbd_voip.group_voip_user,1,0,0,0
+access_dotbd_voip_department_manager,dotbd.voip.department manager,model_dotbd_voip_department,dotbd_voip.group_voip_manager,1,1,1,1
+access_dotbd_voip_language_user,dotbd.voip.language user,model_dotbd_voip_language,dotbd_voip.group_voip_user,1,0,0,0
+access_dotbd_voip_language_officer,dotbd.voip.language officer,model_dotbd_voip_language,dotbd_voip.group_voip_officer,1,0,0,0
+access_dotbd_voip_language_manager,dotbd.voip.language manager,model_dotbd_voip_language,dotbd_voip.group_voip_manager,1,1,1,1
+access_dotbd_voip_ivr_menu_manager,dotbd.voip.ivr.menu manager,model_dotbd_voip_ivr_menu,dotbd_voip.group_voip_manager,1,1,1,1
+access_dotbd_voip_ivr_option_manager,dotbd.voip.ivr.option manager,model_dotbd_voip_ivr_option,dotbd_voip.group_voip_manager,1,1,1,1
+access_dotbd_voip_ai_knowledge_manager,dotbd.voip.ai.knowledge manager,model_dotbd_voip_ai_knowledge,dotbd_voip.group_voip_manager,1,1,1,1
+access_dotbd_voip_product_rule_manager,dotbd.voip.product.rule manager,model_dotbd_voip_product_rule,dotbd_voip.group_voip_manager,1,1,1,1
+access_dotbd_voip_ai_policy_manager,dotbd.voip.ai.policy manager,model_dotbd_voip_ai_policy,dotbd_voip.group_voip_manager,1,1,1,1
+access_dotbd_voip_audio_prompt_manager,dotbd.voip.audio.prompt manager,model_dotbd_voip_audio_prompt,dotbd_voip.group_voip_manager,1,1,1,1
+access_dotbd_voip_recording_cleanup_wizard,dotbd.voip.recording.cleanup wizard,model_dotbd_voip_recording_cleanup_wizard,dotbd_voip.group_voip_manager,1,1,1,1
+access_dotbd_voip_outbound_call_manager,dotbd.voip.outbound.call manager,model_dotbd_voip_outbound_call,dotbd_voip.group_voip_manager,1,1,1,1
+access_dotbd_voip_sms_log_user,dotbd.voip.sms.log user: own SMS,model_dotbd_voip_sms_log,dotbd_voip.group_voip_user,1,0,0,0
+access_dotbd_voip_sms_log_officer,dotbd.voip.sms.log officer: all SMS,model_dotbd_voip_sms_log,dotbd_voip.group_voip_officer,1,0,0,0
+access_dotbd_voip_sms_log_manager,dotbd.voip.sms.log manager,model_dotbd_voip_sms_log,dotbd_voip.group_voip_manager,1,1,0,1
+access_dotbd_voip_recording_manager,dotbd.voip.recording manager,model_dotbd_voip_recording,dotbd_voip.group_voip_manager,1,1,1,1
+access_dotbd_voip_speech_profile_manager,dotbd.voip.speech.profile manager,model_dotbd_voip_speech_profile,dotbd_voip.group_voip_manager,1,1,1,1
+access_dotbd_voip_ai_usage_manager,dotbd.voip.ai.usage manager,model_dotbd_voip_ai_usage,dotbd_voip.group_voip_manager,1,0,0,1
+access_dotbd_voip_ai_memory_manager,dotbd.voip.ai.memory manager,model_dotbd_voip_ai_memory,dotbd_voip.group_voip_manager,1,1,1,1
+access_dotbd_voip_ai_memory_import_manager,dotbd.voip.ai.memory.import manager,model_dotbd_voip_ai_memory_import,dotbd_voip.group_voip_manager,1,1,1,1
+access_dotbd_voip_speech_model_manager,dotbd.voip.speech.model manager,model_dotbd_voip_speech_model,dotbd_voip.group_voip_manager,1,1,1,1
+access_dotbd_voip_ai_job_user,dotbd.voip.ai.job user,model_dotbd_voip_ai_job,dotbd_voip.group_voip_user,1,0,0,0
+access_dotbd_voip_voice_campaign_manager,dotbd.voip.voice.campaign manager,model_dotbd_voip_voice_campaign,dotbd_voip.group_voip_manager,1,1,1,1
+access_dotbd_voip_voice_campaign_recipient_manager,dotbd.voip.voice.campaign recipient manager,model_dotbd_voip_voice_campaign_recipient,dotbd_voip.group_voip_manager,1,0,0,1
+access_dotbd_voip_cost_rate_manager,dotbd.voip.cost.rate manager,model_dotbd_voip_cost_rate,dotbd_voip.group_voip_manager,1,1,1,1
+access_dotbd_voip_cost_bundle_manager,dotbd.voip.cost.bundle manager,model_dotbd_voip_cost_bundle,dotbd_voip.group_voip_manager,1,1,1,1
+access_dotbd_voip_call_cost_manager,dotbd.voip.call.cost manager,model_dotbd_voip_call_cost,dotbd_voip.group_voip_manager,1,0,0,1
+access_dotbd_voip_ai_vocabulary_manager,dotbd.voip.ai.vocabulary manager,model_dotbd_voip_ai_vocabulary,dotbd_voip.group_voip_manager,1,1,1,1

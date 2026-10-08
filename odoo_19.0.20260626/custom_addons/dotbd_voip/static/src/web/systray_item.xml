@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="dotbd_voip.SystrayItem">
+        <div t-if="this.state.config" class="o_dotbd_voip_systray o-dropdown dropdown position-relative">
+            <button class="btn btn-link o-dropdown-toggle" title="Phone" t-on-click="() => this.voip.toggle()">
+                <i class="oi oi-lg" data-icon="phone"
+                   t-att-class="{'text-success': this.state.session and this.state.session.status !== 'ended'}"/>
+                <span t-if="this.state.missedCalls" class="badge rounded-pill text-bg-danger" t-out="this.state.missedCalls"/>
+            </button>
+        </div>
+    </t>
+</templates>

@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="dotbd_voip_provider_view_list" model="ir.ui.view">
+        <field name="name">dotbd.voip.provider.list</field>
+        <field name="model">dotbd.voip.provider</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="mode"/>
+                <field name="ws_server"/>
+                <field name="pbx_domain"/>
+                <field name="user_count"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="dotbd_voip_provider_view_form" model="ir.ui.view">
+        <field name="name">dotbd.voip.provider.form</field>
+        <field name="model">dotbd.voip.provider</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Office Asterisk"/></h1>
+                    </div>
+                    <group>
+                        <group string="Connection">
+                            <field name="mode" widget="radio" options="{'horizontal': true}"/>
+                            <field name="ws_server" placeholder="wss://pbx.example.com:8089/ws"
+                                   required="mode == 'prod'" invisible="mode == 'demo'"/>
+                            <field name="pbx_domain" placeholder="pbx.example.com"
+                                   required="mode == 'prod'" invisible="mode == 'demo'"/>
+                            <field name="stun_servers" placeholder="stun:stun.l.google.com:19302"
+                                   invisible="mode == 'demo'"/>
+                        </group>
+                        <group string="Options">
+                            <field name="recording_policy"/>
+                            <field name="queue_login_code" placeholder="*45"/>
+                            <field name="queue_logout_code" placeholder="*46"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="active" invisible="1"/>
+                        </group>
+                    </group>
+                    <div class="alert alert-info" role="alert" invisible="mode != 'demo'">
+                        Demo mode simulates calls in the softphone without contacting any PBX.
+                        Use it to try the interface. Switch to Production to make real calls.
+                    </div>
+                    <div class="alert alert-info" role="alert" invisible="mode != 'prod'">
+                        The PBX must accept SIP over WebSocket with DTLS-SRTP (WebRTC).
+                        Asterisk, FreePBX, Issabel and Grandstream UCM all do.
+                        Ready-made Asterisk settings are in the module's
+                        <code>pbx/asterisk</code> folder. Browsers allow the microphone and
+                        <code>wss://</code> only when Odoo itself is opened over https.
+                    </div>
+                    <notebook>
+                        <page string="Users" name="users">
+                            <field name="user_ids" readonly="1">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="login"/>
+                                    <field name="dotbd_voip_username"/>
+                                    <field name="dotbd_voip_call_method"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_dotbd_voip_provider" model="ir.actions.act_window">
+        <field name="name">PBX Providers</field>
+        <field name="res_model">dotbd.voip.provider</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Connect your PBX</p>
+            <p>A provider tells the softphone where to register: the PBX WebSocket address
+               and SIP domain.</p>
+        </field>
+    </record>
+</odoo>

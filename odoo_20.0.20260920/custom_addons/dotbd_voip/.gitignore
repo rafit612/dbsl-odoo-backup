@@ -1,0 +1,6 @@
+pbx/middleware/.local/
+__pycache__/
+*.pyc
+graphify-out/
+pbx/middleware/.venv/
+**/graphify-out/

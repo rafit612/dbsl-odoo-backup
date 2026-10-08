@@ -1,0 +1,231 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="dotbd_voip_provider_view_list" model="ir.ui.view">
+        <field name="name">dotbd.voip.provider.list</field>
+        <field name="model">dotbd.voip.provider</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="mode"/>
+                <field name="ws_server"/>
+                <field name="pbx_domain"/>
+                <field name="user_count"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="dotbd_voip_provider_view_form" model="ir.ui.view">
+        <field name="name">dotbd.voip.provider.form</field>
+        <field name="model">dotbd.voip.provider</field>
+        <field name="arch" type="xml">
+            <form>
+                <header groups="dotbd_voip.group_voip_manager" invisible="not pbx_managed">
+                    <button name="action_apply_asterisk" type="object" string="Apply to Asterisk"
+                            class="btn-primary"/>
+                    <button name="action_provision_active_users" type="object"
+                            string="Set Up Active Users" class="btn-secondary"
+                            confirm="This assigns a unique SIP extension and password to active internal users in this company, then reloads Asterisk. Continue?"/>
+                    <button name="action_check_asterisk" type="object" string="Check Status"/>
+                    <button name="action_sync_middleware" type="object" string="Sync Middleware"
+                            class="btn-secondary" invisible="not middleware_tenant_slug"/>
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. Office Asterisk"/></h1>
+                    </div>
+                    <group>
+                        <group string="Connection">
+                            <field name="mode" widget="radio" options="{'horizontal': true}"/>
+                            <field name="ws_server" placeholder="wss://pbx.example.com:8089/ws"
+                                   required="mode == 'prod'" invisible="mode == 'demo'"/>
+                            <field name="pbx_domain" placeholder="pbx.example.com"
+                                   required="mode == 'prod'" invisible="mode == 'demo'"/>
+                            <field name="stun_servers" placeholder="stun:stun.l.google.com:19302"
+                                   invisible="mode == 'demo'"/>
+                            <field name="pbx_managed" invisible="mode == 'demo'"
+                                   groups="dotbd_voip.group_voip_manager"/>
+                        </group>
+                        <group string="Options">
+                            <field name="recording_policy"/>
+                            <field name="queue_login_code" placeholder="*45"/>
+                            <field name="queue_logout_code" placeholder="*46"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="active" invisible="1"/>
+                        </group>
+                    </group>
+                    <div class="alert alert-info" role="alert" invisible="mode != 'demo'">
+                        Demo mode simulates calls in the softphone without contacting any PBX.
+                        Use it to try the interface. Switch to Production to make real calls.
+                    </div>
+                    <div class="alert alert-info" role="alert" invisible="mode != 'prod'">
+                        The PBX must accept SIP over WebSocket with DTLS-SRTP (WebRTC).
+                        Asterisk, FreePBX, Issabel and Grandstream UCM all do.
+                        Ready-made Asterisk settings are in the module's
+                        <code>pbx/asterisk</code> folder. Browsers allow the microphone and
+                        <code>wss://</code> only when Odoo itself is opened over https.
+                    </div>
+                    <notebook>
+                        <page string="Middleware Pairing" name="middleware_pairing"
+                              groups="dotbd_voip.group_voip_manager">
+                            <group>
+                                <group string="Connect this provider">
+                                    <field name="middleware_url" placeholder="https://pbx.example.com or http://127.0.0.1:8787"/>
+                                    <field name="middleware_pair_token" password="True" placeholder="Paste one-time token from the middleware portal"/>
+                                    <field name="middleware_sync_minutes"/>
+                                    <field name="middleware_sync_status" readonly="1"/>
+                                    <field name="middleware_synced_at" readonly="1"
+                                           invisible="not middleware_synced_at"/>
+                                    <field name="middleware_sync_error" readonly="1"
+                                           invisible="not middleware_sync_error"/>
+                                    <field name="middleware_tenant_slug" readonly="1" invisible="1"/>
+                                    <field name="middleware_sync_token" readonly="1" invisible="1"/>
+                                    <button name="action_connect_middleware" type="object"
+                                            string="Connect Middleware" class="btn-primary"
+                                            help="Pair this Odoo company with its isolated middleware PBX and fill the provider connection settings automatically."/>
+                                </group>
+                                <div class="text-muted">
+                                    Generate a one-time token in the middleware portal, then paste it here.
+                                    Connect sends this provider’s protected Odoo Configuration Link to the middleware.
+                                    On success, it fills the WebSocket URL, SIP domain, AMI credentials, and config allow-list.
+                                    The token is cleared after successful pairing.
+                                    After connection, use “Sync Middleware” in the provider header to refresh
+                                    the PBX configuration and audio immediately. Existing middleware pairs
+                                    need one fresh pairing to enable this protected Odoo action.
+                                </div>
+                            </group>
+                        </page>
+                        <page string="Carrier Line" name="carrier" invisible="not pbx_managed"
+                              groups="dotbd_voip.group_voip_manager">
+                            <group>
+                                <group string="Carrier (SIP Trunk)">
+                                    <field name="trunk_host" placeholder="202.40.176.2"
+                                           required="pbx_managed"/>
+                                    <field name="trunk_port"/>
+                                    <field name="trunk_domain" placeholder="sip.carrier.net"/>
+                                    <field name="trunk_username" placeholder="09617171533"
+                                           required="pbx_managed"/>
+                                    <field name="trunk_auth_username"
+                                           placeholder="Same as the SIP username"/>
+                                    <field name="trunk_password" password="True"/>
+                                    <field name="trunk_register"/>
+                                    <field name="trunk_status" invisible="not trunk_status"/>
+                                    <field name="trunk_status_date" invisible="not trunk_status_date"/>
+                                </group>
+                                <group string="Calls">
+                                    <field name="trunk_caller_id" placeholder="Same as the SIP username"/>
+                                    <field name="trunk_codecs"/>
+                                    <field name="trunk_plus_handling"/>
+                                    <field name="trunk_country_id"
+                                           invisible="trunk_plus_handling != 'national'"
+                                           required="trunk_plus_handling == 'national'"/>
+                                    <field name="inbound_user_ids" widget="many2many_tags"
+                                           placeholder="Every user of this provider"/>
+                                    <field name="inbound_wait_music_class"/>
+                                    <field name="inbound_wait_timeout"/>
+                                    <field name="inbound_callback_on_timeout"/>
+                                </group>
+                            </group>
+                            <group string="AI Phone Agent">
+                                <group>
+                                    <field name="ai_agent_enabled"/>
+                                    <field name="ai_agent_fallback_on_failure" invisible="not ai_agent_enabled"/>
+                                    <field name="ai_agent_mode" widget="radio" invisible="not ai_agent_enabled"/>
+                                    <field name="ai_takeover_after"
+                                           invisible="not ai_agent_enabled or ai_agent_mode != 'fallback'"/>
+                                    <field name="ai_agent_port" invisible="not ai_agent_enabled"/>
+                                </group>
+                                <div class="text-muted" invisible="not ai_agent_enabled">
+                                    <p>Outside office hours the AI answers at once. During office hours it
+                                       answers when no representative picked up in time, or every call in
+                                       "AI answers every call" mode, where a caller who asks for a person is
+                                       put through to the representatives.</p>
+                                    <p>Whatever callers ask for (appointments, questions, orders,
+                                       callbacks) reaches the staff as an OdooBot chat message with the
+                                       conversation. Needs the AI assistant on (Settings) and an AI provider
+                                       used for "Live Call".</p>
+                                </div>
+                            </group>
+                        </page>
+                        <page string="Office Hours" name="office_hours" invisible="not pbx_managed"
+                              groups="dotbd_voip.group_voip_manager">
+                            <group col="1">
+                                <group string="Working Time" col="4">
+                                    <field name="office_hours_enabled"/>
+                                    <field name="office_timezone" placeholder="Asia/Dhaka"
+                                           invisible="not office_hours_enabled"/>
+                                </group>
+                                <div class="text-muted mb-2" invisible="not office_hours_enabled">
+                                    Calls outside these times use the configured office-closed greeting.
+                                    Upload separate “Office Closed (AI off)” and “Office Closed (AI on)” audio under Greetings and Call Audio.
+                                </div>
+                                <div class="o_form_label mb-1" invisible="not office_hours_enabled">
+                                    <div class="row fw-bold border-bottom pb-2">
+                                        <div class="col-4">Day</div><div class="col-4">Opens</div><div class="col-4">Closes</div>
+                                    </div>
+                                </div>
+                                <div class="row align-items-center border-bottom py-2" invisible="not office_hours_enabled"><div class="col-4 d-flex align-items-center gap-2"><field name="office_mon" nolabel="1" class="w-auto mb-0"/><label for="office_mon" string="Monday" class="mb-0"/></div><div class="col-4" invisible="not office_mon"><field name="office_mon_open" nolabel="1"/></div><div class="col-4" invisible="not office_mon"><field name="office_mon_close" nolabel="1"/></div></div>
+                                <div class="row align-items-center border-bottom py-2" invisible="not office_hours_enabled"><div class="col-4 d-flex align-items-center gap-2"><field name="office_tue" nolabel="1" class="w-auto mb-0"/><label for="office_tue" string="Tuesday" class="mb-0"/></div><div class="col-4" invisible="not office_tue"><field name="office_tue_open" nolabel="1"/></div><div class="col-4" invisible="not office_tue"><field name="office_tue_close" nolabel="1"/></div></div>
+                                <div class="row align-items-center border-bottom py-2" invisible="not office_hours_enabled"><div class="col-4 d-flex align-items-center gap-2"><field name="office_wed" nolabel="1" class="w-auto mb-0"/><label for="office_wed" string="Wednesday" class="mb-0"/></div><div class="col-4" invisible="not office_wed"><field name="office_wed_open" nolabel="1"/></div><div class="col-4" invisible="not office_wed"><field name="office_wed_close" nolabel="1"/></div></div>
+                                <div class="row align-items-center border-bottom py-2" invisible="not office_hours_enabled"><div class="col-4 d-flex align-items-center gap-2"><field name="office_thu" nolabel="1" class="w-auto mb-0"/><label for="office_thu" string="Thursday" class="mb-0"/></div><div class="col-4" invisible="not office_thu"><field name="office_thu_open" nolabel="1"/></div><div class="col-4" invisible="not office_thu"><field name="office_thu_close" nolabel="1"/></div></div>
+                                <div class="row align-items-center border-bottom py-2" invisible="not office_hours_enabled"><div class="col-4 d-flex align-items-center gap-2"><field name="office_fri" nolabel="1" class="w-auto mb-0"/><label for="office_fri" string="Friday" class="mb-0"/></div><div class="col-4" invisible="not office_fri"><field name="office_fri_open" nolabel="1"/></div><div class="col-4" invisible="not office_fri"><field name="office_fri_close" nolabel="1"/></div></div>
+                                <div class="row align-items-center border-bottom py-2" invisible="not office_hours_enabled"><div class="col-4 d-flex align-items-center gap-2"><field name="office_sat" nolabel="1" class="w-auto mb-0"/><label for="office_sat" string="Saturday" class="mb-0"/></div><div class="col-4" invisible="not office_sat"><field name="office_sat_open" nolabel="1"/></div><div class="col-4" invisible="not office_sat"><field name="office_sat_close" nolabel="1"/></div></div>
+                                <div class="row align-items-center border-bottom py-2" invisible="not office_hours_enabled"><div class="col-4 d-flex align-items-center gap-2"><field name="office_sun" nolabel="1" class="w-auto mb-0"/><label for="office_sun" string="Sunday" class="mb-0"/></div><div class="col-4" invisible="not office_sun"><field name="office_sun_open" nolabel="1"/></div><div class="col-4" invisible="not office_sun"><field name="office_sun_close" nolabel="1"/></div></div>
+                            </group>
+                        </page>
+                        <page string="Asterisk Link" name="asterisk" invisible="not pbx_managed"
+                              groups="dotbd_voip.group_voip_manager">
+                            <group>
+                                <group string="Asterisk reads its settings from">
+                                    <field name="config_url" widget="CopyClipboardChar"/>
+                                    <field name="config_allowed_ips"/>
+                                    <button name="action_regenerate_config_token" type="object"
+                                            string="New Link" class="btn-link" colspan="2"
+                                            confirm="The current link stops working. Continue?"/>
+                                </group>
+                                <group string="Odoo reloads Asterisk through">
+                                    <field name="ami_host"/>
+                                    <field name="ami_port"/>
+                                    <field name="ami_username"/>
+                                    <field name="ami_password" password="True"/>
+                                </group>
+                            </group>
+                            <div class="alert alert-info" role="alert">
+                                Everything about the line lives here: Asterisk loads it from the
+                                link above each time it starts or reloads, and
+                                <b>Apply to Asterisk</b> makes it reload now. Users get an
+                                extension from their <b>SIP Extension</b> (Preferences &gt; VoIP);
+                                a missing extension password is created when you apply.
+                                Asterisk setup files: the module's <code>pbx/asterisk/managed</code> folder.
+                            </div>
+                        </page>
+                        <page string="Users" name="users">
+                            <field name="user_ids" readonly="1">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="login"/>
+                                    <field name="dotbd_voip_username"/>
+                                    <field name="dotbd_voip_call_method"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_dotbd_voip_provider" model="ir.actions.act_window">
+        <field name="name">PBX Providers</field>
+        <field name="res_model">dotbd.voip.provider</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Connect your PBX</p>
+            <p>A provider tells the softphone where to register: the PBX WebSocket address
+               and SIP domain.</p>
+        </field>
+    </record>
+</odoo>

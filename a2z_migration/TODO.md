@@ -412,6 +412,34 @@ is exactly why they survived to be spotted on screen.
 
 ---
 
+## Performance pass  (2026-09-25)
+- [x] **Management Dashboard 1.03 s -> 0.21 s (5x).** `_compute_advanced_kpis`
+      loaded every commission row of each of 12 months (all ~40 columns) to
+      sum one column; that was the heaviest query on the box. Now one
+      `_read_group`. Shipped as an override in employee_information_a2z
+      19.0.1.11.0 (installment_management untouched); byte-identical output
+      verified on production data. Steps aside on installment_management
+      19.0.2.3.x, which already fixed it in its own code.
+- [x] **nginx HTTP/2 on** (`listen 443 ssl http2`, nginx 1.24 syntax).
+- [!] **Upstream keepalive tried and ROLLED BACK.** With Odoo's prefork
+      workers it produced "upstream prematurely closed connection" (1 failed
+      request in 1,200) and did not remove the stall. Do not re-add it.
+- [x] Load test (login page + JSON, 10/30/60 concurrent, from the box):
+      ceiling is CPU — ~64 logins/s, ~125 JSON/s, 0-1 failures. At 60
+      concurrent users one request can stall 20-27 s: 4 vCPU saturated by TLS
+      handshakes + rendering, not memory (2.7 GB used) or connections.
+      More speed at that load needs more CPU, not more workers.
+- [x] Checked and left alone on purpose: `list_db = True` (Mobo Attendance
+      needs the db list; nginx already 404s the database manager), gzip
+      (already covers JS/CSS/SVG/JSON), workers = 6, PostgreSQL tuning
+      (31 Aug values still live), no VACUUM FULL / partitioning / pgbouncer /
+      load balancing at 290 MB and load avg ~0.
+- [x] Backups: `/var/backups/perf-20260925-1334/` (module tgz, nginx site
+      before and with-keepalive, maryland_live.dump). pg_stat_statements NOT
+      reset; before-stats span 2 Sep - 25 Sep.
+
+---
+
 ## What the senior asked for — verified, with two real bugs found  (2026-08-31)
 
 `import/verify_full.py` — nine sections, wired into `./migrate.py --verify-only`.

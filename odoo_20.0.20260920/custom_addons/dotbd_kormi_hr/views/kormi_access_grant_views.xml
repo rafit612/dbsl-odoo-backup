@@ -34,7 +34,7 @@
                 <sheet>
                     <div class="oe_button_box" name="button_box">
                         <button name="action_view_devices" type="object"
-                                class="oe_stat_button" icon="smartphone">
+                                class="oe_stat_button" icon="fa-mobile">
                             <field name="device_count" widget="statinfo" string="Devices"/>
                         </button>
                     </div>
@@ -98,6 +98,8 @@
                                     <field name="can_view_leave"/>
                                     <field name="can_download_reports"/>
                                     <field name="can_view_review"/>
+                                    <field name="can_view_expenses"/>
+                                    <field name="can_view_approvals"/>
                                     <field name="can_fix_review"/>
                                 </group>
                             </group>

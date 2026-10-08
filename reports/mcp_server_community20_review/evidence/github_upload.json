@@ -1,0 +1,15 @@
+{
+  "repository": "rafit612/dotbd-voip-platform",
+  "url": "https://github.com/rafit612/dotbd-voip-platform",
+  "visibility": "PRIVATE",
+  "branch": "main",
+  "verified_local_and_remote_commit": "2c49a51ac25c2ee7f16a7371462e5f62146df148",
+  "snapshot_directory": "/home/odoo-dbsl/Downloads/odoo-publish/dotbd-voip-platform",
+  "included": [
+    "addons/dotbd_voip",
+    "addons/dotbd_voip_enterprise"
+  ],
+  "vendor_mcp_included": false,
+  "runtime_secrets_included": false,
+  "live_database_backup": false
+}

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_dotbd_voip_root" name="Phone" sequence="261"
+              web_icon="dotbd_voip,static/description/icon.png"
+              groups="dotbd_voip.group_voip_user"/>
+    <menuitem id="menu_dotbd_voip_calls" name="Calls" parent="menu_dotbd_voip_root"
+              action="action_dotbd_voip_call" sequence="10"/>
+    <menuitem id="menu_dotbd_voip_config" name="Configuration" parent="menu_dotbd_voip_root"
+              sequence="90" groups="dotbd_voip.group_voip_manager"/>
+    <menuitem id="menu_dotbd_voip_desk_phones" name="Desk Phones" parent="menu_dotbd_voip_config"
+              action="action_dotbd_voip_desk_phone" sequence="10"/>
+    <menuitem id="menu_dotbd_voip_providers" name="PBX Providers" parent="menu_dotbd_voip_config"
+              action="action_dotbd_voip_provider" sequence="20"/>
+    <menuitem id="menu_dotbd_voip_call_tags" name="Call Outcomes" parent="menu_dotbd_voip_config"
+              action="action_dotbd_voip_call_tag" sequence="30"/>
+    <menuitem id="menu_dotbd_voip_settings" name="Settings" parent="menu_dotbd_voip_config"
+              action="action_dotbd_voip_settings" sequence="5"/>
+</odoo>

@@ -251,10 +251,28 @@ class KormiConfig(models.Model):
 
     @api.model
     def get_singleton(self):
-        cfg = self.sudo().search([], limit=1)
+        cfg = self.sudo().search([], order='id', limit=1)
         if not cfg:
             cfg = self.sudo().create({})
         return cfg
+
+    @api.model
+    def action_open_config(self):
+        """Settings › Configuration opens the one configuration record.
+        A plain form action opened a *new* record each time, so saving it
+        made a second configuration the app never reads (the app always
+        uses the first): push notifications set up there silently did
+        nothing."""
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Configuration',
+            'res_model': 'kormi.config',
+            'view_mode': 'form',
+            'res_id': self.get_singleton().id,
+            'target': 'current',
+            'context': {'create': False, 'delete': False},
+        }
+
 
     @api.model
     def haversine_distance(self, lat1, lon1, lat2, lon2):

@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="dotbd_voip_recording_view_search" model="ir.ui.view">
+        <field name="name">dotbd.voip.recording.search</field>
+        <field name="model">dotbd.voip.recording</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="phone_number" string="Mobile Number"/>
+                <field name="partner_id" string="Contact"/>
+                <field name="recorded_at"/>
+                <filter name="favorites" string="Favorites" domain="[('favorite', '=', True)]"/>
+                <filter name="has_call" string="Call Recordings" domain="[('call_id', '!=', False)]"/>
+                <separator/>
+                <filter name="group_month" string="Month" context="{'group_by': 'recorded_at:month'}"/>
+                <filter name="group_partner" string="Contact" context="{'group_by': 'partner_id'}"/>
+                <filter name="group_number" string="Mobile Number" context="{'group_by': 'phone_number'}"/>
+            </search>
+        </field>
+    </record>
+    <record id="dotbd_voip_recording_view_list" model="ir.ui.view">
+        <field name="name">dotbd.voip.recording.list</field>
+        <field name="model">dotbd.voip.recording</field>
+        <field name="arch" type="xml">
+            <list default_order="recorded_at desc" create="0" delete="0">
+                <field name="favorite" widget="boolean_favorite"/>
+                <field name="recorded_at"/><field name="partner_id"/><field name="phone_number"/>
+                <field name="source"/><field name="attachment_id" widget="dotbd_voip_audio" string="Recording"/>
+                <field name="call_id"/><field name="outbound_call_id"/>
+                <button name="action_delete_recording" type="object" string="Delete" icon="delete" groups="dotbd_voip.group_voip_manager" confirm="Delete this recording permanently?"/>
+            </list>
+        </field>
+    </record>
+    <record id="dotbd_voip_recording_view_form" model="ir.ui.view">
+        <field name="name">dotbd.voip.recording.form</field>
+        <field name="model">dotbd.voip.recording</field>
+        <field name="arch" type="xml">
+            <form create="0" delete="0">
+                <header><button name="action_delete_recording" type="object" string="Delete Recording" class="btn-danger" groups="dotbd_voip.group_voip_manager" confirm="Delete this recording permanently?"/></header>
+                <sheet><div class="oe_title"><h1><field name="name"/></h1></div>
+                    <group><group><field name="recorded_at"/><field name="phone_number"/><field name="partner_id"/></group>
+                        <group><field name="company_id"/><field name="source"/><field name="favorite" widget="boolean_favorite"/></group></group>
+                    <group><field name="attachment_id" widget="dotbd_voip_audio" nolabel="1"/></group>
+                    <group string="Related Records"><field name="call_id"/><field name="outbound_call_id"/></group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_dotbd_voip_recording" model="ir.actions.act_window">
+        <field name="name">Call Recordings</field><field name="res_model">dotbd.voip.recording</field>
+        <field name="view_mode">list,form</field><field name="search_view_id" ref="dotbd_voip_recording_view_search"/>
+    </record>
+    <record id="action_dotbd_voip_recording_sync" model="ir.actions.server">
+        <field name="name">Call Recordings</field><field name="model_id" ref="model_dotbd_voip_recording"/>
+        <field name="group_ids" eval="[Command.link(ref('dotbd_voip.group_voip_manager'))]"/>
+        <field name="state">code</field><field name="code">action = model.action_sync_and_open()</field>
+    </record>
+    <record id="dotbd_voip_sms_log_view_search" model="ir.ui.view">
+            <field name="name">dotbd.voip.sms.log.search</field><field name="model">dotbd.voip.sms.log</field>
+        <field name="arch" type="xml"><search>
+            <field name="sender" string="Mobile Number"/><field name="sender_name"/><field name="partner_id"/>
+            <field name="body"/><field name="received_at"/><field name="direction"/>
+            <filter name="incoming" string="Incoming" domain="[('direction', '=', 'incoming')]"/>
+            <filter name="outgoing" string="Outgoing" domain="[('direction', '=', 'outgoing')]"/>
+            <separator/>
+            <filter name="group_month" string="Month" context="{'group_by': 'received_at:month'}"/>
+            <filter name="group_contact" string="Contact" context="{'group_by': 'partner_id'}"/>
+            <filter name="group_number" string="Mobile Number" context="{'group_by': 'sender'}"/>
+            <filter name="group_direction" string="Direction" context="{'group_by': 'direction'}"/>
+        </search></field>
+    </record>
+</odoo>

@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<odoo>
-    <!-- Force update to fix module_state - this runs every upgrade -->
-    <function model="payment.provider" name="write">
-        <value eval="[ref('payment_provider_bkash')]"/>
-        <value eval="{'module_id': ref('base.module_dbsl_payment_bkash')}"/>
-    </function>
-</odoo>

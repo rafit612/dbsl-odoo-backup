@@ -1,0 +1,125 @@
+<!-- source: https://docs.vapi.ai/knowledge-base.md -->
+
+> For clean Markdown of any page, append .md to the page URL.
+> For a complete documentation index, see https://docs.vapi.ai/llms.txt.
+> For AI client integration (Claude Code, Cursor, etc.), connect to the MCP server at https://docs.vapi.ai/_mcp/server.
+
+# Knowledge bases
+
+> Create and integrate knowledge bases into Vapi voice agents so they retrieve information from your documents to answer questions accurately during a call.
+
+A knowledge base is a set of documents an assistant can search during a call to answer questions it was not given in its prompt. This section covers creating a knowledge base, querying it with the query tool, and replacing Vapi's built-in retrieval with a server of your own.
+
+## **What is Vapi's Knowledge Base?**
+
+A **Knowledge Base** is a collection of custom files that contain information on specific topics or domains. By integrating a Knowledge Base into your AI assistant, you can enable it to provide more accurate and informative responses to user queries based on your own data. Knowledge Bases are available through both the Vapi API and dashboard.
+
+### **Why Use a Knowledge Base?**
+
+Using a Knowledge Base with your AI assistant offers several benefits:
+
+* **Improved accuracy**: Your assistant can provide responses based on your verified information rather than general knowledge.
+* **Enhanced capabilities**: A Knowledge Base enables your assistant to answer complex domain-specific queries with detailed, contextually relevant responses.
+* **Customization**: With a Knowledge Base, you can tailor your assistant's responses to specific domains or topics, making it more effective for your particular use case.
+* **Up-to-date information**: You control the content, ensuring your assistant always has access to the latest information.
+
+> **Info**
+>
+> Knowledge Bases are configured through the API or dashboard. For advanced
+> configuration options, see [Using the Query Tool for Knowledge Bases](/knowledge-base/using-query-tool).
+
+## **How to Create a Knowledge Base**
+
+There are two main approaches to creating a Knowledge Base in Vapi:
+
+1. **Dashboard method**: A simplified approach using the Vapi UI
+2. **API method**: A more customizable approach using direct API calls
+
+### **Method 1: Using the Dashboard**
+
+#### **Step 1: Upload Your Files**
+
+1. Navigate to `Build > Files` in your Vapi dashboard
+2. Click the "Upload" button to add your files
+3. Select files in supported formats (`.txt`, `.pdf`, `.docx`, etc.)
+4. Wait for the upload to complete - you'll see your files listed in the Files section
+
+> **Info**
+>
+> Vapi supports various file formats for Knowledge Bases including: .txt, .pdf, .docx, .doc, .csv, .md, .tsv, .yaml, .json, .xml, and .log files.
+
+![Adding files to your Knowledge Base](https://fdr-prod-docs-files-public.s3.us-east-1.amazonaws.com/vapi.docs.buildwithfern.com/2f8a9ce5c273f50c86550579641e3fbcb923da39df6ad8abecbd3827adb63560/static/images/knowledge-base/files.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=AKIA6KXJSKKNFOCF7G4B%2F20261003%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20261003T095240Z&X-Amz-Expires=604800&X-Amz-Signature=fa1a172f0480013ff7ffadc1e1f59077a4eaff00c7b20a0defe3dae864cca80e&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject)
+
+#### **Step 2: Configure Your Assistant with the Knowledge Base**
+
+1. Navigate to `Build > Assistant`
+2. Select the assistant you want to enhance with the Knowledge Base
+3. In the assistant configuration, locate the "Files" or "Knowledge Base" section
+4. Select the files you uploaded in Step 1 to associate them with this assistant
+
+![Select files from your Assistant](https://fdr-prod-docs-files-public.s3.us-east-1.amazonaws.com/vapi.docs.buildwithfern.com/c98c322c70f6721a1db4eed6f2352504a91ac5f1b9cc1e7a75e9a8fc5fa54ead/static/images/knowledge-base/assistant.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=AKIA6KXJSKKNFOCF7G4B%2F20261003%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20261003T095240Z&X-Amz-Expires=604800&X-Amz-Signature=6644611b64c5460d0e7a34e3e49aa64753c3ed3250e33e3815e936229ba9f986&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject)
+
+#### **Step 3: Publish the Assistant**
+
+1. Instruct your assistant to use the knowledge base when relevant by adding appropriate prompts in your assistant's configuration. This helps ensure the assistant knows when to reference the knowledge base versus using its general knowledge.
+
+   For example, if you have a knowledge base about your company's products, you might add this prompt:
+
+   ```
+   When users ask about our products, services, or company information, use the knowledge base to provide accurate details.
+   ```
+
+2. Review your assistant configuration to ensure all settings are correct
+
+3. Click the "Publish" button to make your changes live
+
+4. This automatically creates a default knowledge base (using the query tool) with the selected files for the assistant
+
+> **Note**
+>
+> When you publish an assistant with selected files, Vapi automatically creates
+> a query tool with those files configured as a knowledge base. For more
+> advanced configurations, use the API method described below or see our [Query Tool documentation](/knowledge-base/using-query-tool).
+
+### **Method 2: Using the API**
+
+For more advanced configurations, you can create and configure Knowledge Bases using the API through the Query Tool. This method offers greater flexibility and control over your knowledge base setup.
+
+> **Info**
+>
+> For detailed instructions on creating and configuring knowledge bases via the
+> API, please refer to our dedicated guide: [Using the Query Tool for Knowledge Bases](/knowledge-base/using-query-tool).
+
+The API method allows you to:
+
+* Upload files and obtain file IDs
+* Create custom query tools with specific knowledge base configurations
+* Configure multiple knowledge bases within a single query tool
+* Attach query tools to your assistants
+* Set advanced parameters for knowledge retrieval
+
+This approach is recommended for developers and users who need precise control over their knowledge base implementation or are integrating Vapi into existing systems programmatically.
+
+## **Best Practices for Creating Effective Knowledge Bases**
+
+* **Optimize file size**: Keep individual files smaller than 300KB to ensure quick processing and response times.
+* **Structure content logically**: Organize your files by topic or category with clear headings and sections.
+* **Use clear and concise language**: Write in plain language with well-defined terminology to improve retrieval accuracy.
+* **Update regularly**: Refresh your knowledge base files whenever information changes to maintain accuracy.
+* **Test thoroughly**: After configuration, test your assistant with various queries to ensure it retrieves information correctly.
+* **Provide context**: Include sufficient background information in your files to enable comprehensive responses.
+* **Consider file formats**: While plain text works well, structured formats can improve information retrieval for complex topics.
+
+> **Tip**
+>
+> For more information on creating effective Knowledge Bases, check out our
+> tutorial on [Best Practices for Knowledge Base Creation](https://youtu.be/i5mvqC5sZxU).
+
+By following these guidelines, you can create a comprehensive Knowledge Base that enhances the capabilities of your AI assistant and provides valuable information to users.
+
+> **Info**
+>
+> Currently, Vapi's Knowledge Base functionality supports Google as a provider
+> with Gemini models for knowledge retrieval. For the most
+> up-to-date information on supported providers and models, please refer to our
+> [API documentation](api-reference/tools/create#request.body.query.knowledgeBases).

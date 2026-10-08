@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- A desk phone like the office GXP1620 (not reachable from a demo
+         database: Test Connection shows the "unreachable" message). -->
+    <record id="demo_desk_phone" model="dotbd.voip.desk.phone">
+        <field name="name">Reception GXP1620 (demo)</field>
+        <field name="model_name">GXP1620</field>
+        <field name="host">192.168.0.132</field>
+        <field name="plus_replacement">strip</field>
+    </record>
+
+    <record id="base.user_demo" model="res.users">
+        <field name="dotbd_voip_desk_phone_id" ref="demo_desk_phone"/>
+        <field name="dotbd_voip_call_method">desk_phone</field>
+    </record>
+
+    <!-- Call history of the administrator. -->
+    <record id="demo_call_1" model="dotbd.voip.call">
+        <field name="phone_number">(623)-853-7197</field>
+        <field name="partner_id" ref="base.res_partner_1"/>
+        <field name="user_id" ref="base.user_admin"/>
+        <field name="direction">outgoing</field>
+        <field name="state">terminated</field>
+        <field name="source">demo</field>
+        <field name="start_date" eval="(DateTime.now() - relativedelta(hours=3)).strftime('%Y-%m-%d %H:%M:%S')"/>
+        <field name="end_date" eval="(DateTime.now() - relativedelta(hours=3, minutes=-4)).strftime('%Y-%m-%d %H:%M:%S')"/>
+        <field name="note">Asked for the new price list. Send it by email.</field>
+    </record>
+    <record id="demo_call_2" model="dotbd.voip.call">
+        <field name="phone_number">(603)-996-3829</field>
+        <field name="partner_id" ref="base.res_partner_2"/>
+        <field name="user_id" ref="base.user_admin"/>
+        <field name="direction">incoming</field>
+        <field name="state">terminated</field>
+        <field name="source">demo</field>
+        <field name="start_date" eval="(DateTime.now() - relativedelta(hours=2)).strftime('%Y-%m-%d %H:%M:%S')"/>
+        <field name="end_date" eval="(DateTime.now() - relativedelta(hours=2, minutes=-11)).strftime('%Y-%m-%d %H:%M:%S')"/>
+    </record>
+    <record id="demo_call_3" model="dotbd.voip.call">
+        <field name="phone_number">+8801711000999</field>
+        <field name="user_id" ref="base.user_admin"/>
+        <field name="direction">incoming</field>
+        <field name="state">missed</field>
+        <field name="source">demo</field>
+        <field name="end_date" eval="(DateTime.now() - relativedelta(hours=1)).strftime('%Y-%m-%d %H:%M:%S')"/>
+    </record>
+
+    <!-- Calls to make today. -->
+    <record id="demo_activity_call_1" model="mail.activity">
+        <field name="res_model_id" ref="base.model_res_partner"/>
+        <field name="res_id" ref="base.res_partner_3"/>
+        <field name="activity_type_id" ref="mail.mail_activity_data_call"/>
+        <field name="summary">Follow up on the quotation</field>
+        <field name="date_deadline" eval="DateTime.today().strftime('%Y-%m-%d')"/>
+        <field name="user_id" ref="base.user_admin"/>
+    </record>
+    <record id="demo_activity_call_2" model="mail.activity">
+        <field name="res_model_id" ref="base.model_res_partner"/>
+        <field name="res_id" ref="base.res_partner_4"/>
+        <field name="activity_type_id" ref="mail.mail_activity_data_call"/>
+        <field name="summary">Confirm the delivery date</field>
+        <field name="date_deadline" eval="(DateTime.today() - relativedelta(days=1)).strftime('%Y-%m-%d')"/>
+        <field name="user_id" ref="base.user_admin"/>
+    </record>
+</odoo>

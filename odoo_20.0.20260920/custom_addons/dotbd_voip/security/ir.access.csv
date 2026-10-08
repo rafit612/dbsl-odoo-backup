@@ -1,0 +1,46 @@
+id,name,model_id,group_id/id,operation,domain
+dotbd_voip_call_rule_own,Calls: own calls only,dotbd.voip.call,dotbd_voip.group_voip_user,cru,"[('user_id', '=', user.id)]"
+dotbd_voip_call_rule_all,Calls: all calls,dotbd.voip.call,dotbd_voip.group_voip_officer,cru,
+dotbd_voip_call_rule_all_1,Calls: all calls,dotbd.voip.call,dotbd_voip.group_voip_manager,crud,
+dotbd_voip_call_rule_company,Calls: multi-company,dotbd.voip.call,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"
+access_dotbd_voip_provider_user,dotbd.voip.provider user,dotbd.voip.provider,dotbd_voip.group_voip_user,r,
+access_dotbd_voip_provider_manager,dotbd.voip.provider manager,dotbd.voip.provider,dotbd_voip.group_voip_manager,crud,
+dotbd_voip_provider_rule_company,VoIP providers: multi-company,dotbd.voip.provider,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"
+access_dotbd_voip_desk_phone_user,dotbd.voip.desk.phone user,dotbd.voip.desk.phone,dotbd_voip.group_voip_user,r,
+access_dotbd_voip_desk_phone_manager,dotbd.voip.desk.phone manager,dotbd.voip.desk.phone,dotbd_voip.group_voip_manager,crud,
+dotbd_voip_desk_phone_rule_company,Desk phones: multi-company,dotbd.voip.desk.phone,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"
+access_dotbd_voip_call_tag_user,dotbd.voip.call.tag user,dotbd.voip.call.tag,dotbd_voip.group_voip_user,r,
+access_dotbd_voip_call_tag_manager,dotbd.voip.call.tag manager,dotbd.voip.call.tag,dotbd_voip.group_voip_manager,crud,
+access_dotbd_voip_request_user,dotbd.voip.request user,dotbd.voip.request,dotbd_voip.group_voip_user,cru,"['|', ('assigned_user_id', '=', user.id), ('call_id.user_id', '=', user.id)]"
+access_dotbd_voip_request_officer,dotbd.voip.request officer,dotbd.voip.request,dotbd_voip.group_voip_officer,crud,
+dotbd_voip_department_rule_company,VoIP departments: allowed companies,dotbd.voip.department,,crud,"[('company_id', 'in', company_ids)]"
+access_dotbd_voip_department_user,dotbd.voip.department user,dotbd.voip.department,dotbd_voip.group_voip_user,r,
+access_dotbd_voip_department_manager,dotbd.voip.department manager,dotbd.voip.department,dotbd_voip.group_voip_manager,crud,
+dotbd_voip_language_company_rule,VoIP languages: allowed companies and shared languages,dotbd.voip.language,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"
+access_dotbd_voip_language_user,dotbd.voip.language user,dotbd.voip.language,dotbd_voip.group_voip_user,r,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"
+access_dotbd_voip_language_officer,dotbd.voip.language officer,dotbd.voip.language,dotbd_voip.group_voip_officer,r,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"
+access_dotbd_voip_language_manager,dotbd.voip.language manager,dotbd.voip.language,dotbd_voip.group_voip_manager,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"
+access_dotbd_voip_ivr_menu_manager,dotbd.voip.ivr.menu manager,dotbd.voip.ivr.menu,dotbd_voip.group_voip_manager,crud,"[('company_id', 'in', company_ids)]"
+access_dotbd_voip_ivr_option_manager,dotbd.voip.ivr.option manager,dotbd.voip.ivr.option,dotbd_voip.group_voip_manager,crud,"[('menu_id.company_id', 'in', company_ids)]"
+access_dotbd_voip_ai_knowledge_manager,dotbd.voip.ai.knowledge manager,dotbd.voip.ai.knowledge,dotbd_voip.group_voip_manager,crud,
+access_dotbd_voip_product_rule_manager,dotbd.voip.product.rule manager,dotbd.voip.product.rule,dotbd_voip.group_voip_manager,crud,
+access_dotbd_voip_ai_policy_manager,dotbd.voip.ai.policy manager,dotbd.voip.ai.policy,dotbd_voip.group_voip_manager,crud,
+access_dotbd_voip_audio_prompt_manager,dotbd.voip.audio.prompt manager,dotbd.voip.audio.prompt,dotbd_voip.group_voip_manager,crud,
+access_dotbd_voip_recording_cleanup_wizard,dotbd.voip.recording.cleanup wizard,dotbd.voip.recording.cleanup.wizard,dotbd_voip.group_voip_manager,crud,
+access_dotbd_voip_outbound_call_manager,dotbd.voip.outbound.call manager,dotbd.voip.outbound.call,dotbd_voip.group_voip_manager,crud,"[('company_id', 'in', company_ids)]"
+access_dotbd_voip_sms_log_user,dotbd.voip.sms.log user: own SMS,dotbd.voip.sms.log,dotbd_voip.group_voip_user,r,"[('company_id', 'in', company_ids), '|', ('assigned_user_id', '=', user.id), ('sent_by_user_id', '=', user.id)]"
+access_dotbd_voip_sms_log_officer,dotbd.voip.sms.log officer: all SMS,dotbd.voip.sms.log,dotbd_voip.group_voip_officer,r,"[('company_id', 'in', company_ids)]"
+access_dotbd_voip_sms_log_manager,dotbd.voip.sms.log manager,dotbd.voip.sms.log,dotbd_voip.group_voip_manager,rud,"[('company_id', 'in', company_ids)]"
+access_dotbd_voip_recording_manager,dotbd.voip.recording manager,dotbd.voip.recording,dotbd_voip.group_voip_manager,crud,"[('company_id', 'in', company_ids)]"
+access_dotbd_voip_speech_profile_manager,dotbd.voip.speech.profile manager,dotbd.voip.speech.profile,dotbd_voip.group_voip_manager,crud,"[('company_id', 'in', company_ids)]"
+access_dotbd_voip_ai_usage_manager,dotbd.voip.ai.usage manager,dotbd.voip.ai.usage,dotbd_voip.group_voip_manager,read,"[('company_id', 'in', company_ids)]"
+access_dotbd_voip_ai_memory_manager,dotbd.voip.ai.memory manager,dotbd.voip.ai.memory,dotbd_voip.group_voip_manager,crud,"[('company_id', 'in', company_ids)]"
+access_dotbd_voip_ai_memory_import_manager,dotbd.voip.ai.memory.import manager,dotbd.voip.ai.memory.import,dotbd_voip.group_voip_manager,crud,"[('company_id', 'in', company_ids)]"
+access_dotbd_voip_speech_model_manager,dotbd.voip.speech.model manager,dotbd.voip.speech.model,dotbd_voip.group_voip_manager,crud,"[('company_id', 'in', company_ids)]"
+access_dotbd_voip_ai_job_user,dotbd.voip.ai.job user,dotbd.voip.ai.job,dotbd_voip.group_voip_user,r,
+access_dotbd_voip_voice_campaign_manager,dotbd.voip.voice.campaign manager,dotbd.voip.voice.campaign,dotbd_voip.group_voip_manager,crud,"[('company_id', 'in', company_ids)]"
+access_dotbd_voip_voice_campaign_recipient_manager,dotbd.voip.voice.campaign recipient manager,dotbd.voip.voice.campaign.recipient,dotbd_voip.group_voip_manager,read,"[('company_id', 'in', company_ids)]"
+access_dotbd_voip_cost_rate_manager,dotbd.voip.cost.rate manager,dotbd.voip.cost.rate,dotbd_voip.group_voip_manager,crud,"[('company_id', 'in', company_ids)]"
+access_dotbd_voip_cost_bundle_manager,dotbd.voip.cost.bundle manager,dotbd.voip.cost.bundle,dotbd_voip.group_voip_manager,crud,"[('company_id', 'in', company_ids)]"
+access_dotbd_voip_call_cost_manager,dotbd.voip.call.cost manager,dotbd.voip.call.cost,dotbd_voip.group_voip_manager,read,"[('company_id', 'in', company_ids)]"
+access_dotbd_voip_ai_vocabulary_manager,dotbd.voip.ai.vocabulary manager,dotbd.voip.ai.vocabulary,dotbd_voip.group_voip_manager,crud,"[('company_id', 'in', company_ids)]"

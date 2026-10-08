@@ -41,7 +41,7 @@
                     <field name="plaintext_key_display" invisible="1"/>
                     <div class="alert alert-success" role="status"
                          invisible="not plaintext_key_display">
-                        <h4 class="alert-heading">Copy this token now</h4>
+                        <h4>Copy this token now</h4>
                         <p>It is shown once and cannot be recovered. If it is lost, revoke the device and enrol again.</p>
                         <field name="plaintext_key_display" readonly="1" nolabel="1"
                                class="mb-0" widget="CopyClipboardChar"/>

@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="dotbd_voip_ai_usage_search" model="ir.ui.view">
+        <field name="name">dotbd.voip.ai.usage.search</field>
+        <field name="model">dotbd.voip.ai.usage</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="model"/><field name="provider"/><field name="purpose"/><field name="call_id"/>
+                <filter name="this_month" string="This Month" domain="[('create_date', '&gt;=', context_today().strftime('%Y-%m-01'))]"/>
+                <group>
+                    <filter name="group_month" string="Month" context="{'group_by': 'create_date:month'}"/>
+                    <filter name="group_provider" string="Provider" context="{'group_by': 'provider'}"/>
+                    <filter name="group_model" string="Model" context="{'group_by': 'model'}"/>
+                    <filter name="group_purpose" string="Job" context="{'group_by': 'purpose'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="dotbd_voip_ai_usage_list" model="ir.ui.view">
+        <field name="name">dotbd.voip.ai.usage.list</field>
+        <field name="model">dotbd.voip.ai.usage</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0" default_order="create_date desc">
+                <field name="create_date"/><field name="provider"/><field name="model"/>
+                <field name="purpose"/><field name="call_id"/>
+                <field name="prompt_tokens" sum="Input tokens"/>
+                <field name="response_tokens" sum="Output tokens"/>
+                <field name="total_tokens" sum="Total tokens"/>
+                <field name="characters" sum="Characters" optional="show"/><field name="usage_source"/>
+            </list>
+        </field>
+    </record>
+    <record id="dotbd_voip_ai_usage_graph" model="ir.ui.view">
+        <field name="name">dotbd.voip.ai.usage.graph</field>
+        <field name="model">dotbd.voip.ai.usage</field>
+        <field name="arch" type="xml">
+            <graph string="AI Token Usage" type="bar">
+                <field name="provider"/><field name="purpose"/>
+                <field name="total_tokens" type="measure"/>
+            </graph>
+        </field>
+    </record>
+    <record id="dotbd_voip_ai_usage_pivot" model="ir.ui.view">
+        <field name="name">dotbd.voip.ai.usage.pivot</field>
+        <field name="model">dotbd.voip.ai.usage</field>
+        <field name="arch" type="xml">
+            <pivot string="AI Token Usage">
+                <field name="provider" type="row"/>
+                <field name="model" type="row"/>
+                <field name="purpose" type="col"/>
+                <field name="total_tokens" type="measure"/>
+                <field name="prompt_tokens" type="measure"/>
+                <field name="response_tokens" type="measure"/>
+                <field name="characters" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="action_dotbd_voip_ai_usage" model="ir.actions.act_window">
+        <field name="name">AI Token Usage</field>
+        <field name="res_model">dotbd.voip.ai.usage</field>
+        <field name="view_mode">pivot,graph,list</field>
+        <field name="search_view_id" ref="dotbd_voip_ai_usage_search"/>
+        <field name="context">{'search_default_this_month': 1}</field>
+    </record>
+</odoo>

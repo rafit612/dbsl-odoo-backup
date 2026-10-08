@@ -54,6 +54,11 @@ ACCESS_RULES = [
     # ── kormi.site ──────────────────────────────────────────────────────────
     ('kormi.site', 'kormi.site officer',
      'dotbd_kormi_hr.group_kormi_officer', 'r', None),
+    # HR users can edit an employee's own geofence assignments on the
+    # employee form. They need read access to site records for the many2many
+    # widget and relation write; site administration remains Kormi-admin-only.
+    ('kormi.site', 'kormi.site hr employee geofence',
+     'hr.group_hr_user', 'r', None),
     ('kormi.site', 'kormi.site admin',
      'dotbd_kormi_hr.group_kormi_admin', 'crud', None),
     ('kormi.site', 'kormi.site: multi-company', None, 'crud',
@@ -126,13 +131,17 @@ def _changed(existing, vals, skip=()):
     return diff
 
 
-def ensure_access_rules(env):
+def ensure_access_rules(env, rules=None):
     """Idempotently create/update our ACL and rule rows on whichever schema
-    this server exposes. Safe to call on every registry build."""
+    this server exposes. Safe to call on every registry build.
+
+    [rules] lets an add-on module (dotbd_kormi_chat) register its own rows
+    the same way; by default this module's ACCESS_RULES."""
+    rules = ACCESS_RULES if rules is None else rules
     if 'ir.access' in env.registry:
-        _ensure_unified(env)
+        _ensure_unified(env, rules)
     elif 'ir.model.access' in env.registry and 'ir.rule' in env.registry:
-        _ensure_legacy(env)
+        _ensure_legacy(env, rules)
     else:
         # Should be unreachable on any supported version; fail loudly rather
         # than silently leaving the module with no access control at all.
@@ -149,10 +158,10 @@ def _model_id(env, model_name):
     return rec.id
 
 
-def _ensure_unified(env):
+def _ensure_unified(env, rules):
     """Odoo 19.5+: one ir.access row per rule."""
     Access = env['ir.access'].sudo()
-    for model_name, name, group_xmlid, perms, domain in ACCESS_RULES:
+    for model_name, name, group_xmlid, perms, domain in rules:
         model_id = _model_id(env, model_name)
         group_id = (env.ref(group_xmlid, raise_if_not_found=False).id
                     if group_xmlid else False)
@@ -175,7 +184,7 @@ def _ensure_unified(env):
             Access.create(vals)
 
 
-def _ensure_legacy(env):
+def _ensure_legacy(env, rules):
     """18.0 / 19.0: separate ir.model.access and ir.rule rows.
 
     A rule with a group and a domain becomes BOTH an ACL row (the group needs
@@ -185,7 +194,7 @@ def _ensure_legacy(env):
     """
     Access = env['ir.model.access'].sudo()
     Rule = env['ir.rule'].sudo()
-    for model_name, name, group_xmlid, perms, domain in ACCESS_RULES:
+    for model_name, name, group_xmlid, perms, domain in rules:
         model_id = _model_id(env, model_name)
         flags = _perms_to_flags(perms)
 

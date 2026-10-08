@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Settings: a Chat & Calls section on the kormiDotHRM configuration. -->
+    <record id="view_kormi_config_form_chat" model="ir.ui.view">
+        <field name="name">kormi.config.form.chat</field>
+        <field name="model">kormi.config</field>
+        <field name="inherit_id" ref="dotbd_kormi_hr.view_kormi_config_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page name="chat" string="Chat &amp; Calls">
+                <group string="Chat &amp; Calls">
+                    <group string="Who">
+                        <field name="chat_enabled"/>
+                        <field name="chat_portal_allowed" invisible="not chat_enabled"/>
+                        <field name="chat_portal_calls" invisible="not chat_enabled"/>
+                        <field name="call_audio_enabled" invisible="not chat_enabled"/>
+                        <field name="call_video_enabled" invisible="not chat_enabled"/>
+                        <field name="chat_group_creators" invisible="not chat_enabled"/>
+                    </group>
+                    <group string="Files" invisible="not chat_enabled">
+                        <field name="chat_max_file_mb"/>
+                        <field name="chat_allow_images"/>
+                        <field name="chat_allow_camera"/>
+                        <field name="chat_allow_documents"/>
+                        <field name="chat_allow_voice"/>
+                        <field name="chat_allow_gif"/>
+                        <field name="chat_allow_download"/>
+                        <field name="chat_recording_enabled"/>
+                    </group>
+                </group>
+                <group string="Call Servers (STUN / TURN)" invisible="not chat_enabled">
+                    <field name="chat_turn_configured" invisible="1"/>
+                    <div class="alert alert-warning" role="alert" colspan="2"
+                         invisible="chat_turn_configured">
+                        No TURN server yet. Calls work on the same network and on
+                        most home connections, but can fail between mobile data and
+                        office Wi-Fi. Add your own TURN server (for example coturn)
+                        below; the app tells people to ask you when a call cannot
+                        connect.
+                    </div>
+                    <field name="chat_ice_server_ids" nolabel="1" colspan="2">
+                        <list editable="bottom">
+                            <field name="server_type"/>
+                            <field name="uri" placeholder="turn.example.com:3478"/>
+                            <field name="username"/>
+                            <field name="credential" password="True"/>
+                        </list>
+                    </field>
+                </group>
+                <div class="d-flex gap-2 mb-3" invisible="not chat_enabled">
+                    <button name="action_chat_blocks" type="object" string="Blocked People"
+                            class="btn-secondary"/>
+                    <button name="action_call_logs" type="object" string="Call Log"
+                            class="btn-secondary"/>
+                </div>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Portal grants: per-person chat and call switches. -->
+    <record id="view_kormi_access_grant_form_chat" model="ir.ui.view">
+        <field name="name">kormi.access.grant.form.chat</field>
+        <field name="model">kormi.access.grant</field>
+        <field name="inherit_id" ref="dotbd_kormi_hr.view_kormi_grant_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='capabilities']/group" position="inside">
+                <group string="Chat &amp; Calls">
+                    <field name="can_chat"/>
+                    <field name="can_call"/>
+                    <field name="can_video_call" invisible="not can_call"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Blocks -->
+    <record id="view_kormi_chat_block_list" model="ir.ui.view">
+        <field name="name">kormi.chat.block.list</field>
+        <field name="model">kormi.chat.block</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="partner_id"/>
+                <field name="scope"/>
+                <field name="reason"/>
+                <field name="until"/>
+                <field name="create_uid" string="Blocked By"/>
+                <field name="create_date" string="Since"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_kormi_chat_block_form" model="ir.ui.view">
+        <field name="name">kormi.chat.block.form</field>
+        <field name="model">kormi.chat.block</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group>
+                        <field name="partner_id" options="{'no_create': True}"/>
+                        <field name="user_id" invisible="not user_id"/>
+                        <field name="scope"/>
+                        <field name="reason" placeholder="Shown to the person in the app"/>
+                        <field name="until"/>
+                        <field name="active" invisible="1"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_kormi_chat_block" model="ir.actions.act_window">
+        <field name="name">Chat Blocks</field>
+        <field name="res_model">kormi.chat.block</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- Call log -->
+    <record id="view_kormi_call_log_list" model="ir.ui.view">
+        <field name="name">kormi.call.log.list</field>
+        <field name="model">kormi.call.log</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0">
+                <field name="start_dt"/>
+                <field name="caller_partner_id"/>
+                <field name="channel_id"/>
+                <field name="video"/>
+                <field name="state" widget="badge"
+                       decoration-success="state == 'ended'"
+                       decoration-danger="state in ('missed', 'declined')"
+                       decoration-info="state in ('ringing', 'ongoing')"/>
+                <field name="duration"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_kormi_call_log_search" model="ir.ui.view">
+        <field name="name">kormi.call.log.search</field>
+        <field name="model">kormi.call.log</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="caller_partner_id"/>
+                <field name="participant_ids"/>
+                <filter name="missed" string="Missed" domain="[('state', 'in', ('missed', 'declined'))]"/>
+                <filter name="video" string="Video" domain="[('video', '=', True)]"/>
+                <separator/>
+                <filter name="today" string="Today"
+                        domain="[('start_dt', '&gt;=', context_today().strftime('%Y-%m-%d'))]"/>
+                <group>
+                    <filter name="by_caller" string="Caller" context="{'group_by': 'caller_partner_id'}"/>
+                    <filter name="by_state" string="Outcome" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_kormi_call_log" model="ir.actions.act_window">
+        <field name="name">Call Log</field>
+        <field name="res_model">kormi.call.log</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem id="menu_kormi_chat_block" name="Chat Blocks"
+              parent="dotbd_kormi_hr.menu_kormi_access" action="action_kormi_chat_block"
+              sequence="30"/>
+    <menuitem id="menu_kormi_call_log" name="Call Log"
+              parent="dotbd_kormi_hr.menu_kormi_reporting" action="action_kormi_call_log"
+              sequence="30"/>
+</odoo>

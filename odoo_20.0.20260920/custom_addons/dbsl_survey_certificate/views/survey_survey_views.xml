@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="survey_survey_view_form_recognition" model="ir.ui.view">
+        <field name="name">survey.survey.form.recognition.certificate</field>
+        <field name="model">survey.survey</field>
+        <field name="inherit_id" ref="survey.survey_survey_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="Recognition Certificate" name="recognition_certificate"
+                      invisible="not certification or certification_report_layout != 'recognition_company'">
+                    <group>
+                        <group string="Wording">
+                            <field name="recognition_heading"/>
+                            <field name="recognition_role" placeholder="Certified Functional Consultant"/>
+                            <field name="recognition_body"/>
+                            <field name="recognition_issuer" placeholder="Issued by Dot BD Solutions Limited and MySkillVora"/>
+                            <field name="recognition_issuer_note"/>
+                            <field name="recognition_badge"/>
+                            <field name="recognition_validity" placeholder="2030"/>
+                            <field name="recognition_footer"/>
+                        </group>
+                        <group string="Logos (PNG or JPG)">
+                            <field name="recognition_logo_left" widget="image" options="{'size': [0, 70]}"/>
+                            <field name="recognition_logo_center" widget="image" options="{'size': [0, 70]}"/>
+                            <field name="recognition_logo_center_small" widget="image" options="{'size': [0, 50]}"/>
+                            <field name="recognition_logo_right" widget="image" options="{'size': [0, 70]}"/>
+                            <field name="recognition_logo_right_caption"/>
+                        </group>
+                        <group string="Signature">
+                            <field name="recognition_signature" widget="image" options="{'size': [0, 70]}"/>
+                            <field name="recognition_signer_name"/>
+                            <field name="recognition_signer_title" placeholder="Chief Executive Officer (CEO)"/>
+                            <field name="recognition_signer_company"/>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

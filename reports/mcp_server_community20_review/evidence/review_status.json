@@ -1,0 +1,19 @@
+{
+  "review_date": "2026-10-02",
+  "module": "mcp_server",
+  "version": "19.0.2.2.0",
+  "download_status": "provided_by_user_in_downloads",
+  "module_zip_available": true,
+  "zip_path": "/home/odoo-dbsl/Downloads/mcp_server-19.0.2.2.0.zip",
+  "zip_sha256": "beed38ea36f3911ee3dc64ea3e64e058f651a68769e79b929a489b3d5e3cb0d0",
+  "module_source_review": "static inventory and targeted runtime/security/compatibility review completed",
+  "file_count": 97,
+  "python_file_count": 68,
+  "xml_file_count": 12,
+  "builtin_tools": 17,
+  "test_methods_found": 562,
+  "runtime_tests_run": false,
+  "local_mcp_installation_performed": false,
+  "production_changes_performed": false,
+  "report": "SOURCE_AUDIT_AND_PLAN_BN.md"
+}

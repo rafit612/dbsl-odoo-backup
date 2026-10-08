@@ -1,0 +1,126 @@
+<!-- source: https://docs.vapi.ai/chat/sms-chat.md -->
+
+> For clean Markdown of any page, append .md to the page URL.
+> For a complete documentation index, see https://docs.vapi.ai/llms.txt.
+> For AI client integration (Claude Code, Cursor, etc.), connect to the MCP server at https://docs.vapi.ai/_mcp/server.
+
+# SMS chat
+
+> Connect a 10DLC-approved Twilio number to a Vapi assistant, receive customer-initiated SMS messages, and maintain context through managed chat sessions.
+
+## Overview
+
+Let customers chat with your Vapi assistants through SMS text messages. Perfect for businesses that want to provide AI support through familiar messaging channels.
+
+**What You'll Enable:**
+
+* Text-based conversations through SMS
+* Automatic session management for each customer
+* Context-aware responses across message exchanges
+
+> **Warning**
+>
+> SMS chat requires a **10DLC-approved Twilio number**. Only customers can initiate conversations - assistants cannot send the first message.
+
+## Prerequisites
+
+* A [Vapi account](https://dashboard.vapi.ai/) with an existing assistant
+* A **10DLC-approved Twilio phone number** (required for assistant responses)
+* Basic understanding of phone number management
+* A **saved payment method** for a usage-based subscription
+
+> **Warning**
+>
+> SMS replies use the Chat API and follow its billing requirements. Usage-based subscriptions need a saved payment method and, if they are less than 30 days old, one completed payment. Without these, Vapi receives the inbound SMS message and creates a session but does not send a reply or show an error in the Dashboard. Voice calls are not affected. See [Chat troubleshooting](/chat/quickstart#troubleshooting) and [Manage billing and credits](/billing/manage-billing-and-credits).
+
+---
+
+## Setup Steps
+
+#### Import your 10DLC Twilio number
+
+Bring your approved Twilio number into Vapi so we can manage SMS messaging.
+
+> **Note**
+>
+> SMS is **enabled by default** when importing Twilio numbers.
+
+See: [Import number from Twilio](/phone-numbers/import-twilio) and [Inbound SMS setup](/phone-numbers/inbound-sms)
+
+#### Attach the number to an assistant
+
+Assign the assistant that will handle SMS conversations for this number.
+
+When customers text your number, they'll automatically start a chat session with this assistant.
+
+#### Test the integration
+
+Send a text message to your phone number to verify the assistant responds correctly.
+
+> **Tip**
+>
+> View retained SMS conversations in [**Logs → Sessions**](/observability/logs/session-logs). Each SMS conversation creates a session. While it is retained, you can review its full message history and conversation flow.
+
+---
+
+## How It Works
+
+When a customer texts your number:
+
+1. **Session Creation**: Vapi automatically creates a chat session for the customer
+2. **Context Management**: All messages maintain conversation context within the session
+3. **Response Delivery**: Assistant responses are sent back as SMS messages
+4. **Session Expiry**: Sessions expire 24 hours after creation by default, then Vapi creates a new session for later conversations
+
+```mermaid
+sequenceDiagram
+    participant Customer
+    participant Twilio
+    participant Vapi
+    participant Assistant
+
+    Customer->>Twilio: "Hi, I need help"
+    Twilio->>Vapi: SMS webhook
+    Vapi->>Vapi: Create/find session
+    Vapi->>Assistant: Process message
+    Assistant->>Vapi: Generate response
+    Vapi->>Twilio: Send SMS response
+    Twilio->>Customer: "Hello! How can I help?"
+```
+
+---
+
+## Session Management
+
+SMS conversations use automatic session management:
+
+* **New customers**: Get a fresh session on first text
+* **Returning customers**: Continue the existing session until it expires
+* **Session expiry**: After the session expires, Vapi creates a new session automatically
+* **Context preservation**: Full conversation history maintained within session
+
+---
+
+## Limitations
+
+> **Note**
+>
+> **Current SMS chat limitations:**
+>
+> * **10DLC requirement**: Only 10DLC-approved Twilio numbers support assistant responses
+> * **Customer-initiated**: Assistants cannot send the first message to customers
+> * **Twilio only**: Other SMS providers are not currently supported
+
+---
+
+## Next Steps
+
+Enhance your SMS chat implementation:
+
+* **[Chat API](/chat/quickstart)** - Understand the underlying chat technology
+* **[Session management](/chat/session-management)** - Learn how sessions work in detail
+* **[Assistant configuration](/assistants/quickstart)** - Optimize your assistant for text conversations
+
+> **Tip**
+>
+> For the best SMS experience, configure your assistant with concise responses and clear conversation flows. SMS users expect quick, direct answers.

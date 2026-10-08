@@ -27,7 +27,7 @@ def _remote_ip():
 
 
 def _leave_type_field():
-    return 'work_entry_type_id' if 'work_entry_type_id' in request.env['hr.leave']._fields else 'work_entry_type_id'
+    return 'holiday_status_id' if 'holiday_status_id' in request.env['hr.leave']._fields else 'work_entry_type_id'
 
 
 def _att_payload(rec):
@@ -48,6 +48,21 @@ def _att_payload(rec):
         'offline_note': rec.kormi_offline_note or None,
     }
 
+
+
+def _store_check_in_photo(attendance, employee, image):
+    """Odoo 20's check-in photo, for a check-in from the phone: kept exactly
+    as Odoo keeps it (same size limits, same field), when the company asks
+    for pictures. Other versions have no such field; nothing is stored."""
+    if not image or 'in_image' not in attendance._fields:
+        return
+    if not getattr(employee.company_id.sudo(), 'attendance_capture_check_in', False):
+        return
+    from odoo.addons.hr_attendance.controllers.main import HrAttendance
+    from odoo.tools import BinaryBytes
+    data = HrAttendance._get_validated_check_in_image_and_type(image, True)
+    if data:
+        attendance.sudo().in_image = BinaryBytes(data['image'])
 
 class KormiPortalController(http.Controller):
 
@@ -278,7 +293,7 @@ class KormiPortalController(http.Controller):
     @requires_grant('can_checkin_mobile')
     def attendance_toggle(self, latitude=None, longitude=None, accuracy=None,
                           is_mocked=False, device_id=None, note=None,
-                          action=None, **kw):
+                          action=None, check_in_image=None, **kw):
         """Check in, or check out if already in. One endpoint, one round trip.
 
         Two rules that are not negotiable:
@@ -397,6 +412,7 @@ class KormiPortalController(http.Controller):
                 if ip and 'in_ip_address' in Att._fields:
                     vals['in_ip_address'] = ip
                 rec, kind = Att.create(vals), 'checked_in'
+                _store_check_in_photo(rec, emp, check_in_image)
         except Exception as exc:
             audit('error', str(exc)[:200])
             _logger.exception('kormi: toggle failed for emp %s', emp.id)
@@ -496,7 +512,12 @@ class KormiPortalController(http.Controller):
         # Leave types are configuration, not employee data — no scoping needed,
         # but still read under sudo because a portal user has no ACL for them.
         types = request.env[type_model].sudo().search([])
-        return ok({'records': [{'id': t.id, 'name': t.name} for t in types]})
+        # Odoo 20 counts some types in calendar days (a week off = 7 days)
+        # and others in working days; the app says which.
+        counts = 'count_days_as' in types._fields
+        return ok({'records': [dict({'id': t.id, 'name': t.name},
+                                    **({'count_days_as': t.count_days_as} if counts else {}))
+                               for t in types]})
 
     @http.route('/kormi/api/v1/portal/leave/dashboard', type=JSON, auth='user')
     @requires_grant()

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Spoken-language detection belongs to the live AI skill. Leave keypad
+         language menus off in demo databases; admins may opt into IVR later. -->
+    <record id="base.main_company" model="res.company">
+        <field name="dotbd_voip_enable_support_routing" eval="True"/>
+        <field name="dotbd_voip_enable_ivr" eval="False"/>
+    </record>
+
+    <!-- Regional speech is catalogued as a pilot for evaluation, not as an
+         IVR requirement or a guarantee of model fluency. -->
+    <record id="dotbd_voip_lang_dialect_chittagonian" model="dotbd.voip.language">
+        <field name="active" eval="True"/>
+    </record>
+    <record id="dotbd_voip_lang_dialect_sylheti" model="dotbd.voip.language">
+        <field name="active" eval="True"/>
+    </record>
+    <record id="dotbd_voip_lang_hill_chakma" model="dotbd.voip.language">
+        <field name="active" eval="True"/>
+    </record>
+</odoo>

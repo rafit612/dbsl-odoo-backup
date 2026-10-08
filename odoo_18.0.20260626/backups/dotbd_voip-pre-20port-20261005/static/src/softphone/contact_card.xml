@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="dotbd_voip.ContactCard">
+        <div class="o_dotbd_contact_card d-flex flex-column gap-2 p-3">
+            <button class="btn btn-link p-0 align-self-start o_dotbd_card_back" t-on-click="() => voip.closeDetail()">
+                <i class="fa fa-chevron-left me-1"/>Back
+            </button>
+            <div class="text-center">
+                <span class="o_dotbd_avatar o_dotbd_avatar_lg rounded-circle text-bg-secondary mx-auto mb-2" t-esc="initials"/>
+                <h4 class="mb-0 text-truncate" t-esc="title"/>
+                <div t-if="detail.phone" class="text-muted small" t-esc="detail.phone"/>
+                <div t-if="detail.partner?.company_name" class="text-muted small" t-esc="detail.partner.company_name"/>
+                <div t-if="detail.partner?.email" class="text-muted small" t-esc="detail.partner.email"/>
+            </div>
+            <div t-if="detail.activity" class="border rounded p-2 small">
+                <div class="fw-bold" t-esc="detail.activity.summary"/>
+                <div class="text-muted">
+                    <t t-esc="detail.activity.res_name"/> ·
+                    <span t-att-class="detail.activity.overdue ? 'text-danger' : ''" t-esc="detail.activity.date_deadline"/>
+                </div>
+            </div>
+            <div class="d-flex justify-content-center gap-2 flex-wrap">
+                <button class="btn btn-success o_dotbd_round_btn" title="Call" t-att-disabled="!detail.phone"
+                        t-on-click="() => voip.callDetail()">
+                    <i class="fa fa-phone"/>
+                </button>
+                <t t-if="detail.partner">
+                    <button class="btn btn-light border o_dotbd_round_btn" title="Send an email"
+                            t-on-click="() => voip.emailPartner(detail.partner)">
+                        <i class="fa fa-envelope"/>
+                    </button>
+                    <button class="btn btn-light border o_dotbd_round_btn" title="Open contact"
+                            t-on-click="() => voip.openPartner(detail.partner)">
+                        <i class="fa fa-user"/>
+                    </button>
+                    <button class="btn btn-light border o_dotbd_round_btn" title="Schedule an activity"
+                            t-on-click="() => voip.scheduleActivity(detail.partner)">
+                        <i class="fa fa-clock-o"/>
+                    </button>
+                </t>
+                <button t-elif="detail.phone" class="btn btn-light border o_dotbd_round_btn" title="Create a contact"
+                        t-on-click="() => voip.createContact(detail.phone)">
+                    <i class="fa fa-user-plus"/>
+                </button>
+            </div>
+            <div t-if="detail.actions" class="o_dotbd_card_menus d-grid gap-2">
+                <button t-if="detail.actions.history_count" class="btn btn-sm btn-light border text-start o_dotbd_card_history"
+                        t-on-click="() => voip.openHistory(detail)">
+                    <i class="fa fa-history me-2"/>Call history <span class="badge text-bg-secondary ms-1" t-esc="detail.actions.history_count"/>
+                </button>
+                <div t-if="detail.actions.tools.length" class="d-flex flex-wrap gap-2">
+                    <button t-foreach="detail.actions.tools" t-as="tool" t-key="tool.key"
+                            class="btn btn-sm btn-outline-secondary o_dotbd_card_tool" t-on-click="() => voip.runCardTool(tool, detail)">
+                        <i t-attf-class="fa {{ tool.icon }} me-1"/><t t-esc="tool.label"/>
+                    </button>
+                </div>
+                <div t-if="detail.actions.goto.length" class="small text-muted mt-1">Go to</div>
+                <button t-foreach="detail.actions.goto" t-as="item" t-key="item.model"
+                        class="btn btn-sm btn-light border text-start o_dotbd_card_goto" t-on-click="() => voip.openLinked(item)">
+                    <i t-attf-class="fa {{ item.icon }} me-2"/><t t-esc="item.label"/>
+                    <span class="badge text-bg-secondary ms-1" t-esc="item.count"/>
+                </button>
+                <div t-if="detail.actions.create.length" class="small text-muted mt-1">Create</div>
+                <div t-if="detail.actions.create.length" class="d-flex flex-wrap gap-2">
+                    <button t-foreach="detail.actions.create" t-as="item" t-key="item.model"
+                            class="btn btn-sm btn-outline-primary o_dotbd_card_create" t-on-click="() => voip.createLinked(item)">
+                        <i class="fa fa-plus me-1"/><t t-esc="item.label"/>
+                    </button>
+                </div>
+            </div>
+            <div t-if="detail.activity" class="d-flex justify-content-center gap-2 flex-wrap">
+                <button class="btn btn-sm btn-light border" t-on-click="() => voip.openActivityDocument(detail.activity)">
+                    <i class="fa fa-file-text-o me-1"/>Document
+                </button>
+                <button class="btn btn-sm btn-success" t-on-click="() => voip.markActivityDone(detail.activity)">
+                    <i class="fa fa-check me-1"/>Done
+                </button>
+                <button class="btn btn-sm btn-light border" t-on-click="() => voip.editActivity(detail.activity)">
+                    <i class="fa fa-pencil me-1"/>Edit
+                </button>
+                <button class="btn btn-sm btn-light border text-danger" t-on-click="() => voip.cancelActivity(detail.activity)">
+                    <i class="fa fa-times me-1"/>Cancel
+                </button>
+            </div>
+        </div>
+    </t>
+</templates>

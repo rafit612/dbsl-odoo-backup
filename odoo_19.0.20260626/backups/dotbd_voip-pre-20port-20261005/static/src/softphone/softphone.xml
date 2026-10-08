@@ -1,0 +1,395 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="dotbd_voip.Softphone">
+        <div t-if="state.open" class="o_dotbd_softphone d-flex flex-column shadow-lg rounded-3 border"
+             t-att-class="{'o_folded': state.folded}">
+            <div class="o_dotbd_softphone_header d-flex align-items-center gap-2 px-3 py-2 text-bg-primary cursor-pointer"
+                 t-on-click="() => state.folded = !state.folded">
+                <i class="fa fa-phone"/>
+                <span class="fw-bold flex-grow-1 text-truncate">
+                    <t t-if="state.folded and state.session" t-esc="state.session.call.partner?.name or state.session.call.phone_number"/>
+                    <t t-else="">Phone</t>
+                </span>
+                <span t-if="registrationBadge" class="badge rounded-pill" t-att-class="registrationBadge.cls"
+                      t-esc="registrationBadge.text"/>
+                <button t-if="state.config" class="btn btn-sm btn-link text-white p-0 o_dotbd_dnd_toggle"
+                        t-att-title="dndTitle"
+                        t-on-click.stop="() => ui.dndMenu = !ui.dndMenu">
+                    <i class="fa" t-att-class="isDnd ? 'fa-bell-slash text-warning' : 'fa-bell'"/>
+                </button>
+                <button t-if="state.config?.queueLoginCode" class="btn btn-sm btn-link text-white p-0 o_dotbd_queue_toggle"
+                        t-att-title="state.config.inQueue ? labels.leaveQueue : labels.joinQueue"
+                        t-on-click.stop="() => voip.setInQueue(!state.config.inQueue)">
+                    <i class="fa fa-headphones" t-att-class="{'text-warning': !state.config.inQueue}"/>
+                </button>
+                <button t-if="state.config and voip.usesSoftphone" class="btn btn-sm btn-link text-white p-0 o_dotbd_devices_toggle"
+                        title="Microphone and speakers" t-on-click.stop="toggleDevices">
+                    <i class="fa fa-microphone" t-att-class="{'text-warning': ui.micPermission === 'denied' or ui.micPermission === 'prompt'}"/>
+                </button>
+                <button class="btn btn-sm btn-link text-white p-0" title="Fold"
+                        t-on-click.stop="() => state.folded = !state.folded">
+                    <i class="fa" t-att-class="state.folded ? 'fa-window-maximize' : 'fa-window-minimize'"/>
+                </button>
+                <button class="btn btn-sm btn-link text-white p-0" title="Close" t-on-click.stop="() => voip.close()">
+                    <i class="fa fa-times"/>
+                </button>
+            </div>
+
+            <div t-if="ui.deviceMenu and !state.folded" class="o_dotbd_device_menu p-2 border-bottom d-grid gap-2 small">
+                <div t-if="ui.micPermission === 'granted'" class="text-success"><i class="fa fa-check me-1"/>Microphone allowed</div>
+                <div t-elif="ui.micPermission === 'denied'" class="text-danger">
+                    <i class="fa fa-ban me-1"/>Microphone blocked. Allow it in the browser's site settings (padlock icon), then reload.
+                </div>
+                <button t-else="" class="btn btn-sm btn-warning o_dotbd_allow_mic" t-on-click="allowMicrophone">
+                    <i class="fa fa-microphone me-1"/>Allow the microphone
+                </button>
+                <label for="o_dotbd_input">Microphone</label>
+                <select id="o_dotbd_input" class="form-select form-select-sm" t-on-change="(ev) => this.saveDevice('input', ev.target.value)">
+                    <option value="">System default</option>
+                    <option t-foreach="ui.devices.inputs" t-as="d" t-key="d_index" t-att-value="d.deviceId"
+                            t-att-selected="d.deviceId === voip.devices.choice.input" t-esc="d.label or d.deviceId"/>
+                </select>
+                <t t-if="ui.devices.canChooseOutput">
+                    <label for="o_dotbd_output">Call speaker</label>
+                    <select id="o_dotbd_output" class="form-select form-select-sm" t-on-change="(ev) => this.saveDevice('output', ev.target.value)">
+                        <option value="">System default</option>
+                        <option t-foreach="ui.devices.outputs" t-as="d" t-key="d_index" t-att-value="d.deviceId"
+                                t-att-selected="d.deviceId === voip.devices.choice.output" t-esc="d.label or d.deviceId"/>
+                    </select>
+                    <label for="o_dotbd_ringtone">Ringtone speaker</label>
+                    <select id="o_dotbd_ringtone" class="form-select form-select-sm" t-on-change="(ev) => this.saveDevice('ringtone', ev.target.value)">
+                        <option value="">System default</option>
+                        <option t-foreach="ui.devices.outputs" t-as="d" t-key="d_index" t-att-value="d.deviceId"
+                                t-att-selected="d.deviceId === voip.devices.choice.ringtone" t-esc="d.label or d.deviceId"/>
+                    </select>
+                </t>
+                <div t-else="" class="text-muted">This browser always uses the system speaker.</div>
+            </div>
+            <div t-if="ui.dndMenu and !state.folded" class="o_dotbd_dnd_menu list-group list-group-flush border-bottom">
+                <button class="list-group-item list-group-item-action small" t-att-class="{'active': !isDnd}"
+                        t-on-click="() => this.setDnd(false)">
+                    <i class="fa fa-bell me-2"/>Available
+                </button>
+                <button t-foreach="dndDurations" t-as="option" t-key="option.minutes"
+                        class="list-group-item list-group-item-action small" t-on-click="() => this.setDnd(true, option.minutes)">
+                    <i class="fa fa-bell-slash me-2"/><t t-esc="option.label"/>
+                </button>
+            </div>
+            <t t-if="!state.folded">
+                <DotbdVoipCallView t-if="state.session"/>
+                <t t-else="">
+                    <div t-if="setupHint" class="alert alert-warning rounded-0 mb-0 py-2 small" t-esc="setupHint"/>
+                    <DotbdVoipContactCard t-if="state.detail"/>
+                    <t t-else="">
+                    <div t-if="state.tab !== 'keypad'" class="p-2 border-bottom">
+                        <input type="search" class="form-control form-control-sm o_dotbd_softphone_search"
+                               placeholder="Search a name or number"
+                               t-att-value="state.search" t-on-input="onSearchInput"/>
+                    </div>
+                    <div class="o_dotbd_softphone_body flex-grow-1 overflow-auto">
+                        <t t-if="state.tab === 'recent'">
+                            <div t-if="!state.recent.length and !state.loadingList" class="text-center text-muted p-4">
+                                No calls yet.
+                            </div>
+                            <div t-foreach="state.recent" t-as="call" t-key="call.id"
+                                 class="o_dotbd_softphone_row d-flex align-items-center gap-2 px-3 py-2 border-bottom">
+                                <i class="fa fa-fw" t-att-class="callIcon(call)"/>
+                                <div class="flex-grow-1 overflow-hidden cursor-pointer" t-on-click="() => this.showCall(call)">
+                                    <div class="text-truncate" t-att-class="{'text-danger': call.state === 'missed'}"
+                                         t-esc="call.partner ? call.partner.name : call.phone_number"/>
+                                    <div class="small text-muted text-truncate">
+                                        <t t-esc="callTime(call)"/>
+                                        <t t-if="call.partner"> · <t t-esc="call.phone_number"/></t>
+                                        <t t-if="call.duration"> · <t t-esc="callDuration(call)"/></t>
+                                    </div>
+                                </div>
+                                <button class="btn btn-sm btn-success rounded-circle o_dotbd_softphone_call_btn"
+                                        title="Call" t-on-click="() => this.callRecent(call)">
+                                    <i class="fa fa-phone"/>
+                                </button>
+                            </div>
+                        </t>
+                        <t t-elif="state.tab === 'contacts'">
+                            <div t-if="!state.contacts.length and !state.loadingList" class="text-center text-muted p-4">
+                                No contact with a phone number matches.
+                            </div>
+                            <div t-foreach="state.contacts" t-as="contact" t-key="contact.id"
+                                 class="o_dotbd_softphone_row d-flex align-items-center gap-2 px-3 py-2 border-bottom">
+                                <span class="o_dotbd_avatar rounded-circle text-bg-secondary" t-esc="initials(contact.name)"/>
+                                <div class="flex-grow-1 overflow-hidden cursor-pointer" t-on-click="() => this.showContact(contact)">
+                                    <div class="text-truncate" t-esc="contact.name"/>
+                                    <div class="small text-muted text-truncate">
+                                        <t t-esc="contact.phone"/>
+                                        <t t-if="contact.company_name"> · <t t-esc="contact.company_name"/></t>
+                                    </div>
+                                </div>
+                                <button class="btn btn-sm btn-success rounded-circle o_dotbd_softphone_call_btn"
+                                        title="Call" t-on-click="() => this.callContact(contact)">
+                                    <i class="fa fa-phone"/>
+                                </button>
+                            </div>
+                        </t>
+                        <t t-elif="state.tab === 'activities'">
+                            <div t-if="!state.activities.length and !state.loadingList" class="text-center text-muted p-4">
+                                No call activity due today.
+                            </div>
+                            <div t-foreach="state.activities" t-as="activity" t-key="activity.id"
+                                 class="o_dotbd_softphone_row d-flex align-items-center gap-2 px-3 py-2 border-bottom">
+                                <i class="fa fa-fw fa-calendar-check-o" t-att-class="activity.overdue ? 'text-danger' : 'text-warning'"/>
+                                <div class="flex-grow-1 overflow-hidden cursor-pointer" t-on-click="() => this.showActivity(activity)">
+                                    <div class="text-truncate" t-esc="activity.summary"/>
+                                    <div class="small text-muted text-truncate">
+                                        <t t-esc="activity.res_name"/>
+                                        <t t-if="activity.phone"> · <t t-esc="activity.phone"/></t>
+                                    </div>
+                                </div>
+                                <button class="btn btn-sm btn-success rounded-circle o_dotbd_softphone_call_btn"
+                                        title="Call" t-att-disabled="!activity.phone" t-on-click="() => this.callActivity(activity)">
+                                    <i class="fa fa-phone"/>
+                                </button>
+                            </div>
+                        </t>
+                        <t t-else="">
+                            <DotbdVoipKeypad onCall.bind="callNumber" initialValue="state.search"
+                                             countries="state.config?.countries or []" defaultCountry="state.config?.defaultCountry or ''"
+                                             onInputChange="(value) => this.searchT9(value)"/>
+                            <div t-if="ui.t9Results.length" class="o_dotbd_t9_results border-top">
+                                <div t-foreach="ui.t9Results" t-as="contact" t-key="contact.id"
+                                     class="o_dotbd_softphone_row o_dotbd_t9_row d-flex align-items-center gap-2 px-3 py-1 border-bottom">
+                                    <span class="o_dotbd_avatar rounded-circle text-bg-secondary" t-esc="initials(contact.name)"/>
+                                    <div class="flex-grow-1 overflow-hidden cursor-pointer" t-on-click="() => this.showContact(contact)">
+                                        <div class="text-truncate" t-esc="contact.name"/>
+                                        <div class="small text-muted text-truncate" t-esc="contact.phone"/>
+                                    </div>
+                                    <button class="btn btn-sm btn-success rounded-circle o_dotbd_softphone_call_btn"
+                                            title="Call" t-on-click="() => this.callContact(contact)">
+                                        <i class="fa fa-phone"/>
+                                    </button>
+                                </div>
+                            </div>
+                        </t>
+                    </div>
+                    </t>
+                    <div class="o_dotbd_softphone_tabs d-flex border-top">
+                        <button t-foreach="tabs" t-as="tab" t-key="tab.id"
+                                class="btn btn-link flex-fill py-2 text-decoration-none position-relative"
+                                t-att-class="state.tab === tab.id ? 'text-primary' : 'text-muted'"
+                                t-att-title="tab.label" t-on-click="() => voip.setTab(tab.id)">
+                            <i class="fa fa-lg" t-att-class="tab.icon"/>
+                            <div class="small o_dotbd_tab_label" t-esc="tab.label"/>
+                        </button>
+                    </div>
+                </t>
+            </t>
+        </div>
+    </t>
+
+    <t t-name="dotbd_voip.CallView">
+        <div class="o_dotbd_call_view d-flex flex-column flex-grow-1 p-3 gap-2">
+            <div class="text-center">
+                <span class="o_dotbd_avatar o_dotbd_avatar_lg rounded-circle text-bg-secondary mx-auto mb-2" t-esc="initials"/>
+                <h4 class="mb-0 text-truncate cursor-pointer" t-esc="name" t-on-click="() => voip.openRecord(call)"/>
+                <div class="text-muted small">
+                    <img t-if="country" t-att-src="country.flag" t-att-alt="country.name" t-att-title="country.name" class="o_dotbd_flag me-1"/>
+                    <t t-if="call.partner" t-esc="call.phone_number"/>
+                </div>
+                <div t-if="call.partner?.company_name" class="text-muted small" t-esc="call.partner.company_name"/>
+                <div t-if="call.activity_name" class="badge text-bg-warning mt-1" t-esc="call.activity_name"/>
+                <div class="mt-2 fw-bold o_dotbd_call_status" t-esc="statusText"/>
+                <div t-if="session.recording" class="small text-danger"><i class="fa fa-circle"/> Recording<t t-if="voip.config.recordPolicy === 'always'"> (required by your company)</t></div>
+            </div>
+
+            <t t-if="session.status === 'ended'">
+                <div t-if="summary.tags.length" class="d-flex flex-wrap gap-1 o_dotbd_outcomes">
+                    <button t-foreach="summary.tags" t-as="tag" t-key="tag.id" type="button"
+                            class="btn btn-sm rounded-pill o_dotbd_outcome"
+                            t-att-class="state.tagIds.includes(tag.id) ? 'btn-primary' : 'btn-light border'"
+                            t-on-click="() => this.toggleTag(tag.id)" t-esc="tag.name"/>
+                </div>
+                <textarea class="form-control" rows="3" placeholder="Notes about this call…"
+                          t-model="state.note"/>
+                <div t-if="summary.targets.length" class="input-group input-group-sm o_dotbd_log_on">
+                    <select class="form-select" t-model="state.logTarget" aria-label="Log this call on">
+                        <option value="">Log this call on…</option>
+                        <option t-foreach="summary.targets" t-as="target" t-key="target.model + target.id"
+                                t-att-value="target_index" t-esc="target.name"/>
+                    </select>
+                    <button class="btn btn-light border" t-att-disabled="state.logTarget === ''" t-on-click="logOn">Log</button>
+                </div>
+                <div t-if="session.activityId" class="form-check">
+                    <input class="form-check-input" type="checkbox" id="o_dotbd_mark_done" t-model="state.markDone"/>
+                    <label class="form-check-label" for="o_dotbd_mark_done">Mark the activity as done</label>
+                </div>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-primary flex-fill" t-on-click="save">Save</button>
+                    <button class="btn btn-secondary" t-on-click="callBack" title="Call again"><i class="fa fa-phone"/></button>
+                    <button class="btn btn-secondary" t-on-click="() => voip.openRecord(call)" title="Open contact">
+                        <i class="fa fa-user"/>
+                    </button>
+                    <button class="btn btn-link" t-on-click="() => voip.dismissSummary()">Close</button>
+                </div>
+            </t>
+            <t t-else="">
+                <DotbdVoipKeypad t-if="session.showKeypad" showInput="true" onDigit="(digit) => voip.sendDtmf(digit)"/>
+                <div t-if="session.transferring" class="o_dotbd_transfer">
+                    <div class="small text-muted mb-1">Transfer to (name, extension or number)</div>
+                    <DotbdVoipKeypad onInputChange="(value) => this.onTransferInput(value)"/>
+                    <div t-foreach="state.transferResults" t-as="contact" t-key="contact.id"
+                         class="o_dotbd_softphone_row o_dotbd_transfer_contact d-flex align-items-center gap-2 px-2 py-1 border-bottom cursor-pointer"
+                         t-on-click="() => this.pickTransferContact(contact)">
+                        <i class="fa fa-user text-muted"/>
+                        <span class="text-truncate flex-grow-1" t-esc="contact.name"/>
+                        <small class="text-muted" t-esc="contact.phone"/>
+                    </div>
+                    <div t-if="state.transferName" class="small my-1">
+                        To: <strong t-esc="state.transferName"/> (<t t-esc="state.transferNumber"/>)
+                    </div>
+                    <div t-if="state.panelMode === 'conference'" class="d-flex gap-2 mt-2">
+                        <button class="btn btn-success btn-sm flex-fill o_dotbd_add_call_go" t-att-disabled="!state.transferNumber"
+                                t-on-click="() => voip.addCall(state.transferNumber)">
+                            <i class="fa fa-phone me-1"/>Call and add
+                        </button>
+                    </div>
+                    <div t-else="" class="d-flex gap-2 mt-2">
+                        <button class="btn btn-primary btn-sm flex-fill o_dotbd_transfer_direct" t-att-disabled="!state.transferNumber"
+                                t-on-click="() => this.transfer()">
+                            <i class="fa fa-share me-1"/>Transfer now
+                        </button>
+                        <button class="btn btn-secondary btn-sm flex-fill o_dotbd_transfer_ask" t-att-disabled="!state.transferNumber"
+                                t-on-click="() => this.transfer({ ask: true })">
+                            <i class="fa fa-comments me-1"/>Ask first
+                        </button>
+                    </div>
+                    <t t-if="state.panelMode !== 'conference'">
+                        <button t-if="myPhone" class="btn btn-link btn-sm w-100 mt-1 o_dotbd_move_mobile"
+                                t-on-click="() => this.transfer({ number: myPhone })">
+                            <i class="fa fa-mobile me-1"/>Move call to my mobile (<t t-esc="myPhone"/>)
+                        </button>
+                        <button t-if="myDeskPhone" class="btn btn-link btn-sm w-100 o_dotbd_move_desk"
+                                t-on-click="() => this.transfer({ number: myDeskPhone })">
+                            <i class="fa fa-phone-square me-1"/>Move call to my desk phone (<t t-esc="myDeskPhone"/>)
+                        </button>
+                    </t>
+                </div>
+                <div t-if="session.conference" class="o_dotbd_conference border rounded p-2 d-flex align-items-center gap-2">
+                    <i class="fa fa-users text-success"/>
+                    <span class="flex-grow-1 small">Conference with <strong t-esc="state.transferName or session.conference.number"/></span>
+                    <button class="btn btn-sm btn-light border" t-on-click="() => voip.removeFromConference()">Remove</button>
+                </div>
+                <div t-if="session.consult" class="o_dotbd_consult border rounded p-2 text-center">
+                    <div class="small mb-2 o_dotbd_consult_status" t-esc="consultText"/>
+                    <div class="d-flex gap-2">
+                        <button t-if="session.consult.purpose === 'conference'" class="btn btn-success btn-sm flex-fill o_dotbd_merge"
+                                t-att-disabled="session.consult.status !== 'ongoing'"
+                                t-on-click="() => voip.mergeConference()">
+                            <i class="fa fa-users me-1"/>Merge calls
+                        </button>
+                        <button t-else="" class="btn btn-success btn-sm flex-fill o_dotbd_consult_complete"
+                                t-att-disabled="session.consult.status !== 'ongoing'"
+                                t-on-click="() => voip.completeTransfer()">
+                            <i class="fa fa-check me-1"/>Complete transfer
+                        </button>
+                        <button class="btn btn-light border btn-sm flex-fill" t-on-click="() => voip.cancelConsult()">
+                            Cancel
+                        </button>
+                    </div>
+                </div>
+                <div t-if="session.status === 'ongoing'" class="d-flex justify-content-center gap-2 flex-wrap">
+                    <button t-if="canMute" class="btn o_dotbd_round_btn" t-att-class="session.muted ? 'btn-warning' : 'btn-light border'"
+                            t-att-title="session.muted ? labels.unmute : labels.mute" t-on-click="() => voip.toggleMute()">
+                        <i class="fa" t-att-class="session.muted ? 'fa-microphone-slash' : 'fa-microphone'"/>
+                    </button>
+                    <button class="btn o_dotbd_round_btn" t-att-class="session.held ? 'btn-warning' : 'btn-light border'"
+                            t-att-title="session.held ? labels.resume : labels.hold" t-on-click="() => voip.toggleHold()">
+                        <i class="fa" t-att-class="session.held ? 'fa-play' : 'fa-pause'"/>
+                    </button>
+                    <button t-if="!session.desk" class="btn o_dotbd_round_btn" t-att-class="session.showKeypad ? 'btn-primary' : 'btn-light border'"
+                            title="Keypad" t-on-click="toggleKeypad">
+                        <i class="fa fa-th"/>
+                    </button>
+                    <button t-if="canRecord" class="btn o_dotbd_round_btn o_dotbd_record_btn"
+                            t-att-class="session.recording ? 'btn-danger' : 'btn-light border'"
+                            t-att-title="session.recording ? labels.stopRecording : labels.record" t-on-click="() => voip.toggleRecording()">
+                        <i class="fa" t-att-class="session.recording ? 'fa-stop' : 'fa-circle text-danger'"/>
+                    </button>
+                    <button t-if="canAddCall" class="btn o_dotbd_round_btn o_dotbd_add_call_btn"
+                            t-att-class="session.transferring and state.panelMode === 'conference' ? 'btn-primary' : 'btn-light border'"
+                            t-att-title="labels.addCall" t-on-click="toggleAddCall">
+                        <i class="fa fa-user-plus"/>
+                    </button>
+                    <button t-if="canTransfer" class="btn o_dotbd_round_btn" t-att-class="session.transferring ? 'btn-primary' : 'btn-light border'"
+                            title="Transfer" t-on-click="toggleTransfer">
+                        <i class="fa fa-share"/>
+                    </button>
+                    <button class="btn btn-light border o_dotbd_round_btn" title="Open contact" t-on-click="() => voip.openRecord(call)">
+                        <i class="fa fa-user"/>
+                    </button>
+                </div>
+                <div class="d-flex justify-content-center gap-4 mt-2">
+                    <t t-if="session.status === 'incoming'">
+                        <button class="btn btn-success o_dotbd_round_btn o_dotbd_round_btn_lg" title="Answer"
+                                t-on-click="() => voip.accept()">
+                            <i class="fa fa-phone"/>
+                        </button>
+                        <button class="btn btn-danger o_dotbd_round_btn o_dotbd_round_btn_lg" title="Reject"
+                                t-on-click="() => voip.reject()">
+                            <i class="fa fa-phone o_dotbd_hangup_icon"/>
+                        </button>
+                    </t>
+                    <button t-else="" class="btn btn-danger o_dotbd_round_btn o_dotbd_round_btn_lg" title="Hang up"
+                            t-on-click="() => voip.hangup()">
+                        <i class="fa fa-phone o_dotbd_hangup_icon"/>
+                    </button>
+                </div>
+                <div t-if="session.desk and session.status === 'incoming'" class="small text-muted text-center">
+                    You can also pick up the handset.
+                </div>
+            </t>
+        </div>
+    </t>
+
+    <t t-name="dotbd_voip.Keypad">
+        <div class="o_dotbd_keypad p-2">
+            <div t-if="props.showInput" class="input-group mb-2">
+                <button t-if="props.countries" type="button" class="btn btn-light border o_dotbd_country_btn"
+                        title="Country code" t-on-click="() => state.picking = !state.picking">
+                    <img t-if="country" t-att-src="country.flag" t-att-alt="country.name" class="o_dotbd_flag"/>
+                    <i t-else="" class="fa fa-globe"/>
+                </button>
+                <input t-ref="input" type="tel" class="form-control text-center fs-5 o_dotbd_keypad_input"
+                       placeholder="Enter a number" t-att-value="state.value"
+                       t-on-input="onInput" t-on-keydown="onKeydown"/>
+                <button class="btn btn-light border" title="Delete" t-on-click="backspace" t-att-disabled="!state.value">
+                    <i class="fa fa-long-arrow-left"/>
+                </button>
+            </div>
+            <div t-if="state.picking" class="o_dotbd_country_picker border rounded mb-2">
+                <input type="search" class="form-control form-control-sm border-0 border-bottom rounded-0"
+                       placeholder="Country or code" t-model="state.countrySearch"/>
+                <div class="o_dotbd_country_list">
+                    <button t-foreach="countryList" t-as="c" t-key="c.code" type="button"
+                            class="btn btn-sm w-100 text-start d-flex align-items-center gap-2 o_dotbd_country_item"
+                            t-on-click="() => this.pickCountry(c)">
+                        <img t-att-src="c.flag" alt="" class="o_dotbd_flag"/>
+                        <span class="flex-grow-1 text-truncate" t-esc="c.name"/>
+                        <small class="text-muted" t-esc="'+' + c.dial"/>
+                    </button>
+                </div>
+            </div>
+            <div class="o_dotbd_keypad_grid">
+                <button t-foreach="keys" t-as="key" t-key="key[0]" class="btn btn-light border o_dotbd_key"
+                        t-on-click="() => this.press(key[0])">
+                    <div class="fs-5 lh-1" t-esc="key[0]"/>
+                    <div class="o_dotbd_key_letters" t-esc="key[1] or ' '"/>
+                </button>
+            </div>
+            <div t-if="props.onCall" class="text-center mt-2">
+                <button class="btn btn-success px-4 o_dotbd_keypad_call" t-att-disabled="!state.value" t-on-click="call">
+                    <i class="fa fa-phone me-1"/> <t t-esc="props.callLabel or defaultCallLabel"/>
+                </button>
+            </div>
+        </div>
+    </t>
+
+</templates>

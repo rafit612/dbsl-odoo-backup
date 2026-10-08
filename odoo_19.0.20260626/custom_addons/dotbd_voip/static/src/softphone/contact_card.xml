@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="dotbd_voip.ContactCard">
+        <div class="o_dotbd_contact_card d-flex flex-column gap-2 p-3">
+            <button class="btn btn-link p-0 align-self-start o_dotbd_card_back" t-on-click="() => this.voip.closeDetail()">
+                <i class="oi me-1" data-icon="chevron_left"/>Back
+            </button>
+            <div class="text-center">
+                <span class="o_dotbd_avatar o_dotbd_avatar_lg rounded-circle text-bg-secondary mx-auto mb-2" t-out="this.initials"/>
+                <h4 class="mb-0 text-truncate" t-out="this.title"/>
+                <div t-if="this.detail.phone" class="text-muted small" t-out="this.detail.phone"/>
+                <div t-if="this.detail.partner?.company_name" class="text-muted small" t-out="this.detail.partner.company_name"/>
+                <div t-if="this.detail.partner?.email" class="text-muted small" t-out="this.detail.partner.email"/>
+            </div>
+            <div t-if="this.detail.activity" class="border rounded p-2 small">
+                <div class="fw-bold" t-out="this.detail.activity.summary"/>
+                <div class="text-muted">
+                    <t t-out="this.detail.activity.res_name"/> ·
+                    <span t-att-class="this.detail.activity.overdue ? 'text-danger' : ''" t-out="this.detail.activity.date_deadline"/>
+                </div>
+            </div>
+            <div class="d-flex justify-content-center gap-2 flex-wrap">
+                <button class="btn btn-success o_dotbd_round_btn" title="Call" t-att-disabled="!this.detail.phone"
+                        t-on-click="() => this.voip.callDetail()">
+                    <i class="oi" data-icon="phone"/>
+                </button>
+                <t t-if="this.detail.partner">
+                    <button class="btn btn-light border o_dotbd_round_btn" title="Send an email"
+                            t-on-click="() => this.voip.emailPartner(this.detail.partner)">
+                        <i class="oi" data-icon="mail"/>
+                    </button>
+                    <button class="btn btn-light border o_dotbd_round_btn" title="Open contact"
+                            t-on-click="() => this.voip.openPartner(this.detail.partner)">
+                        <i class="oi" data-icon="person"/>
+                    </button>
+                    <button class="btn btn-light border o_dotbd_round_btn" title="Schedule an activity"
+                            t-on-click="() => this.voip.scheduleActivity(this.detail.partner)">
+                        <i class="oi" data-icon="schedule"/>
+                    </button>
+                </t>
+                <button t-elif="this.detail.phone" class="btn btn-light border o_dotbd_round_btn" title="Create a contact"
+                        t-on-click="() => this.voip.createContact(this.detail.phone)">
+                    <i class="oi" data-icon="person_add"/>
+                </button>
+            </div>
+            <div t-if="this.detail.actions" class="o_dotbd_card_menus d-grid gap-2">
+                <button t-if="this.detail.actions.history_count" class="btn btn-sm btn-light border text-start o_dotbd_card_history"
+                        t-on-click="() => this.voip.openHistory(this.detail)">
+                    <i class="oi me-2" data-icon="history"/>Call history <span class="badge text-bg-secondary ms-1" t-out="this.detail.actions.history_count"/>
+                </button>
+                <div t-if="this.detail.actions.tools.length" class="d-flex flex-wrap gap-2">
+                    <button t-foreach="this.detail.actions.tools" t-as="tool" t-key="tool.key"
+                            class="btn btn-sm btn-outline-secondary o_dotbd_card_tool" t-on-click="() => this.voip.runCardTool(tool, this.detail)">
+                        <i class="oi me-1" t-att-data-icon="tool.icon"/><t t-out="tool.label"/>
+                    </button>
+                </div>
+                <div t-if="this.detail.actions.goto.length" class="small text-muted mt-1">Go to</div>
+                <button t-foreach="this.detail.actions.goto" t-as="item" t-key="item.model"
+                        class="btn btn-sm btn-light border text-start o_dotbd_card_goto" t-on-click="() => this.voip.openLinked(item)">
+                    <i class="oi me-2" t-att-data-icon="item.icon"/><t t-out="item.label"/>
+                    <span class="badge text-bg-secondary ms-1" t-out="item.count"/>
+                </button>
+                <div t-if="this.detail.actions.create.length" class="small text-muted mt-1">Create</div>
+                <div t-if="this.detail.actions.create.length" class="d-flex flex-wrap gap-2">
+                    <button t-foreach="this.detail.actions.create" t-as="item" t-key="item.model"
+                            class="btn btn-sm btn-outline-primary o_dotbd_card_create" t-on-click="() => this.voip.createLinked(item)">
+                        <i class="oi me-1" data-icon="add"/><t t-out="item.label"/>
+                    </button>
+                </div>
+            </div>
+            <div t-if="this.detail.activity" class="d-flex justify-content-center gap-2 flex-wrap">
+                <button class="btn btn-sm btn-light border" t-on-click="() => this.voip.openActivityDocument(this.detail.activity)">
+                    <i class="oi me-1" data-icon="description"/>Document
+                </button>
+                <button class="btn btn-sm btn-success" t-on-click="() => this.voip.markActivityDone(this.detail.activity)">
+                    <i class="oi me-1" data-icon="check"/>Done
+                </button>
+                <button class="btn btn-sm btn-light border" t-on-click="() => this.voip.editActivity(this.detail.activity)">
+                    <i class="oi me-1" data-icon="edit"/>Edit
+                </button>
+                <button class="btn btn-sm btn-light border text-danger" t-on-click="() => this.voip.cancelActivity(this.detail.activity)">
+                    <i class="oi me-1" data-icon="close"/>Cancel
+                </button>
+            </div>
+        </div>
+    </t>
+</templates>

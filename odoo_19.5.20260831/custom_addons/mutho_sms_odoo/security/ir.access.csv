@@ -1,6 +1,0 @@
-id,name,model_id,group_id/id,operation,domain
-access_mutho_sms_service_user,Access mutho.sms.service User,mutho.sms.service,mutho_sms_odoo.group_mutho_sms_user,r,
-access_mutho_sms_service_manager,Access mutho.sms.service Manager,mutho.sms.service,mutho_sms_odoo.group_mutho_sms_manager,crud,
-access_mutho_sms_log_user,Access mutho.sms.log User,mutho.sms.log,mutho_sms_odoo.group_mutho_sms_user,r,
-access_mutho_sms_log_manager,Access mutho.sms.log Manager,mutho.sms.log,mutho_sms_odoo.group_mutho_sms_manager,crud,
-access_mutho_sms_send_wizard_user,Access mutho.sms.send.wizard User,mutho.sms.send.wizard,mutho_sms_odoo.group_mutho_sms_user,crud,

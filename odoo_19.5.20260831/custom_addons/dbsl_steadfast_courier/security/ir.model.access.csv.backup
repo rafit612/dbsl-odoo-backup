@@ -1,9 +1,0 @@
-id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
-access_steadfast_configuration_manager,steadfast.configuration.manager,model_steadfast_configuration,group_steadfast_manager,1,1,1,1
-access_steadfast_configuration_user,steadfast.configuration.user,model_steadfast_configuration,group_steadfast_user,1,0,0,0
-access_steadfast_consignment_manager,steadfast.consignment.manager,model_steadfast_consignment,group_steadfast_manager,1,1,1,1
-access_steadfast_consignment_user,steadfast.consignment.user,model_steadfast_consignment,group_steadfast_user,1,1,1,0
-access_steadfast_return_request_manager,steadfast.return.request.manager,model_steadfast_return_request,group_steadfast_manager,1,1,1,1
-access_steadfast_return_request_user,steadfast.return.request.user,model_steadfast_return_request,group_steadfast_user,1,1,1,0
-access_steadfast_configuration_sale,steadfast.configuration.sale,model_steadfast_configuration,sales_team.group_sale_salesman,1,0,0,0
-access_steadfast_consignment_sale,steadfast.consignment.sale,model_steadfast_consignment,sales_team.group_sale_salesman,1,1,1,0

@@ -1,0 +1,19 @@
+<!-- source: https://elevenlabs.io/docs/help-center/product/dubbing/how-do-i-access-dubbing-studio.md -->
+
+> This is a page from the ElevenLabs documentation. For a complete page index, fetch https://elevenlabs.io/docs/llms.txt. For the full documentation in a single file, fetch https://elevenlabs.io/docs/llms-full.txt.
+
+# How do I access Dubbing Studio?
+
+By default, when you create a new dub, our latest Dubbing v2 model will be used. Dubs created using the v2 model are automatic. There is no in-app option to edit the content. Transcript editing and audio regeneration via the API are available on Enterprise plans only.
+
+If you want to use Dubbing Studio, choose **Dubbing v1** as the model, then select **Dubbing project**.
+
+It's not possible to convert an existing automatic dub to a Dubbing project.
+
+The new dubbing project will appear at the top of your list of dubbing projects, and will go through various stages while generating.
+
+Once it has completed processing, click the three dots icon and select **Edit** to open your dubbing project.
+
+![](https://fdr-prod-docs-files-public.s3.us-east-1.amazonaws.com/elevenlabs.docs.buildwithfern.com/88ae8853b135c164e1b969cc7ffdf4a427ec9e6ca56a50a646fceb54a0210656/assets/images/help-center/product/dubbing/how-do-i-access-dubbing-studio-2.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=AKIA6KXJSKKNFOCF7G4B%2F20261003%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20261003T095746Z&X-Amz-Expires=604800&X-Amz-Signature=a1369806de41123a92bd7a376b54b913ba8e98baa266e5f37f8b98bd8989055f&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject)
+
+For more information about Dubbing Studio, please see our [overview.](/docs/product-guides/products/dubbing/dubbing-studio)

@@ -1,0 +1,13 @@
+[Unit]
+Description=PostgreSQL maintenance for the Odoo databases (reindex + vacuum analyze)
+After=postgresql.service
+Wants=postgresql.service
+
+[Service]
+Type=oneshot
+User=postgres
+ExecStart=/usr/local/sbin/pg-maint.sh
+# maintenance must never fight Odoo for CPU or disk
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=10800

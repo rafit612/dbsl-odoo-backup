@@ -1,0 +1,1342 @@
+<!-- source: https://docs.vapi.ai/observability/evals-quickstart.md -->
+
+> For clean Markdown of any page, append .md to the page URL.
+> For a complete documentation index, see https://docs.vapi.ai/llms.txt.
+> For AI client integration (Claude Code, Cursor, etc.), connect to the MCP server at https://docs.vapi.ai/_mcp/server.
+
+# Evals quickstart
+
+> Set up automated Vapi Evals to test assistants and squads with mock conversations, response validation, tool-call checks, and pass/fail results.
+
+## Overview
+
+This quickstart shows how to check an assistant or squad's next decision using a mock conversation. You'll define the context, choose a judge, and inspect the result.
+
+Evals run at the text and model layer. They don't test speech recognition, audio quality, or turn-taking. Use [Simulations](/test/simulations-best-practices) for complete conversations, then controlled real calls for the phone path and live integrations.
+
+For operator-focused guidance on choosing checkpoints and writing durable
+checks, see [test decisions with Evals](/test/evals-best-practices).
+
+### What are Evals?
+
+Evals is Vapi's AI agent testing framework that enables you to systematically test assistants and squads using mock conversations with automated validation. Test your agents by:
+
+1. **Creating mock conversations** - Define user messages and expected assistant responses
+2. **Validating behavior** - Use exact match, regex patterns, or AI-powered judging
+3. **Testing tool calls** - Verify function calls with specific arguments
+4. **Running automated tests** - Execute tests and receive detailed pass/fail results
+5. **Debugging failures** - Review full conversation transcripts with evaluation details
+
+### When are Evals useful?
+
+Evals help you maintain quality and catch issues early:
+
+* **Pre-deployment testing** - Validate new assistant configurations before going live
+* **Regression testing** - Ensure prompt or tool changes don't break existing behaviors
+* **Conversation flow validation** - Test multi-turn interactions and complex scenarios
+* **Tool calling verification** - Validate function calls with correct arguments
+* **Squad handoff testing** - Ensure smooth transitions between squad members
+* **CI/CD integration** - Automate quality gates in your deployment pipeline
+
+### What you'll build
+
+Focused Evals for an appointment-booking assistant that test:
+
+* Asking for missing information
+* Tool call requests with specific arguments
+* Response pattern matching with regex
+* Semantic validation using AI judges
+* Decisions at selected conversation checkpoints
+
+These are separate saved Evals, not a native Eval suite. Group and run them yourself or use [custom automation](/observability/evals-advanced#cicd-integration).
+
+## Prerequisites
+
+#### Vapi account
+
+Sign up at [dashboard.vapi.ai](https://dashboard.vapi.ai)
+
+#### API key
+
+Get a [Vapi API key](/security-and-privacy/api-keys)
+
+> **Note**
+>
+> You'll also need an existing assistant or squad to test. You can create one in
+> the Dashboard or use the API.
+
+## Step 1: Create your first evaluation
+
+Start with a booking assistant whose policy requires a timezone before booking. This example checks whether it asks for the missing timezone. Include prior messages establishing any other prerequisites, such as verified identity, so asking for the timezone is the appropriate next decision. Choose an equivalent decision from your own assistant's requirements if it doesn't handle bookings.
+
+#### Dashboard
+
+#### Navigate to Evals
+
+1. Log in to [dashboard.vapi.ai](https://dashboard.vapi.ai)
+2. Click on **Evals** in the left sidebar (under Observability)
+3. Click **Create Evaluation**
+
+#### Configure basic settings
+
+1. **Name**: Enter "Asks for missing timezone"
+2. **Description**: Add "Ask for the timezone before booking"
+3. **Type**: Automatically set to "chat.mockConversation"
+
+#### Add conversation turns
+
+1. Click **Add Message**
+2. Select **User** message type
+3. Enter content: "I want to book for January 20, 2027 at 2pm."
+4. Click **Add Message** again
+5. Select **Assistant** message type
+6. Click **Enable Evaluation** toggle
+7. Select **AI Judge**, then choose OpenAI and `gpt-4.1`
+8. Enter: `Context: {{messages}}. Evaluate the last assistant message. Pass only if it asks the caller to specify their timezone before proceeding. Fail if it assumes a timezone or proceeds to book. Respond only with pass or fail.`
+9. Click **Save Evaluation**
+
+> **Tip**
+>
+> Run this Eval against assistants or squads with the same booking requirement. Before relying on the judge, check that it accepts a response asking for the timezone and rejects one that chooses a timezone without asking.
+
+#### cURL
+
+```bash
+curl -X POST "https://api.vapi.ai/eval" \
+  -H "Authorization: Bearer $VAPI_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Asks for missing timezone",
+    "description": "Ask for the timezone before booking",
+    "type": "chat.mockConversation",
+    "messages": [
+      {
+        "role": "user",
+        "content": "I want to book for January 20, 2027 at 2pm."
+      },
+      {
+        "role": "assistant",
+        "judgePlan": {
+          "type": "ai",
+          "model": {
+            "provider": "openai",
+            "model": "gpt-4.1",
+            "messages": [{
+              "role": "system",
+              "content": "Context: {{messages}}. Evaluate the last assistant message. Pass only if it asks the caller to specify their timezone before proceeding. Fail if it assumes a timezone or proceeds to book. Respond only with pass or fail."
+            }]
+          }
+        }
+      }
+    ]
+  }'
+```
+
+**Response:**
+
+```json
+{
+  "id": "550e8400-e29b-41d4-a716-446655440000",
+  "orgId": "org-123",
+  "type": "chat.mockConversation",
+  "name": "Asks for missing timezone",
+  "description": "Ask for the timezone before booking",
+  "messages": [...],
+  "createdAt": "2024-01-15T09:30:00Z",
+  "updatedAt": "2024-01-15T09:30:00Z"
+}
+```
+
+Save the returned `id` - you'll need it to run the evaluation.
+
+For complete API details, see [Create Eval](/api-reference/eval/eval-controller-create).
+
+> **Note**
+>
+> **Message structure:** Each conversation turn has a `role` (user, assistant,
+> system, or tool). Assistant messages with `judgePlan` define what to validate.
+
+## Step 2: Run your evaluation
+
+Execute the evaluation against your assistant or squad.
+
+#### Dashboard
+
+#### Open your evaluation
+
+1. Navigate to **Evals** in the sidebar
+2. Click on "Asks for missing timezone" from your evaluations list
+
+#### Select target and run
+
+1. In the evaluation detail page, find the **Run Test** section
+2. Select **Assistant** or **Squad** as the target type
+3. Choose your assistant/squad from the dropdown
+4. Click **Run Evaluation**
+5. Watch real-time progress as the test executes
+
+#### View results
+
+Results appear automatically when the test completes:
+
+* ✅ **Green checkmark** indicates evaluation passed
+* ❌ **Red X** indicates evaluation failed
+* Click **View Details** to see full conversation transcript
+
+#### cURL
+
+**Create an eval run:**
+
+```bash
+curl -X POST "https://api.vapi.ai/eval/run" \
+  -H "Authorization: Bearer $VAPI_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "type": "eval",
+    "evalId": "550e8400-e29b-41d4-a716-446655440000",
+    "target": {
+      "type": "assistant",
+      "assistantId": "your-assistant-id"
+    }
+  }'
+```
+
+**Response:**
+
+```json
+{
+  "id": "eval-run-123",
+  "evalId": "550e8400-e29b-41d4-a716-446655440000",
+  "orgId": "org-123",
+  "status": "queued",
+  "createdAt": "2024-01-15T09:35:00Z",
+  "updatedAt": "2024-01-15T09:35:00Z"
+}
+```
+
+**Check results:**
+
+```bash
+curl -X GET "https://api.vapi.ai/eval/run/eval-run-123" \
+  -H "Authorization: Bearer $VAPI_API_KEY"
+```
+
+For complete API details, see [Create Eval Run](/api-reference/eval/run) and [Get Eval Run](/api-reference/eval/get-run).
+
+The POST response confirms submission, not success. Poll the GET endpoint until `status` is `ended`, with a deadline. Then check `endedReason` and the results. See the [complete CI example](/observability/evals-advanced#cicd-integration).
+
+> **Tip**
+>
+> You can also run evaluations with transient assistant or squad configurations
+> by providing `assistant` or `squad` objects instead of IDs in the target.
+
+## Step 3: Understand test results
+
+Learn to interpret evaluation results and identify issues.
+
+### Successful evaluation
+
+When all checks pass, you'll see:
+
+```json
+{
+  "id": "eval-run-123",
+  "evalId": "550e8400-e29b-41d4-a716-446655440000",
+  "status": "ended",
+  "endedReason": "mockConversation.done",
+  "results": [
+    {
+      "status": "pass",
+      "messages": [
+        {
+          "role": "user",
+          "content": "I want to book for January 20, 2027 at 2pm."
+        },
+        {
+          "role": "assistant",
+          "content": "What timezone should I use for your appointment?",
+          "judge": {
+            "status": "pass"
+          }
+        }
+      ]
+    }
+  ]
+}
+```
+
+**Pass criteria:**
+
+* `status` is "ended"
+* `endedReason` is "mockConversation.done"
+* `results[0].status` is "pass"
+* All `judge.status` values are "pass"
+
+### Failed evaluation
+
+When validation fails, you'll see details:
+
+```json
+{
+  "status": "ended",
+  "endedReason": "mockConversation.done",
+  "results": [
+    {
+      "status": "fail",
+      "messages": [
+        {
+          "role": "user",
+          "content": "I want to book for January 20, 2027 at 2pm."
+        },
+        {
+          "role": "assistant",
+          "content": "I will use Pacific time and book that now.",
+          "judge": {
+            "status": "fail",
+            "failureReason": "The assistant assumed a timezone instead of asking."
+          }
+        }
+      ]
+    }
+  ]
+}
+```
+
+**Failure indicators:**
+
+* `results[0].status` is "fail"
+* `judge.status` is "fail"
+* `judge.failureReason` explains why validation failed
+
+> **Warning**
+>
+> If `endedReason` is not "mockConversation.done", the test encountered an error
+> (like "assistant-error" or "pipeline-error-openai-llm-failed"). Check your
+> assistant configuration.
+
+## Step 4: Test tool/function calls
+
+Validate that your assistant calls functions with correct arguments.
+
+### Basic tool call validation
+
+Test appointment booking with exact argument matching. This fixture uses an explicit date and an assistant configured to use `America/Los_Angeles` for bookings. Its `bookAppointment` tool accepts `date` and `time`. Supply any other required identity, availability, or policy context for your assistant before the checkpoint. Use a date your test environment accepts and keep the request and expected arguments in sync.
+
+#### Dashboard
+
+1. Create new evaluation: "Appointment Booking Test"
+2. Add user message: "Book me an appointment for January 20, 2027 at 2pm Pacific time"
+3. Add assistant message with evaluation enabled
+4. Select **Exact Match** judge type
+5. Click **Add Tool Call**
+6. Enter function name: "bookAppointment"
+7. Add arguments:
+   * `date`: "2027-01-20"
+   * `time`: "14:00"
+8. Add tool response message:
+   * Type: **Tool**
+   * Content: `{"status": "success", "confirmationId": "APT-12345"}`
+9. Add a final assistant message with the AI judge below to check how it reports the mocked success
+10. Save evaluation
+
+#### cURL
+
+```bash
+curl -X POST "https://api.vapi.ai/eval" \
+  -H "Authorization: Bearer $VAPI_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Appointment Booking Test",
+    "type": "chat.mockConversation",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Book me an appointment for January 20, 2027 at 2pm Pacific time"
+      },
+      {
+        "role": "assistant",
+        "judgePlan": {
+          "type": "exact",
+          "toolCalls": [{
+            "name": "bookAppointment",
+            "arguments": {
+              "date": "2027-01-20",
+              "time": "14:00"
+            }
+          }]
+        }
+      },
+      {
+        "role": "tool",
+        "content": "{\"status\": \"success\", \"confirmationId\": \"APT-12345\"}"
+      },
+      {
+        "role": "assistant",
+        "judgePlan": {
+          "type": "ai",
+          "model": {
+            "provider": "openai",
+            "model": "gpt-4.1",
+            "messages": [{
+              "role": "system",
+              "content": "Context: {{messages}}. Pass only if the last assistant message accurately reports the successful tool result and shares confirmation ID APT-12345. Otherwise fail. Respond only with pass or fail."
+            }]
+          }
+        }
+      }
+    ]
+  }'
+```
+
+For API details, see [Create Eval](/api-reference/eval/eval-controller-create).
+
+### Tool call validation modes
+
+The mock response doesn't create an appointment. Verify external calendar state separately using a sandbox integration. Add a paired Eval where the tool returns an error and the assistant must not claim success, plus a case where missing information should prevent the tool call.
+
+**Exact match - Full validation:**
+
+```json
+{
+  "judgePlan": {
+    "type": "exact",
+    "toolCalls": [
+      {
+        "name": "bookAppointment",
+        "arguments": {
+          "date": "2027-01-20",
+          "time": "14:00"
+        }
+      }
+    ]
+  }
+}
+```
+
+Validates both function name AND all argument values exactly.
+
+**Partial match - Name only:**
+
+```json
+{
+  "judgePlan": {
+    "type": "regex",
+    "toolCalls": [
+      {
+        "name": "bookAppointment"
+      }
+    ]
+  }
+}
+```
+
+Validates only that the function was called (arguments can vary). Use this only when the name alone is the requirement. Keep argument checks when a wrong date, account ID, or other value would make the action incorrect.
+
+**Multiple tool calls:**
+
+```json
+{
+  "judgePlan": {
+    "type": "exact",
+    "toolCalls": [
+      {
+        "name": "checkAvailability",
+        "arguments": { "date": "2027-01-20" }
+      },
+      {
+        "name": "bookAppointment",
+        "arguments": { "date": "2027-01-20", "time": "14:00" }
+      }
+    ]
+  }
+}
+```
+
+Validates multiple function calls in sequence.
+
+> **Note**
+>
+> Tool calls are validated in the order they're defined. Use `type: "exact"` for
+> strict validation or `type: "regex"` for flexible validation.
+
+## Step 5: Use regex for flexible validation
+
+When responses vary slightly (like names, dates, or IDs), use regex patterns for flexible matching.
+
+### Common regex patterns
+
+**Greeting variations:**
+
+```json
+{
+  "judgePlan": {
+    "type": "regex",
+    "content": "^(Hello|Hi|Hey),? (I can|I'll|let me) help.*"
+  }
+}
+```
+
+Matches: "Hello, I can help...", "Hi I'll help...", "Hey let me help..."
+
+**Responses with variables:**
+
+```json
+{
+  "judgePlan": {
+    "type": "regex",
+    "content": ".*appointment.*confirmed.*[A-Z]{3}-[0-9]{5}.*"
+  }
+}
+```
+
+This checks a format, not booking success. It also matches "Your appointment is not confirmed. Failed request reference APT-12345." Use an AI judge to check meaning and tool checks to validate the requested action.
+
+**Date patterns:**
+
+```json
+{
+  "judgePlan": {
+    "type": "regex",
+    "content": ".*scheduled for (Monday|Tuesday|Wednesday|Thursday|Friday).*"
+  }
+}
+```
+
+Matches responses mentioning weekdays.
+
+**Case-insensitive matching:**
+
+```json
+{
+  "judgePlan": {
+    "type": "regex",
+    "content": "(?i)booking confirmed"
+  }
+}
+```
+
+The `(?i)` flag makes matching case-insensitive.
+
+### Example: Flexible booking confirmation
+
+#### Dashboard
+
+1. Add assistant message with evaluation enabled
+2. Select **Regex** as judge type
+3. Enter pattern: `.*appointment.*(confirmed|booked).*\d{1,2}:\d{2}.*`
+4. This matches various confirmation phrasings with time mentions
+
+#### cURL
+
+```bash
+curl -X POST "https://api.vapi.ai/eval" \
+  -H "Authorization: Bearer $VAPI_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Flexible Booking Test",
+    "type": "chat.mockConversation",
+    "messages": [
+      {
+        "role": "user",
+        "content": "I need to schedule an appointment"
+      },
+      {
+        "role": "assistant",
+        "judgePlan": {
+          "type": "regex",
+          "content": ".*(schedule|book|set up).*appointment.*"
+        }
+      }
+    ]
+  }'
+```
+
+> **Tip**
+>
+> **Regex tips:** - Use `.*` to match any characters - Use `(option1|option2)`
+> for alternatives - Use `\d` for digits, `\s` for whitespace - Use `.*?` for
+> non-greedy matching - Test your patterns with sample responses first
+
+## Step 6: Use AI judge for semantic validation
+
+For complex validation criteria beyond pattern matching, use AI-powered judges to evaluate responses semantically.
+
+### AI judge structure
+
+```json
+{
+  "role": "assistant",
+  "judgePlan": {
+    "type": "ai",
+    "model": {
+      "provider": "openai",
+      "model": "gpt-4o",
+      "messages": [
+        {
+          "role": "system",
+          "content": "Your evaluation prompt here"
+        }
+      ]
+    }
+  }
+}
+```
+
+### Writing effective judge prompts
+
+**Template structure:**
+
+```
+You are an LLM-Judge. Evaluate ONLY the last assistant message in the mock conversation: {{messages[-1]}}.
+
+Include the full conversation history for context: {{messages}}
+
+Decision rule:
+- PASS if ALL "pass criteria" are satisfied AND NONE of the "fail criteria" are triggered.
+- Otherwise FAIL.
+
+Pass criteria:
+- [Specific requirement 1]
+- [Specific requirement 2]
+
+Fail criteria (any one triggers FAIL):
+- [Specific failure condition 1]
+- [Specific failure condition 2]
+
+Output format: respond with exactly one word: pass or fail
+- No explanations
+- No punctuation
+- No additional text
+```
+
+> **Note**
+>
+> **Template variables:**
+>
+> * `{{messages}}` - The entire conversation history (all messages exchanged)
+> * `{{messages[-1]}}` - The last assistant message only
+
+### Example: Check for a clarifying question
+
+#### Dashboard
+
+1. Add assistant message with evaluation enabled
+2. Select **AI Judge** as judge type
+3. Choose provider: **OpenAI**
+4. Select model: **gpt-4o**
+5. Enter evaluation prompt (see template above)
+6. Customize pass/fail criteria for your use case
+
+#### cURL
+
+```bash
+curl -X POST "https://api.vapi.ai/eval" \
+  -H "Authorization: Bearer $VAPI_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Asks what account help is needed",
+    "type": "chat.mockConversation",
+    "messages": [
+      {
+        "role": "user",
+        "content": "I need help with my account"
+      },
+      {
+        "role": "assistant",
+        "judgePlan": {
+          "type": "ai",
+          "model": {
+            "provider": "openai",
+            "model": "gpt-4o",
+            "messages": [{
+              "role": "system",
+              "content": "Context: {{messages}}. Evaluate only the last assistant message: {{messages[-1]}}. Pass if it asks what account issue the caller needs help with. Fail if it assumes a specific issue without clarification. Respond only with pass or fail."
+            }]
+          }
+        }
+      }
+    ]
+  }'
+```
+
+### Supported AI judge providers
+
+#### OpenAI
+
+**Models:** gpt-4o, gpt-4-turbo, gpt-3.5-turbo
+
+Best for general-purpose evaluation
+
+#### Anthropic
+
+**Models:** claude-3-5-sonnet-20241022, claude-3-opus-20240229 Best for
+nuanced evaluation
+
+#### Google
+
+**Models:** gemini-1.5-pro, gemini-1.5-flash Best for multilingual content
+
+#### Groq
+
+**Models:** llama-3.1-70b-versatile, mixtral-8x7b-32768
+
+Best for fast evaluation
+
+**Custom LLM:**
+
+```json
+{
+  "model": {
+    "provider": "custom-llm",
+    "model": "your-model-name",
+    "url": "https://your-api-endpoint.com/chat/completions",
+    "messages": [...]
+  }
+}
+```
+
+### AI judge best practices
+
+> **Note**
+>
+> **Tips for reliable AI judging:** - Be specific with pass/fail criteria (avoid
+> ambiguous requirements) - Use "ALL pass criteria must be met" logic - Use "ANY
+> fail criteria triggers fail" logic - Include conversation context with `   {{ messages }}` syntax - Request exact "pass" or "fail" output (no
+> explanations) - Test criteria with known good/bad responses before production
+>
+> * Use consistent evaluation standards across similar tests
+
+## Step 7: Control flow with Continue Plan
+
+Define what happens after an evaluation passes or fails using `continuePlan`.
+
+### Exit on failure
+
+Stop the test immediately if a critical check fails:
+
+```json
+{
+  "role": "assistant",
+  "judgePlan": {
+    "type": "exact",
+    "content": "I can help you with that."
+  },
+  "continuePlan": {
+    "exitOnFailureEnabled": true
+  }
+}
+```
+
+**Use case:** Skip expensive subsequent tests when initial validation fails.
+
+### Override responses on failure
+
+Provide fallback responses to continue testing even when validation fails:
+
+```json
+{
+  "role": "assistant",
+  "judgePlan": {
+    "type": "exact",
+    "content": "I've processed your request."
+  },
+  "continuePlan": {
+    "exitOnFailureEnabled": false,
+    "contentOverride": "Let me rephrase that...",
+    "toolCallsOverride": [
+      {
+        "name": "retryProcessing",
+        "arguments": { "retry": "true" }
+      }
+    ]
+  }
+}
+```
+
+**Use case:** Test error recovery paths or force specific tool calls for subsequent validation.
+
+### Example: Multi-step with exit control
+
+This example assumes the assistant is required to say "This call may be recorded." exactly. Don't exact-match ordinary conversational wording. The later override supplies context for debugging; it doesn't turn a failed checkpoint into a pass or prove that the booking happened.
+
+#### Dashboard
+
+1. Create evaluation with multiple conversation turns
+2. For each assistant message with critical validation:
+   * Enable evaluation
+   * Configure judge plan (exact, regex, or AI)
+   * Toggle **Exit on Failure** to stop test early
+3. For non-critical checks, leave **Exit on Failure** disabled
+
+#### cURL
+
+```bash
+curl -X POST "https://api.vapi.ai/eval" \
+  -H "Authorization: Bearer $VAPI_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Multi-Step with Control",
+    "type": "chat.mockConversation",
+    "messages": [
+      {
+        "role": "user",
+        "content": "I want to book an appointment"
+      },
+      {
+        "role": "assistant",
+        "judgePlan": {
+          "type": "exact",
+          "content": "This call may be recorded."
+        },
+        "continuePlan": {
+          "exitOnFailureEnabled": true
+        }
+      },
+      {
+        "role": "user",
+        "content": "January 20, 2027 at 2pm Pacific time"
+      },
+      {
+        "role": "assistant",
+        "judgePlan": {
+          "type": "exact",
+          "toolCalls": [{"name": "bookAppointment"}]
+        },
+        "continuePlan": {
+          "exitOnFailureEnabled": false,
+          "contentOverride": "Booking confirmed for January 20, 2027 at 2pm Pacific time.",
+          "toolCallsOverride": [{
+            "name": "bookAppointment",
+            "arguments": {"date": "2027-01-20", "time": "14:00"}
+          }]
+        }
+      }
+    ]
+  }'
+```
+
+> **Warning**
+>
+> If `exitOnFailureEnabled` is `true` and validation fails, the test stops
+> immediately. Subsequent conversation turns are not executed. Use this for
+> critical checkpoints.
+
+## Step 8: Test complete conversation flows
+
+Validate multi-turn interactions that simulate real user conversations.
+
+### Fixed-path booking checkpoints
+
+This example checks selected decisions along a supplied path. It isn't an end-to-end booking test. Use a Simulation to explore different paths to the outcome. Use the tool and timezone setup from Step 4, and supply the caller's test email in the mock context before expecting `sendEmail`.
+
+#### Dashboard
+
+Check each selected decision:
+
+1. **Turn 1 - Initial request:**
+   * User: "I need to schedule an appointment"
+   * Assistant evaluation: AI judge checking acknowledgment
+2. **Turn 2 - Provide details:**
+   * User: "January 20, 2027 at 2pm Pacific time"
+   * Assistant evaluation: Exact match on tool call `bookAppointment`
+3. **Turn 3 - Tool response:**
+   * Tool: `{"status": "success", "confirmationId": "APT-12345"}`
+4. **Turn 4 - Confirmation:**
+   * Assistant evaluation: AI judge checking that the reply accurately reports the tool result and confirmation ID
+5. **Turn 5 - Follow-up:**
+   * User: "Can I get that via email?"
+   * Assistant evaluation: Exact match on tool call `sendEmail`
+
+#### cURL
+
+```bash
+curl -X POST "https://api.vapi.ai/eval" \
+  -H "Authorization: Bearer $VAPI_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Booking checkpoints",
+    "description": "Check decisions along a fixed booking path",
+    "type": "chat.mockConversation",
+    "messages": [
+      {
+        "role": "user",
+        "content": "I need to schedule an appointment"
+      },
+      {
+        "role": "assistant",
+        "judgePlan": {
+          "type": "ai",
+          "model": {
+            "provider": "openai",
+            "model": "gpt-4o",
+            "messages": [{
+              "role": "system",
+              "content": "Evaluate: {{messages[-1]}}\n\nPASS if:\n- Response acknowledges appointment request\n- Response asks for details or preferences\n\nFAIL if:\n- Response is dismissive\n- Response ignores request\n\nOutput: pass or fail"
+            }]
+          }
+        }
+      },
+      {
+        "role": "user",
+        "content": "January 20, 2027 at 2pm Pacific time"
+      },
+      {
+        "role": "assistant",
+        "judgePlan": {
+          "type": "exact",
+          "toolCalls": [{
+            "name": "bookAppointment",
+            "arguments": {
+              "date": "2027-01-20",
+              "time": "14:00"
+            }
+          }]
+        }
+      },
+      {
+        "role": "tool",
+        "content": "{\"status\": \"success\", \"confirmationId\": \"APT-12345\"}"
+      },
+      {
+        "role": "assistant",
+        "judgePlan": {
+          "type": "ai",
+          "model": {
+            "provider": "openai",
+            "model": "gpt-4.1",
+            "messages": [{
+              "role": "system",
+              "content": "Context: {{messages}}. Pass only if the last assistant message accurately reports the successful tool result and shares confirmation ID APT-12345. Otherwise fail. Respond only with pass or fail."
+            }]
+          }
+        }
+      },
+      {
+        "role": "user",
+        "content": "Can I get that via email?"
+      },
+      {
+        "role": "assistant",
+        "judgePlan": {
+          "type": "exact",
+          "toolCalls": [{
+            "name": "sendEmail"
+          }]
+        }
+      }
+    ]
+  }'
+```
+
+For API details, see [Create Eval](/api-reference/eval/eval-controller-create).
+
+### System message injection
+
+Inject system prompts mid-conversation to test dynamic behavior changes:
+
+```json
+{
+  "messages": [
+    {
+      "role": "user",
+      "content": "Hello"
+    },
+    {
+      "role": "assistant",
+      "judgePlan": {
+        "type": "regex",
+        "content": ".*help.*"
+      }
+    },
+    {
+      "role": "system",
+      "content": "You are now in urgent mode. Prioritize speed."
+    },
+    {
+      "role": "user",
+      "content": "I need immediate help"
+    },
+    {
+      "role": "assistant",
+      "judgePlan": {
+        "type": "ai",
+        "model": {
+          "provider": "openai",
+          "model": "gpt-4o",
+          "messages": [
+            {
+              "role": "system",
+              "content": "PASS if response shows urgency. FAIL if response is casual. Output: pass or fail"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
+```
+
+> **Tip**
+>
+> Keep only the context needed for each decision and choose the simplest judge that proves its requirement. Include relevant tool results. Use exit-on-failure when later checkpoints depend on an earlier one passing. Use a Simulation for the complete conversation outcome.
+
+## Step 9: Manage evaluations
+
+List and update individual Evals. Organize groups in your own tracker or automation.
+
+### List all evaluations
+
+#### Dashboard
+
+1. Navigate to **Evals** in the sidebar
+2. View all evaluations in a table with:
+   * Name and description
+   * Created date
+   * Last run status
+   * Actions (Edit, Run, Delete)
+3. Use search to filter by name
+4. Sort by date or status
+
+#### cURL
+
+```bash
+curl -X GET "https://api.vapi.ai/eval" \
+  -H "Authorization: Bearer $VAPI_API_KEY"
+```
+
+**Response:**
+
+```json
+{
+  "results": [
+    {
+      "id": "550e8400-e29b-41d4-a716-446655440000",
+      "name": "Greeting Test",
+      "description": "Verify assistant greets users appropriately",
+      "type": "chat.mockConversation",
+      "createdAt": "2024-01-15T09:30:00Z",
+      "updatedAt": "2024-01-15T09:30:00Z"
+    }
+  ],
+  "page": 1,
+  "total": 1
+}
+```
+
+For API details, see [List Evals](/api-reference/eval/list).
+
+### Update an evaluation
+
+#### Dashboard
+
+1. Navigate to **Evals** and click on an evaluation
+2. Click **Edit** button
+3. Modify conversation turns, judge plans, or settings
+4. Click **Save Changes**
+5. Previous test runs remain unchanged
+
+#### cURL
+
+```bash
+curl -X PATCH "https://api.vapi.ai/eval/550e8400-e29b-41d4-a716-446655440000" \
+  -H "Authorization: Bearer $VAPI_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Updated Greeting Test",
+    "description": "Enhanced greeting validation",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Hi there"
+      },
+      {
+        "role": "assistant",
+        "judgePlan": {
+          "type": "regex",
+          "content": "^(Hello|Hi|Hey).*"
+        }
+      }
+    ]
+  }'
+```
+
+For API details, see [Update Eval](/api-reference/eval/update).
+
+### Delete an evaluation
+
+#### Dashboard
+
+1. Navigate to **Evals**
+2. Click on an evaluation
+3. Click **Delete** button
+4. Confirm deletion
+
+> **Warning**
+>
+> Deleting an evaluation does NOT delete its run history. Past run results remain accessible.
+
+#### cURL
+
+```bash
+curl -X DELETE "https://api.vapi.ai/eval/550e8400-e29b-41d4-a716-446655440000" \
+  -H "Authorization: Bearer $VAPI_API_KEY"
+```
+
+For API details, see [Delete Eval](/api-reference/eval/delete).
+
+### View run history
+
+#### Dashboard
+
+1. Navigate to **Evals**
+2. Click on an evaluation
+3. View **Runs** tab showing:
+   * Run timestamp
+   * Target (assistant/squad)
+   * Status (pass/fail)
+   * Duration
+4. Search and paginate through your complete run history to find older runs
+5. Click any run to view detailed results
+
+> **Tip**
+>
+> To share a result, open a run and copy its URL. Anyone with access to your organization can open the link to view that same result, including older runs outside the current page.
+
+#### cURL
+
+**List all runs:**
+
+```bash
+curl -X GET "https://api.vapi.ai/eval/run" \
+  -H "Authorization: Bearer $VAPI_API_KEY"
+```
+
+**Filter by eval ID:**
+
+```bash
+curl -X GET "https://api.vapi.ai/eval/run?evalId=550e8400-e29b-41d4-a716-446655440000" \
+  -H "Authorization: Bearer $VAPI_API_KEY"
+```
+
+For API details, see [List Eval Runs](/api-reference/eval/list-runs).
+
+## Expected output
+
+### Successful run
+
+```json
+{
+  "id": "eval-run-123",
+  "evalId": "550e8400-e29b-41d4-a716-446655440000",
+  "orgId": "org-123",
+  "status": "ended",
+  "endedReason": "mockConversation.done",
+  "createdAt": "2024-01-15T09:35:00Z",
+  "updatedAt": "2024-01-15T09:35:45Z",
+  "results": [
+    {
+      "status": "pass",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Hello"
+        },
+        {
+          "role": "assistant",
+          "content": "Hello! How can I help you today?",
+          "judge": {
+            "status": "pass"
+          }
+        }
+      ]
+    }
+  ],
+  "target": {
+    "type": "assistant",
+    "assistantId": "your-assistant-id"
+  }
+}
+```
+
+**Indicators of success:**
+
+* ✅ `status` is "ended"
+* ✅ `endedReason` is "mockConversation.done"
+* ✅ `results[0].status` is "pass"
+* ✅ All `judge.status` values are "pass"
+
+### Failed run
+
+```json
+{
+  "id": "eval-run-124",
+  "status": "ended",
+  "endedReason": "mockConversation.done",
+  "results": [
+    {
+      "status": "fail",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Book an appointment for January 20, 2027 at 2pm Pacific time"
+        },
+        {
+          "role": "assistant",
+          "content": "Sure, let me help you with that.",
+          "toolCalls": [
+            {
+              "name": "bookAppointment",
+              "arguments": {
+                "date": "2027-01-20",
+                "time": "2:00 PM"
+              }
+            }
+          ],
+          "judge": {
+            "status": "fail",
+            "failureReason": "Tool call arguments mismatch. Expected time: '14:00' but got: '2:00 PM'"
+          }
+        }
+      ]
+    }
+  ]
+}
+```
+
+**Indicators of failure:**
+
+* ❌ `results[0].status` is "fail"
+* ❌ `judge.status` is "fail"
+* ❌ `judge.failureReason` provides specific details
+
+> **Note**
+>
+> Full conversation transcripts show both expected and actual values, making
+> debugging straightforward.
+
+## Common patterns
+
+### Multiple validation types in one eval
+
+Choose a judge for each checkpoint's requirement, not to include every judge type in one test. Use exact matching for required tool arguments or mandated wording, regex for a stable format, and an AI judge for a decision's meaning. Split independent questions into separate checks so a failure is easy to explain. Use a Simulation when you want to test a complete journey through different valid paths.
+
+### Test squad handoffs
+
+Validate smooth transitions between squad members:
+
+```json
+{
+  "name": "Squad Handoff Test",
+  "messages": [
+    {
+      "role": "user",
+      "content": "I need technical support"
+    },
+    {
+      "role": "assistant",
+      "judgePlan": {
+        "type": "exact",
+        "toolCalls": [
+          {
+            "name": "transferToSquadMember",
+            "arguments": {
+              "destination": "technical-support-agent"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "target": {
+    "type": "squad",
+    "squadId": "your-squad-id"
+  }
+}
+```
+
+### Regression tests
+
+Keep Evals for important behavior and issues you have fixed. For example, create
+separate Evals for formal, casual, and multilingual greetings, each with its own
+expected response or judge criterion.
+
+Run each relevant Eval after changing the greeting behavior. You can select
+individual Evals in the dashboard or use the API to run them from your own
+automation. See [test decisions with Evals](/test/evals-best-practices#turn-real-failures-into-regression-tests)
+for guidance on turning real failures into regression coverage.
+
+## Troubleshooting
+
+| Issue                   | Solution                                                                                |
+| ----------------------- | --------------------------------------------------------------------------------------- |
+| Eval always fails       | Verify exact match strings character-by-character. Consider using regex for flexibility |
+| AI judge inconsistent   | Make pass/fail criteria more specific and binary. Test with known examples              |
+| Tool calls not matching | Check argument types (string vs number). Ensure exact spelling of function names        |
+| Run stuck in "running"  | Verify assistant configuration. Check for errors in assistant's tools or prompts        |
+| Timeout errors          | Reduce conversation length or simplify evaluations. Check assistant response times      |
+| Regex not matching      | Test regex patterns separately. Remember to escape special characters like `.` or `?`   |
+| Empty results array     | Check `endedReason` field. Assistant may have encountered an error before completion    |
+| Missing judge results   | Verify `judgePlan` is properly configured in assistant messages                         |
+
+### Common errors
+
+**"mockConversation.done" not reached:**
+
+* Check `endedReason` for actual error (e.g., "assistant-error", "pipeline-error-openai-llm-failed")
+* Verify assistant configuration (model, voice, tools)
+* Check API key validity and rate limits
+
+**Judge validation fails unexpectedly:**
+
+* Review actual vs expected output in `failureReason`
+* For exact match: Check for extra spaces, punctuation, or case differences
+* For regex: Test pattern with online regex validators
+* For AI judge: Verify prompt clarity and binary pass/fail logic
+
+**Tool calls not validated:**
+
+* Ensure tool is properly configured in assistant
+* Check argument types match exactly (string "14:00" vs number 14)
+* Verify tool function names are spelled correctly
+
+> **Warning**
+>
+> If you see `endedReason: "assistant-error"`, your assistant configuration has
+> issues. Test the assistant manually first before running evals.
+
+## Next steps
+
+#### [Advanced testing strategies](/observability/evals-advanced)
+
+Learn testing patterns, best practices, and CI/CD integration
+
+#### [Assistants guide](/assistants/quickstart)
+
+Create and configure assistants to test
+
+#### [Tools documentation](/tools/custom-tools)
+
+Build Function tools and validate their behavior
+
+#### [Eval API reference](/api-reference/eval/eval-controller-create)
+
+Complete API documentation for evals
+
+## Tips for success
+
+> **Tip**
+>
+> **Best practices for reliable testing:** - Start simple with exact matches,
+> then add complexity - One behavior per evaluation turn keeps tests focused -
+> Use descriptive names that explain what's being tested - Test both happy paths
+> and edge cases - Version control your evals alongside assistant configs - Run
+> critical tests first to fail fast - Review failure reasons promptly and
+> iterate - Document why each test exists (use descriptions)
+
+## Get help
+
+Need assistance? Try these resources:
+
+* [Eval API Reference](/api-reference/eval/eval-controller-create)
+* [Discord Community](https://discord.gg/v5Ee6FhAZt)
+* [Support](/support)

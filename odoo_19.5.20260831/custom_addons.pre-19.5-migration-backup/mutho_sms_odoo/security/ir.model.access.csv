@@ -1,6 +1,0 @@
-id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
-access_mutho_sms_service_user,Access mutho.sms.service User,model_mutho_sms_service,group_mutho_sms_user,1,0,0,0
-access_mutho_sms_service_manager,Access mutho.sms.service Manager,model_mutho_sms_service,group_mutho_sms_manager,1,1,1,1
-access_mutho_sms_log_user,Access mutho.sms.log User,model_mutho_sms_log,group_mutho_sms_user,1,0,0,0
-access_mutho_sms_log_manager,Access mutho.sms.log Manager,model_mutho_sms_log,group_mutho_sms_manager,1,1,1,1
-access_mutho_sms_send_wizard_user,Access mutho.sms.send.wizard User,model_mutho_sms_send_wizard,group_mutho_sms_user,1,1,1,1

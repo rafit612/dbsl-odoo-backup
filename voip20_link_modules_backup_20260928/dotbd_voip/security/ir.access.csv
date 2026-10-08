@@ -1,0 +1,13 @@
+id,name,model_id,group_id/id,operation,domain
+dotbd_voip_call_rule_own,Calls: own calls only,dotbd.voip.call,dotbd_voip.group_voip_user,cru,"[('user_id', '=', user.id)]"
+dotbd_voip_call_rule_all,Calls: all calls,dotbd.voip.call,dotbd_voip.group_voip_officer,cru,
+dotbd_voip_call_rule_all_1,Calls: all calls,dotbd.voip.call,dotbd_voip.group_voip_manager,crud,
+dotbd_voip_call_rule_company,Calls: multi-company,dotbd.voip.call,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"
+access_dotbd_voip_provider_user,dotbd.voip.provider user,dotbd.voip.provider,dotbd_voip.group_voip_user,r,
+access_dotbd_voip_provider_manager,dotbd.voip.provider manager,dotbd.voip.provider,dotbd_voip.group_voip_manager,crud,
+dotbd_voip_provider_rule_company,VoIP providers: multi-company,dotbd.voip.provider,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"
+access_dotbd_voip_desk_phone_user,dotbd.voip.desk.phone user,dotbd.voip.desk.phone,dotbd_voip.group_voip_user,r,
+access_dotbd_voip_desk_phone_manager,dotbd.voip.desk.phone manager,dotbd.voip.desk.phone,dotbd_voip.group_voip_manager,crud,
+dotbd_voip_desk_phone_rule_company,Desk phones: multi-company,dotbd.voip.desk.phone,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"
+access_dotbd_voip_call_tag_user,dotbd.voip.call.tag user,dotbd.voip.call.tag,dotbd_voip.group_voip_user,r,
+access_dotbd_voip_call_tag_manager,dotbd.voip.call.tag manager,dotbd.voip.call.tag,dotbd_voip.group_voip_manager,crud,

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- No implied_ids to base groups: extra rights for chosen internal users. -->
+    <record id="group_kormi_recorder" model="res.groups">
+        <field name="name">kormiDotHRM: Record meetings</field>
+        <field name="comment">Can start and stop recording a call from Odoo web. Recordings are private to the recorder until shared.</field>
+    </record>
+
+    <record id="group_kormi_recording_manager" model="res.groups">
+        <field name="name">kormiDotHRM: Manage all meeting recordings</field>
+        <field name="comment">Sees every meeting recording; can share its link, download it and delete it (to free disk space).</field>
+    </record>
+
+    <!-- kormiDotHRM administrators manage recordings too. -->
+    <record id="dotbd_kormi_hr.group_kormi_admin" model="res.groups">
+        <field name="implied_ids" eval="[(4, ref('group_kormi_recording_manager'))]"/>
+    </record>
+</odoo>

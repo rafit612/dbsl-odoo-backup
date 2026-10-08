@@ -177,3 +177,57 @@ class TestNotifications(HttpCase):
 
         marked = self._call(self.staff_user.login, '/kormi/api/v1/notifications/read', {'all': True})
         self.assertGreaterEqual(marked['data']['marked'], 1)
+
+    def test_feed_tabs(self):
+        leave = self._request()
+        login = self.boss_user.login
+        path = '/kormi/api/v1/notifications/feed'
+        leave_tab = self._call(login, path, {'tab': 'leave'})['data']
+        self.assertIn(leave.id, [n.get('leave_id') for n in leave_tab['notifications']])
+        self.assertTrue(all(n['category'] == 'leave' for n in leave_tab['notifications']))
+        # General is everything — the default tab.
+        general = self._call(login, path, {'tab': 'general'})['data']
+        self.assertIn(leave.id, [n.get('leave_id') for n in general['notifications']])
+        keys = [t['key'] for t in leave_tab['tabs']]
+        self.assertEqual(keys[:2], ['general', 'leave'])
+        counts = leave_tab['unread_by_tab']
+        self.assertTrue(set(keys) <= set(counts))
+        self.assertGreaterEqual(counts['leave'], 1)
+        self.assertEqual(counts['general'], leave_tab['unread'])
+
+        # Mark all read on the Leave tab clears it, and General with it.
+        self._call(login, '/kormi/api/v1/notifications/read', {'all': True, 'tab': 'leave'})
+        after = self._call(login, path, {'tab': 'leave'})['data']
+        self.assertEqual(after['unread_by_tab']['leave'], 0)
+
+    def test_odoo_inbox_and_activities(self):
+        """What Odoo itself tells the person shows up, sorted into its tab."""
+        self.boss_user.notification_type = 'inbox'
+        leave = self._request()
+        leave.sudo().message_post(body='Please look at this one',
+                                  partner_ids=self.boss_user.partner_id.ids,
+                                  message_type='comment', subtype_xmlid='mail.mt_comment')
+        path = '/kormi/api/v1/notifications/feed'
+        feed = self._call(self.boss_user.login, path, {'tab': 'leave'})['data']
+        inbox = [n for n in feed['notifications'] if n['kind'] == 'odoo_message']
+        self.assertTrue(inbox, feed['notifications'])
+        self.assertEqual(inbox[0]['model'], 'hr.leave')
+        self.assertIn('Please look', inbox[0]['body'])
+        self.assertFalse(inbox[0]['read'])
+        self.assertGreaterEqual(feed['unread_by_tab']['leave'], 1)
+        self._call(self.boss_user.login, '/kormi/api/v1/notifications/read',
+                   {'ids': [inbox[0]['id']]})
+        notif = self.env['mail.notification'].sudo().browse(int(inbox[0]['id'][1:]))
+        self.assertTrue(notif.is_read, 'read in the app = read in Odoo')
+        # An Odoo activity assigned to the boss is listed as a to-do.
+        self.env['mail.activity'].sudo().create({
+            'res_model_id': self.env['ir.model']._get_id('hr.leave'),
+            'res_id': leave.id, 'user_id': self.boss_user.id,
+            'activity_type_id': self.env.ref('mail.mail_activity_data_todo').id,
+            'summary': 'Check the dates'})
+        feed = self._call(self.boss_user.login, path, {})['data']
+        todo = [n for n in feed['notifications'] if n['kind'] == 'odoo_activity']
+        self.assertIn('Check the dates', [n['title'] for n in todo])
+        # Someone else's inbox never leaks.
+        staff = self._call(self.staff_user.login, path, {})['data']
+        self.assertNotIn('Check the dates', [n['title'] for n in staff['notifications']])

@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_kormi_call_recording_list" model="ir.ui.view">
+        <field name="name">kormi.call.recording.list</field>
+        <field name="model">kormi.call.recording</field>
+        <field name="arch" type="xml">
+            <list create="0">
+                <field name="name"/>
+                <field name="channel_id"/>
+                <field name="recorder_id"/>
+                <field name="start_dt"/>
+                <field name="duration" string="Seconds"/>
+                <field name="file_size" string="Size (bytes)" sum="Disk used"/>
+                <field name="shared_user_ids" widget="many2many_tags"/>
+                <field name="state" widget="badge"
+                       decoration-success="state == 'done'" decoration-danger="state == 'failed'"
+                       decoration-warning="state == 'recording'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_kormi_call_recording_form" model="ir.ui.view">
+        <field name="name">kormi.call.recording.form</field>
+        <field name="model">kormi.call.recording</field>
+        <field name="arch" type="xml">
+            <form create="0">
+                <header>
+                    <field name="can_manage" invisible="1"/>
+                    <button name="action_download" type="object" string="Download" class="btn-primary"
+                            invisible="not can_manage or state != 'done'"/>
+                    <button name="action_open_link" type="object" string="Open share link"
+                            invisible="not can_manage or state != 'done'"/>
+                    <button name="action_new_link" type="object" string="New public link"
+                            invisible="not can_manage or link_access != 'public'"
+                            confirm="The current public link stops working. Continue?"/>
+                </header>
+                <sheet>
+                    <field name="is_mine" invisible="1"/>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="not can_manage"/></h1>
+                    </div>
+                    <field name="player_html" nolabel="1" readonly="1"/>
+                    <group>
+                        <group>
+                            <field name="channel_id" readonly="1"/>
+                            <field name="recorder_id" readonly="1"/>
+                            <field name="state" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="start_dt" readonly="1"/>
+                            <field name="duration" readonly="1" string="Length (s)"/>
+                            <field name="file_size" readonly="1"/>
+                        </group>
+                    </group>
+                    <group string="Sharing" invisible="not can_manage">
+                        <field name="shared_user_ids" widget="many2many_tags"
+                               options="{'no_create': True}"/>
+                        <field name="link_access" widget="radio"/>
+                        <field name="share_url" widget="CopyClipboardChar" readonly="1"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_kormi_call_recording" model="ir.actions.act_window">
+        <field name="name">Meeting Recordings</field>
+        <field name="res_model">kormi.call.recording</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('state', '!=', 'recording')]</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No recordings yet</p>
+            <p>People with the "Record meetings" right can record a call from its call
+               bar in Discuss. A recording stays private until its recorder shares it.
+               Delete old recordings here to free disk space.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_kormi_call_recording" name="Meeting Recordings"
+              parent="mail.menu_root_discuss" action="action_kormi_call_recording"
+              sequence="40" groups="base.group_user"/>
+</odoo>

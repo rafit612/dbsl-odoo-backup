@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Odoo requires every live chat to have an operator. Conversations waiting for a
+         free agent use this placeholder: it has no user and never joins the chat. -->
+    <record id="partner_messenger_pool" model="res.partner">
+        <field name="name">Waiting for an agent</field>
+        <field name="comment">Placeholder operator for Meta Connect conversations in the Unassigned pool. Do not delete.</field>
+    </record>
+</odoo>

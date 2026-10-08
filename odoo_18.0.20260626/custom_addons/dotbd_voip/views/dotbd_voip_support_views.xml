@@ -1,0 +1,528 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="dotbd_voip_request_view_list" model="ir.ui.view">
+        <field name="name">dotbd.voip.request.list</field>
+        <field name="model">dotbd.voip.request</field>
+        <field name="arch" type="xml">
+            <list decoration-success="state == 'done'" decoration-warning="state == 'new'">
+                <field name="request_id" string="Request ID"/>
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="phone_number"/>
+                <field name="request_type"/>
+                <field name="department_id" optional="show"/>
+                <field name="assigned_user_id" widget="many2one_avatar_user"/>
+                <field name="state" widget="badge"/>
+                <field name="crm_lead_ref" optional="hide"/>
+                <field name="create_date" string="Received"/>
+            </list>
+        </field>
+    </record>
+    <record id="dotbd_voip_request_view_form" model="ir.ui.view">
+        <field name="name">dotbd.voip.request.form</field>
+        <field name="model">dotbd.voip.request</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_start" type="object" string="Start Working" class="btn-primary"
+                            invisible="state != 'assigned' and state != 'new'"/>
+                    <button name="action_done" type="object" string="Mark Done"
+                            invisible="state == 'done' or state == 'cancelled'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="new,assigned,in_progress,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <label for="request_id" string="Request ID"/>
+                        <h1><field name="request_id" readonly="1"/></h1>
+                        <field name="name"/>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="partner_id"/>
+                            <field name="phone_number"/>
+                            <field name="request_type"/>
+                            <field name="call_id"/>
+                        </group>
+                        <group>
+                            <field name="department_id"/>
+                            <field name="assigned_user_id" widget="many2one_avatar_user"/>
+                            <field name="sale_order_ref"/>
+                            <field name="crm_lead_ref"/>
+                            <field name="notification_channel_id"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Summary"><field name="summary"/><field name="customer_response" readonly="1"/></page>
+                        <page string="Transcript"><field name="transcript" readonly="1"/></page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="action_dotbd_voip_request" model="ir.actions.act_window">
+        <field name="name">Customer Requests</field>
+        <field name="res_model">dotbd.voip.request</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_my_requests': 1}</field>
+    </record>
+    <record id="dotbd_voip_request_view_search" model="ir.ui.view">
+        <field name="name">dotbd.voip.request.search</field>
+        <field name="model">dotbd.voip.request</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="request_id" string="Request ID"/>
+                <field name="name"/>
+                <field name="phone_number"/>
+                <field name="partner_id"/>
+                <field name="assigned_user_id"/>
+                <filter name="my_requests" string="My Requests" domain="[('assigned_user_id', '=', uid)]"/>
+                <filter name="open" string="Open" domain="[('state', 'not in', ('done', 'cancelled'))]"/>
+                <group>
+                    <filter name="group_department" string="Department" context="{'group_by': 'department_id'}"/>
+                    <filter name="group_assignee" string="Assigned Agent" context="{'group_by': 'assigned_user_id'}"/>
+                    <filter name="group_type" string="Request Type" context="{'group_by': 'request_type'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="dotbd_voip_department_view_list" model="ir.ui.view">
+        <field name="name">dotbd.voip.department.list</field>
+        <field name="model">dotbd.voip.department</field>
+        <field name="arch" type="xml">
+            <list><field name="sequence" widget="handle"/><field name="name"/><field name="member_ids" widget="many2many_tags"/><field name="external_transfer_number" optional="hide" groups="dotbd_voip.group_voip_manager"/><field name="external_transfer_priority" optional="hide" groups="dotbd_voip.group_voip_manager"/><field name="company_id" groups="base.group_multi_company"/></list>
+        </field>
+    </record>
+    <record id="dotbd_voip_department_view_form" model="ir.ui.view">
+        <field name="name">dotbd.voip.department.form</field>
+        <field name="model">dotbd.voip.department</field>
+        <field name="arch" type="xml">
+            <form><sheet><group><field name="name"/><field name="sequence"/><field name="member_ids" widget="many2many_tags"/><field name="company_id" groups="base.group_multi_company"/></group><group string="External call forwarding" groups="dotbd_voip.group_voip_manager"><field name="external_transfer_number"/><field name="external_transfer_numbers"/><field name="external_transfer_priority"/><field name="external_transfer_after_hours"/></group></sheet></form>
+        </field>
+    </record>
+    <record id="action_dotbd_voip_department" model="ir.actions.act_window">
+        <field name="name">Support Departments</field>
+        <field name="res_model">dotbd.voip.department</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="dotbd_voip_language_view_list" model="ir.ui.view">
+        <field name="name">dotbd.voip.language.list</field>
+        <field name="model">dotbd.voip.language</field>
+        <field name="arch" type="xml">
+            <list><field name="sequence" widget="handle"/><field name="name"/><field name="native_name"/>
+                <field name="code"/><field name="provider_locale" optional="show"/><field name="category"/>
+                <field name="support_level"/><field name="provider_note" optional="hide"/>
+                <field name="company_id" groups="base.group_multi_company"/><field name="active"/></list>
+        </field>
+    </record>
+    <record id="dotbd_voip_language_view_form" model="ir.ui.view">
+        <field name="name">dotbd.voip.language.form</field>
+        <field name="model">dotbd.voip.language</field>
+        <field name="arch" type="xml">
+            <form><sheet>
+                <div class="oe_title"><h1><field name="name"/></h1></div>
+                <group><group><field name="native_name"/><field name="code"/><field name="provider_locale"/>
+                    <field name="category"/><field name="support_level"/></group>
+                    <group><field name="active"/><field name="sequence"/><field name="company_id"/>
+                        <field name="preferred_live_model_id"/><field name="provider_note"/></group></group>
+                <div class="alert alert-info" role="alert">Provider-listed languages are still model-specific. Keep regional varieties in Pilot until native speakers validate transcripts and call answers. Human-only languages route to assigned agents and are never sent to the AI voice assistant.</div>
+                <group string="AI Language Guidance"><field name="ai_instructions" placeholder="Example: Mirror local wording when confident; confirm names, numbers, products and quantities; ask once if unclear, then offer a human agent. Avoid stereotypes and private customer data."/></group>
+            </sheet></form>
+        </field>
+    </record>
+    <record id="action_dotbd_voip_language" model="ir.actions.act_window">
+        <field name="name">AI and IVR Languages</field><field name="res_model">dotbd.voip.language</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_active': 1}</field>
+    </record>
+    <record id="dotbd_voip_language_view_search" model="ir.ui.view">
+        <field name="name">dotbd.voip.language.search</field>
+        <field name="model">dotbd.voip.language</field>
+        <field name="arch" type="xml">
+            <search><field name="name"/><field name="native_name"/><field name="code"/>
+                <filter name="active" string="Enabled" domain="[('active', '=', True)]"/>
+                <filter name="pilots" string="Pilot Languages" domain="[('support_level', '=', 'pilot')]"/>
+                <filter name="human_only" string="Human Only" domain="[('support_level', '=', 'human_only')]"/>
+                <group><filter name="group_category" string="Category" context="{'group_by': 'category'}"/>
+                    <filter name="group_support" string="AI Support" context="{'group_by': 'support_level'}"/></group>
+            </search>
+        </field>
+    </record>
+
+    <record id="dotbd_voip_ivr_menu_view_list" model="ir.ui.view">
+        <field name="name">dotbd.voip.ivr.menu.list</field>
+        <field name="model">dotbd.voip.ivr.menu</field>
+        <field name="arch" type="xml">
+            <list><field name="sequence" widget="handle"/><field name="name"/><field name="menu_type"/>
+                <field name="language_id"/><field name="company_id" groups="base.group_multi_company"/><field name="active"/></list>
+        </field>
+    </record>
+    <record id="dotbd_voip_ivr_menu_view_form" model="ir.ui.view">
+        <field name="name">dotbd.voip.ivr.menu.form</field>
+        <field name="model">dotbd.voip.ivr.menu</field>
+        <field name="arch" type="xml">
+            <form><sheet>
+                <div class="oe_title"><h1><field name="name"/></h1></div>
+                <group><group><field name="company_id"/><field name="active"/>
+                    <field name="sequence"/><field name="menu_type"/></group>
+                    <group invisible="menu_type != 'topic'"><field name="language_id"
+                        domain="[('active', '=', True), '|', ('company_id', '=', False), ('company_id', '=', company_id)]"/></group></group>
+                <group string="Caller hears this prompt"><field name="prompt_binary" filename="prompt_filename"/>
+                    <field name="prompt_filename" invisible="1"/></group>
+                <div class="alert alert-info" role="alert">Upload a WAV prompt naming each choice with one keypad digit from 0 to 9. Each menu has at most ten choices; update the prompt when enabling or disabling a language. Add one topic menu per AI language. Languages marked Human Only need an assigned department or agents and go directly to the human queue. Test Pilot languages with native speakers before production.</div>
+                <field name="option_ids">
+                    <list editable="bottom"><field name="digit"/><field name="name"/>
+                        <field name="target_language_id" column_invisible="parent.menu_type != 'language'"
+                            domain="[('active', '=', True), '|', ('company_id', '=', False), ('company_id', '=', parent.company_id)]"/>
+                        <field name="department_id" column_invisible="parent.menu_type == 'topic'"/>
+                        <field name="agent_ids" widget="many2many_tags" column_invisible="parent.menu_type == 'topic'"/>
+                    </list>
+                </field>
+            </sheet></form>
+        </field>
+    </record>
+    <record id="action_dotbd_voip_ivr_menu" model="ir.actions.act_window">
+        <field name="name">Caller Menus (IVR)</field><field name="res_model">dotbd.voip.ivr.menu</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="dotbd_voip_ai_knowledge_view_list" model="ir.ui.view">
+        <field name="name">dotbd.voip.ai.knowledge.list</field>
+        <field name="model">dotbd.voip.ai.knowledge</field>
+        <field name="arch" type="xml">
+            <list><field name="sequence" widget="handle"/><field name="name"/><field name="company_id" groups="base.group_multi_company"/><field name="active"/></list>
+        </field>
+    </record>
+    <record id="dotbd_voip_ai_knowledge_view_form" model="ir.ui.view">
+        <field name="name">dotbd.voip.ai.knowledge.form</field>
+        <field name="model">dotbd.voip.ai.knowledge</field>
+        <field name="arch" type="xml">
+            <form><sheet><group><field name="name"/><field name="sequence"/><field name="company_id" groups="base.group_multi_company"/><field name="active"/></group><group string="Upload a knowledge file"><field name="document_file" filename="document_filename"/><field name="document_filename" invisible="1"/><div class="text-muted">Markdown (.md), TXT or text-based PDF up to 8 MB. Odoo extracts its text into the knowledge content below.</div></group><group string="Extracted or written content"><field name="content" placeholder="Paste approved support guidance or policy text here, or upload a supported file above."/></group></sheet></form>
+        </field>
+    </record>
+    <record id="action_dotbd_voip_ai_knowledge" model="ir.actions.act_window">
+        <field name="name">AI Knowledge and Policy</field>
+        <field name="res_model">dotbd.voip.ai.knowledge</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="dotbd_voip_ai_policy_view_list" model="ir.ui.view">
+        <field name="name">dotbd.voip.ai.policy.list</field>
+        <field name="model">dotbd.voip.ai.policy</field>
+        <field name="arch" type="xml">
+            <list><field name="sequence" widget="handle"/><field name="name"/><field name="policy_type"/><field name="company_id" groups="base.group_multi_company"/><field name="active"/></list>
+        </field>
+    </record>
+    <record id="dotbd_voip_ai_policy_view_form" model="ir.ui.view">
+        <field name="name">dotbd.voip.ai.policy.form</field>
+        <field name="model">dotbd.voip.ai.policy</field>
+        <field name="arch" type="xml">
+            <form><sheet><group><field name="name"/><field name="sequence"/><field name="policy_type"/><field name="company_id" groups="base.group_multi_company"/><field name="active"/></group><group string="Upload a policy file"><field name="document_file" filename="document_filename"/><field name="document_filename" invisible="1"/><div class="text-muted">Markdown (.md), TXT or text-based PDF up to 8 MB. Odoo extracts its text into the policy content below.</div></group><group string="Extracted or written policy"><field name="content" placeholder="Write the rules the AI must follow, or upload a supported file above."/></group></sheet></form>
+        </field>
+    </record>
+    <record id="action_dotbd_voip_ai_policy" model="ir.actions.act_window">
+        <field name="name">AI Quotation and Support Policies</field>
+        <field name="res_model">dotbd.voip.ai.policy</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="dotbd_voip_audio_prompt_view_list" model="ir.ui.view">
+        <field name="name">dotbd.voip.audio.prompt.list</field>
+        <field name="model">dotbd.voip.audio.prompt</field>
+        <field name="arch" type="xml">
+            <list><field name="sequence" widget="handle"/><field name="name"/><field name="audio_type"/><field name="audio_slot"/><field name="audio_filename"/><field name="company_id" groups="base.group_multi_company"/><field name="active"/></list>
+        </field>
+    </record>
+    <record id="dotbd_voip_audio_prompt_view_form" model="ir.ui.view">
+        <field name="name">dotbd.voip.audio.prompt.form</field>
+        <field name="model">dotbd.voip.audio.prompt</field>
+        <field name="arch" type="xml">
+            <form><sheet><group><field name="name"/><field name="sequence"/><field name="audio_type"/><field name="audio_slot"/><field name="company_id" groups="base.group_multi_company"/><field name="active"/><field name="notes"/></group><group string="Generate AI voice audio" invisible="audio_slot not in ['ai_greeting', 'busy_ai', 'closed_ai', 'outbound_opening_bn', 'outbound_opening_en', 'outbound_closing_bn', 'outbound_closing_en', 'outbound_closing_other']"><field name="ai_script"/><button name="action_generate_ai_audio" type="object" string="Generate and Save WAV" class="btn-primary"/></group><group string="Upload or replace the audio"><field name="audio_binary" filename="audio_filename"/><field name="audio_filename" invisible="1"/></group></sheet></form>
+        </field>
+    </record>
+    <record id="action_dotbd_voip_audio_prompt" model="ir.actions.act_window">
+        <field name="name">Greetings and Call Audio</field>
+        <field name="res_model">dotbd.voip.audio.prompt</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="dotbd_voip_recording_cleanup_wizard_view_form" model="ir.ui.view">
+        <field name="name">dotbd.voip.recording.cleanup.wizard.form</field>
+        <field name="model">dotbd.voip.recording.cleanup.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Delete Call Recordings">
+                <group>
+                    <field name="company_id" groups="base.group_multi_company"/>
+                    <field name="date_from"/>
+                    <field name="date_to"/>
+                    <field name="matching_count" readonly="1" string="Matching recordings"/>
+                </group>
+                <div class="alert alert-info" role="alert">
+                    This removes audio attachments for recordings made from the selected start date through the end date.
+                    Call records, notes and transcripts are kept.
+                </div>
+                <footer>
+                    <button name="action_delete_recordings" type="object" string="Delete Matching Recordings"
+                            class="btn-danger" confirm="Delete the matching call audio files? This cannot be undone."/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="action_dotbd_voip_recording_cleanup" model="ir.actions.act_window">
+        <field name="name">Delete Recordings by Date</field>
+        <field name="res_model">dotbd.voip.recording.cleanup.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <record id="dotbd_voip_outbound_call_view_list" model="ir.ui.view">
+        <field name="name">dotbd.voip.outbound.call.list</field>
+        <field name="model">dotbd.voip.outbound.call</field>
+        <field name="arch" type="xml">
+            <list decoration-danger="state == 'failed'" decoration-success="state == 'completed'"
+                  decoration-muted="state == 'done'">
+                <header>
+                    <button name="action_fix_stuck_queue" type="object" string="Fix Queue" display="always"
+                            class="btn-secondary" groups="dotbd_voip.group_voip_manager"
+                            help="Close calls that never reported an end and retry calls that keep missing their time."/>
+                </header>
+                <field name="scheduled_at" string="Scheduled"/>
+                <field name="create_date" string="Queued" optional="hide"/>
+                <field name="event_type"/>
+                <field name="partner_id"/>
+                <field name="phone_number"/>
+                <field name="source_ref"/>
+                <field name="state" widget="badge"/>
+                <field name="pending_reason" optional="show"/>
+                <field name="error_title" optional="show" string="Problem"/>
+                <field name="verification_status" widget="badge" optional="show"/>
+                <field name="quotation_decision" widget="badge" optional="show"/>
+                <field name="appointment_decision" widget="badge" optional="show"/>
+                <field name="attempt_count"/>
+                <button name="action_done" type="object" icon="fa-check" title="Mark done"
+                        invisible="state not in ['queued', 'ready', 'failed']" groups="dotbd_voip.group_voip_manager"/>
+                <button name="action_force_send" type="object" icon="fa-paper-plane" title="Force to Send"
+                        invisible="state not in ['queued', 'ready']" groups="dotbd_voip.group_voip_manager"/>
+                <button name="action_retry" type="object" icon="fa-refresh" title="Retry"
+                        invisible="state != 'failed'" groups="dotbd_voip.group_voip_manager"/>
+                <button name="action_restore_to_queue" type="object" icon="fa-undo" title="Restore to Queue"
+                        invisible="state != 'cancelled'" groups="dotbd_voip.group_voip_manager"/>
+            </list>
+        </field>
+    </record>
+    <record id="dotbd_voip_outbound_call_view_form" model="ir.ui.view">
+        <field name="name">dotbd.voip.outbound.call.form</field>
+        <field name="model">dotbd.voip.outbound.call</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_fix_and_retry" type="object" string="Fix and Retry" class="btn-primary"
+                            invisible="state != 'failed'" groups="dotbd_voip.group_voip_manager"/>
+                    <button name="action_retry" type="object" string="Retry" class="btn-primary"
+                            invisible="state != 'failed'" groups="dotbd_voip.group_voip_manager"/>
+                    <button name="action_force_send" type="object" string="Force to Send" class="btn-primary"
+                            invisible="state not in ['queued', 'ready']" groups="dotbd_voip.group_voip_manager"/>
+                    <button name="action_restore_to_queue" type="object" string="Restore to Queue" class="btn-primary"
+                            invisible="state != 'cancelled'" groups="dotbd_voip.group_voip_manager"/>
+                    <button name="action_cancel" type="object" string="Cancel Call" invisible="state != 'queued' and state != 'ready'"/>
+                    <button name="action_done" type="object" string="Done" class="btn-secondary"
+                            invisible="state not in ['queued', 'ready', 'failed']" groups="dotbd_voip.group_voip_manager"/>
+                    <field name="state" widget="statusbar" statusbar_visible="queued,ready,sent,completed,failed,cancelled,done"/>
+                </header>
+                <sheet>
+                    <div class="alert alert-danger" role="alert" invisible="not last_error">
+                        <strong><field name="error_title" readonly="1"/></strong><br/>
+                        <field name="error_help" readonly="1"/>
+                    </div>
+                    <field name="error_needs_settings" invisible="1"/>
+                    <div class="oe_title"><h1><field name="name"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="event_type"/>
+                            <field name="partner_id"/>
+                            <field name="phone_number"/>
+                            <field name="source_ref"/>
+                            <field name="scheduled_at"/>
+                            <field name="pending_reason" invisible="not pending_reason"/>
+                            <field name="force_send" invisible="not force_send" groups="dotbd_voip.group_voip_manager"/>
+                        </group>
+                        <group>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="create_date"/>
+                            <field name="call_started"/>
+                            <field name="call_finished_at" invisible="not call_finished_at"/>
+                            <field name="pbx_provider_id" invisible="not pbx_provider_id" groups="dotbd_voip.group_voip_manager"/>
+                            <field name="pbx_billsec" invisible="not pbx_provider_id" groups="dotbd_voip.group_voip_manager"/>
+                            <field name="external_call_id" invisible="not external_call_id"/>
+                            <field name="external_call_status" invisible="not external_call_id"/>
+                            <field name="attempt_count"/>
+                            <field name="verification_status" invisible="event_type != 'order_verification'"/>
+                            <field name="verification_digit" invisible="event_type != 'order_verification'"/>
+                            <field name="quotation_decision" invisible="event_type != 'sale_lifecycle'"/>
+                            <field name="appointment_decision" invisible="event_type != 'appointment_confirmation'"/>
+                        </group>
+                    </group>
+                    <group string="Call message and generated audio"><field name="call_language"/><field name="script_text"/><field name="opening_prompt_id"/><field name="audio_binary" filename="audio_filename"/><field name="audio_filename" invisible="1"/><field name="closing_prompt_id"/></group>
+                    <group string="PBX cost snapshot" groups="dotbd_voip.group_voip_manager">
+                        <field name="cost_snapshot_ids" readonly="1">
+                            <list create="0" edit="0" delete="0">
+                                <field name="provider_id"/><field name="destination_country_id"/>
+                                <field name="destination_type"/><field name="actual_seconds"/>
+                                <field name="billed_seconds"/><field name="status"/>
+                                <field name="cost_company_amount"/>
+                            </list>
+                        </field>
+                    </group>
+                    <group string="Vapi call transcript" invisible="not external_transcript">
+                        <field name="external_transcript" nolabel="1"/>
+                    </group>
+                    <group string="Asterisk call recording" invisible="not recording_attachment_id">
+                        <field name="recording_attachment_id" widget="dotbd_voip_audio" nolabel="1"/>
+                    </group>
+                    <group string="Vapi call recording" invisible="not external_recording_attachment_id">
+                        <field name="external_recording_attachment_id" widget="dotbd_voip_audio" nolabel="1"/>
+                    </group>
+                    <group string="Technical error (for your developer)" invisible="not last_error"><field name="last_error" nolabel="1"/></group>
+                    <field name="event_key" invisible="1"/>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="action_dotbd_voip_outbound_call" model="ir.actions.act_window">
+        <field name="name">Automated Outbound Calls</field>
+        <field name="res_model">dotbd.voip.outbound.call</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'create': False}</field>
+    </record>
+
+    <record id="dotbd_voip_product_rule_view_list" model="ir.ui.view">
+        <field name="name">dotbd.voip.product.rule.list</field>
+        <field name="model">dotbd.voip.product.rule</field>
+        <field name="arch" type="xml">
+            <list><field name="sequence" widget="handle"/><field name="name"/><field name="product_ref"/><field name="quantity_multiple"/><field name="company_id" groups="base.group_multi_company"/><field name="active"/></list>
+        </field>
+    </record>
+    <record id="dotbd_voip_product_rule_view_form" model="ir.ui.view">
+        <field name="name">dotbd.voip.product.rule.form</field>
+        <field name="model">dotbd.voip.product.rule</field>
+        <field name="arch" type="xml">
+            <form><sheet><group><field name="name"/><field name="sequence"/><field name="product_ref"/><field name="quantity_multiple"/><field name="company_id" groups="base.group_multi_company"/><field name="active"/></group></sheet></form>
+        </field>
+    </record>
+    <record id="action_dotbd_voip_product_rule" model="ir.actions.act_window">
+        <field name="name">AI Quotation Rules</field>
+        <field name="res_model">dotbd.voip.product.rule</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="dotbd_voip_ai_memory_view_list" model="ir.ui.view">
+        <field name="name">dotbd.voip.ai.memory.list</field>
+        <field name="model">dotbd.voip.ai.memory</field>
+        <field name="arch" type="xml">
+            <list decoration-muted="not approved">
+                <field name="name"/><field name="language"/><field name="question"/>
+                <field name="approved"/><field name="active"/><field name="hit_count"/>
+                <field name="last_used"/><field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+    <record id="dotbd_voip_ai_memory_view_form" model="ir.ui.view">
+        <field name="name">dotbd.voip.ai.memory.form</field>
+        <field name="model">dotbd.voip.ai.memory</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <div class="oe_title"><label for="name"/><h1><field name="name"/></h1></div>
+                    <group>
+                        <field name="company_id" groups="base.group_multi_company"/>
+                        <field name="language" placeholder="auto, en, bn, bn-BD, syl"/><field name="approved"/>
+                        <field name="active"/><field name="hit_count" readonly="1"/>
+                        <field name="last_used" readonly="1"/>
+                    </group>
+                    <group><field name="question"/><field name="answer"/></group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_dotbd_voip_ai_memory" model="ir.actions.act_window">
+        <field name="name">AI Learning Memory</field>
+        <field name="res_model">dotbd.voip.ai.memory</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <record id="dotbd_voip_ai_memory_import_view_form" model="ir.ui.view">
+        <field name="name">dotbd.voip.ai.memory.import.form</field>
+        <field name="model">dotbd.voip.ai.memory.import</field>
+        <field name="arch" type="xml">
+            <form string="AI Memory Import and Export">
+                <group>
+                    <field name="company_id" groups="base.group_multi_company"/>
+                    <field name="import_file" filename="import_filename"/>
+                    <field name="import_filename" invisible="1"/>
+                </group>
+                <footer>
+                    <button name="action_import" type="object" string="Import Memory" class="btn-primary"/>
+                    <button name="action_export" type="object" string="Download Memory" class="btn-secondary"/>
+                    <button string="Cancel" special="cancel" class="btn-link"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="action_dotbd_voip_ai_memory_import" model="ir.actions.act_window">
+        <field name="name">Import / Export AI Memory</field>
+        <field name="res_model">dotbd.voip.ai.memory.import</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+    <record id="dotbd_voip_sms_log_view_list" model="ir.ui.view">
+        <field name="name">dotbd.voip.sms.log.list</field>
+        <field name="model">dotbd.voip.sms.log</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0" default_order="received_at desc">
+                <field name="received_at" string="Date"/><field name="direction" widget="badge"/>
+                <field name="sender_name"/><field name="sender" string="Mobile Number"/>
+                <field name="body"/><field name="status"/><field name="sent_by_user_id" optional="hide"/><field name="assigned_user_id" optional="hide"/>
+                <field name="partner_id"/><field name="crm_lead_ref"/><field name="channel_id"/>
+            </list>
+        </field>
+    </record>
+    <record id="dotbd_voip_sms_log_view_form" model="ir.ui.view">
+        <field name="name">dotbd.voip.sms.log.form</field>
+        <field name="model">dotbd.voip.sms.log</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0" delete="0">
+                <sheet>
+                    <group><group><field name="received_at" string="Date"/><field name="company_id"/>
+                        <field name="sender_name"/><field name="sender"/><field name="partner_id"/></group>
+                        <group><field name="direction"/><field name="status"/><field name="sent_by_user_id"/>
+                            <field name="assigned_user_id"/><field name="channel_id"/><field name="crm_lead_ref"/>
+                            <field name="sms_id"/><field name="gateway_message_id"/></group></group>
+                    <group string="Message"><field name="body" nolabel="1"/></group>
+                    <group string="Forwarding Error" invisible="not error_message">
+                        <field name="error_message" nolabel="1"/></group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_dotbd_voip_sms_log" model="ir.actions.act_window">
+        <field name="name">SMS Log</field>
+        <field name="res_model">dotbd.voip.sms.log</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="dotbd_voip_sms_log_view_search"/>
+        <field name="context">{'search_default_group_month': 1, 'search_default_group_number': 2}</field>
+    </record>
+    <record id="action_dotbd_voip_sms_log_open" model="ir.actions.server">
+        <field name="name">SMS Log</field>
+        <field name="model_id" ref="model_dotbd_voip_sms_log"/>
+        <!-- With no group, Odoo demands write access on the (read-only) log.
+             Every phone user may open it; the access rules decide which SMS they see. -->
+        <field name="groups_id" eval="[Command.link(ref('dotbd_voip.group_voip_user'))]"/>
+        <field name="state">code</field>
+        <field name="code">action = model.action_open_sms_log()</field>
+    </record>
+</odoo>

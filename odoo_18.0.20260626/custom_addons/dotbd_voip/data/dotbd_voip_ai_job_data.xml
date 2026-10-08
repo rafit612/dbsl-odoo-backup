@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="ai_job_text" model="dotbd.voip.ai.job">
+        <field name="name">Text</field><field name="code">text</field><field name="sequence">10</field>
+        <field name="description">Call summaries, CRM notes, quotation drafts.</field>
+    </record>
+    <record id="ai_job_transcribe" model="dotbd.voip.ai.job">
+        <field name="name">Transcription</field><field name="code">transcribe</field><field name="sequence">20</field>
+        <field name="description">Turn call audio into text.</field>
+    </record>
+    <record id="ai_job_speech" model="dotbd.voip.ai.job">
+        <field name="name">Voice</field><field name="code">speech</field><field name="sequence">30</field>
+        <field name="description">Greetings and spoken messages.</field>
+    </record>
+    <record id="ai_job_live" model="dotbd.voip.ai.job">
+        <field name="name">Live Call</field><field name="code">live</field><field name="sequence">40</field>
+        <field name="description">Talks with callers in real time (AI phone agent, in-call assistant).</field>
+    </record>
+    <record id="ai_job_phone_agent" model="dotbd.voip.ai.job">
+        <field name="name">Automated Calls</field><field name="code">phone_agent</field><field name="sequence">50</field>
+        <field name="description">Places automated customer calls: Vapi directly, voice providers through the Asterisk line.</field>
+    </record>
+</odoo>

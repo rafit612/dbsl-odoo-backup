@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- A demo provider so the softphone works out of the box. Switch it to
+         Production (or add another one) once the PBX is ready. -->
+    <record id="provider_demo" model="dotbd.voip.provider" forcecreate="True">
+        <field name="name">Demo (no PBX)</field>
+        <field name="mode">demo</field>
+        <field name="sequence">100</field>
+    </record>
+    <record id="call_tag_resolved" model="dotbd.voip.call.tag">
+        <field name="name">Resolved</field>
+        <field name="color">10</field>
+        <field name="sequence">10</field>
+    </record>
+    <record id="call_tag_call_back" model="dotbd.voip.call.tag">
+        <field name="name">Call back</field>
+        <field name="color">11</field>
+        <field name="sequence">20</field>
+    </record>
+    <record id="call_tag_escalated" model="dotbd.voip.call.tag">
+        <field name="name">Escalated</field>
+        <field name="color">1</field>
+        <field name="sequence">30</field>
+    </record>
+    <record id="call_tag_interested" model="dotbd.voip.call.tag">
+        <field name="name">Interested</field>
+        <field name="color">10</field>
+        <field name="sequence">40</field>
+    </record>
+    <record id="call_tag_not_interested" model="dotbd.voip.call.tag">
+        <field name="name">Not interested</field>
+        <field name="color">4</field>
+        <field name="sequence">50</field>
+    </record>
+    <record id="call_tag_voicemail" model="dotbd.voip.call.tag">
+        <field name="name">Left a voicemail</field>
+        <field name="color">2</field>
+        <field name="sequence">60</field>
+    </record>
+    <record id="call_tag_wrong_number" model="dotbd.voip.call.tag">
+        <field name="name">Wrong number</field>
+        <field name="color">9</field>
+        <field name="sequence">70</field>
+    </record>
+</odoo>

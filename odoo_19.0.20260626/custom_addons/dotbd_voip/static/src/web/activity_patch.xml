@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-inherit="mail.Activity" t-inherit-mode="extension">
+        <xpath expr="//*[hasclass('o-mail-Activity-info')]" position="after">
+            <div t-if="props.activity.dotbd_voip_phone" class="o_dotbd_activity_phone o-mail-Activity-phoneNumber small mt-1">
+                <a href="#" class="o-mail-Activity-call" t-on-click="onClickDotbdVoipPhone">
+                    <i class="fa fa-phone me-1"/><t t-esc="props.activity.dotbd_voip_phone"/>
+                </a>
+            </div>
+        </xpath>
+    </t>
+</templates>

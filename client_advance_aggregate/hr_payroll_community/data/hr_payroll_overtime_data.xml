@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- Salary rules fed by approved overtime (attendance application) -->
+        <record id="hr_rule_overtime_reg" model="hr.salary.rule">
+            <field name="name">Regular Hours</field>
+            <field name="sequence" eval="2"/>
+            <field name="code">REG</field>
+            <field name="category_id" ref="hr_payroll_community.BASIC"/>
+            <field name="condition_select">python</field>
+            <field name="condition_python">result = bool(worked_days.REG)</field>
+            <field name="amount_select">code</field>
+            <field name="amount_python_compute">result = worked_days.REG.overtime_amount</field>
+        </record>
+        <record id="hr_rule_overtime_ot" model="hr.salary.rule">
+            <field name="name">Overtime</field>
+            <field name="sequence" eval="20"/>
+            <field name="code">OT</field>
+            <field name="category_id" ref="hr_payroll_community.ALW"/>
+            <field name="condition_select">python</field>
+            <field name="condition_python">result = bool(worked_days.OT)</field>
+            <field name="amount_select">code</field>
+            <field name="amount_python_compute">result = worked_days.OT.overtime_amount</field>
+        </record>
+        <record id="hr_rule_overtime_rdot" model="hr.salary.rule">
+            <field name="name">Rest-Day Overtime</field>
+            <field name="sequence" eval="21"/>
+            <field name="code">RDOT</field>
+            <field name="category_id" ref="hr_payroll_community.ALW"/>
+            <field name="condition_select">python</field>
+            <field name="condition_python">result = bool(worked_days.RDOT)</field>
+            <field name="amount_select">code</field>
+            <field name="amount_python_compute">result = worked_days.RDOT.overtime_amount</field>
+        </record>
+        <record id="hr_rule_overtime_hot" model="hr.salary.rule">
+            <field name="name">Holiday Overtime</field>
+            <field name="sequence" eval="22"/>
+            <field name="code">HOT</field>
+            <field name="category_id" ref="hr_payroll_community.ALW"/>
+            <field name="condition_select">python</field>
+            <field name="condition_python">result = bool(worked_days.HOT)</field>
+            <field name="amount_select">code</field>
+            <field name="amount_python_compute">result = worked_days.HOT.overtime_amount</field>
+        </record>
+        <record id="hr_rule_overtime_loc" model="hr.salary.rule">
+            <field name="name">Location Allowance</field>
+            <field name="sequence" eval="23"/>
+            <field name="code">LOC</field>
+            <field name="category_id" ref="hr_payroll_community.ALW"/>
+            <field name="condition_select">python</field>
+            <field name="condition_python">result = bool(worked_days.LOC)</field>
+            <field name="amount_select">code</field>
+            <field name="amount_python_compute">result = worked_days.LOC.overtime_amount</field>
+        </record>
+
+        <!-- Hourly-paid staff: regular hours x rate, plus overtime -->
+        <record id="structure_hourly_overtime" model="hr.payroll.structure">
+            <field name="code">HOURLY_OT</field>
+            <field name="name">Hourly Pay + Overtime</field>
+            <!-- no parent: the base structure would add the wage as a basic salary -->
+            <field name="parent_id" eval="False"/>
+            <field name="rule_ids" eval="[(6, 0, [
+                ref('hr_rule_overtime_reg'), ref('hr_rule_overtime_ot'),
+                ref('hr_rule_overtime_rdot'), ref('hr_rule_overtime_hot'),
+                ref('hr_rule_overtime_loc'), ref('hr_rule_taxable'),
+                ref('hr_rule_net')])]"/>
+            <field name="company_id" ref="base.main_company"/>
+        </record>
+        <!-- Salaried staff: full wage, plus overtime -->
+        <record id="structure_salary_overtime" model="hr.payroll.structure">
+            <field name="code">SALARY_OT</field>
+            <field name="name">Salary + Overtime</field>
+            <field name="rule_ids" eval="[(6, 0, [
+                ref('hr_rule_basic'), ref('hr_rule_overtime_ot'),
+                ref('hr_rule_overtime_rdot'), ref('hr_rule_overtime_hot'),
+                ref('hr_rule_overtime_loc'), ref('hr_rule_taxable'),
+                ref('hr_rule_net')])]"/>
+            <field name="company_id" ref="base.main_company"/>
+        </record>
+    </data>
+</odoo>

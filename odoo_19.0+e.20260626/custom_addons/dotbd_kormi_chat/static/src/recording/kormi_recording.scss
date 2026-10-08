@@ -1,0 +1,33 @@
+.o-kormi-rec-badge {
+    position: fixed;
+    top: 56px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1100;
+    padding: 4px 12px 4px 26px;
+    border-radius: 999px;
+    background: #dc2626;
+    color: #fff;
+    font-weight: 600;
+    font-size: 13px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+    pointer-events: none;
+
+    &::before {
+        content: "";
+        position: absolute;
+        left: 10px;
+        top: 50%;
+        width: 9px;
+        height: 9px;
+        margin-top: -4.5px;
+        border-radius: 50%;
+        background: #fff;
+        animation: o-kormi-rec-pulse 1.2s ease-in-out infinite;
+    }
+}
+
+@keyframes o-kormi-rec-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.25; }
+}

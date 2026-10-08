@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="sequence_dotbd_voip_request" model="ir.sequence">
+            <field name="name">Customer Call Request</field>
+            <field name="code">dotbd.voip.request</field>
+            <field name="prefix">REQ/%(year)s/</field>
+            <field name="padding">5</field>
+            <field name="company_id" eval="False"/>
+        </record>
+    </data>
+    <function model="dotbd.voip.request" name="_assign_missing_request_ids"/>
+</odoo>

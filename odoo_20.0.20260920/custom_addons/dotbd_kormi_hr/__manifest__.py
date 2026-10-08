@@ -12,7 +12,7 @@
     # 1.10.0: payroll (Odoo's own or Dot BD), timesheets and time-off balance
     # cards; kormi.config payroll_source / show_timesheets /
     # show_leave_balance are new stored fields.
-    'version': '20.0.1.1.0',
+    'version': '20.0.1.3.4',
     'category': 'Human Resources/Attendance',
     'summary': 'Backend for the Kormi HR mobile app. Serves internal users and '
                'portal users, on Odoo 18.0, 19.0 and 19.5.',
@@ -91,6 +91,6 @@ Support
         'views/kormi_menus.xml',
     ],
     'installable': True,
-    'application': False,
+    'application': True,
     'auto_install': False,
 }

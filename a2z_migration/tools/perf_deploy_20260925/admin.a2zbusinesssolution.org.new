@@ -1,0 +1,111 @@
+# admin.a2zbusinesssolution.org  ->  Odoo 19 instance "odoo19" (db maryland_live)
+# Managed for A2Z Business Solution Agency. HTTP only for now; certbot will
+# add the TLS server block and the 80->443 redirect when SSL is issued.
+
+upstream odoo19_http {
+    server 127.0.0.1:8069;
+}
+# Long-polling / websocket worker (gevent_port in /etc/odoo19.conf)
+upstream odoo19_ws {
+    server 127.0.0.1:8072;
+}
+
+server {
+    server_name admin.a2zbusinesssolution.org;
+
+    access_log /var/log/nginx/admin.a2zbusinesssolution.org.access.log;
+    error_log  /var/log/nginx/admin.a2zbusinesssolution.org.error.log;
+
+    # Attachments, imports and PDF/Excel exports need room; 0 = unlimited body.
+    client_max_body_size 200m;
+
+    # Report generation (wkhtmltopdf) can legitimately run for minutes —
+    # keep these >= limit_time_real in /etc/odoo19.conf (900s) so nginx does
+    # not cut off a PDF that Odoo is still building.
+    proxy_connect_timeout 900s;
+    proxy_send_timeout    900s;
+    proxy_read_timeout    900s;
+    send_timeout          900s;
+    proxy_buffers         16 64k;
+    proxy_buffer_size     128k;
+
+    # Odoo runs with proxy_mode = True, so it trusts these to build correct
+    # absolute URLs (password reset links, portal links, redirects).
+    proxy_set_header Host              $host;
+    proxy_set_header X-Real-IP         $remote_addr;
+    proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-Host  $host;
+    proxy_set_header X-Forwarded-Port  $server_port;
+    proxy_redirect off;
+
+    # Websocket / long-polling MUST go to the gevent port, otherwise chatter,
+    # live notifications and the discuss widget hang.
+    location /websocket {
+        proxy_pass http://odoo19_ws;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade    $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+    }
+    location /longpolling {
+        proxy_pass http://odoo19_ws;
+    }
+
+    # Cache Odoo's versioned static assets (safe: the URL changes when the
+    # bundle changes, so this never serves a stale build after a deploy).
+    location ~* /web/assets/ {
+        proxy_pass http://odoo19_http;
+        proxy_cache_valid 200 60m;
+        expires 7d;
+        add_header Cache-Control "public, immutable";
+    }
+
+    # --- Database management lockdown -----------------------------------
+    # list_db is deliberately True so mobile/RPC clients (e.g. Mobo
+    # Attendance) can populate their database dropdown. That same flag also
+    # exposes the database manager, which can drop and restore databases
+    # behind nothing but the master password, so the destructive endpoints
+    # are closed here while the read-only list stays public.
+    # /web/database/list, /web/database/selector and /jsonrpc are NOT listed
+    # below and remain reachable. The in-app restore module is unaffected:
+    # it calls the db service server-side, not over these URLs.
+    location ~ ^/web/database/(manager|create|drop|duplicate|restore|backup|change_password) {
+        return 404;
+    }
+
+    location / {
+        proxy_pass http://odoo19_http;
+    }
+
+    # Let nginx compress text responses (Odoo serves a lot of JSON/JS).
+    gzip on;
+    gzip_types text/css text/plain text/xml application/xml application/json
+               application/javascript application/x-javascript text/javascript
+               application/wasm image/svg+xml;
+    gzip_min_length 1100;
+    gzip_proxied any;
+    gzip_vary on;
+
+    listen [::]:443 ssl http2 ipv6only=on; # managed by Certbot (http2 added 2026-09-25)
+    listen 443 ssl http2; # managed by Certbot (http2 added 2026-09-25)
+    ssl_certificate /etc/letsencrypt/live/admin.a2zbusinesssolution.org/fullchain.pem; # managed by Certbot
+    ssl_certificate_key /etc/letsencrypt/live/admin.a2zbusinesssolution.org/privkey.pem; # managed by Certbot
+    include /etc/letsencrypt/options-ssl-nginx.conf; # managed by Certbot
+    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem; # managed by Certbot
+
+}
+
+
+server {
+    if ($host = admin.a2zbusinesssolution.org) {
+        return 301 https://$host$request_uri;
+    } # managed by Certbot
+
+
+    listen 80;
+    listen [::]:80;
+    server_name admin.a2zbusinesssolution.org;
+    return 404; # managed by Certbot
+
+
+}

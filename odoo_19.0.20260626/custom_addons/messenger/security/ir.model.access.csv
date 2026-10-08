@@ -1,0 +1,10 @@
+id,name,model_id:id,group_id,perm_read,perm_write,perm_create,perm_unlink
+access_messenger_sender,messenger.sender,model_messenger_sender,,1,1,1,1
+access_messenger_message,messenger.message,model_messenger_message,,1,1,1,1
+access_messenger_setup,messenger.setup,model_messenger_setup,,1,1,1,1
+access_instagram_setup,instagram.setup,model_instagram_setup,,1,1,1,1
+access_messenger_setup_helper,messenger.setup.helper,model_messenger_setup_helper,,1,0,0,0
+access_messenger_page,messenger.page,model_messenger_page,,1,1,1,1
+access_messenger_instagram,messenger.instagram.account,model_messenger_instagram_account,,1,1,1,1
+access_messenger_queue,messenger.queue,model_messenger_queue,,1,1,1,1
+access_messenger_assign_wizard,messenger.assign.wizard,model_messenger_assign_wizard,,1,1,1,1

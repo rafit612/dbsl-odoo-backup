@@ -1,7 +1,0 @@
-id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
-access_payment_provider_shurjopay,payment.provider.shurjopay,payment.model_payment_provider,base.group_user,1,0,0,0
-access_payment_transaction_shurjopay,payment.transaction.shurjopay,payment.model_payment_transaction,base.group_user,1,0,0,0
-access_shurjopay_transaction_search_user,shurjopay.transaction.search.user,model_shurjopay_transaction_search,base.group_user,1,1,1,0
-access_shurjopay_transaction_search_manager,shurjopay.transaction.search.manager,model_shurjopay_transaction_search,account.group_account_manager,1,1,1,1
-access_shurjopay_ipn_log_user,shurjopay.ipn.log.user,model_shurjopay_ipn_log,base.group_user,1,1,1,0
-access_shurjopay_ipn_log_manager,shurjopay.ipn.log.manager,model_shurjopay_ipn_log,account.group_account_manager,1,1,1,1

@@ -1,0 +1,10 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_dotbd_voip_call_user,dotbd.voip.call user,model_dotbd_voip_call,group_voip_user,1,1,1,0
+access_dotbd_voip_call_manager,dotbd.voip.call manager,model_dotbd_voip_call,group_voip_manager,1,1,1,1
+access_dotbd_voip_provider_user,dotbd.voip.provider user,model_dotbd_voip_provider,group_voip_user,1,0,0,0
+access_dotbd_voip_provider_manager,dotbd.voip.provider manager,model_dotbd_voip_provider,group_voip_manager,1,1,1,1
+access_dotbd_voip_desk_phone_user,dotbd.voip.desk.phone user,model_dotbd_voip_desk_phone,group_voip_user,1,0,0,0
+access_dotbd_voip_desk_phone_manager,dotbd.voip.desk.phone manager,model_dotbd_voip_desk_phone,group_voip_manager,1,1,1,1
+access_dotbd_voip_call_officer,dotbd.voip.call officer,model_dotbd_voip_call,group_voip_officer,1,1,1,0
+access_dotbd_voip_call_tag_user,dotbd.voip.call.tag user,model_dotbd_voip_call_tag,group_voip_user,1,0,0,0
+access_dotbd_voip_call_tag_manager,dotbd.voip.call.tag manager,model_dotbd_voip_call_tag,group_voip_manager,1,1,1,1

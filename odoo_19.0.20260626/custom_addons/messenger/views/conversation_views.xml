@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Assign wizard -->
+    <record id="messenger_assign_wizard_form" model="ir.ui.view">
+        <field name="name">messenger.assign.wizard.form</field>
+        <field name="model">messenger.assign.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Assign conversations">
+                <group>
+                    <field name="channel_ids" widget="many2many_tags" readonly="1" string="Conversations"/>
+                    <field name="user_id" options="{'no_create': True}"/>
+                    <field name="open_chats" string="Open chats already" invisible="not user_id"/>
+                </group>
+                <footer>
+                    <button name="action_assign" type="object" string="Assign" class="btn-primary"/>
+                    <button string="Cancel" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_messenger_assign_wizard" model="ir.actions.act_window">
+        <field name="name">Assign to…</field>
+        <field name="res_model">messenger.assign.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <!-- Conversations console -->
+    <record id="messenger_conversation_list" model="ir.ui.view">
+        <field name="name">discuss.channel.messenger.conversation.list</field>
+        <field name="model">discuss.channel</field>
+        <field name="priority">100</field>
+        <field name="arch" type="xml">
+            <list string="Conversations" create="false" edit="false" delete="false"
+                  default_order="messenger_waiting_since asc, last_interest_dt desc"
+                  decoration-danger="messenger_state == 'unassigned'"
+                  decoration-warning="messenger_state == 'waiting'"
+                  decoration-muted="messenger_state == 'closed'">
+                <header>
+                    <button name="%(action_messenger_assign_wizard)d" type="action" string="Assign to…"/>
+                    <button name="action_messenger_take" type="object" string="Take"/>
+                    <button name="action_messenger_unassign" type="object" string="Back to pool"/>
+                    <button name="action_messenger_close" type="object" string="Close"/>
+                </header>
+                <field name="name" string="Customer"/>
+                <field name="messenger_platform" string="Platform"/>
+                <field name="messenger_page_id" string="Page"/>
+                <field name="livechat_operator_id" string="Agent"/>
+                <field name="messenger_state" widget="badge"
+                       decoration-danger="messenger_state == 'unassigned'"
+                       decoration-warning="messenger_state == 'waiting'"
+                       decoration-success="messenger_state == 'replied'"/>
+                <field name="messenger_waiting_since" string="Waiting since" optional="show"/>
+                <field name="messenger_assigned_at" optional="hide"/>
+                <field name="messenger_reassign_count" string="Reassigned" optional="show"/>
+                <field name="last_interest_dt" string="Last activity" optional="show"/>
+                <button name="action_messenger_open" type="object" string="Open chat" class="btn-link"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="messenger_conversation_search" model="ir.ui.view">
+        <field name="name">discuss.channel.messenger.conversation.search</field>
+        <field name="model">discuss.channel</field>
+        <field name="priority">100</field>
+        <field name="arch" type="xml">
+            <search string="Conversations">
+                <field name="name" string="Customer"/>
+                <field name="livechat_operator_id" string="Agent"/>
+                <field name="messenger_page_id" string="Page"/>
+                <filter name="unassigned" string="Unassigned" domain="[('messenger_state', '=', 'unassigned')]"/>
+                <filter name="waiting" string="Waiting for us" domain="[('messenger_state', '=', 'waiting')]"/>
+                <filter name="replied" string="Replied" domain="[('messenger_state', '=', 'replied')]"/>
+                <filter name="open" string="Open" domain="[('messenger_state', '!=', 'closed')]"/>
+                <filter name="closed" string="Closed" domain="[('messenger_state', '=', 'closed')]"/>
+                <separator/>
+                <filter name="facebook" string="Facebook" domain="[('messenger_platform', '=', 'facebook')]"/>
+                <filter name="instagram" string="Instagram" domain="[('messenger_platform', '=', 'instagram')]"/>
+                <separator/>
+                <filter name="group_state" string="Status" context="{'group_by': 'messenger_state'}"/>
+                <filter name="group_agent" string="Agent" context="{'group_by': 'livechat_operator_id'}"/>
+                <filter name="group_page" string="Page" context="{'group_by': 'messenger_page_id'}"/>
+                <filter name="group_platform" string="Platform" context="{'group_by': 'messenger_platform'}"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_messenger_conversations" model="ir.actions.act_window">
+        <field name="name">Conversations</field>
+        <field name="res_model">discuss.channel</field>
+        <field name="view_mode">list</field>
+        <field name="domain">[('messenger_page_id', '!=', False)]</field>
+        <field name="context">{'search_default_open': 1}</field>
+        <field name="view_ids" eval="[(5, 0, 0), (0, 0, {'view_mode': 'list', 'view_id': ref('messenger_conversation_list')})]"/>
+        <field name="search_view_id" ref="messenger_conversation_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No Facebook or Instagram conversations yet</p>
+            <p>Conversations appear here as customers message your pages. Unassigned ones are waiting for a free agent.</p>
+        </field>
+    </record>
+
+    <menuitem
+        id="messenger_conversations_menu"
+        name="Conversations"
+        action="action_messenger_conversations"
+        parent="menu_messenger_root"
+        sequence="1"
+    />
+</odoo>

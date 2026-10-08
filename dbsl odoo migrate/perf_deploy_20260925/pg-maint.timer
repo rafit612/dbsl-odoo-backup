@@ -1,0 +1,10 @@
+[Unit]
+Description=Weekly PostgreSQL maintenance for the Odoo databases
+
+[Timer]
+OnCalendar=Sun 03:20
+Persistent=true
+RandomizedDelaySec=600
+
+[Install]
+WantedBy=timers.target

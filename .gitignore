@@ -18,6 +18,11 @@ dbsl odoo migrate/odoo-*/
 # same policy — source, not module work, and re-downloadable.
 odoo-master/
 enterprise-master/
+# Upstream Odoo core/enterprise checkouts used for diffing (nested git repos):
+_upstream_20.0/
+_core_*/
+# Third-party reference modules (re-downloadable, not our work):
+_acct_modules_20/
 
 # --- Python virtual environments --------------------------------------------
 venv/
@@ -37,6 +42,7 @@ pgdata/
 
 # --- Odoo filestore / sessions / caches -------------------------------------
 odoo_*/data-dir/
+*/filestore/
 
 # --- Logs --------------------------------------------------------------------
 *.log
@@ -140,3 +146,6 @@ odoo_20.0.20260920/custom_addons/employee_log_module_odoo_18/
 kormi_hr/.checkpoints/
 *.tar.gz
 *.bak
+
+# --- Claude Code local permissions (can hold server passwords) -------------
+.claude/settings.local.json

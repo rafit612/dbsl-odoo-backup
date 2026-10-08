@@ -1,4 +1,0 @@
-XlsxWriter
-pytz
-requests
-pyzk2

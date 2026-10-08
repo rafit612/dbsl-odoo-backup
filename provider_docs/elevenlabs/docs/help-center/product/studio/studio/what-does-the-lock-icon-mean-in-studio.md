@@ -1,0 +1,13 @@
+<!-- source: https://elevenlabs.io/docs/help-center/product/studio/studio/what-does-the-lock-icon-mean-in-studio.md -->
+
+> This is a page from the ElevenLabs documentation. For a complete page index, fetch https://elevenlabs.io/docs/llms.txt. For the full documentation in a single file, fetch https://elevenlabs.io/docs/llms-full.txt.
+
+# What does the lock icon mean in Studio?
+
+In Studio, you can lock a paragraph once you're happy with it, and this will prevent any accidental changes. Locked paragraphs are indicated by a lock icon to the left of the paragraph.
+
+The lock button locks the current version of the selected paragraph. This means that you no longer have the option to regenerate the paragraph, change the voice or settings, or access the generation history for the paragraph. You can unlock a paragraph at any time by clicking the lock button.
+
+![Lock paragraph control in Studio](https://fdr-prod-docs-files-public.s3.us-east-1.amazonaws.com/elevenlabs.docs.buildwithfern.com/5e43af1d6f6bd4f1f964e58458e2f3c75fee0004de3e8c940b1585eb6356b718/assets/images/product-guides/studio/studio-lock.webp?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=AKIA6KXJSKKNFOCF7G4B%2F20261003%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20261003T095743Z&X-Amz-Expires=604800&X-Amz-Signature=e40974638f6174634ca7d538a266126968134f148991c3a0f9b8a66b35b52972&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject)
+
+This feature is only available after you have generated audio for the selected paragraph.

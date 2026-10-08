@@ -1,0 +1,21 @@
+#!/bin/sh
+# Only start/stop/... one tenant's PBX or AI unit; sudo runs nothing else for
+# the middleware user. Keep these rules in step with systemd() in app.py.
+set -eu
+[ "$#" -eq 2 ] || { echo "usage: dotbd-unit-control ACTION UNIT" >&2; exit 64; }
+action=$1
+unit=$2
+case "$action" in
+    start|stop|restart|enable|disable|reload) ;;
+    *) echo "refused action" >&2; exit 64 ;;
+esac
+case "$unit" in
+    *[!a-z0-9@.-]*|'') echo "refused unit" >&2; exit 64 ;;
+esac
+if ! printf '%s\n' "$unit" | grep -Eqx 'dotbd-(asterisk|ai)@[a-z0-9]+(-[a-z0-9]+)*\.service'; then
+    echo "refused unit" >&2; exit 64
+fi
+case "$unit" in
+    dotbd-ai@*) [ "$action" != reload ] || { echo "refused action" >&2; exit 64; } ;;
+esac
+exec /usr/bin/systemctl "$action" -- "$unit"

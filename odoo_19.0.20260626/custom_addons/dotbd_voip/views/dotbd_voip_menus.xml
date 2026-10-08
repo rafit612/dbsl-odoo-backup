@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_dotbd_voip_root" name="Phone" sequence="261"
+              web_icon="dotbd_voip,static/description/icon.png"
+              groups="dotbd_voip.group_voip_user"/>
+
+    <!-- Daily work -->
+    <menuitem id="menu_dotbd_voip_dashboard" name="Dashboard" parent="menu_dotbd_voip_root"
+              action="action_dotbd_voip_dashboard" sequence="5" groups="dotbd_voip.group_voip_manager"/>
+    <menuitem id="menu_dotbd_voip_calls" name="Calls" parent="menu_dotbd_voip_root"
+              action="action_dotbd_voip_call" sequence="10"/>
+    <menuitem id="menu_dotbd_voip_recordings" name="Recordings" parent="menu_dotbd_voip_root"
+              action="action_dotbd_voip_recording_sync" sequence="12" groups="dotbd_voip.group_voip_manager"/>
+    <menuitem id="menu_dotbd_voip_sms_log" name="SMS Log" parent="menu_dotbd_voip_root"
+              action="action_dotbd_voip_sms_log_open" sequence="15" groups="dotbd_voip.group_voip_user"/>
+    <menuitem id="menu_dotbd_voip_customer_requests" name="Customer Requests" parent="menu_dotbd_voip_root"
+              action="action_dotbd_voip_request" sequence="20" groups="dotbd_voip.group_voip_user"/>
+
+    <!-- Automation -->
+    <menuitem id="menu_dotbd_voip_automation" name="Automation" parent="menu_dotbd_voip_root"
+              sequence="30" groups="dotbd_voip.group_voip_manager"/>
+    <menuitem id="menu_dotbd_voip_outbound_calls" name="Automated Outbound Calls" parent="menu_dotbd_voip_automation"
+              action="action_dotbd_voip_outbound_call" sequence="10" groups="dotbd_voip.group_voip_manager"/>
+    <menuitem id="menu_dotbd_voip_voice_campaigns" name="Voice Campaigns" parent="menu_dotbd_voip_automation"
+              action="action_dotbd_voip_voice_campaign" sequence="20" groups="dotbd_voip.group_voip_manager"/>
+
+    <!-- Reporting -->
+    <menuitem id="menu_dotbd_voip_reporting" name="Reporting" parent="menu_dotbd_voip_root"
+              sequence="80" groups="dotbd_voip.group_voip_manager"/>
+    <menuitem id="menu_dotbd_voip_voice_campaign_reports" name="Voice Campaign Reports" parent="menu_dotbd_voip_reporting"
+              action="action_dotbd_voip_voice_campaign_report" sequence="10" groups="dotbd_voip.group_voip_manager"/>
+    <menuitem id="menu_dotbd_voip_ai_usage" name="AI Token Usage" parent="menu_dotbd_voip_reporting"
+              action="action_dotbd_voip_ai_usage" sequence="20" groups="dotbd_voip.group_voip_manager"/>
+    <menuitem id="menu_dotbd_voip_call_costs" name="Call Cost Report" parent="menu_dotbd_voip_reporting"
+              action="action_dotbd_voip_call_costs" sequence="30" groups="dotbd_voip.group_voip_manager"/>
+
+    <!-- Configuration -->
+    <menuitem id="menu_dotbd_voip_config" name="Configuration" parent="menu_dotbd_voip_root"
+              sequence="90" groups="dotbd_voip.group_voip_manager"/>
+    <menuitem id="menu_dotbd_voip_settings" name="Settings" parent="menu_dotbd_voip_config"
+              action="action_dotbd_voip_settings" sequence="5"/>
+
+    <menuitem id="menu_dotbd_voip_config_telephony" name="Telephony" parent="menu_dotbd_voip_config" sequence="10"/>
+    <menuitem id="menu_dotbd_voip_providers" name="PBX Providers" parent="menu_dotbd_voip_config_telephony"
+              action="action_dotbd_voip_provider" sequence="10"/>
+    <menuitem id="menu_dotbd_voip_desk_phones" name="Desk Phones" parent="menu_dotbd_voip_config_telephony"
+              action="action_dotbd_voip_desk_phone" sequence="20"/>
+    <menuitem id="menu_dotbd_voip_departments" name="Support Departments" parent="menu_dotbd_voip_config_telephony"
+              action="action_dotbd_voip_department" sequence="30"/>
+    <menuitem id="menu_dotbd_voip_ivr" name="Caller Menus (IVR)" parent="menu_dotbd_voip_config_telephony"
+              action="action_dotbd_voip_ivr_menu" sequence="40"/>
+    <menuitem id="menu_dotbd_voip_call_tags" name="Call Outcomes" parent="menu_dotbd_voip_config_telephony"
+              action="action_dotbd_voip_call_tag" sequence="50"/>
+
+    <menuitem id="menu_dotbd_voip_config_ai" name="AI Assistant" parent="menu_dotbd_voip_config" sequence="20"/>
+    <menuitem id="menu_dotbd_voip_speech_profiles" name="AI Providers" parent="menu_dotbd_voip_config_ai"
+              action="action_dotbd_voip_speech_profile" sequence="10" groups="dotbd_voip.group_voip_manager"/>
+    <menuitem id="menu_dotbd_voip_languages" name="AI and IVR Languages" parent="menu_dotbd_voip_config_ai"
+              action="action_dotbd_voip_language" sequence="20" groups="dotbd_voip.group_voip_manager"/>
+    <menuitem id="menu_dotbd_voip_ai_knowledge" name="Knowledge and Policy" parent="menu_dotbd_voip_config_ai"
+              action="action_dotbd_voip_ai_knowledge" sequence="30"/>
+    <menuitem id="menu_dotbd_voip_ai_policies" name="Support and Quotation Policies" parent="menu_dotbd_voip_config_ai"
+              action="action_dotbd_voip_ai_policy" sequence="40"/>
+    <menuitem id="menu_dotbd_voip_product_rules" name="Quotation Rules" parent="menu_dotbd_voip_config_ai"
+              action="action_dotbd_voip_product_rule" sequence="50"/>
+    <menuitem id="menu_dotbd_voip_ai_memory" name="Learning Memory" parent="menu_dotbd_voip_config_ai"
+              action="action_dotbd_voip_ai_memory" sequence="60"/>
+    <menuitem id="menu_dotbd_voip_ai_vocabulary" name="Unclear Words and Vocabulary" parent="menu_dotbd_voip_config_ai"
+              action="action_dotbd_voip_ai_vocabulary" sequence="65" groups="dotbd_voip.group_voip_manager"/>
+    <menuitem id="menu_dotbd_voip_ai_memory_import" name="Import / Export Memory" parent="menu_dotbd_voip_config_ai"
+              action="action_dotbd_voip_ai_memory_import" sequence="70"/>
+
+    <menuitem id="menu_dotbd_voip_config_audio" name="Audio and Recordings" parent="menu_dotbd_voip_config" sequence="30"/>
+    <menuitem id="menu_dotbd_voip_audio_prompts" name="Greetings and Call Audio" parent="menu_dotbd_voip_config_audio"
+              action="action_dotbd_voip_audio_prompt" sequence="10"/>
+    <menuitem id="menu_dotbd_voip_recording_cleanup" name="Delete Recordings by Date" parent="menu_dotbd_voip_config_audio"
+              action="action_dotbd_voip_recording_cleanup" sequence="20"/>
+
+    <menuitem id="menu_dotbd_voip_costing" name="Costing" parent="menu_dotbd_voip_config"
+              sequence="40" groups="dotbd_voip.group_voip_manager"/>
+    <menuitem id="menu_dotbd_voip_cost_rates" name="PBX Call Rates" parent="menu_dotbd_voip_costing"
+              action="action_dotbd_voip_cost_rates" sequence="10" groups="dotbd_voip.group_voip_manager"/>
+    <menuitem id="menu_dotbd_voip_cost_bundles" name="Purchased Minutes" parent="menu_dotbd_voip_costing"
+              action="action_dotbd_voip_cost_bundles" sequence="20" groups="dotbd_voip.group_voip_manager"/>
+</odoo>

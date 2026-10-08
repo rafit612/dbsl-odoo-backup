@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="dotbd_voip.AudioField">
+        <div t-if="this.attachmentId" class="o_dotbd_audio d-flex flex-wrap align-items-center gap-2" tabindex="0"
+             t-on-keydown="this.onKeydown">
+            <audio t-ref="this.audio" controls="controls" preload="metadata" t-att-src="this.src" class="flex-grow-1"/>
+            <button type="button" class="btn btn-sm btn-light border" t-att-title="this.labels.back" t-on-click="() => this.skip(-5)">
+                <i class="oi" data-icon="fast_rewind"/>
+            </button>
+            <button type="button" class="btn btn-sm btn-light border" t-att-title="this.labels.forward" t-on-click="() => this.skip(5)">
+                <i class="oi" data-icon="fast_forward"/>
+            </button>
+            <select class="form-select form-select-sm w-auto" aria-label="Playback speed"
+                    t-on-change="(ev) => this.setSpeed(ev.target.value)">
+                <option t-foreach="this.speeds" t-as="speed" t-key="speed" t-att-value="speed"
+                        t-att-selected="speed === this.state.speed" t-esc="speed + 'x'"/>
+            </select>
+            <a class="btn btn-sm btn-light border" t-att-href="this.downloadUrl" title="Download">
+                <i class="oi" data-icon="download"/>
+            </a>
+        </div>
+    </t>
+</templates>

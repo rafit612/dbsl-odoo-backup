@@ -1,7 +1,0 @@
-id,name,model_id,group_id/id,operation,domain
-access_payment_provider_shurjopay,payment.provider.shurjopay,payment.provider,base.group_user,r,
-access_payment_transaction_shurjopay,payment.transaction.shurjopay,payment.transaction,base.group_user,r,
-access_shurjopay_transaction_search_user,shurjopay.transaction.search.user,shurjopay.transaction.search,base.group_user,cru,
-access_shurjopay_transaction_search_manager,shurjopay.transaction.search.manager,shurjopay.transaction.search,account.group_account_manager,crud,
-access_shurjopay_ipn_log_user,shurjopay.ipn.log.user,shurjopay.ipn.log,base.group_user,cru,
-access_shurjopay_ipn_log_manager,shurjopay.ipn.log.manager,shurjopay.ipn.log,account.group_account_manager,crud,

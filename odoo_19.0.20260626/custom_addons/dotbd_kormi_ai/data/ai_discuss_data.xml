@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- The assistant's contact in Discuss. -->
+        <record id="partner_kormi_ai" model="res.partner">
+            <field name="name">Kormi AI</field>
+            <field name="image_1920" type="base64" file="dotbd_kormi_ai/static/description/icon.png"/>
+            <field name="comment">The HR assistant. Chat with it in Discuss.</field>
+        </record>
+    </data>
+
+    <!-- Answers Discuss messages in the background (triggered at once). -->
+    <record id="ir_cron_kormi_ai_discuss" model="ir.cron">
+        <field name="name">Kormi AI: answer Discuss messages</field>
+        <field name="model_id" ref="model_kormi_ai_discuss_job"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_answer()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">minutes</field>
+        <field name="active" eval="True"/>
+    </record>
+
+    <!-- Every morning (09:00 Dhaka): the brief in everyone's Kormi AI chat. -->
+    <record id="ir_cron_kormi_ai_daily_brief" model="ir.cron">
+        <field name="name">Kormi AI: daily brief in Discuss</field>
+        <field name="model_id" ref="model_kormi_ai_discuss"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_daily_brief()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+        <field name="nextcall" eval="(DateTime.now().replace(hour=3, minute=0, second=0) + relativedelta(days=1)).strftime('%Y-%m-%d %H:%M:%S')"/>
+        <field name="active" eval="True"/>
+    </record>
+
+    <record id="action_kormi_ai_discuss_open" model="ir.actions.server">
+        <field name="name">Chat with Kormi AI</field>
+        <field name="model_id" ref="model_kormi_ai_discuss"/>
+        <field name="state">code</field>
+        <field name="code">action = model.action_open_chat()</field>
+    </record>
+
+    <menuitem id="menu_kormi_ai_discuss" name="Chat with Kormi AI"
+              parent="dotbd_kormi_hr.menu_kormi_root" action="action_kormi_ai_discuss_open"
+              sequence="1"/>
+</odoo>

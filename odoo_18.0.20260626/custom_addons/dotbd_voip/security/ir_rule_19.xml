@@ -1,0 +1,373 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+  <record id="dotbd_voip_call_rule_own_rule" model="ir.rule">
+    <field name="name">Calls: own calls only</field>
+    <field name="model_id" ref="model_dotbd_voip_call"/>
+    <field name="domain_force">[('user_id', '=', user.id)]</field>
+    <field name="groups" eval="[(4, ref('dotbd_voip.group_voip_user'))]"/>
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="True"/>
+    <field name="perm_create" eval="True"/>
+    <field name="perm_unlink" eval="False"/>
+  </record>
+  <record id="dotbd_voip_call_rule_all_rule" model="ir.rule">
+    <field name="name">Calls: all calls</field>
+    <field name="model_id" ref="model_dotbd_voip_call"/>
+    <field name="domain_force">[(1, "=", 1)]</field>
+    <field name="groups" eval="[(4, ref('dotbd_voip.group_voip_officer'))]"/>
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="True"/>
+    <field name="perm_create" eval="True"/>
+    <field name="perm_unlink" eval="False"/>
+  </record>
+  <record id="dotbd_voip_call_rule_all_1_rule" model="ir.rule">
+    <field name="name">Calls: all calls</field>
+    <field name="model_id" ref="model_dotbd_voip_call"/>
+    <field name="domain_force">[(1, "=", 1)]</field>
+    <field name="groups" eval="[(4, ref('dotbd_voip.group_voip_manager'))]"/>
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="True"/>
+    <field name="perm_create" eval="True"/>
+    <field name="perm_unlink" eval="True"/>
+  </record>
+  <record id="dotbd_voip_call_rule_company_rule" model="ir.rule">
+    <field name="name">Calls: multi-company</field>
+    <field name="model_id" ref="model_dotbd_voip_call"/>
+    <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+    <field name="groups" eval="[(5, 0, 0)]"/>
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="True"/>
+    <field name="perm_create" eval="True"/>
+    <field name="perm_unlink" eval="True"/>
+  </record>
+  <record id="access_dotbd_voip_provider_user_rule" model="ir.rule">
+    <field name="name">dotbd.voip.provider user</field>
+    <field name="model_id" ref="model_dotbd_voip_provider"/>
+    <field name="domain_force">[(1, "=", 1)]</field>
+    <field name="groups" eval="[(4, ref('dotbd_voip.group_voip_user'))]"/>
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="False"/>
+    <field name="perm_create" eval="False"/>
+    <field name="perm_unlink" eval="False"/>
+  </record>
+  <record id="access_dotbd_voip_provider_manager_rule" model="ir.rule">
+    <field name="name">dotbd.voip.provider manager</field>
+    <field name="model_id" ref="model_dotbd_voip_provider"/>
+    <field name="domain_force">[(1, "=", 1)]</field>
+    <field name="groups" eval="[(4, ref('dotbd_voip.group_voip_manager'))]"/>
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="True"/>
+    <field name="perm_create" eval="True"/>
+    <field name="perm_unlink" eval="True"/>
+  </record>
+  <record id="dotbd_voip_provider_rule_company_rule" model="ir.rule">
+    <field name="name">VoIP providers: multi-company</field>
+    <field name="model_id" ref="model_dotbd_voip_provider"/>
+    <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+    <field name="groups" eval="[(5, 0, 0)]"/>
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="True"/>
+    <field name="perm_create" eval="True"/>
+    <field name="perm_unlink" eval="True"/>
+  </record>
+  <record id="access_dotbd_voip_desk_phone_user_rule" model="ir.rule">
+    <field name="name">dotbd.voip.desk.phone user</field>
+    <field name="model_id" ref="model_dotbd_voip_desk_phone"/>
+    <field name="domain_force">[(1, "=", 1)]</field>
+    <field name="groups" eval="[(4, ref('dotbd_voip.group_voip_user'))]"/>
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="False"/>
+    <field name="perm_create" eval="False"/>
+    <field name="perm_unlink" eval="False"/>
+  </record>
+  <record id="access_dotbd_voip_desk_phone_manager_rule" model="ir.rule">
+    <field name="name">dotbd.voip.desk.phone manager</field>
+    <field name="model_id" ref="model_dotbd_voip_desk_phone"/>
+    <field name="domain_force">[(1, "=", 1)]</field>
+    <field name="groups" eval="[(4, ref('dotbd_voip.group_voip_manager'))]"/>
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="True"/>
+    <field name="perm_create" eval="True"/>
+    <field name="perm_unlink" eval="True"/>
+  </record>
+  <record id="dotbd_voip_desk_phone_rule_company_rule" model="ir.rule">
+    <field name="name">Desk phones: multi-company</field>
+    <field name="model_id" ref="model_dotbd_voip_desk_phone"/>
+    <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+    <field name="groups" eval="[(5, 0, 0)]"/>
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="True"/>
+    <field name="perm_create" eval="True"/>
+    <field name="perm_unlink" eval="True"/>
+  </record>
+  <record id="access_dotbd_voip_request_user_rule" model="ir.rule">
+    <field name="name">dotbd.voip.request user</field>
+    <field name="model_id" ref="model_dotbd_voip_request"/>
+    <field name="domain_force">['|', ('assigned_user_id', '=', user.id), ('call_id.user_id', '=', user.id)]</field>
+    <field name="groups" eval="[(4, ref('dotbd_voip.group_voip_user'))]"/>
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="True"/>
+    <field name="perm_create" eval="True"/>
+    <field name="perm_unlink" eval="False"/>
+  </record>
+  <record id="access_dotbd_voip_request_officer_rule" model="ir.rule">
+    <field name="name">dotbd.voip.request officer</field>
+    <field name="model_id" ref="model_dotbd_voip_request"/>
+    <field name="domain_force">[(1, "=", 1)]</field>
+    <field name="groups" eval="[(4, ref('dotbd_voip.group_voip_officer'))]"/>
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="True"/>
+    <field name="perm_create" eval="True"/>
+    <field name="perm_unlink" eval="True"/>
+  </record>
+  <record id="dotbd_voip_department_rule_company_rule" model="ir.rule">
+    <field name="name">VoIP departments: allowed companies</field>
+    <field name="model_id" ref="model_dotbd_voip_department"/>
+    <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    <field name="groups" eval="[(5, 0, 0)]"/>
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="True"/>
+    <field name="perm_create" eval="True"/>
+    <field name="perm_unlink" eval="True"/>
+  </record>
+  <record id="access_dotbd_voip_department_user_rule" model="ir.rule">
+    <field name="name">dotbd.voip.department user</field>
+    <field name="model_id" ref="model_dotbd_voip_department"/>
+    <field name="domain_force">[(1, "=", 1)]</field>
+    <field name="groups" eval="[(4, ref('dotbd_voip.group_voip_user'))]"/>
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="False"/>
+    <field name="perm_create" eval="False"/>
+    <field name="perm_unlink" eval="False"/>
+  </record>
+  <record id="access_dotbd_voip_department_manager_rule" model="ir.rule">
+    <field name="name">dotbd.voip.department manager</field>
+    <field name="model_id" ref="model_dotbd_voip_department"/>
+    <field name="domain_force">[(1, "=", 1)]</field>
+    <field name="groups" eval="[(4, ref('dotbd_voip.group_voip_manager'))]"/>
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="True"/>
+    <field name="perm_create" eval="True"/>
+    <field name="perm_unlink" eval="True"/>
+  </record>
+  <record id="dotbd_voip_language_company_rule_rule" model="ir.rule">
+    <field name="name">VoIP languages: allowed companies and shared languages</field>
+    <field name="model_id" ref="model_dotbd_voip_language"/>
+    <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+    <field name="groups" eval="[(5, 0, 0)]"/>
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="True"/>
+    <field name="perm_create" eval="True"/>
+    <field name="perm_unlink" eval="True"/>
+  </record>
+  <record id="access_dotbd_voip_language_user_rule" model="ir.rule">
+    <field name="name">dotbd.voip.language user</field>
+    <field name="model_id" ref="model_dotbd_voip_language"/>
+    <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+    <field name="groups" eval="[(4, ref('dotbd_voip.group_voip_user'))]"/>
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="False"/>
+    <field name="perm_create" eval="False"/>
+    <field name="perm_unlink" eval="False"/>
+  </record>
+  <record id="access_dotbd_voip_language_officer_rule" model="ir.rule">
+    <field name="name">dotbd.voip.language officer</field>
+    <field name="model_id" ref="model_dotbd_voip_language"/>
+    <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+    <field name="groups" eval="[(4, ref('dotbd_voip.group_voip_officer'))]"/>
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="False"/>
+    <field name="perm_create" eval="False"/>
+    <field name="perm_unlink" eval="False"/>
+  </record>
+  <record id="access_dotbd_voip_language_manager_rule" model="ir.rule">
+    <field name="name">dotbd.voip.language manager</field>
+    <field name="model_id" ref="model_dotbd_voip_language"/>
+    <field name="domain_force">['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]</field>
+    <field name="groups" eval="[(4, ref('dotbd_voip.group_voip_manager'))]"/>
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="True"/>
+    <field name="perm_create" eval="True"/>
+    <field name="perm_unlink" eval="True"/>
+  </record>
+  <record id="access_dotbd_voip_ivr_menu_manager_rule" model="ir.rule">
+    <field name="name">dotbd.voip.ivr.menu manager</field>
+    <field name="model_id" ref="model_dotbd_voip_ivr_menu"/>
+    <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    <field name="groups" eval="[(4, ref('dotbd_voip.group_voip_manager'))]"/>
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="True"/>
+    <field name="perm_create" eval="True"/>
+    <field name="perm_unlink" eval="True"/>
+  </record>
+  <record id="access_dotbd_voip_ivr_option_manager_rule" model="ir.rule">
+    <field name="name">dotbd.voip.ivr.option manager</field>
+    <field name="model_id" ref="model_dotbd_voip_ivr_option"/>
+    <field name="domain_force">[('menu_id.company_id', 'in', company_ids)]</field>
+    <field name="groups" eval="[(4, ref('dotbd_voip.group_voip_manager'))]"/>
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="True"/>
+    <field name="perm_create" eval="True"/>
+    <field name="perm_unlink" eval="True"/>
+  </record>
+  <record id="access_dotbd_voip_outbound_call_manager_rule" model="ir.rule">
+    <field name="name">dotbd.voip.outbound.call manager</field>
+    <field name="model_id" ref="model_dotbd_voip_outbound_call"/>
+    <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    <field name="groups" eval="[(4, ref('dotbd_voip.group_voip_manager'))]"/>
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="True"/>
+    <field name="perm_create" eval="True"/>
+    <field name="perm_unlink" eval="True"/>
+  </record>
+  <record id="access_dotbd_voip_sms_log_user_rule" model="ir.rule">
+    <field name="name">dotbd.voip.sms.log user: own SMS</field>
+    <field name="model_id" ref="model_dotbd_voip_sms_log"/>
+    <field name="domain_force">[('company_id', 'in', company_ids), '|', ('assigned_user_id', '=', user.id), ('sent_by_user_id', '=', user.id)]</field>
+    <field name="groups" eval="[(4, ref('dotbd_voip.group_voip_user'))]"/>
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="False"/>
+    <field name="perm_create" eval="False"/>
+    <field name="perm_unlink" eval="False"/>
+  </record>
+  <record id="access_dotbd_voip_sms_log_officer_rule" model="ir.rule">
+    <field name="name">dotbd.voip.sms.log officer: all SMS</field>
+    <field name="model_id" ref="model_dotbd_voip_sms_log"/>
+    <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    <field name="groups" eval="[(4, ref('dotbd_voip.group_voip_officer'))]"/>
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="False"/>
+    <field name="perm_create" eval="False"/>
+    <field name="perm_unlink" eval="False"/>
+  </record>
+  <record id="access_dotbd_voip_sms_log_manager_rule" model="ir.rule">
+    <field name="name">dotbd.voip.sms.log manager</field>
+    <field name="model_id" ref="model_dotbd_voip_sms_log"/>
+    <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    <field name="groups" eval="[(4, ref('dotbd_voip.group_voip_manager'))]"/>
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="True"/>
+    <field name="perm_create" eval="False"/>
+    <field name="perm_unlink" eval="True"/>
+  </record>
+  <record id="access_dotbd_voip_recording_manager_rule" model="ir.rule">
+    <field name="name">dotbd.voip.recording manager</field>
+    <field name="model_id" ref="model_dotbd_voip_recording"/>
+    <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    <field name="groups" eval="[(4, ref('dotbd_voip.group_voip_manager'))]"/>
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="True"/>
+    <field name="perm_create" eval="True"/>
+    <field name="perm_unlink" eval="True"/>
+  </record>
+  <record id="access_dotbd_voip_speech_profile_manager_rule" model="ir.rule">
+    <field name="name">dotbd.voip.speech.profile manager</field>
+    <field name="model_id" ref="model_dotbd_voip_speech_profile"/>
+    <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    <field name="groups" eval="[(4, ref('dotbd_voip.group_voip_manager'))]"/>
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="True"/>
+    <field name="perm_create" eval="True"/>
+    <field name="perm_unlink" eval="True"/>
+  </record>
+  <record id="access_dotbd_voip_ai_usage_manager_rule" model="ir.rule">
+    <field name="name">dotbd.voip.ai.usage manager</field>
+    <field name="model_id" ref="model_dotbd_voip_ai_usage"/>
+    <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    <field name="groups" eval="[(4, ref('dotbd_voip.group_voip_manager'))]"/>
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="False"/>
+    <field name="perm_create" eval="False"/>
+    <field name="perm_unlink" eval="True"/>
+  </record>
+  <record id="access_dotbd_voip_ai_memory_manager_rule" model="ir.rule">
+    <field name="name">dotbd.voip.ai.memory manager</field>
+    <field name="model_id" ref="model_dotbd_voip_ai_memory"/>
+    <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    <field name="groups" eval="[(4, ref('dotbd_voip.group_voip_manager'))]"/>
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="True"/>
+    <field name="perm_create" eval="True"/>
+    <field name="perm_unlink" eval="True"/>
+  </record>
+  <record id="access_dotbd_voip_ai_memory_import_manager_rule" model="ir.rule">
+    <field name="name">dotbd.voip.ai.memory.import manager</field>
+    <field name="model_id" ref="model_dotbd_voip_ai_memory_import"/>
+    <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    <field name="groups" eval="[(4, ref('dotbd_voip.group_voip_manager'))]"/>
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="True"/>
+    <field name="perm_create" eval="True"/>
+    <field name="perm_unlink" eval="True"/>
+  </record>
+  <record id="access_dotbd_voip_speech_model_manager_rule" model="ir.rule">
+    <field name="name">dotbd.voip.speech.model manager</field>
+    <field name="model_id" ref="model_dotbd_voip_speech_model"/>
+    <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    <field name="groups" eval="[(4, ref('dotbd_voip.group_voip_manager'))]"/>
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="True"/>
+    <field name="perm_create" eval="True"/>
+    <field name="perm_unlink" eval="True"/>
+  </record>
+  <record id="access_dotbd_voip_voice_campaign_manager_rule" model="ir.rule">
+    <field name="name">dotbd.voip.voice.campaign manager</field>
+    <field name="model_id" ref="model_dotbd_voip_voice_campaign"/>
+    <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    <field name="groups" eval="[(4, ref('dotbd_voip.group_voip_manager'))]"/>
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="True"/>
+    <field name="perm_create" eval="True"/>
+    <field name="perm_unlink" eval="True"/>
+  </record>
+  <record id="access_dotbd_voip_voice_campaign_recipient_manager_rule" model="ir.rule">
+    <field name="name">dotbd.voip.voice.campaign recipient manager</field>
+    <field name="model_id" ref="model_dotbd_voip_voice_campaign_recipient"/>
+    <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    <field name="groups" eval="[(4, ref('dotbd_voip.group_voip_manager'))]"/>
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="False"/>
+    <field name="perm_create" eval="False"/>
+    <field name="perm_unlink" eval="True"/>
+  </record>
+  <record id="access_dotbd_voip_cost_rate_manager_rule" model="ir.rule">
+    <field name="name">dotbd.voip.cost.rate manager</field>
+    <field name="model_id" ref="model_dotbd_voip_cost_rate"/>
+    <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    <field name="groups" eval="[(4, ref('dotbd_voip.group_voip_manager'))]"/>
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="True"/>
+    <field name="perm_create" eval="True"/>
+    <field name="perm_unlink" eval="True"/>
+  </record>
+  <record id="access_dotbd_voip_cost_bundle_manager_rule" model="ir.rule">
+    <field name="name">dotbd.voip.cost.bundle manager</field>
+    <field name="model_id" ref="model_dotbd_voip_cost_bundle"/>
+    <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    <field name="groups" eval="[(4, ref('dotbd_voip.group_voip_manager'))]"/>
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="True"/>
+    <field name="perm_create" eval="True"/>
+    <field name="perm_unlink" eval="True"/>
+  </record>
+  <record id="access_dotbd_voip_call_cost_manager_rule" model="ir.rule">
+    <field name="name">dotbd.voip.call.cost manager</field>
+    <field name="model_id" ref="model_dotbd_voip_call_cost"/>
+    <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    <field name="groups" eval="[(4, ref('dotbd_voip.group_voip_manager'))]"/>
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="False"/>
+    <field name="perm_create" eval="False"/>
+    <field name="perm_unlink" eval="True"/>
+  </record>
+  <record id="access_dotbd_voip_ai_vocabulary_manager_rule" model="ir.rule">
+    <field name="name">dotbd.voip.ai.vocabulary manager</field>
+    <field name="model_id" ref="model_dotbd_voip_ai_vocabulary"/>
+    <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    <field name="groups" eval="[(4, ref('dotbd_voip.group_voip_manager'))]"/>
+    <field name="perm_read" eval="True"/>
+    <field name="perm_write" eval="True"/>
+    <field name="perm_create" eval="True"/>
+    <field name="perm_unlink" eval="True"/>
+  </record>
+</odoo>

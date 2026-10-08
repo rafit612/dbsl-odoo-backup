@@ -1,0 +1,197 @@
+<!-- source: https://docs.vapi.ai/security-and-privacy/hipaa.md -->
+
+> For clean Markdown of any page, append .md to the page URL.
+> For a complete documentation index, see https://docs.vapi.ai/llms.txt.
+> For AI client integration (Claude Code, Cursor, etc.), connect to the MCP server at https://docs.vapi.ai/_mcp/server.
+
+# HIPAA Compliance
+
+> HIPAA on Vapi. Enable organization-wide compliance mode, use approved LLM, voice, and transcriber providers, and control how call recordings and logs are stored.
+
+## Introduction to Privacy at Vapi
+
+At Vapi, we are committed to delivering exceptional voice assistant services while upholding the highest standards of privacy and data protection for our users. We understand the importance of balancing service quality with the need to respect and protect personal and sensitive information. Our privacy policies and practices are designed to give you control over your data while benefiting from the full capabilities of our platform.
+
+## Understanding HIPAA Compliance Basics
+
+The Health Insurance Portability and Accountability Act (HIPAA) is a United States legislation that provides data privacy and security provisions for safeguarding medical information. HIPAA compliance is crucial for any entity that deals with protected health information (PHI), ensuring that sensitive patient data is handled, stored, and transmitted with the highest standards of security and confidentiality. The key concepts of HIPAA compliance include the Privacy Rule, which protects the privacy of individually identifiable health information; the Security Rule, which sets standards for the security of electronic protected health information (e-PHI); and the Breach Notification Rule, which requires covered entities to notify individuals, HHS, and in some cases, the media of a breach of unsecured PHI. Compliance with these rules is not just about adhering to legal requirements but also about building trust with your customers by demonstrating your commitment to protecting their sensitive data.
+
+## Understanding Default Settings
+
+By default, Vapi records your calls and stores logs and transcriptions. This practice is aimed at continuously improving the quality of our service, ensuring that you receive the best possible experience. However, we recognize the importance of privacy and provide options for users who prefer more control over their data.
+
+## Opting for Privacy: The HIPAA Compliance Option
+
+For users prioritizing privacy, particularly in compliance with the Health Insurance Portability and Accountability Act (HIPAA). Choosing HIPAA compliance through our platform ensures that you can still use our voice assistant services without compromising on privacy requirements.
+
+## Enabling HIPAA Compliance
+
+HIPAA mode is an organization-wide setting that changes how Vapi handles call logs, recordings, and transcripts. It also limits the organization to compatible model, voice, and transcriber providers.
+
+To enable HIPAA compliance:
+
+#### Confirm eligibility
+
+HIPAA is available as a paid compliance add-on with Usage only or any Success Package. See [Buy compliance and data add-ons](/billing/manage-packages-and-add-ons#buy-compliance-and-data-add-ons) to add it.
+
+#### Start in the Dashboard
+
+In **Packages & add-ons**, select **HIPAA compliance**, then enter the BAA recipient's name and organization. The Dashboard lets you know that Vapi will email the BAA for signature.
+
+#### Sign the Business Associate Agreement (BAA)
+
+Review and sign the BAA sent by email, then complete the remaining Dashboard prompts to activate **HIPAA compliance**. HIPAA is an organization-level setting: it applies to every assistant in your organization, with no per-assistant exception, and it cannot be enabled through the API.
+
+#### Switch to compliant providers
+
+Update any assistant using a non-compliant LLM, voice, or transcriber provider. See [HIPAA compliant providers](/security-and-privacy/hipaa#hipaa-compliant-providers) for the full list. Vapi rejects configuration changes that select a non-compliant provider while HIPAA mode is on. Your call records, transcripts, and logs are then stored in a HIPAA compliant manner.
+
+> **Warning**
+>
+> HIPAA mode and Zero Data Retention (ZDR) are mutually exclusive. Disable one before enabling the other. See [Zero Data Retention (ZDR)](/security-and-privacy/zero-data-retention).
+
+## HIPAA Compliant providers
+
+When enabling HIPAA compliance, only HIPAA compliant providers may be chosen. See the current list of HIPAA-compliant model, voice, and transcription providers on the [Trust Center](https://security.vapi.ai/item/hipaa).
+
+# FAQs
+
+#### Will enabling HIPAA compliance affect the quality of Vapi's service?
+
+Enabling HIPAA compliance does not degrade the quality of the voice assistant services. However, it limits access to certain features, such as reviewing call logs or transcriptions, that some users may find valuable for quality improvement purposes.
+
+#### Who should use the HIPAA compliance feature?
+
+This feature is particularly useful for businesses and organizations in the healthcare sector or any entity that handles sensitive health information and must comply with HIPAA regulations.
+
+#### Can I switch between default and HIPAA-compliant settings?
+
+Yes, your organization can toggle HIPAA mode on or off from the Dashboard as needed. Consider the implications carefully first: turning HIPAA mode off applies to your entire organization, not just one assistant.
+
+## Where can PHI be used with Vapi?
+
+#### Which endpoints can contain Protected Health Information (PHI)?
+
+When using Vapi with PHI, you may only pass PHI through the `/call` endpoint. All other endpoints in the API Reference should not contain PHI. For example, you should not put PHI in an `/assistant` prompt or in a `/phone-number` label. The restriction applies to all configuration endpoints where data would be stored on Vapi's platform.
+
+#### Are there specific HIPAA-safe endpoints I should use?
+
+No, there are no designated "HIPAA-safe endpoints." Instead, when HIPAA mode is turned on, Vapi will only use HIPAA-compliant services (such as Azure OpenAI) for processing PHI through the pipeline. The voice pipeline (STT → LLM → TTS) can process PHI when properly configured, but Vapi does not store this data outside its HIPAA-compliant storage.
+
+## HIPAA Compliance Configuration
+
+#### How do I enable HIPAA compliance with Vapi?
+
+Enable HIPAA mode at the organization level, from the Vapi Dashboard. This is the only way to enable HIPAA compliance, and it applies to every assistant in your organization. There is no per-assistant HIPAA setting.
+
+#### If I bring my own HIPAA-compliant provider keys, does that make everything compliant?
+
+No. Even when using your own HIPAA-compliant provider keys, it remains your responsibility not to store PHI via Vapi's endpoints. The model keys are a separate concern from the storage of PHI on Vapi's platform. You must both use HIPAA-compliant keys AND ensure you're not storing PHI on Vapi.
+
+## Structured Outputs with HIPAA Mode
+
+When HIPAA mode is enabled, Vapi does not store structured outputs by default. This protects privacy but limits your ability to use structured outputs in Insights and [**Logs → Calls**](/observability/logs/call-logs). For non-sensitive outputs, you can override this behavior.
+
+#### How do structured outputs work with HIPAA mode enabled?
+
+By default, when HIPAA mode is on, Vapi doesn't store structured outputs. This keeps data private but limits your ability to use structured outputs in Insights and [**Logs → Calls**](/observability/logs/call-logs).
+
+You can enable storage for specific structured outputs using the `compliancePlan.forceStoreOnHipaaEnabled` setting. This allows you to store non-sensitive outputs even when HIPAA mode is active.
+
+**Important:** Your organization is responsible for ensuring that any structured output with storage enabled does NOT extract or generate PHI or sensitive data. Only use this for non-sensitive information.
+
+#### When should I enable storage for structured outputs in HIPAA mode?
+
+Enable storage ONLY for structured outputs that extract non-sensitive, non-PHI information.
+
+**Safe use cases:**
+
+* Boolean outcomes: `appointmentBooked: true/false`
+* Call success indicators: `issueResolved: true/false`
+* General categories: `issueCategory: "billing" | "technical" | "general"`
+* Satisfaction scores: `csatScore: 1-10`
+* Call sentiment: `sentiment: "positive" | "neutral" | "negative"`
+
+**Never enable storage for:**
+
+* Patient diagnosis information
+* Medical record numbers
+* Social security numbers
+* Credit card details
+* Patient names, dates of birth, or contact information
+* Treatment plans or medication information
+
+**Warning:** Enabling storage for outputs containing PHI violates HIPAA compliance and your BAA with Vapi.
+
+#### How do I configure structured output storage in HIPAA mode?
+
+You can enable storage for specific structured outputs via the Dashboard or API.
+
+**Via Dashboard:**
+
+1. Navigate to **Structured Outputs** in the left sidebar
+2. Create or edit a structured output
+3. Expand the **Compliance Settings** section
+4. Enable the toggle for "Enable Storage of Structured Outputs while on HIPAA Mode"
+5. Only enable if your output does not extract sensitive information
+
+**Via API:**
+
+When creating a structured output:
+
+```json
+    {
+      "name": "Appointment Booked",
+      "type": "ai",
+      "schema": {
+        "type": "boolean",
+        "description": "Whether an appointment was successfully booked"
+      },
+      "compliancePlan": {
+        "forceStoreOnHipaaEnabled": true
+      }
+    }
+```
+
+When updating a structured output:
+
+```json
+    {
+      "compliancePlan": {
+        "forceStoreOnHipaaEnabled": true
+      }
+    }
+```
+
+**IMPORTANT:** Only set `forceStoreOnHipaaEnabled: true` if you are certain your structured output does NOT extract PHI or sensitive data. Your organization is responsible for ensuring compliance. Misuse could result in BAA violations.
+
+## Best Practices
+
+#### What are best practices for ensuring HIPAA compliance with Vapi?
+
+* Enable HIPAA mode at the organization level, from the Dashboard
+* Ensure that PHI only passes through the call pipeline and is not stored in configuration
+* Use HIPAA-compliant accounts with all third-party providers (STT, LLM, TTS)
+* Never use real PHI in an organization that has not enabled HIPAA mode, including for testing or demos
+* Remember that call recordings, transcripts, and logs are still stored, in Vapi's private HIPAA-compliant storage, unless you configure your own storage
+
+#### Can I have both HIPAA-compliant and non-HIPAA-compliant assistants?
+
+No. HIPAA mode is enabled at the organization level and applies to every assistant in that organization. There is no way to exclude a specific assistant. If your organization has not enabled HIPAA mode, none of your assistants are HIPAA-compliant, regardless of any other configuration. Never use real PHI until HIPAA mode is enabled for your organization.
+
+#### What is my responsibility under the BAA with Vapi?
+
+Under the Business Associate Agreement (BAA), you agree:
+
+1. Not to introduce PHI onto Vapi's platform through its API or dashboard except as permitted
+2. To use HIPAA-compliant accounts with external providers when providing keys
+3. To only use HIPAA-compliant providers that Vapi has signed a BAA with when not providing keys. See [HIPAA compliant providers](#hipaa-compliant-providers) for the current list.
+4. To use the platform in accordance with all BAA requirements
+
+## Retrieving Call Artifacts from Private Storage
+
+For HIPAA-enabled organizations, call recordings and logs are stored in a private bucket and cannot be downloaded directly from the URLs returned in webhooks or API responses. To retrieve recordings, call logs, or other artifacts, call the Vapi API with your Private API Key, see [Retrieve call artifacts](/assistants/retrieve-call-artifacts) for the full list of endpoints and example requests. This retrieval method is the same for HIPAA and non-HIPAA organizations alike.
+
+## Need Further Assistance?
+
+If you have more questions about privacy, HIPAA compliance, or how to configure your Vapi assistant, our support team is here to help. Contact us at [security@vapi.ai](mailto:security@vapi.ai) for personalized assistance and more information on how to make the most of Vapi's voice assistant platform while ensuring your data remains protected.

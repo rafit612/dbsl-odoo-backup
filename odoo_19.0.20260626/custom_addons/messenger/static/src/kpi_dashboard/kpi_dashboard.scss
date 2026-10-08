@@ -1,0 +1,71 @@
+.o_messenger_kpi {
+    .o_messenger_kpi_bar {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        background-color: $o-view-background-color;
+    }
+
+    .o_messenger_kpi_tiles {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+        gap: map-get($spacers, 3);
+    }
+
+    .o_messenger_kpi_tile {
+        display: flex;
+        flex-direction: column;
+        gap: map-get($spacers, 1);
+        padding: map-get($spacers, 3);
+        text-align: start;
+        border: $border-width solid $border-color;
+        border-radius: $border-radius-lg;
+        background-color: $o-view-background-color;
+        color: inherit;
+
+        &:not(.o_static):hover {
+            border-color: $primary;
+        }
+
+        &.o_danger .o_value {
+            color: $danger;
+        }
+
+        .o_label {
+            font-size: $font-size-sm;
+            color: $text-muted;
+        }
+
+        .o_value {
+            font-size: 1.75rem;
+            font-weight: $font-weight-bold;
+            line-height: 1.1;
+        }
+
+        .o_hint {
+            font-size: $font-size-sm;
+            color: $text-muted;
+        }
+    }
+
+    .o_messenger_kpi_card {
+        height: 100%;
+        padding: map-get($spacers, 3);
+        border: $border-width solid $border-color;
+        border-radius: $border-radius-lg;
+        background-color: $o-view-background-color;
+
+        h5 {
+            margin-bottom: map-get($spacers, 3);
+        }
+    }
+
+    .o_chart {
+        position: relative;
+        height: 18rem;
+
+        &.o_chart_short {
+            height: 12rem;
+        }
+    }
+}

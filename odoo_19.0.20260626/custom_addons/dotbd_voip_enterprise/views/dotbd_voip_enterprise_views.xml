@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- One Phone app: ours disappears, desk phones move under Enterprise's. -->
+    <record id="dotbd_voip.menu_dotbd_voip_root" model="ir.ui.menu">
+        <field name="active" eval="False"/>
+    </record>
+    <menuitem id="menu_dotbd_voip_desk_phones_enterprise" name="Desk Phones"
+              parent="voip.menu_voip_call_configuration"
+              action="dotbd_voip.action_dotbd_voip_desk_phone" sequence="30"
+              groups="dotbd_voip.group_voip_manager"/>
+    <menuitem id="menu_dotbd_voip_calls_enterprise" name="Desk Phone Calls"
+              parent="voip.menu_voip_root"
+              action="dotbd_voip.action_dotbd_voip_call" sequence="15"/>
+
+    <!-- Enterprise holds the SIP credentials; only the call method and desk
+         phone stay here. -->
+    <record id="res_users_view_form_dotbd_voip_enterprise" model="ir.ui.view">
+        <field name="name">res.users.form.dotbd.voip.enterprise</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="dotbd_voip.res_users_view_form_dotbd_voip"/>
+        <field name="arch" type="xml">
+            <group name="dotbd_voip_softphone" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </group>
+            <field name="dotbd_voip_record_calls" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </field>
+            <field name="dotbd_voip_dnd" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </field>
+            <field name="dotbd_voip_dnd_until" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </field>
+            <field name="dotbd_voip_external_number" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </field>
+            <field name="dotbd_voip_mobile_method" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </field>
+        </field>
+    </record>
+
+    <record id="res_users_view_form_preferences_dotbd_voip_enterprise" model="ir.ui.view">
+        <field name="name">res.users.preferences.form.dotbd.voip.enterprise</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="dotbd_voip.res_users_view_form_preferences_dotbd_voip"/>
+        <field name="arch" type="xml">
+            <group name="dotbd_voip_softphone" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </group>
+            <field name="dotbd_voip_record_calls" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </field>
+            <field name="dotbd_voip_dnd" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </field>
+            <field name="dotbd_voip_dnd_until" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </field>
+            <field name="dotbd_voip_external_number" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </field>
+            <field name="dotbd_voip_mobile_method" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </field>
+            <page name="dotbd_voip" position="attributes">
+                <attribute name="string">Desk Phone</attribute>
+            </page>
+        </field>
+    </record>
+</odoo>

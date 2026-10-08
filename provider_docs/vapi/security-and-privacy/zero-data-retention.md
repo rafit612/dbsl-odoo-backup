@@ -1,0 +1,54 @@
+<!-- source: https://docs.vapi.ai/security-and-privacy/zero-data-retention.md -->
+
+> For clean Markdown of any page, append .md to the page URL.
+> For a complete documentation index, see https://docs.vapi.ai/llms.txt.
+> For AI client integration (Claude Code, Cursor, etc.), connect to the MCP server at https://docs.vapi.ai/_mcp/server.
+
+# Zero Data Retention (ZDR)
+
+> Zero Data Retention (ZDR) is an organization-level setting that stops Vapi from storing call recordings, transcripts, messages, summaries, and logs after a call ends.
+
+Zero Data Retention (ZDR) is an organization-level setting that stops Vapi from storing call content after a call ends. ZDR applies across your entire organization once active. Use it when your organization must not retain recordings, transcripts, or logs in Vapi.
+
+## How it works
+
+With ZDR active, Vapi processes each call in real time but does not save call content to its storage. Vapi does not retain recordings, transcripts, messages, summaries, or structured outputs. Vapi keeps only operational metadata, such as call history, cost, and latency, so those still appear in the Dashboard.
+
+ZDR is enabled for an organization from the Dashboard. It is not a setting in the API.
+
+| Data                        | Retained by Vapi with ZDR enabled |
+| --------------------------- | --------------------------------- |
+| Recordings                  | No                                |
+| Transcripts                 | No                                |
+| Messages                    | No                                |
+| Call summary                | No                                |
+| Structured outputs          | No                                |
+| Detailed call logs          | No                                |
+| Call history, cost, latency | Yes                               |
+| Billing and usage metadata  | Yes                               |
+
+> **Note**
+>
+> ZDR and HIPAA mode are mutually exclusive. HIPAA mode additionally supports a Business Associate Agreement (BAA), requires HIPAA-compliant providers, and lets you retrieve recordings and logs from private storage. To switch, disable one mode before enabling the other. See [HIPAA Compliance](/security-and-privacy/hipaa) to compare.
+
+## Enable ZDR
+
+Enable **Zero data retention (ZDR)** for your organization from the Dashboard. ZDR does not require a separate purchase.
+
+> **Tip**
+>
+> Keeping your own copy of call data is optional. To retain recording files, transcripts, and logs, configure a [storage bucket](/assistants/call-recording#storage-configuration). To save structured outputs, subscribe to the [`end-of-call-report` webhook](/server-url/events). Set this up before enabling ZDR because once ZDR is active, any call content you do not send to your own systems cannot be recovered.
+
+## Verify it works
+
+Place a test call, then open it in the Dashboard. The call appears in your call history with cost and latency, but the transcript, recording, and analysis are empty.
+
+## Related
+
+#### [HIPAA Compliance](/security-and-privacy/hipaa)
+
+Compare ZDR with HIPAA-compliant storage and the BAA option.
+
+#### [Data flow](/security-and-privacy/data-flow)
+
+How call data moves through Vapi and customer-managed storage.

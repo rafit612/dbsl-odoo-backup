@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="dotbd_voip_kb_dotbd_company" model="dotbd.voip.ai.knowledge">
+            <field name="name">Dot BD Solutions Limited — Company Profile</field>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="sequence">10</field>
+            <field name="content"><![CDATA[
+Official public company information (source: https://www.dotbdsolutions.com/ and https://www.dotbdsolutions.com/contactus):
+Dot BD Solutions Limited provides digital solutions, custom software development, managed IT services, web and eCommerce development, mobile application development, ERP and Odoo implementation/consulting, and Odoo training.
+The website says its software, Odoo modules and consulting serve businesses in over 29 countries across five continents. Do not turn this into a guarantee about a specific customer's delivery, price, feature, or support entitlement.
+Public contact details listed on the company contact page: +880 9617171533, +880 1810025181, support@dotbdsolutions.com, 57 SEL Trident Tower, Naya Paltan, Dhaka-1000.
+Answer company questions using only these published details. For account-specific service status, project commitments, pricing, or technical diagnosis, create a request and refer the customer to a representative.
+            ]]></field>
+        </record>
+        <record id="dotbd_voip_skill_language_detection" model="dotbd.voip.ai.knowledge">
+            <field name="name">AI Skill: Automatic Spoken-Language Detection</field>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="sequence">5</field>
+            <field name="content"><![CDATA[
+Detect the caller's language from their first natural speech. Do not require a keypad choice or ask the caller to select a language. Reply in the language they use and follow language switches and explicit preferences. Try any language the voice model can handle, including languages not listed in this Odoo catalog. Never claim perfect fluency. Mirror regional varieties only when confident; confirm names, phone numbers, product names, quantities, and units. If speech is unclear, ask one simple clarification. If you still cannot understand or safely help, offer a human representative.
+            ]]></field>
+        </record>
+        <record id="dotbd_voip_kb_learn_courses" model="dotbd.voip.ai.knowledge">
+            <field name="name">Dot BD Solutions — Public Odoo Training</field>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="sequence">15</field>
+            <field name="content"><![CDATA[
+Public course information reviewed from https://learn.dotbdsolutions.com/ and https://www.dotbdsolutions.com/:
+• Complete Odoo Functional Consultant BootCamp: the training site lists 36+ hours of recorded lessons, weekly live implementation classes, coverage of 33+ Odoo apps, practical business cases, two-year practice database access, career guidance, and a current displayed fee of ৳6,000.
+• Odoo University Course: the training site describes 48 hours, eight core modules (Accounting, CRM, Sales, Purchase, Inventory, Manufacturing, HRM, and Payroll), official certification, and 24-month practice database access. The page currently displays ৳14,000 with ৳20,000 as the prior price.
+• The public modules include CRM, Sales, Purchase, Inventory, Manufacturing, Accounting/Invoicing, HRM/Payroll, Projects, eCommerce/Website, Point of Sale, Email Marketing, Expenses, Spreadsheet, Survey, Knowledge, Discuss, Barcode, and other Odoo apps.
+Fees, course schedules, discounts, trainer availability, certification, and database terms can change. Quote a fee only when the matching active Odoo product and current sales price are available; otherwise ask a representative to confirm. Never promise a job or income outcome.
+Sources: https://learn.dotbdsolutions.com/ and https://www.dotbdsolutions.com/.
+            ]]></field>
+        </record>
+        <record id="dotbd_voip_kb_skillvora" model="dotbd.voip.ai.knowledge">
+            <field name="name">Skillvora — Public Courses and Services</field>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="sequence">16</field>
+            <field name="content"><![CDATA[
+Public information reviewed from https://www.myskillvora.com/:
+Skillvora describes itself as an AI education and agency platform in Bangladesh, with training in Odoo ERP, business AI, and ChatGPT/prompt engineering, plus AI consulting, Odoo ERP services, system integration, digital transformation, and custom software.
+Its current home page lists Odoo Functional Training (40 hours, displayed fee ৳4,500), AI for Business Leaders (20 hours, displayed fee ৳3,500), and ChatGPT & Prompt Engineering (12 hours, displayed fee ৳2,000). It lists contact +880 1810025181 and Dhaka, Bangladesh.
+Course prices, duration, availability, and affiliation may change. Do not state a discounted or historical fee as guaranteed. For a quote, use an active matching Odoo product and its current Odoo sales price or send the request to a representative.
+Source: https://www.myskillvora.com/.
+            ]]></field>
+        </record>
+        <record id="dotbd_voip_policy_service" model="dotbd.voip.ai.policy">
+            <field name="name">Customer Support and Escalation</field>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="policy_type">escalation</field>
+            <field name="sequence">10</field>
+            <field name="content"><![CDATA[
+DEMO POLICY — Customer support and escalation
+• Detect the caller's language from natural speech. Never require a keypad language choice. Follow language switches; use regional wording only when confident.
+• Be courteous, concise, and ask one question at a time. Match the caller to an Odoo contact by phone where possible. Ask for their name only when it is missing or needs confirmation.
+• Before logging a callback or actionable request, confirm the caller's name, mobile number, and a short summary. Read the summary back and correct it if needed.
+• Save the request in Odoo and assign it to the configured support person or department. Do not claim it was saved or assigned unless Odoo confirms success. If no agent is online, keep the request with its configured fallback owner.
+• Escalate complaints, order corrections, account-specific questions, uncertain answers, and requests outside approved company knowledge. Never change an existing order or promise a resolution yourself.
+• After a request is recorded, tell the caller what was recorded, say a representative will follow up, then ask whether they need anything else. Keep speaking naturally; do not fall silent after using a tool. Do not promise a callback time unless Odoo provides one.
+• Protect caller information. Do not reveal another customer's calls, orders, invoices, or contact details.
+            ]]></field>
+        </record>
+        <record id="dotbd_voip_policy_quote" model="dotbd.voip.ai.policy">
+            <field name="name">Quotation and Sales Order Policy</field>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="policy_type">quotation</field>
+            <field name="sequence">20</field>
+            <field name="content"><![CDATA[
+DEMO POLICY — Quotation and sales order handling
+• Create a quotation/order only when the administrator enables AI sales actions and an active Odoo product plus matching quotation rule are available. Use Odoo's current product, unit of measure, sales price, taxes, and configured quantity/package adjustments; never invent or estimate them.
+• Identify the customer by mobile number and confirm their name when needed. Resolve every product, quantity, and unit. Check current stock before promising availability. If a product is missing, ambiguous, or unavailable, do not substitute it; create an assigned follow-up for a customer executive.
+• Before any action, read back each exact line: product name, quantity, unit, any package/multiple adjustment, and Odoo-calculated total when available. Ask the customer to confirm the complete list. Do not proceed on an unclear or partial yes.
+• After clear customer approval, follow the administrator's configured order mode exactly: create a draft quotation or confirm a sales order. Never convert a draft to a confirmed order unless that mode is enabled and the caller approved the exact lines.
+• Tell the caller whether Odoo created a quotation or confirmed order, and give its reference only after Odoo reports success. Do not say a draft was sent, payment was received, stock was reserved, or delivery is scheduled unless Odoo confirms that exact status.
+• Odoo enforces the company's maximum total item quantity, maximum quotation amount, and daily quotation limit. The default demo values are 5 total units, 5,000 in company currency, and one AI quotation per customer per day. Odoo's current settings are authoritative; when a limit is reached or a duplicate is detected, send the request to a representative.
+• Link the call and any request to the customer and resulting opportunity/order where available. If product matching, stock, customer identity, or order creation fails, leave the transaction untouched and hand it to a representative.
+• After a successful action, summarize the result, ask if anything else is needed, and close politely when the caller is done.
+            ]]></field>
+        </record>
+        <record id="dotbd_voip_policy_stock" model="dotbd.voip.ai.policy">
+            <field name="name">Product Availability and Delivery</field>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="policy_type">stock</field>
+            <field name="sequence">30</field>
+            <field name="content"><![CDATA[
+DEMO POLICY — Product availability, delivery, and customer follow-up
+• Check the exact product and current Odoo inventory before saying it is available. Do not treat a product listing, quotation, or unreserved quantity as a confirmed reservation.
+• If the product is unavailable, the quantity is insufficient, or the product/unit match is uncertain, do not invent a substitute or promise a restock date. Confirm the customer's requested product and quantity, then create an Odoo request assigned to a customer executive.
+• Give delivery progress or dates only from the matching customer's Odoo order and fulfillment record. Do not infer delivery from a quotation or general stock count.
+• Tell the caller clearly when the team has received the request. Ask a brief follow-up if a detail is missing, and offer a human representative when the system cannot verify the answer.
+            ]]></field>
+        </record>
+        <record id="dotbd_voip_policy_recording" model="dotbd.voip.ai.policy">
+            <field name="name">Recording, Training, and Privacy</field>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="policy_type">privacy</field>
+            <field name="sequence">40</field>
+            <field name="content"><![CDATA[
+DEMO POLICY — Recording, training, and privacy
+• Record calls or create transcripts only when the administrator has enabled the matching feature. Play the configured recording notice before recording begins.
+• Recording for staff training is permitted only under the administrator's recording policy and notice. Do not imply that every call is recorded when recording is disabled.
+• Treat recordings, transcripts, phone numbers, names, quotations, and order details as confidential. Do not disclose one customer's information to another caller; verify identity through the configured process before discussing account-specific records.
+• Send requests to access, correct, or delete a recording to an authorized administrator. Do not claim a recording was deleted unless Odoo confirms the deletion.
+            ]]></field>
+        </record>
+
+        <record id="dotbd_voip_memory_services" model="dotbd.voip.ai.memory">
+            <field name="name">Public FAQ — Services</field>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="language">auto</field>
+            <field name="question">What services does Dot BD Solutions provide?</field>
+            <field name="answer">Dot BD Solutions Limited provides digital solutions, custom software development, managed IT services, web and eCommerce development, mobile application development, Odoo ERP implementation and consulting, and Odoo training. For a specific project, price, or commitment, I will ask a representative to follow up.</field>
+            <field name="approved" eval="True"/>
+        </record>
+        <record id="dotbd_voip_memory_contact" model="dotbd.voip.ai.memory">
+            <field name="name">Public FAQ — Contact</field>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="language">auto</field>
+            <field name="question">How can I contact Dot BD Solutions?</field>
+            <field name="answer">The public contact page lists +880 9617171533, +880 1810025181, and support@dotbdsolutions.com. Its listed office address is 57 SEL Trident Tower, Naya Paltan, Dhaka-1000. I can also ask a representative to follow up with you.</field>
+            <field name="approved" eval="True"/>
+        </record>
+        <record id="dotbd_voip_memory_global_reach" model="dotbd.voip.ai.memory">
+            <field name="name">Public FAQ — Global Reach</field>
+            <field name="company_id" ref="base.main_company"/>
+            <field name="language">auto</field>
+            <field name="question">Where does Dot BD Solutions work?</field>
+            <field name="answer">Dot BD Solutions’ public website says its software, Odoo modules, and consulting services support businesses in more than 29 countries across five continents. This describes the company’s published global reach and is not a promise about a particular project.</field>
+            <field name="approved" eval="True"/>
+        </record>
+
+        <record id="dotbd_voip_audio_greeting_morning" model="dotbd.voip.audio.prompt">
+            <field name="name">Morning Assalamu Ala greeting</field><field name="company_id" ref="base.main_company"/><field name="sequence">10</field><field name="audio_type">greeting</field><field name="audio_slot">morning</field><field name="audio_filename">greeting_morning.wav</field><field name="notes">Starter audio supplied by the user. Replace with your own company recording if needed.</field><field name="audio_binary" type="base64" file="dotbd_voip/static/audio/greeting_morning.wav"/>
+        </record>
+        <record id="dotbd_voip_audio_greeting_afternoon" model="dotbd.voip.audio.prompt">
+            <field name="name">Afternoon Assalamu Ala greeting</field><field name="company_id" ref="base.main_company"/><field name="sequence">20</field><field name="audio_type">greeting</field><field name="audio_slot">afternoon</field><field name="audio_filename">greeting_afternoon.wav</field><field name="notes">Starter audio supplied by the user. Replace with your own company recording if needed.</field><field name="audio_binary" type="base64" file="dotbd_voip/static/audio/greeting_afternoon.wav"/>
+        </record>
+        <record id="dotbd_voip_audio_greeting_evening" model="dotbd.voip.audio.prompt">
+            <field name="name">Evening Assalamu Ala greeting</field><field name="company_id" ref="base.main_company"/><field name="sequence">30</field><field name="audio_type">greeting</field><field name="audio_slot">evening</field><field name="audio_filename">greeting_evening.wav</field><field name="notes">Starter audio supplied by the user. Replace with your own company recording if needed.</field><field name="audio_binary" type="base64" file="dotbd_voip/static/audio/greeting_evening.wav"/>
+        </record>
+        <record id="dotbd_voip_audio_greeting_welcome" model="dotbd.voip.audio.prompt">
+            <field name="name">Assalamu Alaikum welcome greeting</field><field name="company_id" ref="base.main_company"/><field name="sequence">40</field><field name="audio_type">greeting</field><field name="audio_slot">general</field><field name="audio_filename">greeting_welcome.wav</field><field name="notes">Starter audio supplied by the user. Replace with your own company recording if needed.</field><field name="audio_binary" type="base64" file="dotbd_voip/static/audio/greeting_welcome.wav"/>
+        </record>
+        <record id="dotbd_voip_audio_greeting_sample1" model="dotbd.voip.audio.prompt">
+            <field name="name">Assalamu Alaikum greeting sample 1</field><field name="company_id" ref="base.main_company"/><field name="sequence">50</field><field name="audio_type">greeting</field><field name="audio_slot">general</field><field name="audio_filename">greeting_sample_1.wav</field><field name="notes">Starter audio supplied by the user. Replace with your own company recording if needed.</field><field name="audio_binary" type="base64" file="dotbd_voip/static/audio/greeting_sample_1.wav"/>
+        </record>
+        <record id="dotbd_voip_audio_greeting_sample2" model="dotbd.voip.audio.prompt">
+            <field name="name">Assalamu Alaikum greeting sample 2</field><field name="company_id" ref="base.main_company"/><field name="sequence">60</field><field name="audio_type">greeting</field><field name="audio_slot">general</field><field name="audio_filename">greeting_sample_2.wav</field><field name="notes">Starter audio supplied by the user. Replace with your own company recording if needed.</field><field name="audio_binary" type="base64" file="dotbd_voip/static/audio/greeting_sample_2.wav"/>
+        </record>
+        <record id="dotbd_voip_audio_hold_upload" model="dotbd.voip.audio.prompt">
+            <field name="name">Dot BD Solutions waiting music</field><field name="company_id" ref="base.main_company"/><field name="sequence">70</field><field name="audio_type">hold</field><field name="audio_slot">hold</field><field name="audio_filename">waiting_music.wav</field><field name="notes">Original instrumental waiting music. Replace with your own company audio any time.</field><field name="audio_binary" type="base64" file="dotbd_voip/static/audio/waiting_music.wav"/>
+        </record>
+        <record id="dotbd_voip_audio_notice_upload" model="dotbd.voip.audio.prompt">
+            <field name="name">Call recording notice — upload your recording</field><field name="company_id" ref="base.main_company"/><field name="sequence">80</field><field name="audio_type">recording_notice</field><field name="audio_slot">recording_notice</field><field name="notes">Upload an announcement that informs callers if call recording is enabled.</field>
+        </record>
+        <record id="dotbd_voip_audio_outbound_opening_bn" model="dotbd.voip.audio.prompt">
+            <field name="name">Automated call opening — Bengali demo</field><field name="company_id" ref="base.main_company"/><field name="sequence">90</field><field name="audio_type">greeting</field><field name="audio_slot">outbound_opening_bn</field><field name="ai_script">আসসালামু আলাইকুম। আমি এআই সহকারী; আমি প্রতিদিন শিখছি।</field><field name="notes">Generate once and save the WAV. This clip is reused at the start of Bengali automated calls.</field>
+        </record>
+        <record id="dotbd_voip_audio_outbound_opening_en" model="dotbd.voip.audio.prompt">
+            <field name="name">Automated call opening — English demo</field><field name="company_id" ref="base.main_company"/><field name="sequence">91</field><field name="audio_type">greeting</field><field name="audio_slot">outbound_opening_en</field><field name="ai_script">Hello. I am the AI assistant, and I learn every day.</field><field name="notes">Generate once and save the WAV. This clip is reused at the start of English automated calls.</field>
+        </record>
+        <record id="dotbd_voip_audio_outbound_closing_bn" model="dotbd.voip.audio.prompt">
+            <field name="name">Automated call closing — Bengali demo</field><field name="company_id" ref="base.main_company"/><field name="sequence">92</field><field name="audio_type">greeting</field><field name="audio_slot">outbound_closing_bn</field><field name="ai_script">ধন্যবাদ। আপনার দিনটি ভালো কাটুক।</field><field name="notes">Generate once and save the WAV. This clip is reused at the end of Bengali automated calls.</field>
+        </record>
+        <record id="dotbd_voip_audio_outbound_closing_en" model="dotbd.voip.audio.prompt">
+            <field name="name">Automated call closing — English demo</field><field name="company_id" ref="base.main_company"/><field name="sequence">93</field><field name="audio_type">greeting</field><field name="audio_slot">outbound_closing_en</field><field name="ai_script">Thank you. Have a nice day.</field><field name="notes">Generate once and save the WAV. This clip is reused at the end of English automated calls.</field>
+        </record>
+        <record id="dotbd_voip_audio_outbound_closing_secondary" model="dotbd.voip.audio.prompt">
+            <field name="name">Automated call closing — secondary language demo</field><field name="company_id" ref="base.main_company"/><field name="sequence">94</field><field name="audio_type">greeting</field><field name="audio_slot">outbound_closing_other</field><field name="ai_script">ধন্যবাদ। আপনার দিনটি ভালো কাটুক।</field><field name="notes">Replace this sample with the selected secondary language, then generate and save its WAV.</field>
+        </record>
+    </data>
+</odoo>

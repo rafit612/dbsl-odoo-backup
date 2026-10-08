@@ -1,0 +1,112 @@
+.o_dotbd_softphone {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    width: 340px;
+    max-width: calc(100vw - 32px);
+    height: 540px;
+    max-height: calc(100vh - 80px);
+    z-index: $zindex-modal - 5;
+    background-color: var(--bs-body-bg, $o-view-background-color);
+    overflow: hidden;
+
+    &.o_folded {
+        height: auto;
+    }
+
+    .o_dotbd_softphone_header .btn-link:hover {
+        opacity: .75;
+    }
+
+    .o_dotbd_softphone_row:hover {
+        background-color: var(--bs-tertiary-bg, $gray-100);
+    }
+
+    .o_dotbd_softphone_call_btn {
+        width: 32px;
+        height: 32px;
+        padding: 0;
+        flex-shrink: 0;
+    }
+
+    .o_dotbd_tab_label {
+        font-size: .7rem;
+        white-space: nowrap;
+    }
+}
+
+.o_dotbd_avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    font-weight: bold;
+    font-size: .85rem;
+
+    &.o_dotbd_avatar_lg {
+        display: flex;
+        width: 72px;
+        height: 72px;
+        font-size: 1.5rem;
+    }
+}
+
+.o_dotbd_round_btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    padding: 0;
+
+    &.o_dotbd_round_btn_lg {
+        width: 56px;
+        height: 56px;
+        font-size: 1.3rem;
+    }
+}
+
+.o_dotbd_hangup_icon {
+    transform: rotate(135deg);
+}
+
+.o_dotbd_keypad_grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+
+    .o_dotbd_key {
+        padding: 6px 0;
+    }
+
+    .o_dotbd_key_letters {
+        font-size: .6rem;
+        letter-spacing: .1em;
+        min-height: .8rem;
+        color: var(--bs-secondary-color, $gray-600);
+    }
+}
+
+.o_dotbd_voip_systray .badge {
+    position: absolute;
+    top: 2px;
+    right: 0;
+    font-size: .6rem;
+}
+
+.o_dotbd_flag {
+    width: 18px;
+    height: 13px;
+    object-fit: cover;
+    border-radius: 2px;
+    vertical-align: -1px;
+}
+
+.o_dotbd_country_list {
+    max-height: 180px;
+    overflow-y: auto;
+}
+
+.o_dotbd_device_menu select {
+    min-width: 0;
+}

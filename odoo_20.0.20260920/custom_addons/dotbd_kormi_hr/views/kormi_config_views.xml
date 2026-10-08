@@ -6,6 +6,13 @@
         <field name="arch" type="xml">
             <form string="Kormi HR Configuration">
                 <sheet>
+                    <div class="text-muted mb-2">
+                        Every Kormi HR setting is here, one tab per part: attendance, notifications,
+                        what the app shows, and — when those modules are installed — Chat &amp; Calls
+                        and the AI Assistant (where its API keys go).
+                    </div>
+                    <notebook>
+                    <page name="attendance" string="Attendance">
                     <group>
                         <group string="Mobile Check-in">
                             <field name="mobile_checkin_enabled"/>
@@ -29,6 +36,8 @@
                             <field name="block_rooted_devices"/>
                         </group>
                     </group>
+                    </page>
+                    <page name="notifications" string="Notifications">
                     <group string="App Notifications">
                         <group string="Time Off">
                             <field name="notify_leave_requests"/>
@@ -86,6 +95,8 @@
                         values above. Your notifications then travel through your own project,
                         under your own Google account.
                     </div>
+                    </page>
+                    <page name="app" string="App">
                     <group string="What the App Shows">
                         <group string="Payroll">
                             <field name="payroll_source"/>
@@ -106,6 +117,8 @@
                         <field name="max_devices_per_user"/>
                         <field name="require_login_with_token"/>
                     </group>
+                    </page>
+                    </notebook>
                 </sheet>
             </form>
         </field>
@@ -117,5 +130,13 @@
         <field name="view_mode">form</field>
         <field name="target">current</field>
         <field name="context">{'create': False}</field>
+    </record>
+
+    <!-- The menu opens the one existing configuration, never a blank one. -->
+    <record id="action_kormi_config_open" model="ir.actions.server">
+        <field name="name">Configuration</field>
+        <field name="model_id" ref="model_kormi_config"/>
+        <field name="state">code</field>
+        <field name="code">action = model.action_open_config()</field>
     </record>
 </odoo>

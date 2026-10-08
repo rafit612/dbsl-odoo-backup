@@ -1,0 +1,2477 @@
+<!DOCTYPE html>
+<html lang="en-US" data-website-id="1" data-main-object="loempia.module(282760,)">
+    <head>
+        <meta charset="utf-8"/>
+        <meta http-equiv="X-UA-Compatible" content="IE=edge"/>
+        <meta name="viewport" content="width=device-width, initial-scale=1"/>
+      <meta name="mobile-web-app-capable" content="yes"/>
+        <meta name="generator" content="Odoo"/>
+      <meta name="google-site-verification" content="pgjyH0qvN69B0m_HrTKV6h8TVnbRXp5etEHo19unPy4"/>
+            
+        <meta property="og:type" content="website"/>
+        <meta property="og:title" content="mcp_server | Odoo Apps Store"/>
+        <meta property="og:site_name" content="Odoo Apps Store"/>
+        <meta property="og:url" content="https://apps.odoo.com/apps/modules/19.0/mcp_server"/>
+        <meta property="og:image" content="https://apps.odoo.com/web/image/loempia.module/282760/icon_image?unique=7cc0369"/>
+            
+        <meta name="twitter:card" content="summary_large_image"/>
+        <meta name="twitter:title" content="mcp_server | Odoo Apps Store"/>
+        <meta name="twitter:image" content="https://apps.odoo.com/web/image/loempia.module/282760/icon_image/300x300?unique=7cc0369"/>
+        
+        <link rel="canonical" href="https://apps.odoo.com/apps/modules/19.0/mcp_server"/>
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com/" crossorigin=""/>
+        <title>MCP Server | Odoo Apps Store</title>
+        <link type="image/x-icon" rel="shortcut icon" href="//apps.odoocdn.com/web/image/website/1/favicon?unique=dcd95c7"/>
+        <link rel="preload" href="//apps.odoocdn.com/web/static/src/libs/fontawesome/fonts/fontawesome-webfont.woff2?v=4.7.0" as="font" crossorigin=""/>
+        <link type="text/css" rel="stylesheet" href="/web/assets/1/7916e98/web.assets_frontend.min.css"/>
+        <script id="web.layout.odooscript" type="text/javascript">
+            var odoo = {
+                csrf_token: "c9cad3fb13c557eeca9fa43494c2c9d0997e23f7o1822470062",
+                debug: "",
+            };
+        </script>
+        <script type="text/javascript">
+            odoo.__session_info__ = {"is_admin": false, "is_system": false, "is_public": true, "is_internal_user": false, "is_website_user": true, "uid": null, "registry_hash": "3b009b06487b72aef901a10e5098fcbf59bf686e2b0fa484d9272ce2004dd9f2", "is_frontend": true, "profile_session": null, "profile_collectors": null, "profile_params": null, "show_effect": true, "currencies": {"1": {"name": "EUR", "symbol": "\u20ac", "position": "after", "digits": [69, 2]}, "152": {"name": "GBP", "symbol": "\u00a3", "position": "before", "digits": [69, 2]}, "25": {"name": "HKD", "symbol": "$", "position": "after", "digits": [69, 2]}, "21": {"name": "INR", "symbol": "\u20b9", "position": "after", "digits": [69, 2]}, "3": {"name": "USD", "symbol": "$", "position": "before", "digits": [69, 2]}}, "quick_login": true, "bundle_params": {"lang": "en_US", "website_id": 1}, "test_mode": false, "websocket_worker_version": "19.0-2", "translationURL": "/website/translations", "geoip_country_code": "BD", "geoip_phone_code": 880, "lang_url_code": "en_US"};
+            if (!/(^|;\s)tz=/.test(document.cookie)) {
+                const userTZ = Intl.DateTimeFormat().resolvedOptions().timeZone;
+                document.cookie = `tz=${userTZ}; path=/`;
+            }
+        </script>
+        <script type="text/javascript" defer="defer" src="/web/assets/1/4ff5080/web.assets_frontend_minimal.min.js" onerror="__odooAssetError=1"></script>
+        <script type="text/javascript" data-src="/web/assets/1/e0d411a/web.assets_frontend_lazy.min.js" onerror="__odooAssetError=1"></script>
+        
+                <script src="https://www.recaptcha.net/recaptcha/api.js?render=6Lcul_cUAAAAAIm051Is0wb8-Tq-AiOaK_ePfzvo"></script>
+            <noscript>
+                <style>
+                    /* Prevent animated elements hiding */
+                    .o_animate_in_children > * {
+                        opacity: 1!important;
+                        -webkit-transform: scale(1)!important;
+                        -ms-transform: scale(1)!important;
+                        transform: scale(1)!important;
+                    }
+                </style>
+            </noscript>
+        
+    </head>
+    <body>
+        
+
+
+
+        <div id="wrapwrap" class="    o_generic_model_page  loempia_modules_page o_footer_effect_enable">
+            <a class="o_skip_to_content btn btn-primary rounded-0 visually-hidden-focusable position-absolute start-0" href="#wrap">Skip to Content</a>
+                <header id="top" data-anchor="true" data-name="Header" data-extra-items-toggle-aria-label="Extra items button" class="   o_no_autohide_menu o_header_fixed o_main_header o_inverted o_not_editable o_main_header o_has_sub_nav o_inverted" style=" ">
+                    <div class="o_main_header_main top_menu" id="top_menu">
+                <a class="float-start o_logo" href="/"><span class="visually-hidden">Odoo</span></a>
+                <a href="#" role="button" class="o_mobile_menu_toggle d-inline-block d-lg-none">
+                    <i class="fa fa-bars" focusable="false"></i><span class="visually-hidden">Menu</span>
+                </a>
+                <ul class="o_header_buttons list-unstyled">
+            <li class="nav-item o_no_autohide_item">
+                <a href="/web/login" class="nav-link">Sign in</a>
+            </li>
+        <li class="nav-item o_no_autohide_item">
+            <a class="btn btn-primary btn-sm text-nowrap trial_link" href="https://www.odoo.com/trial">Try it free</a>
+        </li>
+                </ul>
+                <ul class="o_primary_nav">
+                    <li class="dropdown">
+                            <a href="#" aria-label="Apps: use the dropdown menu to switch apps" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false" class="dropdown-toggle x_wd_no_caret">Apps</a>
+                        <div class="start-0 dropdown-menu o_secondary_nav" data-bs-parent="o_primary_nav">
+                            <div class="container">
+                                <div class="row">
+                                    <div class="col-lg-3 o_finance_apps ">
+                                        <div class="o_nav_app_family">Finance</div>
+                                        <ul>
+                                            <li><a class="dropdown-item" href="https://www.odoo.com/app/accounting">Accounting</a></li>
+                                            <li><a class="dropdown-item" href="https://www.odoo.com/app/invoicing">Invoicing</a></li>
+                                            <li><a class="dropdown-item" href="https://www.odoo.com/app/expenses">Expenses</a></li>
+                                            <li><a class="dropdown-item" href="https://www.odoo.com/app/spreadsheet">Spreadsheet (BI)</a></li>
+                                            <li><a class="dropdown-item" href="https://www.odoo.com/app/documents">Documents</a></li>
+                                            <li><a class="dropdown-item" href="https://www.odoo.com/app/sign">Sign</a></li>
+                                        </ul>
+                                    </div>
+                                    <div class="col-lg-3 o_sale_apps ">
+                                        <div class="o_nav_app_family">Sales</div>
+                                        <ul>
+                                            <li><a class="dropdown-item" href="https://www.odoo.com/app/crm">CRM</a></li>
+                                            <li><a class="dropdown-item" href="https://www.odoo.com/app/sales">Sales</a></li>
+                                            <li><a class="dropdown-item" href="https://www.odoo.com/app/point-of-sale-shop">POS Shop</a></li>
+                                            <li><a class="dropdown-item" href="https://www.odoo.com/app/point-of-sale-restaurant">POS Restaurant</a></li>
+                                            <li><a class="dropdown-item" href="https://www.odoo.com/app/subscriptions">Subscriptions</a></li>
+                                            <li><a class="dropdown-item" href="https://www.odoo.com/app/rental">Rental</a></li>
+                                        </ul>
+                                    </div>
+                                    <div class="col-lg-3 o_website_apps ">
+                                        <div class="o_nav_app_family">Websites</div>
+                                        <ul>
+                                            <li><a class="dropdown-item" href="https://www.odoo.com/app/website">Website Builder</a></li>
+                                            <li><a class="dropdown-item" href="https://www.odoo.com/app/ecommerce">eCommerce</a></li>
+                                            <li><a class="dropdown-item" href="https://www.odoo.com/app/blog">Blog</a></li>
+                                            <li><a class="dropdown-item" href="https://www.odoo.com/app/forum">Forum</a></li>
+                                            <li><a class="dropdown-item" href="https://www.odoo.com/app/live-chat">Live Chat</a></li>
+                                            <li><a class="dropdown-item" href="https://www.odoo.com/app/elearning">eLearning</a></li>
+                                        </ul>
+                                    </div>
+                                    <div class="col-lg-3 o_inventory_apps ">
+                                        <div class="o_nav_app_family">Supply Chain</div>
+                                        <ul>
+                                            <li><a class="dropdown-item" href="https://www.odoo.com/app/inventory">Inventory</a></li>
+                                            <li><a class="dropdown-item" href="https://www.odoo.com/app/manufacturing">Manufacturing</a></li>
+                                            <li><a class="dropdown-item" href="https://www.odoo.com/app/plm">PLM</a></li>
+                                            <li><a class="dropdown-item" href="https://www.odoo.com/app/purchase">Purchase</a></li>
+                                            <li><a class="dropdown-item" href="https://www.odoo.com/app/maintenance">Maintenance</a></li>
+                                            <li><a class="dropdown-item" href="https://www.odoo.com/app/quality">Quality</a></li>
+                                        </ul>
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-lg-3 o_hr_apps ">
+                                        <div class="o_nav_app_family">Human Resources</div>
+                                        <ul>
+                                            <li><a class="dropdown-item" href="https://www.odoo.com/app/employees">Employees</a></li>
+                                            <li><a class="dropdown-item" href="https://www.odoo.com/app/recruitment">Recruitment</a></li>
+                                            <li><a class="dropdown-item" href="https://www.odoo.com/app/time-off">Time Off</a></li>
+                                            <li><a class="dropdown-item" href="https://www.odoo.com/app/appraisals">Appraisals</a></li>
+                                            <li><a class="dropdown-item" href="https://www.odoo.com/app/referrals">Referrals</a></li>
+                                            <li><a class="dropdown-item" href="https://www.odoo.com/app/fleet">Fleet</a></li>
+                                        </ul>
+                                    </div>
+                                    <div class="col-lg-3 o_marketing_apps ">
+                                        <div class="o_nav_app_family">Marketing</div>
+                                        <ul>
+                                            <li><a class="dropdown-item" href="https://www.odoo.com/app/social-marketing">Social Marketing</a></li>
+                                            <li><a class="dropdown-item" href="https://www.odoo.com/app/email-marketing">Email Marketing</a></li>
+                                            <li><a class="dropdown-item" href="https://www.odoo.com/app/sms-marketing">SMS Marketing</a></li>
+                                            <li><a class="dropdown-item" href="https://www.odoo.com/app/events">Events</a></li>
+                                            <li><a class="dropdown-item" href="https://www.odoo.com/app/marketing-automation">Marketing Automation</a></li>
+                                            <li><a class="dropdown-item" href="https://www.odoo.com/app/surveys">Surveys</a></li>
+                                        </ul>
+                                    </div>
+                                    <div class="col-lg-3 o_services_apps ">
+                                        <div class="o_nav_app_family">Services</div>
+                                        <ul>
+                                            <li><a class="dropdown-item" href="https://www.odoo.com/app/project">Project</a></li>
+                                            <li><a class="dropdown-item" href="https://www.odoo.com/app/timesheet">Timesheets</a></li>
+                                            <li><a class="dropdown-item" href="https://www.odoo.com/app/field-service">Field Service</a></li>
+                                            <li><a class="dropdown-item" href="https://www.odoo.com/app/helpdesk">Helpdesk</a></li>
+                                            <li><a class="dropdown-item" href="https://www.odoo.com/app/planning">Planning</a></li>
+                                            <li><a class="dropdown-item" href="https://www.odoo.com/app/appointments">Appointments</a></li>
+                                        </ul>
+                                    </div>
+                                    <div class="col-lg-3 o_productivity_apps ">
+                                        <div class="o_nav_app_family">Productivity</div>
+                                        <ul>
+                                            <li><a class="dropdown-item" href="https://www.odoo.com/app/discuss">Discuss</a></li>
+                                            <li><a class="dropdown-item" href="https://www.odoo.com/app/artificial-intelligence">Artificial Intelligence</a></li>
+                                            <li><a class="dropdown-item" href="https://www.odoo.com/app/iot">IoT</a></li>
+                                            <li><a class="dropdown-item" href="https://www.odoo.com/app/voip">VoIP</a></li>
+                                            <li><a class="dropdown-item" href="https://www.odoo.com/app/knowledge">Knowledge</a></li>
+                                            <li><a class="dropdown-item" href="https://www.odoo.com/app/whatsapp">WhatsApp</a></li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                            <span class="o_store_link d-md-flex justify-content-md-center">
+                                <a class="mx-md-3 px-3 dropdown-item" href="/apps/modules"><i class="fa fa-cube fa-fw me-2"></i>Third party apps</a>
+                                <a class="mx-md-3 px-3 dropdown-item" href="https://www.odoo.com/app/studio"><i class="fa fa-pencil fa-fw me-2"></i>Odoo Studio</a>
+                                <a href="https://www.odoo.sh" class="mx-md-3 px-3"><i class="fa fa-cloud fa-fw me-2"></i>Odoo Cloud Platform</a>
+                            </span>
+                        </div>
+                    </li>
+                        
+                        <li class="dropdown">
+                            <a href="#" aria-label="Industries: use the dropdown menu to find links to industries related pages" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false" class="dropdown-toggle x_wd_no_caret">Industries</a>
+                            <div class="start-0 dropdown-menu o_secondary_nav" data-bs-parent="o_primary_nav">
+                                <div class="container pb-4">
+                                    <div class="row">
+                                        <div class="col-lg-3 o_retail_industries ">
+                                            <div class="o_nav_app_family">Retail</div>
+                                            <ul>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/industries/book-store">Book Store</a></li>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/industries/clothing-store">Clothing Store</a></li>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/industries/furniture-store">Furniture Store</a></li>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/industries/grocery-store">Grocery Store</a></li>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/industries/hardware-store">Hardware Store</a></li>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/industries/toy-store">Toy Store</a></li>
+                                            </ul>
+                                        </div>
+                                        <div class="col-lg-3 o_food_industries ">
+                                            <div class="o_nav_app_family">Food & Hospitality</div>
+                                            <ul>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/industries/bar-pub">Bar and Pub</a></li>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/industries/restaurant">Restaurant</a></li>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/industries/fast-food">Fast Food</a></li>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/industries/guest-house">Guest House</a></li>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/industries/beverage-distributor">Beverage Distributor</a></li>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/industries/hotel">Hotel</a></li>
+                                            </ul>
+                                        </div>
+                                        <div class="col-lg-3 o_real_estate_industries ">
+                                            <div class="o_nav_app_family">Real Estate</div>
+                                            <ul>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/industries/real-estate-agency">Real Estate Agency</a></li>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/industries/architecture-firm">Architecture Firm</a></li>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/industries/construction/general-contractor">Construction</a></li>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/industries/property-management">Property Management</a></li>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/industries/gardening">Gardening</a></li>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/industries/property-owner-association">Property Owner Association</a></li>
+
+                                            </ul>
+                                        </div>
+                                        <div class="col-lg-3 o_consulting_industries ">
+                                            <div class="o_nav_app_family">Consulting</div>
+                                            <ul>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/industries/accounting-firm">Accounting Firm </a></li>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/industries/odoo-partner">Odoo Partner</a></li>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/industries/marketing-agency">Marketing Agency</a></li>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/industries/law-firm">Law firm</a></li>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/industries/talent-acquisition">Talent Acquisition</a></li>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/industries/audit-certification">Audit & Certification</a></li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                    <div class="row">
+                                        <div class="col-lg-3 o_manufacturing_industries ">
+                                            <div class="o_nav_app_family">Manufacturing</div>
+                                            <ul>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/industries/textile-manufacturing">Textile</a></li>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/industries/metal-fabricator">Metal</a></li>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/industries/custom-furniture-production">Furnitures</a></li>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/industries/food-distribution">Food</a></li>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/industries/micro-brewery">Brewery</a></li>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/industries/corporate-gifts">Corporate Gifts</a></li>
+                                            </ul>
+                                        </div>
+                                        <div class="col-lg-3 o_health_industries ">
+                                            <div class="o_nav_app_family">Health & Fitness</div>
+                                            <ul>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/industries/sports-club">Sports Club</a></li>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/industries/eyewear-store">Eyewear Store</a></li>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/industries/fitness-center">Fitness Center</a></li>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/industries/wellness-practitioners">Wellness Practitioners</a></li>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/industries/pharmacy">Pharmacy</a></li>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/industries/hair-salon">Hair Salon</a></li>
+                                            </ul>
+                                        </div>
+                                        <div class="col-lg-3 o_trades_industries ">
+                                            <div class="o_nav_app_family">Trades</div>
+                                            <ul>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/industries/handyman">Handyman</a></li>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/industries/it-hardware-support">IT Hardware & Support</a></li>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/industries/solar-energy">Solar Energy Systems</a></li>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/industries/shoe-maker">Shoe Maker</a></li>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/industries/cleaning-services">Cleaning Services</a></li>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/industries/hvac-services">HVAC Services</a></li>
+
+                                            </ul>
+                                        </div>
+                                        <div class="col-lg-3 o_others_industries ">
+                                            <div class="o_nav_app_family">Others</div>
+                                            <ul>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/industries/nonprofit-organization">Nonprofit Organization</a></li>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/industries/environmental-agency">Environmental Agency</a></li>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/industries/billboard-rental">Billboard Rental</a></li>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/industries/photography">Photography</a></li>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/industries/bike-leasing">Bike Leasing</a></li>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/industries/software-reseller">Software Reseller</a></li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <span class="o_store_link d-md-flex justify-content-center text-center">
+                                    <a class="fs-6 fw-bold px-3" href="https://www.odoo.com/all-industries">Browse all Industries &#10230</a>
+                                </span>
+                            </div>
+                        </li>
+                        
+                        <li class="dropdown">
+                            <a href="#" aria-label="Community: use the dropdown menu to find links to community related pages" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false" class="dropdown-toggle x_wd_no_caret">Community</a>
+                            <div class="start-0 dropdown-menu o_secondary_nav pb-0" data-bs-parent="o_primary_nav">
+                                <div class="container">
+                                    <div class="row">
+                                        <div class="col-lg-3 o_learn_com">
+                                            <div class="o_nav_com_family">Learn</div>
+                                            <ul>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/slides/all/tag/odoo-tutorials-9">Tutorials</a></li>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/page/docs">Documentation</a></li>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/slides/all?slide_category=certification">Certifications</a></li>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/training-events">Training</a></li>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/blog">Blog</a></li>
+                                                <li><a class="dropdown-item" href="https://www.odoo.fm" target="_blank">Podcast</a></li>
+                                            </ul>
+                                            <div class="o_nav_com_family mt-lg-5">Empower Education</div>
+                                            <ul>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/education/program">Education Program</a></li>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/education/scale-up-business-game">Scale Up! Business Game</a></li>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/education/visit-odoo">Visit Odoo</a></li>
+                                            </ul>
+                                        </div>
+                                        <div class="col-lg-3 o_software_com">
+                                            <div class="o_nav_com_family">Get the Software</div>
+                                            <ul>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/page/download">Download</a></li>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/page/editions">Compare Editions</a></li>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/page/release-notes">Releases</a></li>
+                                            </ul>
+                                        </div>
+                                        <div class="col-lg-3 o_collab_com">
+                                            <div class="o_nav_com_family">Collaborate</div>
+                                            <ul>
+                                                <li><a class="dropdown-item" href="https://github.com/odoo">Github</a></li>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/forum/help-1">Forum</a></li>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/events">Events</a></li>
+                                                <li><a class="dropdown-item" href="https://github.com/odoo/odoo/wiki/Translations">Translations</a></li>
+                                            </ul>
+                                            <ul class="pt-lg-3">
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/become-a-partner">Become a Partner</a></li>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/services/partners">Services for Partners</a></li>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/accounting-firms/register">Register your Accounting Firm</a></li>
+                                            </ul>
+                                            <ul class="pt-lg-3">
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/affiliate">Affiliate Program</a></li>
+                                            </ul>
+                                        </div>
+                                        <div class="col-lg-3 o_services_com">
+                                            <div class="o_nav_com_family">Get Services</div>
+                                            <ul>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/partners">Find a Partner</a></li>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/accounting-firms">Find an Accountant</a></li>
+                                            </ul>
+                                            <ul class="pt-lg-3">
+                                                <li><ul class="pt-lg-3">
+            <li>
+                <a target="_blank" href="https://www.odoo.com/r/meeting">Get a Tailored Demo</a>
+            </li>
+        </ul>
+                                                </li>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/pricing-packs">Implementation Services</a></li>
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/blog/customer-reviews-6">Customer References</a></li>
+                                            </ul>
+                                            <ul class="pt-lg-3">
+                                                <li><a class="dropdown-item" href="https://www.odoo.com/help">Support</a></li>
+                                                <li><a class="dropdown-item" href="//upgrade.odoo.com">Upgrades</a></li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </div>
+                                <span class="o_header_social">
+                                    <div class="social_icons">
+                                        <a target="_blank" href="https://github.com/odoo/odoo" class="d-inline dropdown-item"><i class="fa fa-fw fa-github" focusable="false"></i><span class="visually-hidden">Github</span></a>
+                                        <a target="_blank" href="https://www.youtube.com/channel/UCkQPikELWZFLgQNHd73jkdg" class="d-inline dropdown-item"><i class="fa fa-fw fa-youtube-play" focusable="false"></i><span class="visually-hidden">Youtube</span></a>
+                                        <a target="_blank" href="https://twitter.com/Odoo" class="d-inline dropdown-item"><i class="fa fa-fw fa-twitter" focusable="false"></i><span class="visually-hidden">Twitter</span></a>
+                                        <a target="_blank" href="https://www.linkedin.com/company/odoo" class="d-inline dropdown-item"><i class="fa fa-fw fa-linkedin" focusable="false"></i><span class="visually-hidden">Linkedin</span></a>
+                                        <a target="_blank" href="https://www.instagram.com/odoo.official" class="d-inline dropdown-item"><i class="fa fa-fw fa-instagram" focusable="false"></i><span class="visually-hidden">Instagram</span></a>
+                                        <a target="_blank" href="https://www.facebook.com/odoo" class="d-inline dropdown-item"><i class="fa fa-fw fa-facebook" focusable="false"></i><span class="visually-hidden">Facebook</span></a>
+                                        <a target="_blank" href="https://www.tiktok.com/@odoo" class="d-inline dropdown-item">
+                                            <svg xmlns="http://www.w3.org/2000/svg" style="width: 15px; margin-top: -3px;" class="custom-tiktok" viewBox="0 0 2859 3333" shape-rendering="geometricPrecision" text-rendering="geometricPrecision" image-rendering="optimizeQuality" fill-rule="evenodd" clip-rule="evenodd" fill="currentColor"><path d="M2081 0c55 473 319 755 778 785v532c-266 26-499-61-770-225v995c0 1264-1378 1659-1932 753-356-583-138-1606 1004-1647v561c-87 14-180 36-265 65-254 86-398 247-358 531 77 544 1075 705 992-358V1h551z"></path></svg>
+                                        </a>
+                                        <a target="_blank" href="//podcast.odoo.com" class="d-inline dropdown-item"><i class="fa fa-fw fa-spotify" focusable="false"></i><span class="visually-hidden">Spotify</span></a>
+                                    </div>
+                                    <div>
+                                        <a class="d-inline dropdown-item" href="tel:+3222903490"><i class="fa fa-phone text-muted me-1"></i>+32 2 290 34 90</a><ul class="pt-lg-3">
+            <li>
+                <a target="_blank" href="https://www.odoo.com/r/meeting">Get a Tailored Demo</a>
+            </li>
+        </ul>
+                                    </div>
+                                </span>
+                            </div>
+                        </li>
+                        <li><a href="https://www.odoo.com/pricing">Pricing</a></li>
+                        <li><a href="https://www.odoo.com/help">Help</a></li>
+
+
+                </ul>
+            </div>
+        <div id="loempia_navbar">
+            <div class="container">
+                <div class="row">
+                    <div class="col-md-8">
+                        <ol class="breadcrumb">
+                            <li class="breadcrumb-item">
+                                <a href="/apps/modules/browse">
+                                    <i class="fa fa-cube"></i> <b>APPS</b>
+                                </a>
+                            </li>
+                            <li class="breadcrumb-item">
+                                    <a itemprop="applicationCategory" href="/apps/modules/category/Productivity/browse">Productivity</a>
+                            </li>
+                            <li class="breadcrumb-item active d-flex">
+                                <a href="/apps/modules/browse?search=MCP Server">MCP Server</a>
+                                <a href="/apps/modules/browse?series=19.0">
+                                    <span class="badge bg-white d-inline ms-1">
+        v 
+        19.0
+                                    </span>
+                                </a>
+                            </li>
+                            <div class="d-flex justify-content-end flex-grow-1">
+                                <a href="/apps/sales-conditions" target="_blank" class="me-2">Sales Conditions</a>
+                                <a href="/apps/faq" target="_blank" class="">FAQ</a>
+                            </div>
+                        </ol>
+                    </div>
+                    <div class="d-block d-md-none col-1">
+                        <a class="loempia_btn loempia_navbar_back_btn" href="/apps/modules/browse">
+                            <i class="fa fa-chevron-left"></i>
+                        </a>
+                    </div>
+
+                    <div class="col-md-4 col-11">
+        <div class="row row-cols-lg-auto">
+            <form method="get" class="navbar-search input-group" action="/apps/modules/browse">
+                <input type="text" name="search" class="search-query form-control" placeholder="Your search..." value=""/>
+                <button type="submit" class="btn btn-link"><i class="fa fa-search"></i></button>
+            </form>
+        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        </header>
+                <main>
+                    
+            <div id="wrap" itemscope="" itemtype="http://schema.org/SoftwareApplication" class="js_apps auto_pop">
+                
+                    <div class="container apps_page">
+                        <meta itemprop="applicationCategory" content="APPLICATION"/>
+                        <span itemprop="publisher" itemscope="" itemtype="http://schema.org/Organization"> <meta itemprop="name" content="Odoo S.A."/></span>
+                        <span itemprop="offers" itemscope="" itemtype="http://schema.org/Offer">
+                            <meta itemprop="availability" content="https://schema.org/InStock"/>
+                            <meta itemprop="price"/>
+                            <meta itemprop="priceCurrency" content="seo_module.currency_id.name"/>
+                        </span>
+                        
+                        <div class="row">
+                            
+        <div class="col-md-7 col-xl-6 mb-3">
+            <div class="loempia_app_cover shadow-sm" style="background-image:url(//apps.odoocdn.com/apps/module_image?image_id=36151694&amp;unique=66988648500e354d69b12b653a4f1eaeb1f7917a) !important"></div>
+        </div>
+
+        
+        <div id="loempia_app_infos" class="col-md-5 col-xl-6 mb-3 loempia_app_info_has_cover">
+            <div class="d-flex">
+
+                    
+                    <img itemprop="image" class="shadow-sm loempia_app_icon big" src="//apps.odoocdn.com/web/image/loempia.module/282760/icon_image/84x84?unique=7cc0369" loading="lazy"/>
+                    
+                    <div class="loempia_app_title">
+                        <h1 class="mt-0 mb-0" itemprop="name"><b>MCP Server</b></h1>
+                            <small>by</small>
+                               <a href="/apps/modules/browse?author=much. Consulting">
+                                    <span itemprop="author" itemscope="" itemtype="http://schema.org/Person">
+                                        <span itemprop="name">much. Consulting</span>
+                                        <span class="d-none" itemprop="url">https://muchconsulting.com/</span>
+                                    </span>
+                                </a>
+                            
+                            <div class="mb-1">
+                                <span class="d-none" itemprop="operatingSystem">Odoo</span>
+                                <a href="#loempia-comments">
+                                    <span itemprop="aggregateRating" itemscope="" itemtype="http://schema.org/AggregateRating">
+                                        <meta itemprop="ratingValue" content="3"/>
+                                        <meta itemprop="worstRating" content="1"/>
+                                        <meta itemprop="bestRating" content="5"/>
+                                        <meta itemprop="reviewCount" content="14"/>
+                                        <meta itemprop="ratingCount" content="12"/>
+                                    </span>
+        <span class="loempia_rating_stars" title="12 votes">
+                    <span class="fa fa-star rating_star_active"></span>
+                    <span class="fa fa-star rating_star_active"></span>
+                    <span class="fa fa-star rating_star_active"></span>
+                    <span class="fa fa-star-o rating_star_active"></span>
+                    <span class="fa fa-star-o rating_star_active"></span>
+            <b><small>12</small></b>
+        </span>
+                                </a>
+                            </div>
+                    </div>
+                    <div class="loempia_app_title ms-auto ps-3 text-end">
+                            
+                    </div>
+            </div>
+            
+            <div class="loempia_tags">
+                
+                        <span class="badge bg-secondary" itemprop="softwareVersion">
+                            <b>
+        v 
+        19.0
+                            </b>
+                        </span>
+                
+                    <span><i class="fa fa-group"></i> Third Party</span>
+                
+                    <span title="Purchases"><i class="fa fa-shopping-cart"></i> 212</span>
+
+                
+                
+                    <span title="Downloads"><i class="fa fa-download"></i> 7709</span>
+            </div>
+                
+                <form method="post" class="oe_import apps_buy_form" action="https://www.odoo.com/shop/apps_cart_update">
+                    <input class="js_module_id" type="hidden" value="282760"/>
+                    <input class="js_product_price" type="hidden"/>
+                    
+                        
+
+                        
+                            
+                            
+                            
+                            
+                                    <a href="#" id="dlbtn" itemprop="downloadUrl" class="js_apps_download btn btn-primary mb-2" data-version="19.0">
+                                        Download for v <b><span>19.0</span></b>
+                                    </a>
+                                    <a id="dlbtn" class="btn btn-primary mb-2" href="/loempia/download/odoo-sh/mcp_server/19.0.2.2.0">
+                                        Deploy on <b>Odoo.sh</b>
+                                    </a>
+                            
+                    
+                    <input id="url_cart" type="hidden" value="https://www.odoo.com"/>
+                    <div id="js_login_alert" class="alert alert-info d-none mt-1 mb-0" role="alert">
+                        Apps purchases are linked to your Odoo account, please <a class="alert-link" href="/web/login?redirect=/apps/modules/19.0/mcp_server">sign in</a> or <a class="alert-link" href="https://www.odoo.com/web/signup">sign up</a> first.
+                    </div>
+                </form>
+                    <form id="download_form" class="d-none" method="post" action="/loempia/verify-download">
+                        <input type="hidden" name="module_name" value="mcp_server"/>
+                        <input type="hidden" name="version" value="19.0"/>
+                        <input type="hidden" name="dl_hash" value="3LfK6WzmkCxEiO2FQVNKfz"/>
+                        <input type="hidden" name="grc3_token"/>
+                        <input type="hidden" name="csrf_token" value="c9cad3fb13c557eeca9fa43494c2c9d0997e23f7o1822470062"/>
+                    </form>
+
+            
+            <div class="p-0 col-12 d-md-none d-lg-block">
+        <table style="word-wrap: break-word;" class="loempia_app_table table table-sm small mt-2">
+            <tbody>
+                <tr>
+                    <td class="loempia_app_availability align-middle"><b class="align-middle">Versions</b></td>
+                    <td>
+                            <a href="/apps/modules/16.0/mcp_server">
+                                <span class="badge text-bg-secondary me-1 mt-1">
+                                    16.0
+                                </span>
+                            </a>
+                            <a href="/apps/modules/17.0/mcp_server">
+                                <span class="badge text-bg-secondary me-1 mt-1">
+                                    17.0
+                                </span>
+                            </a>
+                            <a href="/apps/modules/18.0/mcp_server">
+                                <span class="badge text-bg-secondary me-1 mt-1">
+                                    18.0
+                                </span>
+                            </a>
+                            <a>
+                                <span class="badge bg-primary me-1 mt-1">
+                                    19.0
+                                </span>
+                            </a>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+            </div>
+            <small class="text-muted mb-2">
+                You bought this module and need <b>support</b>?
+                <a rel="nofollow" href="/apps/support/282760">Click here!</a>
+            </small>
+        </div>
+                        </div>
+                        <div class="row d-none d-md-block d-lg-none">
+                            <div class="col-md-12">
+        <table style="word-wrap: break-word;" class="loempia_app_table table table-sm small mt-2">
+            <tbody>
+                <tr>
+                    <td class="loempia_app_availability align-middle"><b class="align-middle">Versions</b></td>
+                    <td>
+                            <a href="/apps/modules/16.0/mcp_server">
+                                <span class="badge text-bg-secondary me-1 mt-1">
+                                    16.0
+                                </span>
+                            </a>
+                            <a href="/apps/modules/17.0/mcp_server">
+                                <span class="badge text-bg-secondary me-1 mt-1">
+                                    17.0
+                                </span>
+                            </a>
+                            <a href="/apps/modules/18.0/mcp_server">
+                                <span class="badge text-bg-secondary me-1 mt-1">
+                                    18.0
+                                </span>
+                            </a>
+                            <a>
+                                <span class="badge bg-primary me-1 mt-1">
+                                    19.0
+                                </span>
+                            </a>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div id="module-description">
+                        <div id="loempia_tabs">
+                            <ul role="tablist" class="nav nav-tabs justify-content-center" data-tabs="tabs">
+                                <li class="nav-item"><a href="#desc" class="nav-link active" data-bs-toggle="tab">Description</a></li>
+                                <li class="nav-item"><a href="#manifest" class="nav-link" data-bs-toggle="tab">Manifest</a></li>
+                                    <li class="nav-item"><a href="#doc" class="nav-link" data-bs-toggle="tab">Documentation</a></li>
+                                    <li class="nav-item"><a href="#license" class="nav-link" data-bs-toggle="tab">License</a></li>
+                            </ul>
+                            <div id="loempia_tabs_content" class="tab-content">
+                                <div class="tab-pane active" id="desc">
+        
+        <div class="container">
+            
+            <div class="oe_styling_v8">
+                <span href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"></span>
+
+
+    <div style="max-width:900px; margin:0 auto; padding:0 20px">
+
+        <!-- Module Header -->
+        <div style="background-color:white; padding:40px 0 20px; text-align:center; border-bottom:1px solid #e5e7eb">
+            <h1 style="font-size:28px; font-weight:600; color:#1A365D; margin-bottom:10px; line-height:1.3; margin-top:0">Connect AI Assistants to Your Odoo Data with MCP Server</h1>
+            <p style="font-size:18px; color:#1A365D; font-weight:600; margin-bottom:10px; margin-top:0">Enable natural language to search, create, update, and manage your Odoo records.</p>
+            <p style="font-size:15px; color:#2D3748; margin-bottom:30px; margin-top:0">Built-in MCP endpoint with OAuth login — works with Claude, ChatGPT, Microsoft Copilot, Cursor, VS Code, and more.</p>
+        </div>
+
+        <!-- Main Hero Section -->
+        <div style="padding:0; margin:40px 0">
+            <p style="font-size:18px; color:#2D3748; text-align:left; margin:0 auto 30px; line-height:1.7">
+                MCP Server for Odoo seamlessly connects any AI assistant that supports the Model Context Protocol to your Odoo instance, giving you the power to search, create, update, and manage records using natural language — all through a secure, standards-based integration. Odoo itself speaks MCP: assistants like Claude, ChatGPT, Microsoft Copilot, Perplexity, Cursor, VS Code, etc. connect <strong>directly to your Odoo URL</strong> — users simply <strong>log in with their Odoo account</strong>, and every call runs under their real permissions, fully audited.
+            </p>
+            <div style="background-color:#ffffff; border-radius:16px; padding:40px; margin:40px 0; text-align:center">
+                <img src="//apps.odoocdn.com/apps/assets/19.0/mcp_server/mcp_demo.gif?231244a" alt="AI Query Demo" style="width:100%; height:auto; display:block; object-fit:contain; border-radius:12px" loading="lazy">
+            </div>
+        </div>
+
+        <!-- What is MCP -->
+        <h2 style="font-size:32px; font-weight:700; color:#1A365D; margin:60px 0 40px">What is Model Context Protocol (MCP)?</h2>
+        <p style="font-size:16px; color:#2D3748; line-height:1.8; margin-bottom:40px; margin-top:0">
+            <span href="https://modelcontextprotocol.io/" target="_blank" style="color:#1A365D; font-weight:600">Model Context Protocol (MCP)</span> is an open standard developed by Anthropic that enables seamless integration between AI assistants and data sources. It provides a universal way for AI systems to securely access and interact with local and remote resources while maintaining user control and privacy. One integration, every MCP-compatible AI tool.
+        </p>
+
+        <!-- Why MCP is Revolutionary - Card Grid -->
+        <div style="width:100%; margin:40px 0">
+            <div style="display:flex">
+                <div style="display:flex; width:33.33%; padding:0 15px; min-width:0">
+                    <div style="background-color:#D6E4F0; padding:30px; border-radius:16px; text-align:left; width:100%; min-height:280px">
+                        <span style="font-size:24px; margin-bottom:20px; display:block">🔌</span>
+                        <h4 style="font-size:18px; font-weight:600; margin-bottom:15px; color:#1A365D; margin-top:0">Universal Compatibility</h4>
+                        <p style="font-size:14px; color:#2D3748; line-height:1.6; margin:0">
+                            One integration works with ALL AI assistants that support MCP - no need for multiple custom integrations or proprietary connectors.
+                        </p>
+                    </div>
+                </div>
+                <div style="display:flex; width:33.33%; padding:0 15px; min-width:0">
+                    <div style="background-color:#D6E4F0; padding:30px; border-radius:16px; text-align:left; width:100%; min-height:280px">
+                        <span style="font-size:24px; margin-bottom:20px; display:block">🔒</span>
+                        <h4 style="font-size:18px; font-weight:600; margin-bottom:15px; color:#1A365D; margin-top:0">Secure by Design</h4>
+                        <p style="font-size:14px; color:#2D3748; line-height:1.6; margin:0">
+                            Built-in security with OAuth 2.1 or API-key authentication, granular per-model permissions, rate limiting, and a complete audit trail.
+                        </p>
+                    </div>
+                </div>
+                <div style="display:flex; width:33.33%; padding:0 15px; min-width:0">
+                    <div style="background-color:#D6E4F0; padding:30px; border-radius:16px; text-align:left; width:100%; min-height:280px">
+                        <span style="font-size:24px; margin-bottom:20px; display:block">🚀</span>
+                        <h4 style="font-size:18px; font-weight:600; margin-bottom:15px; color:#1A365D; margin-top:0">Future-Proof</h4>
+                        <p style="font-size:14px; color:#2D3748; line-height:1.6; margin:0">
+                            As new AI tools emerge, they'll support MCP - your Odoo integration automatically works with them. No vendor lock-in, ever.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Key Features -->
+        <h2 style="font-size:32px; font-weight:700; color:#1A365D; margin:60px 0 40px">Key Features &amp; Benefits</h2>
+
+        <div style="width:100%; margin:40px 0">
+            <div style="display:flex">
+                <div style="display:flex; width:33.33%; padding:0 15px; min-width:0">
+                    <div style="background-color:#FCE7E0; padding:30px; border-radius:16px; text-align:left; width:100%; min-height:320px">
+                        <span style="font-size:24px; margin-bottom:20px; display:block">🚀</span>
+                        <h4 style="font-size:18px; font-weight:600; margin-bottom:15px; color:#1A365D; margin-top:0">Instant AI Integration</h4>
+                        <p style="font-size:14px; color:#2D3748; line-height:1.6; margin:0">
+                            Connect any MCP-compatible AI assistant to your Odoo data without complex API development. Odoo itself speaks MCP at <code>/mcp</code> — no middleware or separate server process to run.
+                        </p>
+                    </div>
+                </div>
+                <div style="display:flex; width:33.33%; padding:0 15px; min-width:0">
+                    <div style="background-color:#FCE7E0; padding:30px; border-radius:16px; text-align:left; width:100%; min-height:320px">
+                        <span style="font-size:24px; margin-bottom:20px; display:block">💬</span>
+                        <h4 style="font-size:18px; font-weight:600; margin-bottom:15px; color:#1A365D; margin-top:0">Natural Language Operations</h4>
+                        <p style="font-size:14px; color:#2D3748; line-height:1.6; margin:0">
+                            Not just queries - create, update, and delete records naturally. Ask "Create a new customer for Acme Corp" or "Update John Doe's phone number" and watch it happen instantly.
+                        </p>
+                    </div>
+                </div>
+                <div style="display:flex; width:33.33%; padding:0 15px; min-width:0">
+                    <div style="background-color:#FCE7E0; padding:30px; border-radius:16px; text-align:left; width:100%; min-height:320px">
+                        <span style="font-size:24px; margin-bottom:20px; display:block">👥</span>
+                        <h4 style="font-size:18px; font-weight:600; margin-bottom:15px; color:#1A365D; margin-top:0">Empower Your Team</h4>
+                        <p style="font-size:14px; color:#2D3748; line-height:1.6; margin:0">
+                            Let employees use their preferred AI tools to access Odoo data naturally and efficiently - no retraining required.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div style="width:100%; margin:40px 0">
+            <div style="display:flex">
+                <div style="display:flex; width:33.33%; padding:0 15px; min-width:0">
+                    <div style="background-color:#FCE7E0; padding:30px; border-radius:16px; text-align:left; width:100%; min-height:320px">
+                        <span style="font-size:24px; margin-bottom:20px; display:block">🔑</span>
+                        <h4 style="font-size:18px; font-weight:600; margin-bottom:15px; color:#1A365D; margin-top:0">Log in with Odoo (OAuth 2.1)</h4>
+                        <p style="font-size:14px; color:#2D3748; line-height:1.6; margin:0">
+                            Users connect Claude.ai, ChatGPT or Le Chat by signing in with their own Odoo account and approving a consent screen. Tokens are short-lived and revocable; admins see and manage every client and session.
+                        </p>
+                    </div>
+                </div>
+                <div style="display:flex; width:33.33%; padding:0 15px; min-width:0">
+                    <div style="background-color:#FCE7E0; padding:30px; border-radius:16px; text-align:left; width:100%; min-height:320px">
+                        <span style="font-size:24px; margin-bottom:20px; display:block">📖</span>
+                        <h4 style="font-size:18px; font-weight:600; margin-bottom:15px; color:#1A365D; margin-top:0">Read-Only Consent</h4>
+                        <p style="font-size:14px; color:#2D3748; line-height:1.6; margin:0">
+                            One checkbox at the consent screen grants an assistant read-only access: write tools are not even listed for that session, and any write attempt is refused. Ideal for connecting AI to production safely.
+                        </p>
+                    </div>
+                </div>
+                <div style="display:flex; width:33.33%; padding:0 15px; min-width:0">
+                    <div style="background-color:#FCE7E0; padding:30px; border-radius:16px; text-align:left; width:100%; min-height:320px">
+                        <span style="font-size:24px; margin-bottom:20px; display:block">🛡️</span>
+                        <h4 style="font-size:18px; font-weight:600; margin-bottom:15px; color:#1A365D; margin-top:0">Secure &amp; Controlled Access</h4>
+                        <p style="font-size:14px; color:#2D3748; line-height:1.6; margin:0">
+                            Granular per-model, per-operation permissions on top of Odoo's own access rights. "MCP only" API keys confine a key to the MCP endpoint. Every call, denial and login attempt lands in the audit log.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div style="width:100%; margin:40px 0">
+            <div style="display:flex">
+                <div style="display:flex; width:33.33%; padding:0 15px; min-width:0">
+                    <div style="background-color:#FCE7E0; padding:30px; border-radius:16px; text-align:left; width:100%; min-height:320px">
+                        <span style="font-size:24px; margin-bottom:20px; display:block">🧩</span>
+                        <h4 style="font-size:18px; font-weight:600; margin-bottom:15px; color:#1A365D; margin-top:0">Custom Tools</h4>
+                        <p style="font-size:14px; color:#2D3748; line-height:1.6; margin:0">
+                            Expose curated verbs like <code>confirm_sale_order</code> backed by Odoo server actions — instead of enabling generic write access. Each tool has its own schema, access groups, and read-only flag.
+                        </p>
+                    </div>
+                </div>
+                <div style="display:flex; width:33.33%; padding:0 15px; min-width:0">
+                    <div style="background-color:#FCE7E0; padding:30px; border-radius:16px; text-align:left; width:100%; min-height:320px">
+                        <span style="font-size:24px; margin-bottom:20px; display:block">⚙️</span>
+                        <h4 style="font-size:18px; font-weight:600; margin-bottom:15px; color:#1A365D; margin-top:0">Easy Configuration</h4>
+                        <p style="font-size:14px; color:#2D3748; line-height:1.6; margin:0">
+                            Set up in minutes through Odoo's standard settings interface. No technical expertise required - just point, click, and configure.
+                        </p>
+                    </div>
+                </div>
+                <div style="display:flex; width:33.33%; padding:0 15px; min-width:0">
+                    <div style="background-color:#FCE7E0; padding:30px; border-radius:16px; text-align:left; width:100%; min-height:320px">
+                        <span style="font-size:24px; margin-bottom:20px; display:block">&lt;/&gt;</span>
+                        <h4 style="font-size:18px; font-weight:600; margin-bottom:15px; color:#1A365D; margin-top:0">No Vendor Lock-in</h4>
+                        <p style="font-size:14px; color:#2D3748; line-height:1.6; margin:0">
+                            Switch between AI providers anytime - your MCP integration continues to work seamlessly with any future MCP-compatible tool.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Full CRUD Highlight Section -->
+        <div style="background-color:#e8f4fd; border:2px solid #3182ce; border-radius:20px; padding:50px 30px 40px; margin:60px 0 40px">
+            <div style="background-color:#3182ce; color:#ffffff; padding:8px 24px; border-radius:25px; font-weight:700; font-size:16px">
+                 Full CRUD Capabilities
+            </div>
+
+            <p style="font-size:16px; color:#2D3748; line-height:1.7; margin:20px 0 30px; text-align:center">
+                Go beyond simple queries. Create, Read, Update, and Delete operations for any enabled model - all through natural language.
+            </p>
+
+            <div style="width:100%">
+                <div style="display:flex">
+                    <div style="display:flex; width:25%; padding:0 10px; min-width:0">
+                        <div style="background-color:#ffffff; padding:25px; border-radius:16px; text-align:left; width:100%; min-height:300px; border:1px solid #bee3f8">
+                            <h4 style="font-size:16px; font-weight:600; margin-bottom:15px; color:#2c5aa0; margin-top:0">➕ Create</h4>
+                            <div style="font-size:13px; color:#2D3748; line-height:1.6">
+                                <div style="padding:8px 0">"Create a new customer for Acme Corp"</div>
+                                <div style="height:1px; background-color:#bee3f8"></div>
+                                <div style="padding:8px 0">"Add a product called Premium Widget"</div>
+                                <div style="height:1px; background-color:#bee3f8"></div>
+                                <div style="padding:8px 0">"Schedule a meeting for tomorrow"</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div style="display:flex; width:25%; padding:0 10px; min-width:0">
+                        <div style="background-color:#ffffff; padding:25px; border-radius:16px; text-align:left; width:100%; min-height:300px; border:1px solid #bee3f8">
+                            <h4 style="font-size:16px; font-weight:600; margin-bottom:15px; color:#2c5aa0; margin-top:0">🔍 Read</h4>
+                            <div style="font-size:13px; color:#2D3748; line-height:1.6">
+                                <div style="padding:8px 0">"Show me all customers from Spain"</div>
+                                <div style="height:1px; background-color:#bee3f8"></div>
+                                <div style="padding:8px 0">"Find unpaid invoices from last month"</div>
+                                <div style="height:1px; background-color:#bee3f8"></div>
+                                <div style="padding:8px 0">"List products below reorder point"</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div style="display:flex; width:25%; padding:0 10px; min-width:0">
+                        <div style="background-color:#ffffff; padding:25px; border-radius:16px; text-align:left; width:100%; min-height:300px; border:1px solid #bee3f8">
+                            <h4 style="font-size:16px; font-weight:600; margin-bottom:15px; color:#2c5aa0; margin-top:0">✏️ Update</h4>
+                            <div style="font-size:13px; color:#2D3748; line-height:1.6">
+                                <div style="padding:8px 0">"Update John's phone number"</div>
+                                <div style="height:1px; background-color:#bee3f8"></div>
+                                <div style="padding:8px 0">"Change order status to confirmed"</div>
+                                <div style="height:1px; background-color:#bee3f8"></div>
+                                <div style="padding:8px 0">"Set product price to $99.99"</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div style="display:flex; width:25%; padding:0 10px; min-width:0">
+                        <div style="background-color:#ffffff; padding:25px; border-radius:16px; text-align:left; width:100%; min-height:300px; border:1px solid #bee3f8">
+                            <h4 style="font-size:16px; font-weight:600; margin-bottom:15px; color:#2c5aa0; margin-top:0">🗑️ Delete</h4>
+                            <div style="font-size:13px; color:#2D3748; line-height:1.6">
+                                <div style="padding:8px 0">"Remove the test contact"</div>
+                                <div style="height:1px; background-color:#bee3f8"></div>
+                                <div style="padding:8px 0">"Delete cancelled orders"</div>
+                                <div style="height:1px; background-color:#bee3f8"></div>
+                                <div style="padding:8px 0">"Clean up duplicate records"</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Three ways to connect -->
+        <h2 style="font-size:32px; font-weight:700; color:#1A365D; margin:60px 0 40px">Three Ways to Connect</h2>
+        <div style="width:100%; margin:40px 0">
+            <div style="display:flex">
+                <div style="display:flex; width:33.33%; padding:0 15px; min-width:0">
+                    <div style="background-color:#e8f4fd; border:2px solid #3182ce; padding:30px; border-radius:16px; text-align:left; width:100%; min-height:300px">
+                        <span style="font-size:24px; margin-bottom:20px; display:block">🔑</span>
+                        <h4 style="font-size:18px; font-weight:600; margin-bottom:15px; color:#1A365D; margin-top:0">1. Log in with Odoo <span style="font-size:12px; background-color:#3182ce; color:#fff; border-radius:12px; padding:2px 10px; vertical-align:middle">Recommended</span></h4>
+                        <p style="font-size:14px; color:#2D3748; line-height:1.6; margin:0">
+                            The module is a complete <strong>OAuth 2.1 authorization server</strong>. Paste your Odoo URL into the AI client, sign in with your normal Odoo login, approve the consent screen — done. No keys created, copied, or stored.
+                        </p>
+                    </div>
+                </div>
+                <div style="display:flex; width:33.33%; padding:0 15px; min-width:0">
+                    <div style="background-color:#D6E4F0; padding:30px; border-radius:16px; text-align:left; width:100%; min-height:300px">
+                        <span style="font-size:24px; margin-bottom:20px; display:block">🗝️</span>
+                        <h4 style="font-size:18px; font-weight:600; margin-bottom:15px; color:#1A365D; margin-top:0">2. API Key (Bearer)</h4>
+                        <p style="font-size:14px; color:#2D3748; line-height:1.6; margin:0">
+                            For headless setups, service accounts and CI: mint a key once and set an <code>Authorization: Bearer</code> header. Choose the <strong>"MCP only"</strong> scope so a leaked key cannot be used for general RPC access.
+                        </p>
+                    </div>
+                </div>
+                <div style="display:flex; width:33.33%; padding:0 15px; min-width:0">
+                    <div style="background-color:#D6E4F0; padding:30px; border-radius:16px; text-align:left; width:100%; min-height:300px">
+                        <span style="font-size:24px; margin-bottom:20px; display:block">🖥️</span>
+                        <h4 style="font-size:18px; font-weight:600; margin-bottom:15px; color:#1A365D; margin-top:0">3. Local Bridge</h4>
+                        <p style="font-size:14px; color:#2D3748; line-height:1.6; margin:0">
+                            For stdio-only MCP clients: the companion open-source <code>mcp-server-odoo</code> client (<code>uvx</code>) runs locally and bridges to the same module APIs — same permissions, same audit log.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Compatible AI Clients -->
+        <h2 style="font-size:32px; font-weight:700; color:#1A365D; margin:60px 0 40px">Works with ANY MCP-Compatible AI Assistant</h2>
+        <p style="font-size:16px; color:#2D3748; line-height:1.8; margin-bottom:40px; margin-top:0">
+            The beauty of open standards - one integration, endless possibilities. Cloud assistants (Claude.ai, ChatGPT, Perplexity, Mistral Le Chat, Microsoft Copilot, etc.) connect with an <strong>OAuth login</strong>; local tools (Claude Code, Cursor, VS Code, Gemini CLI, etc.) can use OAuth or an API key. View the growing list of compatible clients at <span href="https://modelcontextprotocol.io/clients" target="_blank" style="color:#1A365D; font-weight:600">modelcontextprotocol.io/clients</span>.
+        </p>
+
+        <h4 style="font-size:20px; font-weight:600; color:#1A365D; margin:40px 0 30px; text-align:center">Popular MCP Clients Include:</h4>
+
+        <div style="width:100%; margin:0 0 40px">
+            <div style="display:flex">
+                <div style="display:flex; width:25%; padding:0 10px; min-width:0; text-align:center">
+                    <div style="background-color:#D6E4F0; padding:30px 20px; border-radius:16px; width:100%; min-height:200px">
+                        <img src="//apps.odoocdn.com/apps/assets/19.0/mcp_server/claude_logo.png?231244a" alt="Claude" style="height:60px; margin-bottom:15px; object-fit:contain" loading="lazy">
+                        <h5 style="font-size:16px; font-weight:600; color:#1A365D; margin:0 0 8px">Claude</h5>
+                        <p style="font-size:13px; color:#2D3748; margin:0; line-height:1.5">Web, Desktop, Mobile &amp; Claude Code</p>
+                    </div>
+                </div>
+                <div style="display:flex; width:25%; padding:0 10px; min-width:0; text-align:center">
+                    <div style="background-color:#D6E4F0; padding:30px 20px; border-radius:16px; width:100%; min-height:200px">
+                        <img src="//apps.odoocdn.com/apps/assets/19.0/mcp_server/chatgpt_logo.png?231244a" alt="ChatGPT" style="height:60px; margin-bottom:15px; object-fit:contain" loading="lazy">
+                        <h5 style="font-size:16px; font-weight:600; color:#1A365D; margin:0 0 8px">ChatGPT</h5>
+                        <p style="font-size:13px; color:#2D3748; margin:0; line-height:1.5">Custom apps with OAuth login</p>
+                    </div>
+                </div>
+                <div style="display:flex; width:25%; padding:0 10px; min-width:0; text-align:center">
+                    <div style="background-color:#D6E4F0; padding:30px 20px; border-radius:16px; width:100%; min-height:200px">
+                        <img src="//apps.odoocdn.com/apps/assets/19.0/mcp_server/copilot_logo.png?231244a" alt="Microsoft Copilot" style="height:60px; margin-bottom:15px; object-fit:contain" loading="lazy">
+                        <h5 style="font-size:16px; font-weight:600; color:#1A365D; margin:0 0 8px">Microsoft Copilot</h5>
+                        <p style="font-size:13px; color:#2D3748; margin:0; line-height:1.5">M365 Copilot &amp; Copilot Studio</p>
+                    </div>
+                </div>
+                <div style="display:flex; width:25%; padding:0 10px; min-width:0; text-align:center">
+                    <div style="background-color:#D6E4F0; padding:30px 20px; border-radius:16px; width:100%; min-height:200px">
+                        <img src="//apps.odoocdn.com/apps/assets/19.0/mcp_server/cursor_logo.png?231244a" alt="Cursor" style="height:60px; margin-bottom:15px; object-fit:contain" loading="lazy">
+                        <h5 style="font-size:16px; font-weight:600; color:#1A365D; margin:0 0 8px">Cursor</h5>
+                        <p style="font-size:13px; color:#2D3748; margin:0; line-height:1.5">AI-first code editor</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div style="background-color:#F6F1EF; padding:30px; border-radius:16px; margin:0 0 40px">
+            <h4 style="font-size:20px; font-weight:600; color:#1A365D; margin:0 0 20px; text-align:center">And Many More...</h4>
+            <p style="margin:0; font-size:15px; color:#2D3748; line-height:1.8">
+                <strong style="color:#1A365D">💬 Chat assistants:</strong> ChatGPT (custom apps, OAuth login), Claude.ai web &amp; mobile, Perplexity, Mistral Le Chat, LibreChat, Cherry Studio, etc.<br>
+                <strong style="color:#1A365D">🏢 Enterprise platforms:</strong> Microsoft 365 Copilot &amp; Copilot Studio, Gemini Enterprise, etc.<br>
+                <strong style="color:#1A365D">🤖 Coding agents &amp; CLIs:</strong> Claude Code, Codex CLI, Gemini CLI, Goose, Cline, etc.<br>
+                <strong style="color:#1A365D">💻 IDEs &amp; editors:</strong> VS Code (Copilot agent mode), Windsurf, Zed, Continue.dev, Roo Code, Kilo Code, etc.<br>
+                <strong style="color:#1A365D">🧩 Frameworks &amp; custom solutions:</strong> Chainlit, LangChain, any tool built with the MCP SDK
+            </p>
+            <p style="margin:20px 0 0; font-size:14px; color:#2D3748; font-style:italic; text-align:center">
+                The MCP ecosystem now spans 500+ clients and is growing rapidly - new clients are added every week.
+            </p>
+        </div>
+
+        <!-- Feature Details Tabs -->
+        <h2 style="font-size:32px; font-weight:700; color:#1A365D; margin:60px 0 40px">Feature Details</h2>
+        <p style="font-size:16px; color:#2D3748; line-height:1.8; margin-bottom:40px; margin-top:0">
+            Dive deeper into the technical capabilities that make MCP Server for Odoo so powerful and flexible.
+        </p>
+
+        <div style="display:table; width:100%; margin:0 0 40px">
+            <div style="display:table-row">
+                <div style="display:table-cell; width:50%; padding-right:15px; vertical-align:middle">
+                    <img src="//apps.odoocdn.com/apps/assets/19.0/mcp_server/main_screenshot.png?231244a" alt="MCP Models Configuration in Odoo Settings" style="width:100%; height:auto; display:block; object-fit:contain; border-radius:12px" loading="lazy">
+                </div>
+                <div style="display:table-cell; width:50%; padding-left:15px; vertical-align:middle">
+                    <img src="//apps.odoocdn.com/apps/assets/19.0/mcp_server/security_settings.png?231244a" alt="MCP Server Configuration in Odoo Settings" style="width:100%; height:auto; display:block; object-fit:contain; border-radius:12px" loading="lazy">
+                </div>
+            </div>
+        </div>
+
+        <ul role="tablist" class="nav nav-tabs justify-content-center flex-nowrap" data-tabs="tabs" style="border:none; background-color:unset; margin:0 auto; white-space:nowrap">
+            <li class="nav-item" style="border-top-right-radius:10px; border-top-left-radius:10px; background-color:#D6E4F0; margin-right:8px; border:1px solid #ddd; border-bottom:0" role="presentation">
+                <a href="#crud_ops" data-bs-toggle="tab" class="nav-link show active" style="text-transform:uppercase; font-weight:600; font-size:13px; letter-spacing:1px; padding:11px 14px; border-top-left-radius:10px; border-top-right-radius:10px; color:#1A365D; border:1px solid transparent" role="tab">CRUD</a>
+            </li>
+            <li class="nav-item" style="border-top-right-radius:10px; border-top-left-radius:10px; background-color:#D6E4F0; margin-right:8px; border:1px solid #ddd; border-bottom:0" role="presentation">
+                <a href="#security" data-bs-toggle="tab" class="nav-link" style="text-transform:uppercase; font-weight:600; font-size:13px; letter-spacing:1px; padding:11px 14px; border-top-left-radius:10px; border-top-right-radius:10px; color:#1A365D; border:1px solid transparent" role="tab">Security</a>
+            </li>
+            <li class="nav-item" style="border-top-right-radius:10px; border-top-left-radius:10px; background-color:#D6E4F0; margin-right:8px; border:1px solid #ddd; border-bottom:0" role="presentation">
+                <a href="#permissions" data-bs-toggle="tab" class="nav-link" style="text-transform:uppercase; font-weight:600; font-size:13px; letter-spacing:1px; padding:11px 14px; border-top-left-radius:10px; border-top-right-radius:10px; color:#1A365D; border:1px solid transparent" role="tab">Permissions</a>
+            </li>
+            <li class="nav-item" style="border-top-right-radius:10px; border-top-left-radius:10px; background-color:#D6E4F0; margin-right:8px; border:1px solid #ddd; border-bottom:0" role="presentation">
+                <a href="#custom_tools" data-bs-toggle="tab" class="nav-link" style="text-transform:uppercase; font-weight:600; font-size:13px; letter-spacing:1px; padding:11px 14px; border-top-left-radius:10px; border-top-right-radius:10px; color:#1A365D; border:1px solid transparent" role="tab">Custom Tools</a>
+            </li>
+            <li class="nav-item" style="border-top-right-radius:10px; border-top-left-radius:10px; background-color:#D6E4F0; margin-right:8px; border:1px solid #ddd; border-bottom:0" role="presentation">
+                <a href="#transports" data-bs-toggle="tab" class="nav-link" style="text-transform:uppercase; font-weight:600; font-size:13px; letter-spacing:1px; padding:11px 14px; border-top-left-radius:10px; border-top-right-radius:10px; color:#1A365D; border:1px solid transparent" role="tab">Connectivity</a>
+            </li>
+            <li class="nav-item" style="border-top-right-radius:10px; border-top-left-radius:10px; background-color:#D6E4F0; margin-right:0; border:1px solid #ddd; border-bottom:0" role="presentation">
+                <a href="#performance" data-bs-toggle="tab" class="nav-link" style="text-transform:uppercase; font-weight:600; font-size:13px; letter-spacing:1px; padding:11px 14px; border-top-left-radius:10px; border-top-right-radius:10px; color:#1A365D; border:1px solid transparent" role="tab">LLM-Ready</a>
+            </li>
+        </ul>
+
+        <div class="tab-content" style="background-color:#f8fafc; border-radius:0 0 20px 20px; padding:40px; margin:0 0 40px; border:1px solid #e2e8f0">
+
+            <div id="crud_ops" class="tab-pane fade show active" role="tabpanel">
+                <h3 style="font-size:22px; font-weight:700; color:#1A365D; margin-bottom:20px; margin-top:0">Full CRUD Through Natural Language</h3>
+                <p style="color:#2D3748; line-height:1.7; margin-bottom:15px; font-size:16px">
+                    Complete data management through conversation, with the same ease as asking questions. 17 built-in tools cover the full lifecycle, including atomic batch creates and updates and attachment reading and uploading.
+                </p>
+                <ul style="color:#2D3748; line-height:1.7; margin:0; padding-left:20px; font-size:15px">
+                    <li><strong>Create:</strong> Add new records to any enabled model - customers, products, orders, tasks, and more</li>
+                    <li><strong>Read:</strong> Search, filter, aggregate, and retrieve records with complex criteria expressed in plain English</li>
+                    <li><strong>Update:</strong> Modify individual fields or update records based on conditions</li>
+                    <li><strong>Delete:</strong> Remove records with full respect for Odoo's referential integrity rules</li>
+                    <li><strong>Beyond CRUD:</strong> post chatter messages, inspect model fields, call whitelisted business methods (admin opt-in), and fetch binaries/attachments on demand</li>
+                    <li><strong>Attachments:</strong> read a PDF, image or file attached to a record as text, image or a time-limited download link, list a record's attachments, and upload new ones</li>
+                    <li><strong>Per-model toggles:</strong> Enable each operation independently for each exposed model</li>
+                </ul>
+            </div>
+
+            <div id="security" class="tab-pane fade" role="tabpanel">
+                <h3 style="font-size:22px; font-weight:700; color:#1A365D; margin-bottom:20px; margin-top:0">Enterprise-Grade Security</h3>
+                <p style="color:#2D3748; line-height:1.7; margin-bottom:15px; font-size:16px">
+                    Security-first design with controls at every layer of the integration. Every call runs as a real Odoo user - never elevated.
+                </p>
+                <ul style="color:#2D3748; line-height:1.7; margin:0; padding-left:20px; font-size:15px">
+                    <li><strong>Log in with Odoo (OAuth 2.1):</strong> Built-in authorization server with dynamic client registration, PKCE, per-request consent, and one-click revocation of any client or session</li>
+                    <li><strong>Read-only consent:</strong> Users can grant an assistant read-only access with one checkbox - enforced server-side per tool call (<code>mcp:read</code> / <code>mcp:write</code> scopes)</li>
+                    <li><strong>Hardened tokens:</strong> Opaque access tokens stored hashed, short-lived, with rotating refresh tokens and reuse detection</li>
+                    <li><strong>"MCP only" API keys:</strong> Keys confined to the MCP endpoint - a leaked key cannot be used for general RPC access</li>
+                    <li><strong>Model whitelist:</strong> Explicitly enable each model - default-deny posture protects unconfigured data</li>
+                    <li><strong>Audit logging:</strong> Every call, permission denial, and authentication attempt recorded for monitoring and compliance</li>
+                    <li><strong>Sanitized errors:</strong> Clients never see tracebacks, SQL, or internal details</li>
+                </ul>
+            </div>
+
+            <div id="permissions" class="tab-pane fade" role="tabpanel">
+                <h3 style="font-size:22px; font-weight:700; color:#1A365D; margin-bottom:20px; margin-top:0">Granular Permission System</h3>
+                <p style="color:#2D3748; line-height:1.7; margin-bottom:15px; font-size:16px">
+                    Control exactly what each AI assistant can do, down to the model and operation level - always on top of Odoo's own access rights and record rules.
+                </p>
+                <ul style="color:#2D3748; line-height:1.7; margin:0; padding-left:20px; font-size:15px">
+                    <li><strong>Per-user opt-in:</strong> MCP is off for everyone by default - only members of the <strong>"MCP User"</strong> security group can connect, whichever credential they use</li>
+                    <li><strong>Model-level permissions:</strong> Choose which Odoo models AI can access - res.partner, sale.order, account.move, or any custom model</li>
+                    <li><strong>Operation-level permissions:</strong> Independently enable Create, Read, Update, and Delete per model</li>
+                    <li><strong>Method calls (opt-in):</strong> Optionally allow whitelisted public business methods per model - off by default</li>
+                    <li><strong>Read-only sessions:</strong> OAuth consent can pin a whole session to read-only, regardless of model settings</li>
+                    <li><strong>User-level enforcement:</strong> Every call runs as the authenticated user - Odoo ACLs and record rules always apply</li>
+                    <li><strong>Familiar interface:</strong> All managed through standard Odoo settings - no separate admin tools</li>
+                </ul>
+            </div>
+
+            <div id="custom_tools" class="tab-pane fade" role="tabpanel">
+                <h3 style="font-size:22px; font-weight:700; color:#1A365D; margin-bottom:20px; margin-top:0">Custom Tools from Server Actions</h3>
+                <p style="color:#2D3748; line-height:1.7; margin-bottom:15px; font-size:16px">
+                    Curated verbs beat generic CRUD: expose exactly the business operations you want AI to perform, wrapped as first-class MCP tools.
+                </p>
+                <ul style="color:#2D3748; line-height:1.7; margin:0; padding-left:20px; font-size:15px">
+                    <li><strong>Server-action backed:</strong> Wrap an Odoo Python server action as a tool like <code>confirm_sale_order</code> - no module development needed</li>
+                    <li><strong>Own contract:</strong> Each tool has a name, an LLM-facing description, and a JSON input schema advertised to clients</li>
+                    <li><strong>Runs as the caller:</strong> The action executes under the calling user's real permissions - a custom tool never grants elevated rights</li>
+                    <li><strong>Access-gated:</strong> Who may call a tool is controlled by the action's Allowed Groups; unauthorized users don't even see it listed</li>
+                    <li><strong>Independent of model flags:</strong> A custom tool is bounded by its action's logic and the caller's permissions, not by a model's Allow Read/Create/Write/Delete toggles - scope each action narrowly</li>
+                    <li><strong>Read-only flag:</strong> Mark a tool read-only to make it callable in read-only OAuth sessions</li>
+                    <li><strong>Safe by default:</strong> Failures roll back the whole call, errors are sanitized, and every execution is audited</li>
+                </ul>
+            </div>
+
+            <div id="transports" class="tab-pane fade" role="tabpanel">
+                <h3 style="font-size:22px; font-weight:700; color:#1A365D; margin-bottom:20px; margin-top:0">Connectivity &amp; Protocols</h3>
+                <p style="color:#2D3748; line-height:1.7; margin-bottom:15px; font-size:16px">
+                    Flexible connectivity options to fit any deployment scenario.
+                </p>
+                <ul style="color:#2D3748; line-height:1.7; margin:0; padding-left:20px; font-size:15px">
+                    <li><strong>Native MCP endpoint:</strong> Streamable HTTP (JSON-RPC 2.0) at <code>/mcp</code> - protocol revisions 2025-11-25 and 2025-06-18, negotiated at handshake</li>
+                    <li><strong>OAuth 2.1 discovery:</strong> Standard <code>/.well-known</code> metadata (RFC 9728 / RFC 8414) plus dynamic client registration (RFC 7591) - clients configure themselves</li>
+                    <li><strong>MCP resources:</strong> Binaries and attachments served on demand via <code>odoo://</code> URIs instead of inline base64</li>
+                    <li><strong>REST API endpoints:</strong> Health check, model listing, and key validation for custom integrations</li>
+                    <li><strong>XML-RPC endpoints:</strong> MCP-gated XML-RPC used by the companion stdio bridge (<code>uvx mcp-server-odoo</code>) for stdio-only clients</li>
+                </ul>
+            </div>
+
+            <div id="performance" class="tab-pane fade" role="tabpanel">
+                <h3 style="font-size:22px; font-weight:700; color:#1A365D; margin-bottom:20px; margin-top:0">Built for Real LLM Workflows</h3>
+                <p style="color:#2D3748; line-height:1.7; margin-bottom:15px; font-size:16px">
+                    Responses are shaped for language models - compact, relevant, and predictable.
+                </p>
+                <ul style="color:#2D3748; line-height:1.7; margin:0; padding-left:20px; font-size:15px">
+                    <li><strong>Smart field selection:</strong> Automatically picks the most relevant fields per model when the client doesn't specify any - compact output, fewer tokens</li>
+                    <li><strong>User context on connect:</strong> The handshake hands the assistant the connected user, timezone, and company scope - fewer wrong guesses, fewer wrong writes</li>
+                    <li><strong>Pagination &amp; limits:</strong> Configurable default and maximum record limits keep responses inside context windows</li>
+                    <li><strong>On-demand binaries:</strong> Images and attachments are fetched via resources only when needed - no base64 bloat in every response</li>
+                    <li><strong>Rate limiting:</strong> Built-in per-user protection prevents runaway AI agents from overwhelming the server</li>
+                </ul>
+            </div>
+
+        </div>
+
+        <!-- Setup Steps -->
+        <h2 style="font-size:32px; font-weight:700; color:#1A365D; margin:60px 0 40px">Simple Setup Process</h2>
+        <p style="font-size:16px; color:#2D3748; line-height:1.8; margin-bottom:40px; margin-top:0">
+            From installation to your first AI-powered Odoo query in minutes - no keys to copy with the OAuth flow.
+        </p>
+
+        <div style="width:100%; margin:40px 0">
+            <div style="display:flex">
+                <div style="display:flex; width:25%; padding:0 10px; min-width:0">
+                    <div style="background-color:#D6E4F0; padding:25px; border-radius:16px; text-align:center; width:100%; min-height:220px">
+                        <div style="background-color:#1A365D; color:white; width:40px; height:40px; border-radius:50%; line-height:40px; font-weight:700; margin:0 auto 15px">1</div>
+                        <h4 style="font-size:16px; font-weight:600; color:#1A365D; margin:0 0 10px">Install Module</h4>
+                        <p style="font-size:13px; color:#2D3748; line-height:1.5; margin:0">Install MCP Server in your Odoo instance like any other module.</p>
+                    </div>
+                </div>
+                <div style="display:flex; width:25%; padding:0 10px; min-width:0">
+                    <div style="background-color:#D6E4F0; padding:25px; border-radius:16px; text-align:center; width:100%; min-height:220px">
+                        <div style="background-color:#1A365D; color:white; width:40px; height:40px; border-radius:50%; line-height:40px; font-weight:700; margin:0 auto 15px">2</div>
+                        <h4 style="font-size:16px; font-weight:600; color:#1A365D; margin:0 0 10px">Enable Models</h4>
+                        <p style="font-size:13px; color:#2D3748; line-height:1.5; margin:0">Turn on the MCP switch, choose which models to expose, and add your users to the "MCP User" group.</p>
+                    </div>
+                </div>
+                <div style="display:flex; width:25%; padding:0 10px; min-width:0">
+                    <div style="background-color:#D6E4F0; padding:25px; border-radius:16px; text-align:center; width:100%; min-height:220px">
+                        <div style="background-color:#1A365D; color:white; width:40px; height:40px; border-radius:50%; line-height:40px; font-weight:700; margin:0 auto 15px">3</div>
+                        <h4 style="font-size:16px; font-weight:600; color:#1A365D; margin:0 0 10px">Add URL to Your AI Client</h4>
+                        <p style="font-size:13px; color:#2D3748; line-height:1.5; margin:0">Paste <code>https://your-odoo.com/mcp</code> as a connector in Claude, ChatGPT, Cursor, VS Code...</p>
+                    </div>
+                </div>
+                <div style="display:flex; width:25%; padding:0 10px; min-width:0">
+                    <div style="background-color:#D6E4F0; padding:25px; border-radius:16px; text-align:center; width:100%; min-height:220px">
+                        <div style="background-color:#1A365D; color:white; width:40px; height:40px; border-radius:50%; line-height:40px; font-weight:700; margin:0 auto 15px">4</div>
+                        <h4 style="font-size:16px; font-weight:600; color:#1A365D; margin:0 0 10px">Log in &amp; Approve</h4>
+                        <p style="font-size:13px; color:#2D3748; line-height:1.5; margin:0">Sign in with your Odoo login and approve the consent screen - optionally read-only. Done.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <p style="font-size:14px; color:#2D3748; margin:0 0 40px; text-align:center; font-style:italic">
+            Prefer static credentials? Mint an <strong>"MCP only" API key</strong> from your Odoo profile and use it as a Bearer header instead.
+        </p>
+
+        <!-- Use Cases -->
+        <h2 style="font-size:32px; font-weight:700; color:#1A365D; margin:60px 0 40px">Use Cases &amp; Examples</h2>
+
+        <div style="background-color:#F6F1EF; padding:30px; border-radius:16px; margin-bottom:30px; text-align:left">
+            <div style="text-align:left; margin-bottom:20px; font-size:40px">🎧</div>
+            <h4 style="font-size:20px; font-weight:600; color:#1A365D; margin-bottom:5px; margin-top:0; border-bottom:3px solid #F25E4F; display:inline-block; padding-bottom:5px">Customer Service Acceleration</h4>
+            <p style="color:#2D3748; line-height:1.8; margin-bottom:10px; margin-top:15px">
+                <strong>Scenario:</strong> Support agents need instant access to customer data while on calls<br>
+                With MCP Server, support teams can ask their AI assistant to:
+            </p>
+            <ul style="color:#2D3748; line-height:1.6; margin:0 0 15px 0; padding-left:20px">
+                <li>"Look up all orders for customer X in the last 6 months"</li>
+                <li>"Create a new support ticket for this complaint"</li>
+                <li>"Update the customer's preferred contact method to email"</li>
+                <li>"Show me unresolved tickets assigned to my team"</li>
+                <li>"Add a note about the resolution to this customer's record"</li>
+            </ul>
+            <p style="color:#1A365D; font-weight:600; margin:0">
+                Business Impact: Agents handle calls without switching screens, reducing call times and improving customer satisfaction scores.
+            </p>
+        </div>
+
+        <div style="background-color:#F6F1EF; padding:30px; border-radius:16px; margin-bottom:30px; text-align:left">
+            <div style="text-align:left; margin-bottom:20px; font-size:40px">📈</div>
+            <h4 style="font-size:20px; font-weight:600; color:#1A365D; margin-bottom:5px; margin-top:0; border-bottom:3px solid #F25E4F; display:inline-block; padding-bottom:5px">Sales Intelligence on Demand</h4>
+            <p style="color:#2D3748; line-height:1.8; margin-bottom:10px; margin-top:15px">
+                <strong>Scenario:</strong> Sales reps need to manage their CRM during prospect research and outreach<br>
+                Sales teams can interact with their pipeline conversationally:
+            </p>
+            <ul style="color:#2D3748; line-height:1.6; margin:0 0 15px 0; padding-left:20px">
+                <li>"Create a lead for Acme Corp with priority high"</li>
+                <li>"Update opportunity 'Q3 Enterprise Deal' status to won"</li>
+                <li>"Show me all opportunities closing this month"</li>
+                <li>"Which deals haven't had activity in 14+ days?"</li>
+                <li>"Add a follow-up activity for tomorrow on this lead"</li>
+            </ul>
+            <p style="color:#1A365D; font-weight:600; margin:0">
+                Business Impact: Sales reps spend less time on data entry and more time selling, with cleaner pipeline data as a side effect.
+            </p>
+        </div>
+
+        <div style="background-color:#F6F1EF; padding:30px; border-radius:16px; margin-bottom:30px; text-align:left">
+            <div style="text-align:left; margin-bottom:20px; font-size:40px">📦</div>
+            <h4 style="font-size:20px; font-weight:600; color:#1A365D; margin-bottom:5px; margin-top:0; border-bottom:3px solid #F25E4F; display:inline-block; padding-bottom:5px">Inventory Management Made Conversational</h4>
+            <p style="color:#2D3748; line-height:1.8; margin-bottom:10px; margin-top:15px">
+                <strong>Scenario:</strong> Warehouse managers need quick stock insights and updates<br>
+                Operations teams can manage inventory through natural language:
+            </p>
+            <ul style="color:#2D3748; line-height:1.6; margin:0 0 15px 0; padding-left:20px">
+                <li>"List products below reorder point"</li>
+                <li>"Create a new product variant for Widget Pro in red"</li>
+                <li>"Update stock levels for SKU-1234 to 500 units"</li>
+                <li>"Show me incoming shipments expected this week"</li>
+                <li>"Find products with no movement in the last 90 days"</li>
+            </ul>
+            <p style="color:#1A365D; font-weight:600; margin:0">
+                Business Impact: Faster stock decisions, fewer stockouts, and reduced time spent navigating inventory screens.
+            </p>
+        </div>
+
+        <div style="background-color:#F6F1EF; padding:30px; border-radius:16px; margin-bottom:30px; text-align:left">
+            <div style="text-align:left; margin-bottom:20px; font-size:40px">💰</div>
+            <h4 style="font-size:20px; font-weight:600; color:#1A365D; margin-bottom:5px; margin-top:0; border-bottom:3px solid #F25E4F; display:inline-block; padding-bottom:5px">Financial Operations Through Chat</h4>
+            <p style="color:#2D3748; line-height:1.8; margin-bottom:10px; margin-top:15px">
+                <strong>Scenario:</strong> Finance teams need rapid invoice processing and customer payment insights<br>
+                Accountants can handle daily finance operations conversationally:
+            </p>
+            <ul style="color:#2D3748; line-height:1.6; margin:0 0 15px 0; padding-left:20px">
+                <li>"Find unpaid invoices from last month over €5,000"</li>
+                <li>"Create an invoice for customer X with these line items"</li>
+                <li>"Update payment terms on this order to Net 60"</li>
+                <li>"Show overdue receivables grouped by customer"</li>
+                <li>"List all credit notes issued this quarter"</li>
+            </ul>
+            <p style="color:#1A365D; font-weight:600; margin:0">
+                Business Impact: Month-end close runs faster, dunning workflows become proactive, and AR teams spot issues earlier.
+            </p>
+        </div>
+
+        <div style="background-color:#F6F1EF; padding:30px; border-radius:16px; margin-bottom:30px; text-align:left">
+            <div style="text-align:left; margin-bottom:20px; font-size:40px">👥</div>
+            <h4 style="font-size:20px; font-weight:600; color:#1A365D; margin-bottom:5px; margin-top:0; border-bottom:3px solid #F25E4F; display:inline-block; padding-bottom:5px">HR Records at Your Fingertips</h4>
+            <p style="color:#2D3748; line-height:1.8; margin-bottom:10px; margin-top:15px">
+                <strong>Scenario:</strong> HR teams handle frequent record updates and lookups<br>
+                HR professionals can manage employee data through conversation:
+            </p>
+            <ul style="color:#2D3748; line-height:1.6; margin:0 0 15px 0; padding-left:20px">
+                <li>"Add new employee John Doe to the Engineering department"</li>
+                <li>"Update Sarah Chen's department to Marketing"</li>
+                <li>"List employees with upcoming work anniversaries"</li>
+                <li>"Show me all open positions in the company"</li>
+                <li>"Find employees who haven't completed onboarding"</li>
+            </ul>
+            <p style="color:#1A365D; font-weight:600; margin:0">
+                Business Impact: Reduces administrative overhead for HR staff and surfaces actionable insights from people data.
+            </p>
+        </div>
+
+        <div style="background-color:#F6F1EF; padding:30px; border-radius:16px; margin-bottom:30px; text-align:left">
+            <div style="text-align:left; margin-bottom:20px; font-size:40px">📋</div>
+            <h4 style="font-size:20px; font-weight:600; color:#1A365D; margin-bottom:5px; margin-top:0; border-bottom:3px solid #F25E4F; display:inline-block; padding-bottom:5px">Project Management Without the Clicks</h4>
+            <p style="color:#2D3748; line-height:1.8; margin-bottom:10px; margin-top:15px">
+                <strong>Scenario:</strong> Project managers juggle tasks, milestones, and resource allocation across multiple projects<br>
+                PMs can drive their projects through natural language:
+            </p>
+            <ul style="color:#2D3748; line-height:1.6; margin:0 0 15px 0; padding-left:20px">
+                <li>"Create a task 'Website redesign kickoff' due next Friday"</li>
+                <li>"Update milestone deadline for the Q4 launch to December 15"</li>
+                <li>"Show overdue tasks for the Marketing team"</li>
+                <li>"List all tasks blocked waiting on the design team"</li>
+                <li>"Assign this task to the next available developer"</li>
+            </ul>
+            <p style="color:#1A365D; font-weight:600; margin:0">
+                Business Impact: PMs spend more time managing people and outcomes, less time wrangling tools.
+            </p>
+        </div>
+
+        <!-- Technical Specifications -->
+        <h2 style="font-size:32px; font-weight:700; color:#1A365D; margin:60px 0 40px">Technical Specifications</h2>
+
+        <div style="display:table; width:100%; margin:40px 0">
+            <div style="display:table-row">
+                <div style="display:table-cell; width:50%; padding-right:15px; vertical-align:top">
+                    <div style="background-color:#D6E4F0; padding:30px; border-radius:16px; height:100%">
+                        <h4 style="font-size:18px; font-weight:600; color:#1A365D; margin:0 0 15px">Requirements</h4>
+                        <ul style="color:#2D3748; line-height:1.7; margin:0; padding-left:20px; font-size:15px">
+                            <li>Odoo 19.0</li>
+                            <li>Python packages: <code>authlib</code> (≥1.6.12, &lt;1.7.0), <code>defusedxml</code>, <code>packaging</code></li>
+                            <li>Any AI assistant with MCP support</li>
+                        </ul>
+
+                        <h4 style="font-size:18px; font-weight:600; color:#1A365D; margin:25px 0 15px">Protocols Supported</h4>
+                        <ul style="color:#2D3748; line-height:1.7; margin:0; padding-left:20px; font-size:15px">
+                            <li>Native MCP at <code>/mcp</code> - Streamable HTTP, JSON-RPC 2.0</li>
+                            <li>MCP protocol revisions 2025-11-25 &amp; 2025-06-18</li>
+                            <li>OAuth 2.1 (RFC 9728 / 8414 / 7591, PKCE S256)</li>
+                            <li>REST API endpoints</li>
+                            <li>XML-RPC (used by the stdio bridge client)</li>
+                        </ul>
+                    </div>
+                </div>
+                <div style="display:table-cell; width:50%; padding-left:15px; vertical-align:top">
+                    <div style="background-color:#D6E4F0; padding:30px; border-radius:16px; height:100%">
+                        <h4 style="font-size:18px; font-weight:600; color:#1A365D; margin:0 0 15px">Security Features</h4>
+                        <ul style="color:#2D3748; line-height:1.7; margin:0; padding-left:20px; font-size:15px">
+                            <li>OAuth 2.1 browser login with per-request consent</li>
+                            <li>Read-only consent (<code>mcp:read</code> / <code>mcp:write</code> scopes)</li>
+                            <li>"MCP only" API keys (endpoint-confined)</li>
+                            <li>Hashed opaque tokens, rotating refresh + reuse detection</li>
+                            <li>Per-model whitelist &amp; per-operation permissions</li>
+                            <li>Complete audit logging, sanitized errors</li>
+                        </ul>
+
+                        <h4 style="font-size:18px; font-weight:600; color:#1A365D; margin:25px 0 15px">LLM-Ready by Design</h4>
+                        <ul style="color:#2D3748; line-height:1.7; margin:0; padding-left:20px; font-size:15px">
+                            <li>User/timezone/company context on connect</li>
+                            <li>Smart field selection &amp; pagination limits</li>
+                            <li>On-demand binaries via <code>odoo://</code> resources</li>
+                            <li>Per-user rate limiting</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Call to Action -->
+        <div style="border:2px solid #1A365D; color:#2D3748; padding:40px; border-radius:16px; text-align:center; margin:60px 0 40px">
+            <h2 style="font-size:28px; font-weight:700; margin-bottom:20px; margin-top:0; color:#1A365D">Ready to connect AI to your Odoo data?</h2>
+            <p style="font-size:18px; line-height:1.7; margin-bottom:30px; margin-top:0">
+                Install the module, paste your Odoo URL into your AI assistant, and log in. Experience the future of business data interaction today.
+            </p>
+            <p style="font-size:16px; margin:0; font-style:italic">
+                For support or questions, contact <a style="color:#1A365D; font-weight:600" href="mailto:product@erp.muchconsulting.de">much. Consulting</a>.
+            </p>
+        </div>
+
+    </div>
+
+    <!-- Bootstrap JavaScript -->
+    
+
+
+            </div>
+            
+        </div>
+                                </div>
+                                <div class="tab-pane" id="manifest">
+        <div class="container" id="technical_info">
+            <table style="word-wrap: break-word;" class="loempia_app_table table table-sm small mt-2">
+                <thead class="alert-info">
+                    <tr>
+                        <td>
+                            <b>Availability</b>
+                        </td>
+                        <td>
+                            <div class="loempia_platform_availability w-100 d-flex">
+                                <div class="flex-grow-1">
+                                <i class="fa fa-times" style="color: red;"></i>
+                                <span> Odoo Online</span>
+                                </div>
+                                <div class="flex-grow-1"><i class="fa fa-check" style="color: green;"></i> Odoo.sh</div>
+                                <div class="flex-grow-1"><i class="fa fa-check" style="color: green;"></i> On Premise</div>
+                            </div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td><b>Odoo Apps Dependencies</b>
+                            <a data-bs-toggle="popover" data-bs-content="This app requires some additional standard apps from Odoo to be installed.">
+                                <i class="fa fa-info-circle text-info" role="img" aria-label="Warning"></i>
+                            </a>
+                        </td>
+                        <td>
+                                <span>Discuss (mail)</span>
+                                <br/>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td><b>Lines of code</b>
+                            <a data-bs-toggle="popover" data-bs-html="true" data-bs-content="Odoo&#39;s public price to maintain custom code and third party module                is &lt;b&gt;$ &lt;span class=&#34;oe_currency_value&#34;&gt;6.00&lt;/span&gt;&lt;/b&gt; per &lt;b&gt;100&lt;/b&gt; lines of code. The service includes unlimited technical support                tickets, bug fixes and upgrade. &lt;br&gt; This module has a total of &lt;b&gt;7679&lt;/b&gt; lines of code (dependencies included).                The estimated maintenance cost for this module is then &lt;b&gt;$ &lt;span class=&#34;oe_currency_value&#34;&gt;462.00&lt;/span&gt;&lt;/b&gt; per month.">
+                                    <i class="fa fa-exclamation-circle text-info" role="img" aria-label="Info"></i>
+                            </a>
+                        </td>
+                        <td><span>7679</span></td>
+                    </tr>
+                </thead>
+                
+                <tbody>
+                    <tr>
+                        <td><b>Technical Name</b></td>
+                        <td><code>
+                        mcp_server</code></td>
+                    </tr>
+                    <tr>
+                        <td><b>License</b></td><td>OPL-1</td>
+                    </tr>
+                    <tr>
+                        <td><b>Website</b></td><td><a rel="nofollow" href="https://muchconsulting.com/">https://muchconsulting.com/</a></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+                                </div>
+                                    <div class="tab-pane" id="doc">
+                                        
+                                        <div class="oe_row oe_rsthtml">
+                                            <div class="oe_rsthtml_html">
+                                                <div class="document">
+
+
+<div class="section" id="mcp-server-for-odoo">
+<h1>MCP Server for Odoo</h1>
+<div class="section" id="overview">
+<h2>Overview</h2>
+<p>The MCP Server module enables AI assistants to securely access and interact with your
+Odoo data through the Model Context Protocol (MCP). The module speaks MCP natively: it
+exposes a built-in MCP endpoint at <tt class="docutils literal">/mcp</tt> (Streamable HTTP, JSON-RPC 2.0, protocol
+revisions <tt class="docutils literal"><span class="pre">2025-11-25</span></tt> and <tt class="docutils literal"><span class="pre">2025-06-18</span></tt>), so any MCP client (Claude.ai, Claude
+Desktop, Claude Code,
+Cursor, VS Code, MCP Inspector) connects directly to your Odoo URL with no separate
+process to install. Supports full CRUD operations - create, read, update, and delete
+records through natural language.</p>
+<p>There are three ways to connect a client, from simplest to most involved:</p>
+<ol class="arabic simple">
+<li><strong>Log in with Odoo (OAuth 2.1)</strong> — paste the Odoo MCP URL into the client and sign
+in with a normal Odoo login. No keys to create or copy. Recommended.</li>
+<li><strong>API key (Bearer token)</strong> — mint a key once and configure it as an
+<tt class="docutils literal">Authorization: Bearer</tt> header.</li>
+<li><strong>Standalone local client</strong> (<tt class="docutils literal">uvx <span class="pre">mcp-server-odoo</span></tt>) — a bridge process for
+stdio-only MCP clients, using the same module APIs.</li>
+</ol>
+<p>Whichever way a client connects, every call runs as a real Odoo user and shares the
+same per-model permissions (<tt class="docutils literal">mcp.enabled.model</tt>), audit log and rate limiting.</p>
+</div>
+<div class="section" id="installation">
+<h2>Installation</h2>
+<ol class="arabic simple">
+<li>Download and install the module in your Odoo instance (requires the <tt class="docutils literal">authlib</tt>
+(<tt class="docutils literal"><span class="pre">&gt;=1.6.12,&lt;1.7.0</span></tt>), <tt class="docutils literal">defusedxml</tt> and <tt class="docutils literal">packaging</tt> Python packages — shipped as
+<tt class="docutils literal">requirements.txt</tt> inside the module; on Odoo.sh reference it with <tt class="docutils literal"><span class="pre">-r</span></tt> from your
+repository-root <tt class="docutils literal">requirements.txt</tt>, the only file installed automatically)</li>
+<li>Navigate to Settings &gt; MCP Server and turn on the master switch</li>
+<li>Enable the models you want to expose and set their per-operation permissions</li>
+<li>Connect your MCP client to the <tt class="docutils literal">/mcp</tt> endpoint (see below)</li>
+</ol>
+</div>
+<div class="section" id="configuration">
+<h2>Configuration</h2>
+<div class="section" id="model-access">
+<h3>Model Access</h3>
+<ol class="arabic simple">
+<li>Go to Settings &gt; Technical &gt; MCP &gt; MCP Available Models</li>
+<li>Add models you want to expose (e.g., res.partner, product.product)</li>
+<li>Configure permissions for each model:<ul>
+<li>Read access</li>
+<li>Write access</li>
+<li>Create access</li>
+<li>Delete access</li>
+<li>Allow Method Calls (opt-in for the <tt class="docutils literal">call_model_method</tt> tool, default off)</li>
+</ul>
+</li>
+</ol>
+</div>
+<div class="section" id="server-settings">
+<h3>Server Settings</h3>
+<p>Settings &gt; MCP Server holds the master switch plus: <strong>Allow OAuth 2.1 login</strong> (on by
+default; system parameter <tt class="docutils literal">mcp_server.enable_oauth</tt>), rate limiting and its request
+limit, audit logging and its retention, the default/maximum record limits for tool
+responses, and an optional <strong>Allowed Browser Origins</strong> allowlist (system parameter
+<tt class="docutils literal">mcp_server.allowed_origins</tt>; empty by default = any Origin accepted, when set a
+browser request from another Origin is refused with HTTP 403 — native clients send no
+Origin header and are never affected).</p>
+</div>
+<div class="section" id="security-groups">
+<h3>Security Groups</h3>
+<p>The module creates two security groups:</p>
+<ul class="simple">
+<li><strong>MCP Administrator</strong>: Can configure MCP settings and manage enabled models, custom
+tools, OAuth clients/tokens and the audit log</li>
+<li><strong>MCP User</strong>: Required to use MCP — only members can authenticate on any MCP
+endpoint or complete the OAuth consent flow. A valid credential whose user is not a
+member is refused with an audited 403; removing the group cuts off the user's
+outstanding API keys and OAuth tokens immediately. Data access is still bounded by
+the per-model MCP permissions and the user's own Odoo access rights.</li>
+</ul>
+<p>MCP Administrator implies MCP User; system administrators are MCP Administrators
+automatically. Portal users cannot be members (the group implies Internal User).
+On upgrade, the group is granted automatically to active internal users with
+existing MCP activity (an <tt class="docutils literal">mcp</tt>-scope API key, an OAuth token, or an audit-log
+entry recording a completed MCP operation). The audit-log signal only reaches users
+active within <tt class="docutils literal">mcp_server.log_retention_days</tt> (default 30) -- the daily cleanup cron
+deletes older entries -- so users connecting with a global or <tt class="docutils literal">rpc</tt>-scope API key on
+a longer cadence must be assigned the group manually.</p>
+</div>
+<div class="section" id="multi-database-deployment">
+<h3>Multi-database deployment</h3>
+<p>On an Odoo instance that serves <strong>more than one database</strong>, every <tt class="docutils literal">/mcp</tt> route returns
+<tt class="docutils literal">404 "No database is selected"</tt> until Odoo can tell which database a request targets —
+the Bearer token or OAuth session cannot select one on its own. Give each database its own
+hostname and let Odoo map host → database (<tt class="docutils literal">proxy_mode = True</tt>, <tt class="docutils literal">dbfilter = ^%d$</tt> in
+<tt class="docutils literal">odoo.conf</tt>); this is the only option that works for browser OAuth clients. Bearer /
+API-key clients that can set headers may instead send <tt class="docutils literal"><span class="pre">X-Odoo-Database:</span> &lt;db&gt;</tt>.
+Single-database instances need none of this.</p>
+</div>
+</div>
+<div class="section" id="connecting-ai-assistants">
+<h2>Connecting AI Assistants</h2>
+<div class="section" id="option-1-log-in-with-odoo-oauth-2-1-recommended">
+<h3>Option 1: Log in with Odoo (OAuth 2.1) — recommended</h3>
+<p>The simplest way to connect: give the client your Odoo MCP URL and sign in with your
+normal Odoo login — no API key is created, copied or stored. The module is itself a
+complete OAuth 2.1 authorization server; any MCP client that supports OAuth for remote
+servers works out of the box.</p>
+<ul>
+<li><p class="first"><strong>Claude.ai (web) / Claude Desktop</strong>: Settings &gt; Connectors &gt; Add custom connector,
+paste <tt class="docutils literal"><span class="pre">https://your-company.odoo.com/mcp</span></tt>, complete the Odoo login and consent.</p>
+</li>
+<li><p class="first"><strong>Claude Code (CLI)</strong>:</p>
+<pre class="code bash literal-block">
+claude mcp add --transport http much-odoo https://your-company.odoo.com/mcp
+</pre>
+<p>then run <tt class="docutils literal">/mcp</tt> inside Claude Code and choose <em>Authenticate</em> — the browser opens
+your Odoo login.</p>
+</li>
+<li><p class="first"><strong>ChatGPT</strong>: enable Developer Mode, then Settings &gt; Apps &amp; Connectors &gt; Advanced
+settings &gt; Create app with the same URL — the Odoo login opens when you connect
+(web, paid plans; see Client compatibility below).</p>
+</li>
+<li><p class="first"><strong>Perplexity / Mistral Le Chat</strong>: add the URL as a custom connector in their
+Connectors settings — the OAuth login starts automatically.</p>
+</li>
+<li><p class="first"><strong>Cursor / VS Code</strong>: add the server URL without an <tt class="docutils literal">Authorization</tt> header; recent
+versions detect the OAuth challenge and open the login flow automatically.</p>
+</li>
+</ul>
+<p>Under the hood, an unauthenticated <tt class="docutils literal">POST /mcp</tt> returns <tt class="docutils literal">401</tt> with an RFC 9728
+<tt class="docutils literal">resource_metadata</tt> pointer; the client registers itself (RFC 7591 dynamic client
+registration, public PKCE client), the user signs in and approves a per-request consent
+screen, and the client exchanges the authorization code (PKCE S256) for an opaque access
+token bound to that user and to the <tt class="docutils literal">/mcp</tt> resource (RFC 8707 <tt class="docutils literal">resource</tt> indicator) — a
+token not bound to this resource is refused. Access tokens are short-lived (1 hour) and
+renewed by rotating refresh tokens; replaying an already-rotated refresh token is treated
+as a compromise and revokes the whole token family, so the client must sign in again.</p>
+<p>The consent screen includes an <strong>"Allow creating and modifying data"</strong> checkbox.
+Unchecking it grants the session the read-only <tt class="docutils literal">mcp:read</tt> scope: write tools are not
+even listed and any write attempt is refused with a clear read-only error. Leaving it
+checked grants <tt class="docutils literal">mcp:write</tt> (read + write). The granted scope is computed server-side
+and can only ever be narrower than what the client registered for.</p>
+<p>Administrators manage registered clients and issued tokens under Settings &gt; Technical &gt;
+MCP (OAuth Clients / OAuth Tokens); a token can be revoked from its form or via the bulk
+list action, and deactivating a client cuts off every token it issued. A daily scheduled
+action garbage-collects spent credentials. To accept API keys only, turn off <strong>Allow
+OAuth 2.1 login</strong> in Settings &gt; MCP Server.</p>
+</div>
+<div class="section" id="option-2-api-key-bearer-token">
+<h3>Option 2: API key (Bearer token)</h3>
+<p>For headless setups, service accounts, CI, or MCP clients without OAuth support:</p>
+<ol class="arabic simple">
+<li>Go to My Profile &gt; Account Security &gt; New API Key</li>
+<li>Set <strong>Access</strong> to <strong>MCP only</strong> (recommended) or keep <em>All APIs (default)</em>. An
+<strong>MCP only</strong> key authenticates only on <tt class="docutils literal">/mcp</tt> — a leaked key cannot be used
+for general XML-RPC/JSON-RPC access</li>
+<li>Enter a description and copy the key (shown only once)</li>
+<li>Use the key as a <tt class="docutils literal">Bearer</tt> token in your MCP client configuration</li>
+</ol>
+<p><strong>Claude Code (CLI)</strong></p>
+<pre class="code bash literal-block">
+claude mcp add --transport http much-odoo <span class="literal string escape">\
+</span>  https://your-company.odoo.com/mcp <span class="literal string escape">\
+</span>  --header <span class="literal string double">"Authorization: Bearer YOUR_API_KEY"</span>
+</pre>
+<p><strong>Cursor</strong> (<tt class="docutils literal"><span class="pre">~/.cursor/mcp.json</span></tt> or a project <tt class="docutils literal">.cursor/mcp.json</tt>):</p>
+<pre class="code json literal-block">
+<span class="punctuation">{</span><span class="whitespace">
+  </span><span class="name tag">"mcpServers"</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="punctuation">{</span><span class="whitespace">
+    </span><span class="name tag">"much-odoo"</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="punctuation">{</span><span class="whitespace">
+      </span><span class="name tag">"url"</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string double">"https://your-company.odoo.com/mcp"</span><span class="punctuation">,</span><span class="whitespace">
+      </span><span class="name tag">"headers"</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="punctuation">{</span><span class="whitespace">
+        </span><span class="name tag">"Authorization"</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string double">"Bearer YOUR_API_KEY"</span><span class="whitespace">
+      </span><span class="punctuation">}</span><span class="whitespace">
+    </span><span class="punctuation">}</span><span class="whitespace">
+  </span><span class="punctuation">}</span><span class="whitespace">
+</span><span class="punctuation">}</span>
+</pre>
+<p><strong>VS Code</strong> (<tt class="docutils literal">.vscode/mcp.json</tt> — note the top-level <tt class="docutils literal">servers</tt> key):</p>
+<pre class="code json literal-block">
+<span class="punctuation">{</span><span class="whitespace">
+  </span><span class="name tag">"servers"</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="punctuation">{</span><span class="whitespace">
+    </span><span class="name tag">"much-odoo"</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="punctuation">{</span><span class="whitespace">
+      </span><span class="name tag">"type"</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string double">"http"</span><span class="punctuation">,</span><span class="whitespace">
+      </span><span class="name tag">"url"</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string double">"https://your-company.odoo.com/mcp"</span><span class="punctuation">,</span><span class="whitespace">
+      </span><span class="name tag">"headers"</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="punctuation">{</span><span class="whitespace">
+        </span><span class="name tag">"Authorization"</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string double">"Bearer YOUR_API_KEY"</span><span class="whitespace">
+      </span><span class="punctuation">}</span><span class="whitespace">
+    </span><span class="punctuation">}</span><span class="whitespace">
+  </span><span class="punctuation">}</span><span class="whitespace">
+</span><span class="punctuation">}</span>
+</pre>
+<p><strong>MCP Inspector</strong> (protocol testing)</p>
+<pre class="code bash literal-block">
+npx @modelcontextprotocol/inspector
+</pre>
+<p>Point it at <tt class="docutils literal"><span class="pre">https://your-company.odoo.com/mcp</span></tt> and add the header
+<tt class="docutils literal">Authorization: Bearer YOUR_API_KEY</tt> (or leave it out and use its OAuth flow).</p>
+</div>
+<div class="section" id="option-3-standalone-local-client-uvx-mcp-server-odoo">
+<h3>Option 3: Standalone local client (<tt class="docutils literal">uvx <span class="pre">mcp-server-odoo</span></tt>)</h3>
+<p>The companion open-source client <span class="reference external" href="https://github.com/ivnvxd/mcp-server-odoo">mcp-server-odoo</span> runs as a small local process on the
+client machine and bridges <strong>stdio</strong> MCP to this module's XML-RPC/REST API. Use it when
+your MCP client only speaks stdio (no remote HTTP servers) or when you want a local,
+pinnable process. Requires Python 3.10+ and <span class="reference external" href="https://docs.astral.sh/uv/">uv</span>.</p>
+<pre class="code json literal-block">
+<span class="punctuation">{</span><span class="whitespace">
+  </span><span class="name tag">"mcpServers"</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="punctuation">{</span><span class="whitespace">
+    </span><span class="name tag">"odoo"</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="punctuation">{</span><span class="whitespace">
+      </span><span class="name tag">"command"</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string double">"uvx"</span><span class="punctuation">,</span><span class="whitespace">
+      </span><span class="name tag">"args"</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="punctuation">[</span><span class="literal string double">"mcp-server-odoo"</span><span class="punctuation">],</span><span class="whitespace">
+      </span><span class="name tag">"env"</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="punctuation">{</span><span class="whitespace">
+        </span><span class="name tag">"ODOO_URL"</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string double">"https://your-company.odoo.com"</span><span class="punctuation">,</span><span class="whitespace">
+        </span><span class="name tag">"ODOO_API_KEY"</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string double">"your-api-key-here"</span><span class="punctuation">,</span><span class="whitespace">
+        </span><span class="name tag">"ODOO_DB"</span><span class="punctuation">:</span><span class="whitespace"> </span><span class="literal string double">"your-database-name"</span><span class="whitespace">
+      </span><span class="punctuation">}</span><span class="whitespace">
+    </span><span class="punctuation">}</span><span class="whitespace">
+  </span><span class="punctuation">}</span><span class="whitespace">
+</span><span class="punctuation">}</span>
+</pre>
+<p>The bridge goes through the same per-model permissions, audit log and rate limits, but
+talks to this module's legacy <tt class="docutils literal">/mcp/xmlrpc/*</tt> and <tt class="docutils literal">/mcp/*</tt> REST endpoints rather
+than to <tt class="docutils literal">/mcp</tt>. Those delegate authentication to Odoo core (scope <tt class="docutils literal">rpc</tt>), so it
+needs a <strong>global (all-APIs) or rpc-scope</strong> API key — an "MCP only" key works on
+<tt class="docutils literal">/mcp</tt> only and is rejected here. Besides stdio it can also serve Streamable HTTP
+itself (<tt class="docutils literal"><span class="pre">--transport</span> <span class="pre">streamable-http</span></tt>; note it adds no authentication of its own).
+See the <span class="reference external" href="https://github.com/ivnvxd/mcp-server-odoo">mcp-server-odoo repository</span> for
+full instructions (transports, username/password auth, multi-language output).</p>
+</div>
+<div class="section" id="client-compatibility">
+<h3>Client compatibility</h3>
+<p>Verified against this module's endpoint (Streamable HTTP, MCP protocol <tt class="docutils literal"><span class="pre">2025-11-25</span></tt>
+/ <tt class="docutils literal"><span class="pre">2025-06-18</span></tt>, OAuth 2.1 with dynamic client registration + PKCE, or Bearer API
+keys):</p>
+<ul class="simple">
+<li><strong>Claude.ai (web) / Claude Desktop</strong> — OAuth via the Connectors UI (all plans; Free:
+one connector). Connectors call your server from Anthropic's cloud (egress range
+<tt class="docutils literal">160.79.104.0/21</tt> — allowlist it if a WAF/firewall fronts Odoo), so it must be
+reachable on public HTTPS.</li>
+<li><strong>Claude mobile (iOS/Android)</strong> — add the connector once on claude.ai (web); it syncs
+to the mobile apps automatically.</li>
+<li><strong>Claude Code (CLI)</strong> — OAuth or API key; runs locally, so private/localhost
+instances also work.</li>
+<li><strong>ChatGPT</strong> — verified end-to-end against this module: OAuth login gives full
+read + write tool access in normal chat. Set up on ChatGPT web (paid plans): enable
+Developer Mode, then Settings &gt; Apps &amp; Connectors &gt; Advanced settings &gt; Create app
+with the <tt class="docutils literal">/mcp</tt> URL (on Business/Enterprise/Edu a workspace admin enables the
+toggle). OAuth only — no header auth. Write actions prompt for confirmation by
+default. Feature limits: <em>company knowledge</em> only includes apps exposing
+<tt class="docutils literal">search</tt>/<tt class="docutils literal">fetch</tt> tools; <em>deep research</em> uses custom apps read-only; <em>agent mode</em>
+does not use custom apps.</li>
+<li><strong>Microsoft Copilot Studio / M365 Copilot</strong> — OAuth (dynamic discovery / DCR) or API
+key via the MCP onboarding wizard (transport <tt class="docutils literal"><span class="pre">mcp-streamable-1.0</span></tt>).</li>
+<li><strong>Perplexity (web &amp; desktop)</strong> — custom remote connectors (paid tiers) with OAuth or
+API key.</li>
+<li><strong>Mistral Le Chat</strong> — Connectors &gt; Custom MCP Connector; auth auto-detected (OAuth
+2.1 with DCR, or Bearer token).</li>
+<li><strong>Gemini CLI</strong> — <tt class="docutils literal">httpUrl</tt> server with automatic OAuth discovery, or an
+<tt class="docutils literal">Authorization</tt> header. <strong>Gemini Enterprise</strong> (Google Cloud) — custom MCP data
+store with OAuth. The <strong>consumer Gemini app</strong> has no custom MCP connectors (as of
+July 2026) — use Gemini CLI or Gemini Enterprise instead.</li>
+<li><strong>Cursor / VS Code / Windsurf and other MCP IDEs</strong> — API-key header or OAuth.</li>
+<li><strong>Stdio-only clients</strong> (LM Studio, many desktop wrappers) — use the standalone
+<tt class="docutils literal">uvx <span class="pre">mcp-server-odoo</span></tt> bridge (Option 3).</li>
+</ul>
+<p>Rule of thumb: cloud-hosted clients (Claude.ai, ChatGPT, Le Chat, Perplexity web,
+Copilot, Gemini Enterprise) need your Odoo on public HTTPS and usually offer only
+OAuth for custom connectors; locally-running clients (Claude Code, IDEs, Gemini CLI,
+the uvx bridge) can reach private instances and use either auth.</p>
+</div>
+</div>
+<div class="section" id="features">
+<h2>Features</h2>
+<div class="section" id="built-in-tools">
+<h3>Built-in Tools</h3>
+<p>The <tt class="docutils literal">/mcp</tt> endpoint exposes 17 built-in tools — nine read tools
+(<tt class="docutils literal">search_records</tt>, <tt class="docutils literal">get_record</tt>, <tt class="docutils literal">get_fields</tt>, <tt class="docutils literal">list_models</tt>,
+<tt class="docutils literal">aggregate_records</tt>, <tt class="docutils literal">read_attachment</tt>, <tt class="docutils literal">list_record_attachments</tt>,
+<tt class="docutils literal">list_resource_templates</tt>, <tt class="docutils literal">get_current_context</tt>) and eight
+write tools (<tt class="docutils literal">create_record</tt>, <tt class="docutils literal">create_records</tt>, <tt class="docutils literal">update_record</tt>,
+<tt class="docutils literal">update_records</tt>, <tt class="docutils literal">delete_record</tt>, <tt class="docutils literal">upload_attachment</tt>, <tt class="docutils literal">post_message</tt>,
+<tt class="docutils literal">call_model_method</tt> — the latter an admin opt-in per model). <tt class="docutils literal">create_records</tt> and <tt class="docutils literal">update_records</tt> write many
+records of one model in a single atomic call, with shared or per-record values.
+<tt class="docutils literal">call_model_method</tt> is deliberately narrow: it runs only public <em>business</em> methods on
+models whose <em>Allow Method Calls</em> flag is set, and refuses private (<tt class="docutils literal">_</tt>-prefixed)
+methods as well as data-access methods (<tt class="docutils literal">read</tt>, <tt class="docutils literal">search</tt>, <tt class="docutils literal">name_search</tt>) — for those,
+use the dedicated CRUD tools.
+Binary data is served on demand via <tt class="docutils literal"><span class="pre">odoo://</span></tt> resources
+(<tt class="docutils literal"><span class="pre">odoo://record/{model}/{id}/{field}</span></tt>, <tt class="docutils literal"><span class="pre">odoo://attachment/{id}</span></tt>) instead of
+inlined base64. <tt class="docutils literal">read_attachment</tt> dereferences such a URI from any client: text
+inline, images as an image block, PDF/Office documents as extracted text, or a
+time-limited download link; <tt class="docutils literal">list_record_attachments</tt> lists a record's files and
+<tt class="docutils literal">upload_attachment</tt> adds one.</p>
+</div>
+<div class="section" id="user-context-on-connect">
+<h3>User Context on Connect</h3>
+<p>The <tt class="docutils literal">initialize</tt> handshake returns a personalized <tt class="docutils literal">instructions</tt> string — the
+connected user, their timezone, active and allowed companies, and the rule that all
+datetimes are UTC — which spec-compliant clients inject into the model's context
+automatically, so assistants stop guessing timezones or companies. The read-only
+<tt class="docutils literal">get_current_context</tt> tool returns the same information on demand.</p>
+</div>
+<div class="section" id="custom-tools">
+<h3>Custom Tools</h3>
+<p>Administrators can expose curated verbs (e.g. <tt class="docutils literal">confirm_sale_order</tt>) instead of
+generic CRUD by wrapping a <strong>Python Code</strong> server action in a custom tool
+(Settings &gt; Technical &gt; MCP &gt; Custom Tools): name, LLM-facing description, JSON input
+schema and a read-only flag. Arguments and results flow through a shared <tt class="docutils literal">mcp</tt> dict
+in the action's code (<tt class="docutils literal"><span class="pre">mcp['args']</span></tt> in, <tt class="docutils literal"><span class="pre">mcp['result']</span> = ...</tt> out). The action runs
+as the calling user (never elevated); who may call the tool is controlled by the
+action's Allowed Groups (fallback: write access to the action's model). Tools a user
+may not run are hidden from <tt class="docutils literal">tools/list</tt> and refused when called; errors are rolled
+back and sanitized; every call is audited. The wrapped model need not appear in
+<em>Available Models</em>, and a model's per-operation <em>Allow Read/Create/Write/Delete</em> flags do
+<strong>not</strong> gate custom tools -- the tool-level access rule (plus the caller's ACLs) is the
+control, so a custom tool can perform an operation disabled there (e.g. create a contact
+while <tt class="docutils literal">res.partner</tt> <em>Allow Create</em> is off). Scope each action narrowly.</p>
+</div>
+</div>
+<div class="section" id="usage-examples">
+<h2>Usage Examples</h2>
+<p>Once configured, you can query and manage your Odoo data using natural language:</p>
+<p><strong>Data Retrieval:</strong></p>
+<ul class="simple">
+<li>"Show me all customers from Spain"</li>
+<li>"Find products with stock below 10 units"</li>
+<li>"List today's sales orders over $1000"</li>
+<li>"Search for unpaid invoices from last month"</li>
+</ul>
+<p><strong>Data Management:</strong></p>
+<ul class="simple">
+<li>"Create a new customer contact for Acme Corporation"</li>
+<li>"Add a new product called 'Premium Widget' with price $99.99"</li>
+<li>"Update the phone number for customer John Doe"</li>
+<li>"Change the status of order SO/2024/001 to confirmed"</li>
+<li>"Delete the test contact we created earlier"</li>
+</ul>
+</div>
+<div class="section" id="api-endpoints">
+<h2>API Endpoints</h2>
+<div class="section" id="native-mcp">
+<h3>Native MCP</h3>
+<ul class="simple">
+<li><tt class="docutils literal">/mcp</tt> (POST) - native MCP server; auth via <tt class="docutils literal">Authorization: Bearer &lt;token&gt;</tt></li>
+<li><tt class="docutils literal">/mcp/rpc</tt> (POST) - legacy alias of <tt class="docutils literal">/mcp</tt> (same endpoint, same auth)
+(an mcp- or rpc-scope API key, or an OAuth 2.1 access token)</li>
+</ul>
+</div>
+<div class="section" id="oauth-2-1">
+<h3>OAuth 2.1</h3>
+<ul class="simple">
+<li><tt class="docutils literal"><span class="pre">/.well-known/oauth-protected-resource</span></tt> (GET) - RFC 9728 protected-resource metadata</li>
+<li><tt class="docutils literal"><span class="pre">/.well-known/oauth-authorization-server</span></tt> (GET) - RFC 8414 authorization-server metadata</li>
+<li><tt class="docutils literal">/mcp/oauth/authorize</tt> (GET/POST) - Odoo-login + consent screen</li>
+<li><tt class="docutils literal">/mcp/oauth/token</tt> (POST) - token endpoint (PKCE S256)</li>
+<li><tt class="docutils literal">/mcp/oauth/register</tt> (POST) - dynamic client registration (IP rate-limited)</li>
+</ul>
+</div>
+<div class="section" id="rest-api">
+<h3>REST API</h3>
+<ul class="simple">
+<li><tt class="docutils literal">/mcp/health</tt> - Health check (no auth)</li>
+<li><tt class="docutils literal">/mcp/system/info</tt> - System information</li>
+<li><tt class="docutils literal">/mcp/auth/validate</tt> - API key validation</li>
+<li><tt class="docutils literal">/mcp/models</tt> - List enabled models</li>
+<li><tt class="docutils literal"><span class="pre">/mcp/models/{model}/access</span></tt> - Check model permissions</li>
+</ul>
+</div>
+<div class="section" id="xml-rpc-api">
+<h3>XML-RPC API</h3>
+<p>Used by the standalone <tt class="docutils literal"><span class="pre">mcp-server-odoo</span></tt> client:</p>
+<ul class="simple">
+<li><tt class="docutils literal">/mcp/xmlrpc/common</tt> - Authentication</li>
+<li><tt class="docutils literal">/mcp/xmlrpc/db</tt> - Database operations</li>
+<li><tt class="docutils literal">/mcp/xmlrpc/object</tt> - Model operations with MCP access control</li>
+</ul>
+</div>
+</div>
+<div class="section" id="security-considerations">
+<h2>Security Considerations</h2>
+<ul class="simple">
+<li>Prefer OAuth for interactive users: tokens are short-lived, revocable per client, and
+never need to be copied around; grant read-only consent where writes are not needed</li>
+<li>Prefer <strong>MCP only</strong> API keys so a leaked key cannot reach general RPC</li>
+<li>Use HTTPS in production environments</li>
+<li>Configure model access carefully - only enable necessary models; leave <em>Allow Method
+Calls</em> off unless needed</li>
+<li>Custom tools bypass a model's <em>Allow Read/Create/Write/Delete</em> flags (they are bounded
+by the wrapped action's logic, the caller's ACLs, and the read-only/OAuth-scope
+boundary) - scope each custom tool narrowly and set its action's Allowed Groups
+explicitly</li>
+<li>Regularly review audit logs (Settings &gt; Technical &gt; MCP &gt; MCP Logs)</li>
+<li>Keep the module updated</li>
+</ul>
+</div>
+<div class="section" id="troubleshooting">
+<h2>Troubleshooting</h2>
+<div class="section" id="common-issues">
+<h3>Common Issues</h3>
+<p><strong>Module Not Installing</strong></p>
+<ul class="simple">
+<li>Check that all dependencies are satisfied (<tt class="docutils literal">authlib</tt> (<tt class="docutils literal"><span class="pre">&gt;=1.6.12,&lt;1.7.0</span></tt>),
+<tt class="docutils literal">defusedxml</tt>, <tt class="docutils literal">packaging</tt>). <tt class="docutils literal">authlib</tt> is capped below 1.7.0 so it does not pull in a
+newer <tt class="docutils literal">cryptography</tt> than the Odoo image ships. If the server still fails to start with
+<tt class="docutils literal">module 'lib' has no attribute 'GEN_EMAIL'</tt>, a newer <tt class="docutils literal">cryptography</tt> was installed anyway
+(e.g. by another add-on) and the system <tt class="docutils literal">pyOpenSSL</tt> cannot import against it — keep
+<tt class="docutils literal">cryptography</tt> at the image's version, or upgrade <tt class="docutils literal">pyOpenSSL</tt> to match</li>
+<li>Ensure Odoo 19.0 is being used</li>
+</ul>
+<p><strong>OAuth Login Fails or Keeps Re-Prompting</strong></p>
+<ul class="simple">
+<li>Confirm MCP is enabled (Settings &gt; MCP Server) and <strong>Allow OAuth 2.1 login</strong> is on</li>
+<li>Check the token was not revoked / the client not deactivated (Settings &gt; Technical &gt;
+MCP)</li>
+<li>Behind a reverse proxy, make sure the discovery documents point at the right origin
+(<tt class="docutils literal">web.base.url</tt>)</li>
+<li>A client forced to re-authenticate for no obvious reason may have replayed a stale
+refresh token — reuse detection revokes the whole token family by design; signing in
+again issues a fresh one</li>
+</ul>
+<p><strong>OAuth Token Accepted but Every Call Returns 401</strong></p>
+<ul class="simple">
+<li>The access token is not bound to this resource server. Compliant MCP clients send the
+RFC 8707 <tt class="docutils literal">resource</tt> indicator (your <tt class="docutils literal">/mcp</tt> URL) on the authorize and token requests;
+a token minted without it is refused on <tt class="docutils literal">/mcp</tt>. Reconnect with a client that sends
+<tt class="docutils literal">resource</tt>, or include it in manual token requests</li>
+</ul>
+<p><strong>API Key Not Working</strong></p>
+<ul class="simple">
+<li>Verify the key is active in user settings</li>
+<li>A <strong>403</strong> means the credential is valid but the user is not in the <strong>MCP User</strong>
+(or MCP Administrator) group — membership is required on every MCP surface; the
+refusal is recorded in the audit log with the user</li>
+<li>Check user has appropriate MCP permissions</li>
+<li>An <strong>MCP only</strong> key works only on <tt class="docutils literal">/mcp</tt> (rejected on REST/XML-RPC by design)</li>
+</ul>
+<p><strong>Model Access Denied</strong></p>
+<ul class="simple">
+<li>Confirm model is in enabled models list</li>
+<li>Check operation permissions for the model</li>
+<li>Verify user's security group membership</li>
+<li>On an OAuth session, a read-only consent (<tt class="docutils literal">mcp:read</tt>) hides and refuses write tools</li>
+</ul>
+<p><strong>Connection Refused or 401 Unauthorized</strong></p>
+<ul class="simple">
+<li>Verify your Odoo URL is reachable from the client and ends in <tt class="docutils literal">/mcp</tt></li>
+<li>Check the <tt class="docutils literal">Authorization: Bearer &lt;API_KEY&gt;</tt> header is set and the key is active</li>
+<li>Confirm MCP is enabled (Settings &gt; MCP Server) and the model is exposed</li>
+</ul>
+<p><strong>Requests Return 429 (Too Many Requests)</strong></p>
+<ul class="simple">
+<li>The per-minute rate limit was exceeded; the response carries a <tt class="docutils literal"><span class="pre">Retry-After:</span> 60</tt>
+header. Wait for the window to reset, then retry — or raise <strong>Request Limit per
+Minute</strong> (or turn rate limiting off) in Settings &gt; MCP Server</li>
+</ul>
+</div>
+</div>
+<div class="section" id="support">
+<h2>Support</h2>
+<p>For support, reach out to <a class="reference external" href="mailto:product@erp.muchconsulting.de">product@erp.muchconsulting.de</a></p>
+</div>
+</div>
+</div>
+
+
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="tab-pane" id="license">
+                                        
+                                        <div class="container">
+                                            <div class="col-lg-8 offset-lg-2">
+                                                <pre class="mt-1">Odoo Proprietary License v1.0
+
+This software and associated files (the &#34;Software&#34;) may only be used (executed,
+modified, executed after modifications) if you have purchased a valid license
+from the authors, typically via Odoo Apps, or if you have received a written
+agreement from the authors of the Software (see the COPYRIGHT file).
+
+You may develop Odoo modules that use the Software as a library (typically
+by depending on it, importing it and using its resources), but without copying
+any source code or material from the Software. You may distribute those
+modules under the license of your choice, provided that this license is
+compatible with the terms of the Odoo Proprietary License (For example:
+LGPL, MIT, or proprietary licenses similar to this one).
+
+It is forbidden to publish, distribute, sublicense, or sell copies of the Software
+or modified copies of the Software.
+
+The above copyright notice and this permission notice must be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED &#34;AS IS&#34;, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE,
+ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+</pre>
+                                            </div>
+                                        </div>
+                                    </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="container">
+                        
+        <section id="loempia-comments" class="mb-4 loempia_comments">
+            <div class="row">
+                <div class="col-lg-8 offset-lg-2 mb-3 css_editable_mode_hidden">
+                    <h2 class="mt-4 fw-light">
+                            Please <a href="/web/login?redirect=/apps/modules/19.0/mcp_server"><b>log in</b></a> to comment on this module
+                    </h2>
+                    <div class="mb-3">
+                        <ul>
+                            <li>The author can leave a single reply to each comment.</li>
+                            <li>This section is meant to ask simple questions or leave a rating. Every report of a problem experienced while using the module should be addressed to the author directly (refer to the following point).</li>
+                            <li>
+                                    If you want to start a discussion with the author, please use the developer contact information. They can usually be found in the <a href="#module-description">description</a>.
+                            </li>
+                        </ul>
+                    </div>
+                    <form id="comment" action="/apps/rating">
+                        <div class="row">
+                            
+                            <div class="col-12">
+                                    <div class="mt-1 mb-1"><input type="number" name="rating" class="rating mb-1 d-none" min="1" max="5" value="0"/></div>
+                                <textarea rows="1" name="subject" class="form-control mb-1" placeholder="Write your overall feeling..." disabled="True"></textarea>
+                                <input name="module_id" type="hidden" value="282760"/>
+                                <textarea rows="8" name="comment" class="form-control o_wysiwyg_loader" placeholder="Write a detailed feedback..." disabled="True"></textarea>
+                                <button type="submit" id="post_button" class="btn btn-primary mt-2 a-submit disabled" disabled="diasbled">Post</button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+
+            </div>
+                <div class="loempia-tabs">
+                    <ul class="nav nav-tabs justify-content-center" id="myTab" role="tablist">
+                        <li class="nav-item">
+                            <a class="nav-link active" id="ratings-tab" data-bs-toggle="tab" href="#ratings" role="tab" aria-controls="ratings" aria-selected="true">Ratings</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" id="comments-tab" data-bs-toggle="tab" href="#comments" role="tab" aria-controls="comments" aria-selected="false">Discuss</a>
+                        </li>
+                    </ul>
+                    <div class="tab-content" id="myTabContent">
+                        <div class="tab-pane fade show active" id="ratings" role="tabpanel" aria-labelledby="ratings-tab">
+        <div class="row">
+            <div class="col-lg-8 offset-lg-2 o_loempia_comment">
+        
+        <div class="row mt-2" data-id="87156">
+            
+            <div class="col-11">
+                <div class="rating-display">
+        <span class="loempia_rating_stars" title="">
+                    <span class="fa fa-star rating_star_active"></span>
+                    <span class="fa fa-star-o rating_star_active"></span>
+                    <span class="fa fa-star-o rating_star_active"></span>
+                    <span class="fa fa-star-o rating_star_active"></span>
+                    <span class="fa fa-star-o rating_star_active"></span>
+        </span>
+                </div>
+                <h6 class="mb-1 discussion_scroll_title"><b>read_attachment and list_record_attachments not exposed via /mcp</b></h6>
+                <div class="comment-date">
+                    <span class="text-muted">by</span>
+                    <span style="display: inline-block;">
+    <address class="o_portal_address mb-0">
+    <div>
+            <span itemprop="name">EfficientJury</span>
+    </div>
+        <div class="gap-2" itemscope="itemscope" itemtype="http://schema.org/PostalAddress">
+
+            
+            <div itemprop="telephone"></div>
+        </div>
+    </address></span>
+                    <span class="text-muted">on <span>9/25/26, 2:06 PM</span></span>
+                </div>
+                <div class="discussion_scroll_post mt-2 mb-2"><div>Hi,</div><div><br></div><div>The documentation says /mcp exposes 9 read tools, including read_attachment and list_record_attachments. On our instance only 7 are exposed. The two attachment tools are missing. And I don't know how to see them</div><div><br></div><div>Setup:</div><div>- Odoo: 19.0 [edition: Enterprise]</div><div>- Client: Claude.ai custom connector (OAuth 2.1)</div><div>- MCP Models: 8 models enabled, all with Allow Read only. ir.attachment is included (Active + Allow Read).</div><div><br></div><div>What we see:</div><div>- Tools exposed: search_records, get_record, get_fields, list_models, aggregate_records, list_resource_templates, get_current_context.</div><div>- Missing: read_attachment, list_record_attachments.</div><div><br></div><div>Any suggestions how to solve it?</div><div><br></div><div>Thanks!</div></div>
+            </div>
+        </div>
+        
+        <div class="col-md-11 offset-md-1">
+        
+        <div class="row mt-2" data-id="87163">
+            
+            <div class="col-11">
+                <div class="rating-display">
+                </div>
+                <h6 class="mb-1 discussion_scroll_title"><b>read_attachment and list_record_attachments not exposed via /mcp</b></h6>
+                <div class="comment-date">
+                    <span class="text-muted">by</span>
+                    <span style="display: inline-block;">
+    <address class="o_portal_address mb-0">
+    <div>
+            <span itemprop="name">much. Products</span>
+    </div>
+        <div class="gap-2" itemscope="itemscope" itemtype="http://schema.org/PostalAddress">
+
+            
+            <div itemprop="telephone"></div>
+        </div>
+    </address></span>
+                    <span class="text-muted">on <span>9/25/26, 10:19 PM</span></span>
+                    <span class="text-primary ms-3">Author <i class="fa fa-bookmark"></i></span>
+                </div>
+                <div class="discussion_scroll_post mt-2 mb-2"><p>Hello!</p><p>Thank you for the detailed report. read_attachment and list_record_attachments were added in version 19.0.2.2.0 of the module. The 7 tools that you see are the complete read set of the previous version, 19.0.2.1.0. The documentation on the App Store already describes the new version.</p><p>To get the two tools:</p><p>1. Download the current version from the App Store and replace the mcp_server folder on your server.</p><p>2. Restart the Odoo server. The tool list is cached in memory, so a module upgrade without a restart can keep the old list.</p><p>3. Upgrade the module: go to Apps &gt; MCP Server &gt; Upgrade, or run -u mcp_server.</p><p>4. In <span href="">Claude.ai</span>, go to Settings &gt; Connectors, then disconnect and reconnect the Odoo connector. This makes <span href="">Claude.ai</span> load the tool list again.</p><p>To make sure that you have the new version, open Apps and find MCP Server. The version must be 19.0.2.2.0 or later.</p><p>Your ir.attachment entry (Active + Allow Read) is correct. read_attachment and list_record_attachments use it, so you do not need to change it. Both tools are read-only, so they also work with a connection that you authorized for read access only.</p><p><br></p><p>Best regards</p></div>
+            </div>
+        </div>
+        
+        
+        </div>
+                <hr class="col-lg-10 offset-lg-1 mt-0 mb-0" style="min-height:3px;padding:0px;border-top: 1px solid #DFDFDF"/>
+            </div><div class="col-lg-8 offset-lg-2 o_loempia_comment">
+        
+        <div class="row mt-2" data-id="86898">
+            
+            <div class="col-11">
+                <div class="rating-display">
+        <span class="loempia_rating_stars" title="">
+                    <span class="fa fa-star rating_star_active"></span>
+                    <span class="fa fa-star rating_star_active"></span>
+                    <span class="fa fa-star rating_star_active"></span>
+                    <span class="fa fa-star rating_star_active"></span>
+                    <span class="fa fa-star rating_star_active"></span>
+        </span>
+                </div>
+                <h6 class="mb-1 discussion_scroll_title"><b>A very good module </b></h6>
+                <div class="comment-date">
+                    <span class="text-muted">by</span>
+                    <span style="display: inline-block;">
+    <address class="o_portal_address mb-0">
+    <div>
+            <span itemprop="name">Ahmed Abousetta</span>
+    </div>
+        <div class="gap-2" itemscope="itemscope" itemtype="http://schema.org/PostalAddress">
+
+            
+            <div itemprop="telephone"></div>
+        </div>
+    </address></span>
+                    <span class="text-muted">on <span>9/3/26, 10:41 PM</span></span>
+                </div>
+                <div class="discussion_scroll_post mt-2 mb-2"><p>Thanks for the good module.</p><p>Just a note, Gemini currently supports mcp in app but the module doesn't support gemini client.</p></div>
+            </div>
+        </div>
+        
+        
+                <hr class="col-lg-10 offset-lg-1 mt-0 mb-0" style="min-height:3px;padding:0px;border-top: 1px solid #DFDFDF"/>
+            </div><div class="col-lg-8 offset-lg-2 o_loempia_comment">
+        
+        <div class="row mt-2" data-id="86886">
+            
+            <div class="col-11">
+                <div class="rating-display">
+        <span class="loempia_rating_stars" title="">
+                    <span class="fa fa-star rating_star_active"></span>
+                    <span class="fa fa-star rating_star_active"></span>
+                    <span class="fa fa-star rating_star_active"></span>
+                    <span class="fa fa-star rating_star_active"></span>
+                    <span class="fa fa-star rating_star_active"></span>
+        </span>
+                </div>
+                <h6 class="mb-1 discussion_scroll_title"><b>Love it, especially the way you can set it up. Great documentation as well + awesome it is available for older versions! </b></h6>
+                <div class="comment-date">
+                    <span class="text-muted">by</span>
+                    <span style="display: inline-block;">
+    <address class="o_portal_address mb-0">
+    <div>
+            <span itemprop="name">Samuel Reinhardt</span>
+    </div>
+        <div class="gap-2" itemscope="itemscope" itemtype="http://schema.org/PostalAddress">
+
+            
+            <div itemprop="telephone"></div>
+        </div>
+    </address></span>
+                    <span class="text-muted">on <span>9/2/26, 10:19 PM</span></span>
+                </div>
+                <div class="discussion_scroll_post mt-2 mb-2"><p><br></p></div>
+            </div>
+        </div>
+        
+        
+                <hr class="col-lg-10 offset-lg-1 mt-0 mb-0" style="min-height:3px;padding:0px;border-top: 1px solid #DFDFDF"/>
+            </div><div class="col-lg-8 offset-lg-2 o_loempia_comment">
+        
+        <div class="row mt-2" data-id="86885">
+            
+            <div class="col-11">
+                <div class="rating-display">
+        <span class="loempia_rating_stars" title="">
+                    <span class="fa fa-star rating_star_active"></span>
+                    <span class="fa fa-star rating_star_active"></span>
+                    <span class="fa fa-star rating_star_active"></span>
+                    <span class="fa fa-star rating_star_active"></span>
+                    <span class="fa fa-star rating_star_active"></span>
+        </span>
+                </div>
+                <h6 class="mb-1 discussion_scroll_title"><b>Best MCP out there</b></h6>
+                <div class="comment-date">
+                    <span class="text-muted">by</span>
+                    <span style="display: inline-block;">
+    <address class="o_portal_address mb-0">
+    <div>
+            <span itemprop="name">Carolin</span>
+    </div>
+        <div class="gap-2" itemscope="itemscope" itemtype="http://schema.org/PostalAddress">
+
+            
+            <div itemprop="telephone"></div>
+        </div>
+    </address></span>
+                    <span class="text-muted">on <span>9/2/26, 9:15 PM</span></span>
+                </div>
+                <div class="discussion_scroll_post mt-2 mb-2"><p><br></p></div>
+            </div>
+        </div>
+        
+        
+                <hr class="col-lg-10 offset-lg-1 mt-0 mb-0" style="min-height:3px;padding:0px;border-top: 1px solid #DFDFDF"/>
+            </div><div class="col-lg-8 offset-lg-2 o_loempia_comment">
+        
+        <div class="row mt-2" data-id="86871">
+            
+            <div class="col-11">
+                <div class="rating-display">
+        <span class="loempia_rating_stars" title="">
+                    <span class="fa fa-star rating_star_active"></span>
+                    <span class="fa fa-star-o rating_star_active"></span>
+                    <span class="fa fa-star-o rating_star_active"></span>
+                    <span class="fa fa-star-o rating_star_active"></span>
+                    <span class="fa fa-star-o rating_star_active"></span>
+        </span>
+                </div>
+                <h6 class="mb-1 discussion_scroll_title"><b>Recent Odoo.sh firewall feature is gonna affect this module?</b></h6>
+                <div class="comment-date">
+                    <span class="text-muted">by</span>
+                    <span style="display: inline-block;">
+    <address class="o_portal_address mb-0">
+    <div>
+            <span itemprop="name">crseatorders@gmail.com</span>
+    </div>
+        <div class="gap-2" itemscope="itemscope" itemtype="http://schema.org/PostalAddress">
+
+            
+            <div itemprop="telephone"></div>
+        </div>
+    </address></span>
+                    <span class="text-muted">on <span>9/2/26, 10:50 AM</span></span>
+                </div>
+                <div class="discussion_scroll_post mt-2 mb-2"><p>Hi there much Consulting team, hope you are well.<br><br>First of all, awesome work, thank your for your contribution to the Odoo environment.<br><br>I am wondering if the new Firewall for PRD environments in Odoo.sh is going to affect this module.<br><br>Best regards</p></div>
+            </div>
+        </div>
+        
+        <div class="col-md-11 offset-md-1">
+        
+        <div class="row mt-2" data-id="87164">
+            
+            <div class="col-11">
+                <div class="rating-display">
+                </div>
+                <h6 class="mb-1 discussion_scroll_title"><b>Recent Odoo.sh firewall feature is gonna affect this module?</b></h6>
+                <div class="comment-date">
+                    <span class="text-muted">by</span>
+                    <span style="display: inline-block;">
+    <address class="o_portal_address mb-0">
+    <div>
+            <span itemprop="name">much. Products</span>
+    </div>
+        <div class="gap-2" itemscope="itemscope" itemtype="http://schema.org/PostalAddress">
+
+            
+            <div itemprop="telephone"></div>
+        </div>
+    </address></span>
+                    <span class="text-muted">on <span>9/25/26, 10:26 PM</span></span>
+                    <span class="text-primary ms-3">Author <i class="fa fa-bookmark"></i></span>
+                </div>
+                <div class="discussion_scroll_post mt-2 mb-2"><p>Hello,</p><p>Thank you for the kind words.</p><p>The new Odoo.sh firewall does not affect the MCP Server module. The firewall controls SSH and direct PostgreSQL access to production servers. The module uses neither of them. AI clients connect to your normal Odoo URL over HTTPS, at /mcp, and OAuth sign-in also uses your Odoo URL. The firewall does not filter this traffic. You do not need to add IP addresses to the firewall allowlist for Claude, ChatGPT, Cursor or other MCP clients.</p><p>If you also use SSH or a direct database connection, for example for a BI tool, those connections need an allowlisted IP address. That is separate from this module.</p><p><br></p><p>Best regards</p></div>
+            </div>
+        </div>
+        
+        
+        </div>
+                <hr class="col-lg-10 offset-lg-1 mt-0 mb-0" style="min-height:3px;padding:0px;border-top: 1px solid #DFDFDF"/>
+            </div><div class="col-lg-8 offset-lg-2 o_loempia_comment">
+        
+        <div class="row mt-2" data-id="85862">
+            
+            <div class="col-11">
+                <div class="rating-display">
+        <span class="loempia_rating_stars" title="">
+                    <span class="fa fa-star rating_star_active"></span>
+                    <span class="fa fa-star rating_star_active"></span>
+                    <span class="fa fa-star rating_star_active"></span>
+                    <span class="fa fa-star rating_star_active"></span>
+                    <span class="fa fa-star rating_star_active"></span>
+        </span>
+                </div>
+                <h6 class="mb-1 discussion_scroll_title"><b>Thanks for the cool project!</b></h6>
+                <div class="comment-date">
+                    <span class="text-muted">by</span>
+                    <span style="display: inline-block;">
+    <address class="o_portal_address mb-0">
+    <div>
+            <span itemprop="name">Sofia Etchegoin Suarez</span>
+    </div>
+        <div class="gap-2" itemscope="itemscope" itemtype="http://schema.org/PostalAddress">
+
+            
+            <div itemprop="telephone"></div>
+        </div>
+    </address></span>
+                    <span class="text-muted">on <span>7/3/26, 1:48 PM</span></span>
+                </div>
+                <div class="discussion_scroll_post mt-2 mb-2"><p>For anyone on Odoo Online (SaaS) like me: you don't need odoo.sh or the mcp_server addon. Just run the MCP client locally with YOLO mode, which talks directly to the standard XML-RPC API:</p><pre>{<br>"mcpServers": {
+    "odoo": {
+      "command": "uvx",
+      "args": ["mcp-server-odoo"],
+      "env": {
+        "ODOO_URL": "https://yourcompany.odoo.com",
+        "ODOO_DB": "yourcompany",
+        "ODOO_USER": "your-login@email.com",
+        "ODOO_API_KEY": "your-api-key",
+        "ODOO_YOLO": "read"
+      }
+    }
+  }
+}</pre><p><br></p><div>A few gotchas that cost me some time:</div><div><br></div><ul><li>In YOLO mode you need both ODOO_USER and ODOO_API_KEY (the key alone isn't enough — you'll get "YOLO mode requires either username/password or username/API key").</li><li>ODOO_USER is the email you log in with, and the API key must be generated by that same user (Profile → Account Security → API Keys).</li><li>ODOO_YOLO: "read" is read-only; use "true" for full CRUD. Keep in mind the key inherits all permissions of its user, so be careful with admin keys + write access.</li></ul><p>Tested on saas-19.3 and working great.</p><div> </div></div>
+            </div>
+        </div>
+        
+        
+                <hr class="col-lg-10 offset-lg-1 mt-0 mb-0" style="min-height:3px;padding:0px;border-top: 1px solid #DFDFDF"/>
+            </div><div class="col-lg-8 offset-lg-2 o_loempia_comment">
+        
+        <div class="row mt-2" data-id="85627">
+            
+            <div class="col-11">
+                <div class="rating-display">
+        <span class="loempia_rating_stars" title="">
+                    <span class="fa fa-star rating_star_active"></span>
+                    <span class="fa fa-star rating_star_active"></span>
+                    <span class="fa fa-star rating_star_active"></span>
+                    <span class="fa fa-star rating_star_active"></span>
+                    <span class="fa fa-star rating_star_active"></span>
+        </span>
+                </div>
+                <h6 class="mb-1 discussion_scroll_title"><b>Thanks for the cool project</b></h6>
+                <div class="comment-date">
+                    <span class="text-muted">by</span>
+                    <span style="display: inline-block;">
+    <address class="o_portal_address mb-0">
+    <div>
+            <span itemprop="name">Nikolaus Weingartmair</span>
+    </div>
+        <div class="gap-2" itemscope="itemscope" itemtype="http://schema.org/PostalAddress">
+
+            
+            <div itemprop="telephone"></div>
+        </div>
+    </address></span>
+                    <span class="text-muted">on <span>6/22/26, 7:36 PM</span></span>
+                </div>
+                <div class="discussion_scroll_post mt-2 mb-2"><ol><li>Is there a github repo for this? </li></ol><p>Would be great to put in our Dev Flow.</p><p>B. <br>I tried to integrate it to openclaw but it needs it the mcp in a stream format.<br>I (claude) created this script to convert it, is there a more professional way to do this?<br>https://github.com/weinni2000/odoo-mcp-adapter</p></div>
+            </div>
+        </div>
+        
+        <div class="col-md-11 offset-md-1">
+        
+        <div class="row mt-2" data-id="85671">
+            
+            <div class="col-11">
+                <div class="rating-display">
+                </div>
+                <h6 class="mb-1 discussion_scroll_title"><b>Thanks for the cool project</b></h6>
+                <div class="comment-date">
+                    <span class="text-muted">by</span>
+                    <span style="display: inline-block;">
+    <address class="o_portal_address mb-0">
+    <div>
+            <span itemprop="name">much. Products</span>
+    </div>
+        <div class="gap-2" itemscope="itemscope" itemtype="http://schema.org/PostalAddress">
+
+            
+            <div itemprop="telephone"></div>
+        </div>
+    </address></span>
+                    <span class="text-muted">on <span>6/24/26, 9:42 PM</span></span>
+                    <span class="text-primary ms-3">Author <i class="fa fa-bookmark"></i></span>
+                </div>
+                <div class="discussion_scroll_post mt-2 mb-2"><p>Hi Nikolaus, <br><br>Thank you for reaching out. <br><br>1. We are working on making the repo public. It should be available in a couple a weeks. <br><br>2. You can find a streamable-http format example in the documentation tab of this page, as well as in the README.md instructions. </p></div>
+            </div>
+        </div>
+        
+        
+        </div>
+                <hr class="col-lg-10 offset-lg-1 mt-0 mb-0" style="min-height:3px;padding:0px;border-top: 1px solid #DFDFDF"/>
+            </div><div class="col-lg-8 offset-lg-2 o_loempia_comment">
+        
+        <div class="row mt-2" data-id="84816">
+            
+            <div class="col-11">
+                <div class="rating-display">
+        <span class="loempia_rating_stars" title="">
+                    <span class="fa fa-star rating_star_active"></span>
+                    <span class="fa fa-star rating_star_active"></span>
+                    <span class="fa fa-star rating_star_active"></span>
+                    <span class="fa fa-star rating_star_active"></span>
+                    <span class="fa fa-star rating_star_active"></span>
+        </span>
+                </div>
+                <h6 class="mb-1 discussion_scroll_title"><b>Great module</b></h6>
+                <div class="comment-date">
+                    <span class="text-muted">by</span>
+                    <span style="display: inline-block;">
+    <address class="o_portal_address mb-0">
+    <div>
+            <span itemprop="name">Nuhash Kinzel</span>
+    </div>
+        <div class="gap-2" itemscope="itemscope" itemtype="http://schema.org/PostalAddress">
+
+            
+            <div itemprop="telephone"></div>
+        </div>
+    </address></span>
+                    <span class="text-muted">on <span>5/18/26, 12:46 PM</span></span>
+                </div>
+                <div class="discussion_scroll_post mt-2 mb-2"><p>Exactly what I was looking for. Works even better than expected!</p></div>
+            </div>
+        </div>
+        
+        
+                <hr class="col-lg-10 offset-lg-1 mt-0 mb-0" style="min-height:3px;padding:0px;border-top: 1px solid #DFDFDF"/>
+            </div>
+        </div>
+                        </div>
+                        <div class="tab-pane fade" id="comments" role="tabpanel" aria-labelledby="comments-tab">
+        <div class="row">
+            <div class="col-lg-8 offset-lg-2 o_loempia_comment">
+        
+        <div class="row mt-2" data-id="84918">
+            
+            <div class="col-11">
+                <div class="rating-display">
+                </div>
+                <h6 class="mb-1 discussion_scroll_title"><b>Greate module</b></h6>
+                <div class="comment-date">
+                    <span class="text-muted">by</span>
+                    <span style="display: inline-block;">
+    <address class="o_portal_address mb-0">
+    <div>
+            <span itemprop="name">Mohamed Khaled, Mohamed Khaled</span>
+    </div>
+        <div class="gap-2" itemscope="itemscope" itemtype="http://schema.org/PostalAddress">
+
+            
+            <div itemprop="telephone"></div>
+        </div>
+    </address></span>
+                    <span class="text-muted">on <span>5/23/26, 1:23 AM</span></span>
+                </div>
+                <div class="discussion_scroll_post mt-2 mb-2"><p><br></p></div>
+            </div>
+        </div>
+        
+        
+                <hr class="col-lg-10 offset-lg-1 mt-0 mb-0" style="min-height:3px;padding:0px;border-top: 1px solid #DFDFDF"/>
+            </div><div class="col-lg-8 offset-lg-2 o_loempia_comment">
+        
+        <div class="row mt-2" data-id="81728">
+            
+            <div class="col-11">
+                <div class="rating-display">
+                </div>
+                <h6 class="mb-1 discussion_scroll_title"><b>Hello, does this module support Codex&#39;s MCP?</b></h6>
+                <div class="comment-date">
+                    <span class="text-muted">by</span>
+                    <span style="display: inline-block;">
+    <address class="o_portal_address mb-0">
+    <div>
+            <span itemprop="name">jon chow</span>
+    </div>
+        <div class="gap-2" itemscope="itemscope" itemtype="http://schema.org/PostalAddress">
+
+            
+            <div itemprop="telephone"></div>
+        </div>
+    </address></span>
+                    <span class="text-muted">on <span>1/5/26, 1:16 PM</span></span>
+                </div>
+                <div class="discussion_scroll_post mt-2 mb-2"><p><br></p></div>
+            </div>
+        </div>
+        
+        
+                <hr class="col-lg-10 offset-lg-1 mt-0 mb-0" style="min-height:3px;padding:0px;border-top: 1px solid #DFDFDF"/>
+            </div>
+        </div>
+                        </div>
+                    </div>
+                </div>
+        </section>
+                    </div>
+                    <div id="report_banner_state" class="o_report_banner"></div>
+            </div>
+        
+        <div id="o_shared_blocks" class="oe_unremovable"></div>
+                </main>
+                <footer id="bottom" data-anchor="true" data-name="Footer" class="o_footer o_colored_level o_cc  o_footer_slideout">
+                    <div id="footer" class="container o_not_editable ">
+                <span class="o_logo o_logo_inverse d-block mx-auto o_footer_logo my-5"></span>
+                <div class="row">
+                    <div class="col-12 col-lg-7 col-xl-6">
+                        <div class="row">
+                            <div class="col-12 col-md-4 mb-3 mb-md-0">
+                                <div class="row">
+                                    <div class="col-6 col-md-12">
+                                        <span class="o_footer_title">Community</span>
+                                        <ul class="o_footer_links list-unstyled">
+                                            <li><a href="https://www.odoo.com/slides/all/tag/odoo-tutorials-9">Tutorials</a></li>
+                                            <li><a href="https://www.odoo.com/page/docs">Documentation</a></li>
+                                            <li><a href="https://www.odoo.com/forum/help-1">Forum</a></li>
+                                            
+                                        </ul>
+                                    </div>
+                                    <div class="col-6 col-md-12">
+                                        <span class="o_footer_title">Open Source</span>
+                                        <ul class="o_footer_links list-unstyled">
+                                            <li><a href="https://www.odoo.com/page/download">Download</a></li>
+                                            <li class="divider"></li>
+                                            <li><a href="https://github.com/odoo/odoo">Github</a></li>
+                                            <li><a href="https://runbot.odoo.com/">Runbot</a></li>
+                                            <li><a href="https://github.com/odoo/odoo/wiki/Translations">Translations</a></li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-4">
+                                <span class="o_footer_title">Services</span>
+                                <ul class="o_footer_links list-unstyled">
+                                    <li><a href="https://www.odoo.sh">Odoo.sh Hosting</a></li>
+                                    <li class="divider"></li>
+                                    <li><a href="https://www.odoo.com/help">Support</a></li>
+                                    <li><a href="https://upgrade.odoo.com">Upgrade</a></li>
+                                    <li><a href="https://www.odoo.com/page/developers-on-demand">Custom Developments</a></li>
+                                    <li><a href="https://www.odoo.com/education/program">Education</a></li>
+                                    <li class="divider"></li>
+                                    <li><a href="https://www.odoo.com/accounting-firms">Find an Accountant</a></li>
+                                    <li class="divider"></li>
+                                    <li><a href="https://www.odoo.com/partners">Find a Partner</a></li>
+                                    <li><a href="https://www.odoo.com/become-a-partner">Become a Partner</a></li>
+                                </ul>
+                            </div>
+                            <div class="col-6 col-md-4 mb-4">
+                                <span class="o_footer_title">About us</span>
+                                <ul class="o_footer_links list-unstyled">
+                                    <li><a href="https://www.odoo.com/page/about-us">Our company</a></li>
+                                    <li><a href="https://www.odoo.com/page/brand-assets">Brand Assets</a></li>
+                                    <li><a href="https://www.odoo.com/contactus">Contact us</a></li>
+                                    <li><a href="https://www.odoo.com/jobs">Jobs</a></li>
+                                    <li class="divider"></li>
+                                    <li><a href="https://www.odoo.com/events">Events</a></li>
+                                    <li><a href="//podcast.odoo.com">Podcast</a></li>
+                                    <li><a href="https://www.odoo.com/blog">Blog</a></li>
+                                    <li><a href="https://www.odoo.com/blog/6">Customers</a></li>
+                                    <li class="divider"></li>
+                                    <li><a href="https://www.odoo.com/legal">Legal</a> <span class="small text-muted">•</span> <a href="https://www.odoo.com/privacy">Privacy</a></li>
+                                    <li><a href="https://www.odoo.com/security">Security</a></li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-lg-5 col-xl-5 offset-xl-1">
+                        <div class="d-flex align-items-center justify-content-between">
+                        </div>
+                        <hr class="mt-3 mb-4"/>
+                        <p class="small text-muted">Odoo is a suite of open source business apps that cover all your company needs: CRM, eCommerce, accounting, inventory, point of sale, project management, etc.</p>
+                        <p class="small text-muted mb-4">Odoo's unique value proposition is to be at the same time very easy to use and fully integrated.</p>
+                        <div class="o_footer_social_media mb-4">
+                            <a target="_blank" href="https://www.facebook.com/odoo" class="me-3"><i class="fa fa-fw fa-facebook"></i></a>
+                            <a target="_blank" href="https://twitter.com/Odoo" class="me-3"><i class="fa fa-fw fa-twitter"></i></a>
+                            <a target="_blank" href="https://www.linkedin.com/company/odoo" class="me-3"><i class="fa fa-fw fa-linkedin"></i></a>
+                            <a target="_blank" href="https://github.com/odoo/odoo" class="me-3"><i class="fa fa-fw fa-github"></i></a>
+                            <a target="_blank" href="https://www.instagram.com/odoo.official" class="me-3"><i class="fa fa-fw fa-instagram"></i></a>
+                            <a target="_blank" href="https://www.tiktok.com/@odoo" class="me-3"><i class="fa fa-fw fa-tiktok"></i></a>
+                            <a target="_blank" class="me-3" href="tel:+3222903490"><i class="fa fa-fw fa-phone"></i></a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        <div class="o_footer_copyright o_not_editable">
+              <div class="container py-3">
+                <div class="row">
+                    <div class="col-sm text-center text-sm-start text-muted">
+                        <span class="o_footer_copyright_name me-2"><a class="small" href="https://www.odoo.com/app/website">Website made with <span class="o_logo o_logo_inverse o_logo_15"></span></a></span>
+                    </div>
+                </div>
+              </div>
+            </div>
+        </footer>
+            </div>
+        <script name="plausible" defer="defer" src="https://download.odoo.com/js/plausi_odoo.js" data-domain="odoo.com"></script>
+        </body>
+</html>

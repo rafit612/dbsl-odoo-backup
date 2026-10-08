@@ -1,0 +1,222 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_dotbd_voip" model="ir.ui.view">
+        <field name="name">res.config.settings.form.dotbd.voip</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <app data-string="Phone" string="Phone" name="dotbd_voip" groups="dotbd_voip.group_voip_manager">
+                    <block title="Calls" name="dotbd_voip_calls">
+                        <setting id="dotbd_voip_log_calls"
+                                 help="Post each finished call (duration, outcome, note) in the chatter of the record it was made from, or of the contact.">
+                            <field name="dotbd_voip_log_calls"/>
+                        </setting>
+                        <setting id="dotbd_voip_providers" help="Where the softphone registers: WebSocket URL and SIP domain of your PBX.">
+                            <button name="%(dotbd_voip.action_dotbd_voip_provider)d" type="action" string="PBX Providers" class="btn-link" icon="east"/>
+                        </setting>
+                        <setting id="dotbd_voip_desk_phones" help="Grandstream desk phones Odoo dials on and listens to.">
+                            <button name="%(dotbd_voip.action_dotbd_voip_desk_phone)d" type="action" string="Desk Phones" class="btn-link" icon="east"/>
+                        </setting>
+                        <setting id="dotbd_voip_outcomes" help="Outcome tags agents pick after a call (Resolved, Call back, ...).">
+                            <button name="%(dotbd_voip.action_dotbd_voip_call_tag)d" type="action" string="Call Outcomes" class="btn-link" icon="east"/>
+                        </setting>
+                    </block>
+                    <block title="Call recordings" name="dotbd_voip_recording_settings">
+                        <setting id="dotbd_voip_enable_recording" help="Allow manual and automatic call recording.">
+                            <field name="dotbd_voip_enable_recording"/>
+                            <div class="content-group" invisible="not dotbd_voip_enable_recording">
+                                <div class="d-flex align-items-center gap-2 mt-2"><field name="dotbd_voip_recording_notice"/><label for="dotbd_voip_recording_notice" class="o_light_label mb-0"/></div>
+                                <div class="row mt-2" invisible="not dotbd_voip_recording_notice"><label for="dotbd_voip_recording_notice_text" class="col-lg-5 o_light_label"/><field name="dotbd_voip_recording_notice_text" class="col-lg-7"/></div>
+                                <div class="d-flex align-items-center gap-2 mt-2" invisible="not dotbd_voip_recording_notice"><field name="dotbd_voip_outbound_recording_notice"/><label for="dotbd_voip_outbound_recording_notice" class="o_light_label mb-0"/></div>
+                            </div>
+                        </setting>
+                        <setting id="dotbd_voip_auto_delete_recordings" help="Delete only call audio attachments older than the retention period.">
+                            <field name="dotbd_voip_auto_delete_recordings"/>
+                            <div class="content-group" invisible="not dotbd_voip_auto_delete_recordings">
+                                <div class="row mt-2"><label for="dotbd_voip_recording_retention_days" class="col-lg-5 o_light_label"/><div class="col-lg-7"><field name="dotbd_voip_recording_retention_days" class="w-25"/> days</div></div>
+                            </div>
+                        </setting>
+                    </block>
+                    <block title="Customer support" name="dotbd_voip_support_settings">
+                        <setting id="dotbd_voip_enable_support_routing" help="Route incoming PBX calls to support agents.">
+                            <field name="dotbd_voip_enable_support_routing"/>
+                        </setting>
+                        <setting id="dotbd_voip_enable_staff_external_transfer" help="Allow staff to transfer an active call to an administrator-approved outside phone number.">
+                            <field name="dotbd_voip_enable_staff_external_transfer"/>
+                        </setting>
+                        <setting id="dotbd_voip_enable_ai_external_transfer" help="Allow the AI assistant to connect a caller to one of the approved outside phone numbers below. The AI must confirm the caller's request first.">
+                            <field name="dotbd_voip_enable_ai_external_transfer"/>
+                        </setting>
+                        <setting id="dotbd_voip_external_transfer_numbers" help="Add one number per line in the exact format your SIP carrier expects. Only these numbers are offered to AI and enabled in the staff transfer control.">
+                            <field name="dotbd_voip_external_transfer_numbers" placeholder="01558255612&#10;+8801558255612"/>
+                        </setting>
+                        <setting id="dotbd_voip_enable_ivr" help="Let callers choose Bangla or English, then choose a support topic. Configure prompts, digits, departments and agents under Phone > Configuration > Caller Menus (IVR).">
+                            <field name="dotbd_voip_enable_ivr"/>
+                        </setting>
+                        <setting id="dotbd_voip_enable_greetings" help="Play configured welcome messages and waiting audio through the PBX.">
+                            <field name="dotbd_voip_enable_greetings"/>
+                        </setting>
+                        <setting id="dotbd_voip_ai_greeting_enabled" help="Play the saved AI greeting once; the live AI skips its opening greeting to prevent repetition. Generate or replace the WAV under Phone > Configuration > Greetings and Call Audio.">
+                            <field name="dotbd_voip_ai_greeting_enabled"/>
+                        </setting>
+                        <setting id="dotbd_voip_enable_call_requests" help="Create an Odoo follow-up request when a customer asks for a person or an order correction.">
+                            <field name="dotbd_voip_enable_call_requests"/>
+                            <div class="content-group" invisible="not dotbd_voip_enable_call_requests">
+                                <div class="row mt-2"><label for="dotbd_voip_call_request_department_id" class="col-lg-5 o_light_label"/><field name="dotbd_voip_call_request_department_id" class="col-lg-7"/></div>
+                                <div class="row mt-2"><label for="dotbd_voip_call_request_user_id" class="col-lg-5 o_light_label"/><field name="dotbd_voip_call_request_user_id" class="col-lg-7"/></div>
+                                <button name="%(dotbd_voip.action_dotbd_voip_department)d" type="action"
+                                        string="Configure Departments" class="btn-link" icon="east"/>
+                            </div>
+                        </setting>
+                        <setting id="dotbd_voip_sms_route" string="Send SMS" help="Every SMS Odoo sends (chatter, marketing, automations) goes out this way.">
+                            <field name="dotbd_voip_sms_route" widget="radio"/>
+                            <div class="content-group mt-2" invisible="dotbd_voip_sms_route != 'sip'">
+                                <div class="row mt-2"><label for="dotbd_voip_sms_provider_id" class="col-lg-5 o_light_label"/><field name="dotbd_voip_sms_provider_id" placeholder="First line with a carrier" class="col-lg-7"/></div>
+                                <div class="text-muted">Sent as SIP MESSAGE on your carrier number, through the managed Asterisk. Ask the carrier to enable SMS on the line.</div>
+                            </div>
+                            <div class="content-group mt-2" invisible="dotbd_voip_sms_route != 'http'">
+                                <div class="row"><label for="dotbd_voip_sms_gateway_url" class="col-lg-4 o_light_label"/><field name="dotbd_voip_sms_gateway_url" class="col-lg-8"/></div>
+                                <div class="row"><label for="dotbd_voip_sms_gateway_token" class="col-lg-4 o_light_label"/><field name="dotbd_voip_sms_gateway_token" password="True" class="col-lg-8"/></div>
+                                <div class="row"><label for="dotbd_voip_sms_gateway_success" class="col-lg-4 o_light_label"/><field name="dotbd_voip_sms_gateway_success" class="col-lg-8"/></div>
+                                <div class="text-muted">Filled in for MuthoSMS. For another gateway, paste its send URL with {number}, {message} and {token} where the values go.</div>
+                            </div>
+                            <div class="mt-2">
+                                <button name="action_dotbd_voip_test_sms" type="object" string="Send Test SMS to Me" class="btn-link" icon="east"/>
+                            </div>
+                        </setting>
+                        <setting id="dotbd_voip_enable_inbound_sms_forwarding" help="Show incoming SMS in the support user's Discuss chat and the SMS Log. Odoo does not reply to the customer.">
+                            <field name="dotbd_voip_enable_inbound_sms_forwarding"/>
+                            <div class="content-group" invisible="not dotbd_voip_enable_inbound_sms_forwarding">
+                                <div class="d-flex align-items-center gap-2 mt-2"><field name="dotbd_voip_sms_create_opportunity"/><label for="dotbd_voip_sms_create_opportunity" class="o_light_label mb-0"/></div>
+                                <div class="row mt-2"><label for="dotbd_voip_call_request_user_id" class="col-lg-5 o_light_label"/><field name="dotbd_voip_call_request_user_id" class="col-lg-7"/></div>
+                                <div class="row mt-2"><label for="dotbd_voip_sms_webhook_token" class="col-lg-5 o_light_label"/><field name="dotbd_voip_sms_webhook_token" class="col-lg-7"/></div>
+                                <div class="row mt-2"><label for="dotbd_voip_sms_webhook_url" class="col-lg-5 o_light_label"/><field name="dotbd_voip_sms_webhook_url" widget="CopyClipboardChar" readonly="1" class="col-lg-7"/></div>
+                                <div class="text-muted">SMS to your carrier number arrive here by themselves once "Apply to Asterisk" has run. For an SMS gateway, give it this URL: it POSTs sender and message (JSON or form).</div>
+                            </div>
+                        </setting>
+                        <setting id="dotbd_voip_enable_call_dashboard" help="Show call-center KPIs and analytics to authorized supervisors.">
+                            <field name="dotbd_voip_enable_call_dashboard"/>
+                        </setting>
+                        <setting id="dotbd_voip_enable_call_costing" help="Enable per-provider PBX rate cards, purchased-minute bundles, immutable call cost snapshots and costing reports.">
+                            <field name="dotbd_voip_enable_call_costing"/>
+                            <div class="text-muted">Configure rates and purchased minutes under Phone → Configuration → Costing. Every PBX provider keeps separate rates and balances.</div>
+                        </setting>
+                    </block>
+                    <block title="AI assistant" name="dotbd_voip_ai_settings">
+                        <setting id="dotbd_voip_enable_ai_assistant" help="Allow AI call features. With Gemini Live configured, an agent can switch on the voice assistant during an active browser call; it greets the customer and speaks on the call.">
+                            <field name="dotbd_voip_enable_ai_assistant"/>
+                        </setting>
+                        <setting id="dotbd_voip_ai_allow_interruptions"
+                                 help="When enabled, caller audio may interrupt the AI while it speaks. Leave disabled to ignore line noise until the AI finishes its reply."
+                                 invisible="not dotbd_voip_enable_ai_assistant">
+                            <field name="dotbd_voip_ai_allow_interruptions"/>
+                        </setting>
+                        <setting id="dotbd_voip_enable_transcription" help="Transcribe live calls or saved recordings when requested.">
+                            <field name="dotbd_voip_enable_transcription"/>
+                        </setting>
+                        <setting id="dotbd_voip_enable_ai_sales_actions" help="Allow AI to prepare draft CRM leads and quotations for a human to review.">
+                            <field name="dotbd_voip_enable_ai_sales_actions"/>
+                            <div class="content-group" invisible="not dotbd_voip_enable_ai_sales_actions">
+                                <div class="row mt-2"><label for="dotbd_voip_ai_order_mode" class="col-lg-5 o_light_label"/><field name="dotbd_voip_ai_order_mode" class="col-lg-7"/></div>
+                                <div class="row mt-2"><label for="dotbd_voip_ai_max_order_total" class="col-lg-5 o_light_label"/><field name="dotbd_voip_ai_max_order_total" class="col-lg-7"/></div>
+                                <div class="row mt-2"><label for="dotbd_voip_ai_max_order_quantity" class="col-lg-5 o_light_label"/><field name="dotbd_voip_ai_max_order_quantity" class="col-lg-7"/></div>
+                                <div class="row mt-2"><label for="dotbd_voip_ai_daily_order_limit" class="col-lg-5 o_light_label"/><field name="dotbd_voip_ai_daily_order_limit" class="col-lg-7"/></div>
+                            </div>
+                        </setting>
+                        <setting id="dotbd_voip_ai_enable_inventory_lookup" help="Allow the live AI to search saleable Odoo products and check current inventory for this company.">
+                            <field name="dotbd_voip_ai_enable_inventory_lookup"/>
+                        </setting>
+                        <setting id="dotbd_voip_ai_enable_invoice_status" help="After the caller's name matches the phone contact, allow the AI to read back that customer's invoice payment status and balance.">
+                            <field name="dotbd_voip_ai_enable_invoice_status"/>
+                        </setting>
+                        <setting id="dotbd_voip_ai_enable_appointments" help="Allow the AI to check Odoo Calendar availability and create an appointment only after the caller confirms the time.">
+                            <field name="dotbd_voip_ai_enable_appointments"/>
+                            <div class="content-group" invisible="not dotbd_voip_ai_enable_appointments">
+                                <div class="d-flex align-items-center gap-2 mt-2"><field name="dotbd_voip_ai_flag_repeat_appointments"/><label for="dotbd_voip_ai_flag_repeat_appointments" class="o_light_label mb-0"/></div>
+                            </div>
+                        </setting>
+                        <setting id="dotbd_voip_enable_outbound_automation" help="Allow configured website verification, order, delivery and invoice reminder calls. Asterisk order verification accepts keys 1 or 2; Vapi or Gemini Live can process spoken confirmation, while unclear or missing responses go to staff review.">
+                            <field name="dotbd_voip_enable_outbound_automation"/>
+                            <div class="content-group" invisible="not dotbd_voip_enable_outbound_automation">
+                                <div class="row mt-2"><label for="dotbd_voip_outbound_call_provider" class="col-lg-5 o_light_label"/><field name="dotbd_voip_outbound_call_provider" class="col-lg-7"/></div>
+                                <div class="row mt-2"><label for="dotbd_voip_outbound_delay_minutes" class="col-lg-5 o_light_label"/><field name="dotbd_voip_outbound_delay_minutes" class="col-lg-7"/></div>
+                                <div class="row mt-2"><label for="dotbd_voip_outbound_max_parallel" class="col-lg-5 o_light_label"/><field name="dotbd_voip_outbound_max_parallel" class="col-lg-7"/></div>
+                                <div class="row mt-2"><label for="dotbd_voip_outbound_spacing_enabled" class="col-lg-5 o_light_label"/><field name="dotbd_voip_outbound_spacing_enabled" class="col-lg-7"/></div>
+                                <div class="row mt-2" invisible="not dotbd_voip_outbound_spacing_enabled"><label for="dotbd_voip_outbound_spacing_minutes" class="col-lg-5 o_light_label"/><field name="dotbd_voip_outbound_spacing_minutes" class="col-lg-7"/></div>
+                                <div class="text-muted mt-1">Concurrency is limited to this many active calls. The safe default is one; confirm trunk capacity with your carrier before raising it.</div>
+                                <div class="d-flex align-items-center gap-2 mt-3"><field name="dotbd_voip_outbound_hours_enabled"/><label for="dotbd_voip_outbound_hours_enabled" class="o_light_label mb-0"/></div>
+                                <div class="row mt-2" invisible="not dotbd_voip_outbound_hours_enabled"><label for="dotbd_voip_outbound_start_hour" class="col-lg-5 o_light_label"/><field name="dotbd_voip_outbound_start_hour" widget="float_time" class="col-lg-7"/></div>
+                                <div class="row mt-2" invisible="not dotbd_voip_outbound_hours_enabled"><label for="dotbd_voip_outbound_end_hour" class="col-lg-5 o_light_label"/><field name="dotbd_voip_outbound_end_hour" widget="float_time" class="col-lg-7"/></div>
+                                <div class="row mt-2" invisible="not dotbd_voip_outbound_hours_enabled"><label for="dotbd_voip_outbound_timezone" class="col-lg-5 o_light_label"/><field name="dotbd_voip_outbound_timezone" class="col-lg-7" placeholder="Asia/Dhaka"/></div>
+                                <div class="text-muted mt-1" invisible="not dotbd_voip_outbound_hours_enabled">Daily calling window applies to automated outbound calls. Calls outside it stay queued with a reason in chatter and are scheduled for the next opening. Admins can use Force to Send to bypass the window.</div>
+                                <div class="row mt-3"><label for="dotbd_voip_outbound_opening_bn" class="col-lg-5 o_light_label"/><field name="dotbd_voip_outbound_opening_bn" class="col-lg-7" placeholder="আসসালামু আলাইকুম {customer}, {company} থেকে বলছি।"/></div>
+                                <div class="row mt-2"><label for="dotbd_voip_outbound_opening_en" class="col-lg-5 o_light_label"/><field name="dotbd_voip_outbound_opening_en" class="col-lg-7" placeholder="Hello {customer}. This is {company} calling."/></div>
+                                <div class="row mt-2"><label for="dotbd_voip_outbound_closing_language" class="col-lg-5 o_light_label"/><field name="dotbd_voip_outbound_closing_language" class="col-lg-7"/></div>
+                                <div class="row mt-2"><label for="dotbd_voip_outbound_closing_bn" class="col-lg-5 o_light_label"/><field name="dotbd_voip_outbound_closing_bn" class="col-lg-7" placeholder="ধন্যবাদ। আপনার দিনটি ভালো কাটুক।"/></div>
+                                <div class="row mt-2"><label for="dotbd_voip_outbound_closing_en" class="col-lg-5 o_light_label"/><field name="dotbd_voip_outbound_closing_en" class="col-lg-7" placeholder="Thank you. Have a nice day."/></div>
+                                <div class="row mt-2" invisible="dotbd_voip_outbound_closing_language != 'secondary'"><label for="dotbd_voip_outbound_closing_secondary" class="col-lg-5 o_light_label"/><field name="dotbd_voip_outbound_closing_secondary" class="col-lg-7"/></div>
+                                <div class="text-muted mt-1">Available placeholders: {customer}, {company}, {reference}. One-time opening/closing WAV clips can be generated under Greetings and Call Audio; middleware caches them at the next sync. Secondary-language closing text must be translated by an administrator.</div>
+                                <div class="d-flex align-items-center gap-2 mt-2"><field name="dotbd_voip_outbound_order_confirmation"/><label for="dotbd_voip_outbound_order_confirmation" class="o_light_label mb-0"/></div>
+                                <div class="d-flex align-items-center gap-2 mt-2"><field name="dotbd_voip_outbound_quote_followup"/><label for="dotbd_voip_outbound_quote_followup" class="o_light_label mb-0"/></div>
+                                <div class="d-flex align-items-center gap-2 mt-2" invisible="not dotbd_voip_outbound_quote_followup"><field name="dotbd_voip_outbound_quote_voice_confirmation"/><label for="dotbd_voip_outbound_quote_voice_confirmation" class="o_light_label mb-0"/></div>
+                                <div class="text-muted ms-4" invisible="not dotbd_voip_outbound_quote_voice_confirmation">The managed PBX tries an available Gemini Live model first; Vapi is the fallback. Speech-only models can provide announcements but cannot interpret yes/no answers. Unclear answers leave the quotation unchanged for staff review.</div>
+                                <div class="row mt-2" invisible="not dotbd_voip_outbound_quote_voice_confirmation"><label for="dotbd_voip_outbound_quote_prompt_bn" class="col-lg-5 o_light_label"/><field name="dotbd_voip_outbound_quote_prompt_bn" class="col-lg-7"/></div>
+                                <div class="row mt-2" invisible="not dotbd_voip_outbound_quote_voice_confirmation"><label for="dotbd_voip_outbound_quote_prompt_en" class="col-lg-5 o_light_label"/><field name="dotbd_voip_outbound_quote_prompt_en" class="col-lg-7"/></div>
+                                <div class="d-flex align-items-center gap-2 mt-2"><field name="dotbd_voip_outbound_appointment_confirmation"/><label for="dotbd_voip_outbound_appointment_confirmation" class="o_light_label mb-0"/></div>
+                                <div class="d-flex align-items-center gap-2 mt-2" invisible="not dotbd_voip_outbound_appointment_confirmation"><field name="dotbd_voip_outbound_appointment_voice_confirmation"/><label for="dotbd_voip_outbound_appointment_voice_confirmation" class="o_light_label mb-0"/></div>
+                                <div class="text-muted ms-4" invisible="not dotbd_voip_outbound_appointment_voice_confirmation">The managed PBX tries an available Gemini Live model first; Vapi is the fallback. Speech-only models cannot interpret yes/no answers. A clear no archives the appointment; unclear answers leave it unchanged for staff review.</div>
+                                <div class="row mt-2" invisible="not dotbd_voip_outbound_appointment_voice_confirmation"><label for="dotbd_voip_outbound_appointment_prompt_bn" class="col-lg-5 o_light_label"/><field name="dotbd_voip_outbound_appointment_prompt_bn" class="col-lg-7"/></div>
+                                <div class="row mt-2" invisible="not dotbd_voip_outbound_appointment_voice_confirmation"><label for="dotbd_voip_outbound_appointment_prompt_en" class="col-lg-5 o_light_label"/><field name="dotbd_voip_outbound_appointment_prompt_en" class="col-lg-7"/></div>
+                                <div class="d-flex align-items-center gap-2 mt-2"><field name="dotbd_voip_outbound_order_verification"/><label for="dotbd_voip_outbound_order_verification" class="o_light_label mb-0"/></div>
+                                <div class="d-flex align-items-center gap-2 mt-2"><field name="dotbd_voip_outbound_delivery_update"/><label for="dotbd_voip_outbound_delivery_update" class="o_light_label mb-0"/></div>
+                                <div class="d-flex align-items-center gap-2 mt-2"><field name="dotbd_voip_outbound_invoice_reminder"/><label for="dotbd_voip_outbound_invoice_reminder" class="o_light_label mb-0"/></div>
+                                <div class="row mt-2" invisible="not dotbd_voip_outbound_invoice_reminder"><label for="dotbd_voip_outbound_invoice_frequency" class="col-lg-5 o_light_label"/><field name="dotbd_voip_outbound_invoice_frequency" class="col-lg-7"/></div>
+                            </div>
+                        </setting>
+                        <setting id="dotbd_voip_ai_identity" string="Assistant identity"
+                                 help="Set the assistant name, language, and company name it uses with callers."
+                                 invisible="not dotbd_voip_enable_ai_assistant">
+                            <div class="content-group">
+                                <div class="row">
+                                    <div class="col-12 col-xl-6"><div class="row mt-2"><label for="dotbd_voip_ai_name" class="col-lg-5 o_light_label"/><field name="dotbd_voip_ai_name" class="col-lg-7"/></div><div class="row mt-2"><label for="dotbd_voip_ai_secondary_language" class="col-lg-5 o_light_label"/><field name="dotbd_voip_ai_secondary_language" class="col-lg-7"/></div><div class="row mt-2"><label for="dotbd_voip_ai_secondary_name" class="col-lg-5 o_light_label"/><field name="dotbd_voip_ai_secondary_name" class="col-lg-7"/></div></div>
+                                    <div class="col-12 col-xl-6"><div class="d-flex align-items-center gap-2 mt-2"><field name="dotbd_voip_ai_company_name_from_odoo"/><label for="dotbd_voip_ai_company_name_from_odoo" class="o_light_label mb-0"/></div><div invisible="dotbd_voip_ai_company_name_from_odoo"><div class="row mt-2"><label for="dotbd_voip_ai_company_name_en" class="col-lg-5 o_light_label"/><field name="dotbd_voip_ai_company_name_en" class="col-lg-7"/></div><div class="row mt-2"><label for="dotbd_voip_ai_company_name_bn" class="col-lg-5 o_light_label"/><field name="dotbd_voip_ai_company_name_bn" class="col-lg-7"/></div></div></div>
+                                </div>
+                            </div>
+                        </setting>
+                        <setting id="dotbd_voip_ai_providers" string="AI Providers"
+                                 help="Your ElevenLabs, Vapi, Gemini and Groq keys, one per line. Odoo uses the first line that works and moves to the next one when a free limit is reached.">
+                            <div class="content-group">
+                                <field name="dotbd_voip_ai_provider_summary" readonly="1" class="d-block text-muted"/>
+                                <button name="%(dotbd_voip.action_dotbd_voip_speech_profile)d" type="action" string="Manage AI Providers" class="btn-secondary mt-2"/>
+                                <div class="row mt-3">
+                                    <div class="col-12 col-xl-6"><div class="row mt-2"><label for="dotbd_voip_ai_tts_voice" class="col-lg-5 o_light_label"/><field name="dotbd_voip_ai_tts_voice" class="col-lg-7"/></div><div class="row mt-2"><label for="dotbd_voip_ai_confidence" class="col-lg-5 o_light_label"/><field name="dotbd_voip_ai_confidence" class="col-lg-7"/></div><div class="row mt-2"><label for="dotbd_voip_ai_monthly_token_budget" class="col-lg-5 o_light_label"/><field name="dotbd_voip_ai_monthly_token_budget" class="col-lg-7"/></div></div>
+                                    <div class="col-12 col-xl-6"><div class="row mt-2"><label for="dotbd_voip_ai_tokens_used" class="col-lg-5 o_light_label"/><field name="dotbd_voip_ai_tokens_used" readonly="1" class="col-lg-7"/></div><div class="row mt-2"><label for="dotbd_voip_ai_tokens_remaining" class="col-lg-5 o_light_label"/><field name="dotbd_voip_ai_tokens_remaining" readonly="1" class="col-lg-7"/></div><div class="row mt-2"><label for="dotbd_voip_ai_token_reset_at" class="col-lg-5 o_light_label"/><field name="dotbd_voip_ai_token_reset_at" readonly="1" class="col-lg-7"/></div></div>
+                                </div>
+                                <button name="%(dotbd_voip.action_dotbd_voip_ai_usage)d" type="action" string="View AI Token Usage" class="btn-link" icon="east"/>
+                            </div>
+                        </setting>
+                        <setting id="dotbd_voip_ai_resources" string="AI knowledge and call audio"
+                                 help="Manage the instructions, product rules, policies, and saved call prompts used by the assistant."
+                                 invisible="not dotbd_voip_enable_ai_assistant">
+                            <div class="content-group d-flex flex-wrap gap-2">
+                                <button name="%(dotbd_voip.action_dotbd_voip_ai_knowledge)d" type="action" string="AI Knowledge and Policy" class="btn-link" icon="east"/>
+                                <button name="%(dotbd_voip.action_dotbd_voip_product_rule)d" type="action" string="Quotation Product Rules" class="btn-link" icon="east"/>
+                                <button name="%(dotbd_voip.action_dotbd_voip_ai_policy)d" type="action" string="AI Support and Quotation Policies" class="btn-link" icon="east"/>
+                                <button name="%(dotbd_voip.action_dotbd_voip_audio_prompt)d" type="action" string="Greetings and Call Audio" class="btn-link" icon="east"/>
+                            </div>
+                        </setting>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_dotbd_voip_settings" model="ir.actions.act_window">
+        <field name="name">Settings</field>
+        <field name="res_model">res.config.settings</field>
+        <field name="view_id" ref="res_config_settings_view_form_dotbd_voip"/>
+        <field name="view_mode">form</field>
+        <field name="context">{'module': 'dotbd_voip', 'bin_size': False}</field>
+    </record>
+</odoo>

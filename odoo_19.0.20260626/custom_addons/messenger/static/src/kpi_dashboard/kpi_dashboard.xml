@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="messenger.KpiDashboard">
+        <div class="o_action o_messenger_kpi h-100 overflow-auto bg-view">
+            <div class="o_messenger_kpi_bar d-flex flex-wrap align-items-center gap-2 px-3 py-2 border-bottom">
+                <h4 class="m-0 me-auto">Meta Connect KPIs
+                    <small t-if="state.data" class="text-muted fw-normal ms-2" t-esc="periodLabel"/>
+                </h4>
+                <select class="form-select form-select-sm w-auto" t-on-change="onPreset">
+                    <t t-foreach="presets" t-as="preset" t-key="preset.id">
+                        <option t-att-value="preset.id" t-att-selected="preset.id === state.preset" t-esc="preset.label"/>
+                    </t>
+                </select>
+                <input type="date" class="form-control form-control-sm w-auto" t-att-value="state.dateFrom"
+                       t-on-change="(ev) => this.onDate('dateFrom', ev)" aria-label="From"/>
+                <input type="date" class="form-control form-control-sm w-auto" t-att-value="state.dateTo"
+                       t-on-change="(ev) => this.onDate('dateTo', ev)" aria-label="To"/>
+                <select t-if="state.data" class="form-select form-select-sm w-auto" t-on-change="(ev) => this.onFilter('pageId', ev)" aria-label="Page">
+                    <option value="">All pages</option>
+                    <t t-foreach="state.data.filters.pages" t-as="page" t-key="page.id">
+                        <option t-att-value="page.id" t-att-selected="page.id == state.pageId" t-esc="page.name"/>
+                    </t>
+                </select>
+                <select t-if="state.data" class="form-select form-select-sm w-auto" t-on-change="(ev) => this.onFilter('platform', ev)" aria-label="Platform">
+                    <option value="">All platforms</option>
+                    <t t-foreach="state.data.filters.platforms" t-as="platform" t-key="platform.id">
+                        <option t-att-value="platform.id" t-att-selected="platform.id === state.platform" t-esc="platform.name"/>
+                    </t>
+                </select>
+                <button class="btn btn-sm btn-secondary" t-on-click="refresh" t-att-disabled="state.loading">Refresh</button>
+            </div>
+
+            <div t-if="state.data" class="p-3" t-att-class="{ 'opacity-50': state.loading }">
+                <div t-if="queueAlert" class="alert alert-warning d-flex align-items-center gap-2 py-2" role="alert">
+                    <span class="me-auto">
+                        <strong t-esc="queueAlert"/> incoming message(s) are stuck in the queue (Retry or Failed) and have not reached Discuss.
+                    </span>
+                    <button class="btn btn-sm btn-warning" t-on-click="() => this.openQueue(['retry', 'failed'])">Open queue</button>
+                </div>
+
+                <div class="o_messenger_kpi_tiles mb-3">
+                    <button class="o_messenger_kpi_tile" t-on-click="() => this.openMessages('incoming', 'Customer messages')">
+                        <span class="o_label">Customer messages</span>
+                        <span class="o_value" t-esc="kpis.incoming"/>
+                        <span class="o_hint"><t t-esc="kpis.media_messages"/> messages with media (in or out)</span>
+                    </button>
+                    <button class="o_messenger_kpi_tile" t-on-click="() => this.openContacts(state.data.domains.active, 'Active conversations')">
+                        <span class="o_label">Active conversations</span>
+                        <span class="o_value" t-esc="kpis.active_conversations"/>
+                        <span class="o_hint"><t t-esc="kpis.new_contacts"/> new contacts</span>
+                    </button>
+                    <button class="o_messenger_kpi_tile" t-on-click="() => this.openMessages('odoo_replies', 'Replies from Odoo')">
+                        <span class="o_label">Replies from Odoo</span>
+                        <span class="o_value" t-esc="kpis.odoo_replies"/>
+                        <span class="o_hint"><t t-esc="kpis.meta_replies"/> from Meta inbox / auto-reply</span>
+                    </button>
+                    <div class="o_messenger_kpi_tile o_static">
+                        <span class="o_label">Response rate</span>
+                        <span class="o_value" t-esc="formatPercent(kpis.response_rate)"/>
+                        <span class="o_hint">Conversations that got a reply</span>
+                    </div>
+                    <div class="o_messenger_kpi_tile o_static">
+                        <span class="o_label">Avg. response time</span>
+                        <span class="o_value" t-esc="formatMinutes(kpis.avg_response_minutes)"/>
+                        <span class="o_hint">Median <t t-esc="formatMinutes(kpis.median_response_minutes)"/> · replies from Odoo</span>
+                    </div>
+                    <button class="o_messenger_kpi_tile" t-att-class="{ 'o_danger': kpis.unassigned_now }" t-on-click="() => this.openConversations('unassigned')">
+                        <span class="o_label">Unassigned now</span>
+                        <span class="o_value" t-esc="kpis.unassigned_now"/>
+                        <span class="o_hint">Waiting for a free agent</span>
+                    </button>
+                    <button class="o_messenger_kpi_tile" t-att-class="{ 'o_danger': kpis.unanswered }" t-on-click="openUnanswered">
+                        <span class="o_label">Waiting for a reply</span>
+                        <span class="o_value" t-esc="kpis.unanswered"/>
+                        <span class="o_hint">Last message is from the customer</span>
+                    </button>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-12 col-xl-8">
+                        <div class="o_messenger_kpi_card">
+                            <h5>Messages per day</h5>
+                            <div class="o_chart"><canvas t-ref="trend"/></div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-6 col-xl-4">
+                        <div class="o_messenger_kpi_card">
+                            <h5>Customer messages by platform</h5>
+                            <div class="o_chart"><canvas t-ref="platform"/></div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-6 col-xl-12">
+                        <div class="o_messenger_kpi_card">
+                            <h5>Busiest hours <small class="text-muted fw-normal">customer messages, your time zone</small></h5>
+                            <div class="o_chart o_chart_short"><canvas t-ref="hours"/></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row g-3">
+                    <div class="col-12 col-xl-7">
+                        <div class="o_messenger_kpi_card">
+                            <h5>Agent performance <small class="text-muted fw-normal">replies sent from Odoo</small></h5>
+                            <div class="table-responsive">
+                                <table class="table table-sm table-hover mb-0">
+                                    <thead><tr><th>Agent</th><th class="text-end">Replies</th><th class="text-end">Conversations</th><th class="text-end">Avg. response</th></tr></thead>
+                                    <tbody>
+                                        <tr t-foreach="state.data.agents" t-as="agent" t-key="agent.user_id" class="cursor-pointer" t-on-click="() => this.openAgent(agent)">
+                                            <td t-esc="agent.name"/>
+                                            <td class="text-end" t-esc="agent.replies"/>
+                                            <td class="text-end" t-esc="agent.conversations"/>
+                                            <td class="text-end" t-esc="formatMinutes(agent.avg_response_minutes)"/>
+                                        </tr>
+                                        <tr t-if="!state.data.agents.length"><td colspan="4" class="text-muted">No replies sent from Odoo in this period.</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-xl-5">
+                        <div class="o_messenger_kpi_card">
+                            <h5>Pages</h5>
+                            <div class="table-responsive">
+                                <table class="table table-sm mb-0">
+                                    <thead><tr><th>Page</th><th class="text-end">Contacts</th><th class="text-end">In</th><th class="text-end">Out</th><th class="text-end">Response rate</th></tr></thead>
+                                    <tbody>
+                                        <tr t-foreach="state.data.pages" t-as="page" t-key="page.id">
+                                            <td t-esc="page.name"/>
+                                            <td class="text-end" t-esc="page.contacts"/>
+                                            <td class="text-end" t-esc="page.incoming"/>
+                                            <td class="text-end" t-esc="page.outgoing"/>
+                                            <td class="text-end" t-esc="formatPercent(page.response_rate)"/>
+                                        </tr>
+                                        <tr t-if="!state.data.pages.length"><td colspan="5" class="text-muted">No pages configured.</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="d-flex flex-wrap gap-3 mt-3 small">
+                                <span class="text-muted">Queue:</span>
+                                <a href="#" t-on-click.prevent="() => this.openQueue(['pending', 'processing'])"><t t-esc="state.data.queue.pending + state.data.queue.processing"/> pending</a>
+                                <a href="#" t-on-click.prevent="() => this.openQueue(['retry'])" t-att-class="{ 'text-danger fw-bold': state.data.queue.retry }"><t t-esc="state.data.queue.retry"/> retry</a>
+                                <a href="#" t-on-click.prevent="() => this.openQueue(['failed'])" t-att-class="{ 'text-danger fw-bold': state.data.queue.failed }"><t t-esc="state.data.queue.failed"/> failed</a>
+                                <a href="#" t-on-click.prevent="() => this.openQueue(['done'])"><t t-esc="state.data.queue.done"/> done</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

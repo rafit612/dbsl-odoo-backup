@@ -1,0 +1,37 @@
+<!-- source: https://elevenlabs.io/docs/help-center/product/eleven-agents/how-do-i-share-an-agent-with-a-basic-seat-member-of-my-workspace.md -->
+
+> This is a page from the ElevenLabs documentation. For a complete page index, fetch https://elevenlabs.io/docs/llms.txt. For the full documentation in a single file, fetch https://elevenlabs.io/docs/llms-full.txt.
+
+# How do I share an agent with a Basic Seat member of my workspace?
+
+Users on Basic seats have full access to ElevenAgents and can access and edit agents in your workspace that have been shared with them.\
+ \
+To invite additional Basic Seat members to your workspace:
+
+Click your profile icon in the top right corner of the website to open your account menu.
+
+Select **Workspace settings**
+
+Go to the [Members](https://elevenlabs.io/app/workspace/members) tab
+
+Click **Invite New User**
+
+Enter the email address of the person you want to invite
+
+![](https://fdr-prod-docs-files-public.s3.us-east-1.amazonaws.com/elevenlabs.docs.buildwithfern.com/8fe6ed56dd94671c2eb5a48e4ce70cd6431bf21d8a4704b451f24befbbec8efc/assets/images/help-center/product/eleven-agents/how-do-i-share-an-agent-with-a-basic-seat-member-of-my-workspace.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=AKIA6KXJSKKNFOCF7G4B%2F20261003%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20261003T095716Z&X-Amz-Expires=604800&X-Amz-Signature=52c051e5081a5b881425d39ab6f57174ff94c16b6f8174f2503496485f092137&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject)
+
+Once the new member has joined your workspace, you'll need to make sure that the agent is shared so that they can access it.
+
+Go to your [Agents page](https://elevenlabs.io/app/agents/agents) and find the agent you want to
+share
+
+Click the **More actions** (three dots) button
+
+Select **Share agent**
+
+In the sharing settings, you can either share directly by searching for the specific user, or
+you can set **Workspace Access** to **Admin** - this means that
+everyone in the workspace will be able to edit the agent.
+
+You'll also need to share any resources the agent relies on, such as voices or pronunciation
+dictionaries.

@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<odoo>
-    <data noupdate="0">
-
-        <!-- Migration script to fix existing RedX configurations -->
-        <function model="redx.configuration" name="fix_existing_base_urls"/>
-
-    </data>
-</odoo>

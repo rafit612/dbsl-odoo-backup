@@ -1,0 +1,29 @@
+<odoo noupdate="1">
+    <record id="ir_cron_dotbd_voip_recording_retention" model="ir.cron">
+        <field name="name">VoIP: apply recording retention</field>
+        <field name="model_id" ref="model_dotbd_voip_call"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_cleanup_recordings()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+        <field name="active">True</field>
+    </record>
+    <record id="ir_cron_dotbd_voip_outbound_calls" model="ir.cron">
+        <field name="name">VoIP: prepare and place approved outbound calls</field>
+        <field name="model_id" ref="model_dotbd_voip_outbound_call"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_outbound_calls()</field>
+        <field name="interval_number">5</field>
+        <field name="interval_type">minutes</field>
+        <field name="active">True</field>
+    </record>
+    <record id="ir_cron_dotbd_voip_outbound_audio_cleanup" model="ir.cron">
+        <field name="name">VoIP: remove old outbound speech audio</field>
+        <field name="model_id" ref="model_dotbd_voip_outbound_call"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_cleanup_outbound_audio()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+        <field name="active">True</field>
+    </record>
+</odoo>

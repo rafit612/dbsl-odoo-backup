@@ -1,7 +1,0 @@
-id,name,model_id,group_id/id,operation,domain
-access_payment_provider_aamarpay,payment.provider.aamarpay,payment.provider,base.group_user,r,
-access_payment_transaction_aamarpay,payment.transaction.aamarpay,payment.transaction,base.group_user,r,
-access_aamarpay_transaction_search_user,aamarpay.transaction.search.user,aamarpay.transaction.search,base.group_user,cru,
-access_aamarpay_transaction_search_manager,aamarpay.transaction.search.manager,aamarpay.transaction.search,account.group_account_manager,crud,
-access_aamarpay_ipn_log_user,aamarpay.ipn.log.user,aamarpay.ipn.log,base.group_user,cru,
-access_aamarpay_ipn_log_manager,aamarpay.ipn.log.manager,aamarpay.ipn.log,account.group_account_manager,crud,

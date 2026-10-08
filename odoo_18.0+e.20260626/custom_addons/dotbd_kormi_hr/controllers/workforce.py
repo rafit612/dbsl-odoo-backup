@@ -7,6 +7,7 @@ import inspect
 from odoo.http import request
 from odoo.exceptions import AccessError
 from ._compat import JSON, ok, err
+from ._lateness import installed_suite, judge
 from .auth import SUITE_PREFIXES
 
 
@@ -60,9 +61,14 @@ def _attendance_team(env, Employee, company):
     return Employee.browse()
 
 
-def workday(employee, attendance_model, now):
+def workday(employee, attendance_model, now, suite=None):
     calendar = employee.resource_calendar_id
-    zone = pytz.timezone((calendar.tz if calendar and 'tz' in calendar._fields else employee.tz) or 'UTC')
+    # Which day it is belongs to the person: a Dhaka employee's day ends at
+    # Dhaka midnight even when their calendar was left on UTC. (The calendar
+    # zone still decides how the schedule's hours are read, inside Odoo.)
+    zone = pytz.timezone(employee.tz
+                         or (calendar.tz if calendar and 'tz' in calendar._fields else None)
+                         or 'UTC')
     local = now.astimezone(zone)
     start = zone.localize(datetime.combine(local.date(), time.min)).astimezone(pytz.UTC)
     end = zone.localize(datetime.combine(local.date() + timedelta(days=1), time.min)).astimezone(pytz.UTC)
@@ -87,8 +93,13 @@ def workday(employee, attendance_model, now):
         elapsed += max(0, seconds)
         running = running or not row.check_out
     first_start = min((a for a, _, _ in intervals), default=None)
-    first_in = pytz.UTC.localize(rows[0].check_in) if rows else None
-    late = bool(first_start and now > first_start and (first_in is None or first_in > first_start))
+    # Today's own first check-in: a night shift carried over from yesterday
+    # overlaps today but is not today's arrival.
+    first_today = rows.filtered(lambda r: r.check_in >= start.replace(tzinfo=None))[:1]
+    verdict = judge(attendance_model.env, employee, first_today, first_start, suite=suite)
+    # Late only once they have checked in, and by the same rules as the
+    # attendance suite's own reports; not having arrived is "absent".
+    late = verdict['is_late']
     return {
         'employee_id': employee.id, 'name': employee.name,
         'department': employee.department_id.name or '',
@@ -96,7 +107,21 @@ def workday(employee, attendance_model, now):
         'worked_seconds': int(elapsed), 'planned_seconds': int(planned),
         'running': running, 'overtime': elapsed > planned and elapsed > 0,
         'status': 'present' if rows else ('absent' if first_start and now >= first_start else 'not_scheduled'),
-        'late': late, 'scheduled': bool(intervals),
+        'late': late, 'late_minutes': verdict['counted_minutes'],
+        # From the schedule's start; late_minutes is what is left after the
+        # grace period (what the suite's reports and payroll count).
+        'late_actual_minutes': verdict['late_minutes'],
+        'grace_minutes': verdict['tolerance_minutes'],
+        # For the status board: how many times they came in today, when the
+        # first was, and when the schedule says the day ends.
+        'stints': len(rows.filtered(lambda r: r.check_in >= start.replace(tzinfo=None))),
+        # Marked as UTC: a bare timestamp is read as local time on the phone,
+        # which put every "in since" six hours out in Dhaka.
+        'first_in': (pytz.UTC.localize(first_today.check_in).isoformat()
+                     if first_today else None),
+        'scheduled_start': first_start.isoformat() if first_start else None,
+        'planned_end': max((b for _, b, _ in intervals), default=end).isoformat(),
+        'late_source': verdict['source_label'], 'scheduled': bool(intervals),
         'counting': running and not any(a <= now < b for a, b, _ in lunches),
         'clock_boundary': min([end] + [point for a, b, _ in lunches for point in (a, b) if point > now]).isoformat(),
         'day_end': end.isoformat(), 'server_now': now.isoformat(),
@@ -114,7 +139,42 @@ class KormiWorkforceController(http.Controller):
             if portal:
                 attendance = attendance.sudo()
             now = datetime.now(pytz.UTC)
-            return ok({'records': [workday(e, attendance, now) for e in employees.sorted('name')[offset:offset + limit]],
+            # Looked up once for the whole list, not once per employee.
+            suite = installed_suite(request.env) or False
+            return ok({'records': [workday(e, attendance, now, suite=suite) for e in employees.sorted('name')[offset:offset + limit]],
                        'total': len(employees), 'offset': offset})
+        except AccessError:
+            return err('access_denied', 'You do not have access to these workdays.')
+
+    @http.route('/kormi/api/v1/workforce/late_today', type=JSON, auth='user')
+    def late_today(self, **kw):
+        """How many of the people this user can see were late today, by the
+        same rules as the attendance suite (see _lateness.py).
+
+        The Overview used to count this on the phone with no tolerance, so it
+        disagreed with the suite's own late report whenever a grace period
+        was set.
+        """
+        try:
+            employees, portal = employee_scope(True)
+            attendance = request.env['hr.attendance']
+            if portal:
+                attendance = attendance.sudo()
+            now = datetime.now(pytz.UTC)
+            suite = installed_suite(request.env) or False
+            late = []
+            for employee in employees:
+                day = workday(employee, attendance, now, suite=suite)
+                if day['late']:
+                    late.append({'employee_id': employee.id,
+                                 'name': employee.name,
+                                 'minutes': day['late_minutes'],
+                                 'actual_minutes': day['late_actual_minutes'],
+                                 'grace_minutes': day['grace_minutes']})
+            return ok({
+                'count': len(late),
+                'employees': sorted(late, key=lambda r: -r['minutes']),
+                'source': suite[1] if suite else 'Odoo',
+            })
         except AccessError:
             return err('access_denied', 'You do not have access to these workdays.')

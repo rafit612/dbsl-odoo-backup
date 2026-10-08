@@ -1,0 +1,1167 @@
+[
+ {
+  "section": "Sales",
+  "questions": [
+   {
+    "q": "Which product checkbox must be ticked so a product can be added to quotations?",
+    "options": [
+     "Track Inventory",
+     "Can be Sold",
+     "Can be Purchased",
+     "Is a Kit"
+    ],
+    "correct": 1,
+    "level": "Beginner"
+   },
+   {
+    "q": "Who is set as the salesperson on a new quotation by default?",
+    "options": [
+     "The user who creates it",
+     "The customer",
+     "Nobody",
+     "The company's CEO"
+    ],
+    "correct": 0,
+    "level": "Beginner"
+   },
+   {
+    "q": "Which button on a quotation helps you add many products quickly from a product grid?",
+    "options": [
+     "Print",
+     "Lock",
+     "Cancel",
+     "Catalog"
+    ],
+    "correct": 3,
+    "level": "Beginner"
+   },
+   {
+    "q": "How do you invoice several confirmed sales orders at once?",
+    "options": [
+     "Select them in the list and use Create Invoices",
+     "Open each and delete it",
+     "Create a credit note",
+     "It is impossible"
+    ],
+    "correct": 0,
+    "level": "Intermediate"
+   },
+   {
+    "q": "Which product type bundles several products sold together as one menu (e.g. burger + drink)?",
+    "options": [
+     "Kit only in manufacturing",
+     "Service",
+     "Consumable variant",
+     "Combo"
+    ],
+    "correct": 3,
+    "level": "Intermediate"
+   },
+   {
+    "q": "Where does the customer's requested delivery date on a sales order come from?",
+    "options": [
+     "The pricelist",
+     "The invoice date",
+     "The payment term",
+     "The Delivery Date (commitment date) field on the order"
+    ],
+    "correct": 3,
+    "level": "Intermediate"
+   },
+   {
+    "q": "A sales order was confirmed by mistake and nothing was delivered. What can you do?",
+    "options": [
+     "Nothing",
+     "Post a vendor bill",
+     "Delete the customer",
+     "Cancel it, then set it back to quotation if needed"
+    ],
+    "correct": 3,
+    "level": "Intermediate"
+   },
+   {
+    "q": "What does a pricelist rule based on a 'Formula' allow?",
+    "options": [
+     "Only taxes",
+     "Only currencies",
+     "Only a fixed price",
+     "Computing prices from cost or another price with discounts, surcharges and rounding"
+    ],
+    "correct": 3,
+    "level": "Intermediate"
+   },
+   {
+    "q": "Where can a customer view, sign and pay their quotations online?",
+    "options": [
+     "The vendor portal",
+     "The payroll",
+     "The customer portal",
+     "The POS"
+    ],
+    "correct": 2,
+    "level": "Beginner"
+   }
+  ]
+ },
+ {
+  "section": "Point of Sale",
+  "questions": [
+   {
+    "q": "How does a cashier add a product quickly by its barcode?",
+    "options": [
+     "Type the invoice number",
+     "Scan the barcode with a scanner",
+     "Open the Inventory app",
+     "It is impossible"
+    ],
+    "correct": 1,
+    "level": "Beginner"
+   },
+   {
+    "q": "How can the POS send the receipt to the customer by email?",
+    "options": [
+     "It cannot",
+     "Enter the customer's email on the receipt screen",
+     "Close the session",
+     "Create a vendor bill"
+    ],
+    "correct": 1,
+    "level": "Beginner"
+   },
+   {
+    "q": "Which feature lets customers collect points and redeem rewards in the POS?",
+    "options": [
+     "Loyalty programs",
+     "Fiscal positions",
+     "Payment terms",
+     "Landed costs"
+    ],
+    "correct": 0,
+    "level": "Beginner"
+   },
+   {
+    "q": "A cashier is serving one customer while another waits. What can the cashier do?",
+    "options": [
+     "Close the session",
+     "Nothing",
+     "Open a new order in parallel and switch between orders",
+     "Refund the first order"
+    ],
+    "correct": 2,
+    "level": "Beginner"
+   },
+   {
+    "q": "How does POS stock leave the warehouse?",
+    "options": [
+     "Through vendor bills",
+     "Through manufacturing orders",
+     "It never leaves",
+     "Through delivery transfers created for the orders (per order or at closing, depending on settings)"
+    ],
+    "correct": 3,
+    "level": "Intermediate"
+   },
+   {
+    "q": "A customer buys now and pays later on their account. Which payment method type is used?",
+    "options": [
+     "Customer Account",
+     "Cash",
+     "Bank card",
+     "Gift card"
+    ],
+    "correct": 0,
+    "level": "Intermediate"
+   },
+   {
+    "q": "Which feature lets customers order and pay from their table or a kiosk?",
+    "options": [
+     "Cash control",
+     "Self-ordering",
+     "Batch transfers",
+     "Refund"
+    ],
+    "correct": 1,
+    "level": "Intermediate"
+   }
+  ]
+ },
+ {
+  "section": "CRM",
+  "questions": [
+   {
+    "q": "What does moving an opportunity to a later stage show?",
+    "options": [
+     "It is lost",
+     "It is progressing in the sales process",
+     "It is deleted",
+     "It is invoiced"
+    ],
+    "correct": 1,
+    "level": "Beginner"
+   },
+   {
+    "q": "An opportunity is won. What is its probability?",
+    "options": [
+     "100%",
+     "0%",
+     "It is removed",
+     "50%"
+    ],
+    "correct": 0,
+    "level": "Beginner"
+   },
+   {
+    "q": "Where are leads imported from an Excel file?",
+    "options": [
+     "Through the POS",
+     "It is impossible",
+     "Using the Import function in the CRM list view",
+     "Through the chart of accounts"
+    ],
+    "correct": 2,
+    "level": "Beginner"
+   },
+   {
+    "q": "What does a follower on an opportunity receive?",
+    "options": [
+     "Notifications of messages and changes they are subscribed to",
+     "The delivery",
+     "Nothing ever",
+     "The invoice"
+    ],
+    "correct": 0,
+    "level": "Beginner"
+   },
+   {
+    "q": "What does folding a CRM stage do?",
+    "options": [
+     "Collapses the column in the kanban to hide its cards",
+     "Marks cards as won",
+     "Deletes the stage",
+     "Sends emails"
+    ],
+    "correct": 0,
+    "level": "Intermediate"
+   },
+   {
+    "q": "How often can Odoo assign new leads automatically to salespeople?",
+    "options": [
+     "Only at login",
+     "Manually or on a repeating schedule set in the CRM settings",
+     "Only once a year",
+     "Never"
+    ],
+    "correct": 1,
+    "level": "Intermediate"
+   },
+   {
+    "q": "What limits how many leads a salesperson receives through automatic assignment?",
+    "options": [
+     "Their time off",
+     "Their maximum leads per period (assignment quota) in the sales team",
+     "Their wage",
+     "Their department"
+    ],
+    "correct": 1,
+    "level": "Intermediate"
+   },
+   {
+    "q": "Which feature follows monthly or yearly revenue expected from subscriptions in CRM?",
+    "options": [
+     "Variants",
+     "Pro-forma",
+     "Leads",
+     "Recurring Revenues"
+    ],
+    "correct": 3,
+    "level": "Intermediate"
+   }
+  ]
+ },
+ {
+  "section": "Purchase",
+  "questions": [
+   {
+    "q": "Where do you set the taxes applied by default when buying a product?",
+    "options": [
+     "On the product (Vendor Taxes)",
+     "On the employee",
+     "On the sales team",
+     "On the warehouse"
+    ],
+    "correct": 0,
+    "level": "Beginner"
+   },
+   {
+    "q": "Where do you see the purchase history and amounts per vendor and product?",
+    "options": [
+     "Payroll",
+     "Sales > Reporting",
+     "Helpdesk",
+     "Purchase > Reporting"
+    ],
+    "correct": 3,
+    "level": "Beginner"
+   },
+   {
+    "q": "A vendor bill's price differs from the purchase order price. How is it reflected in accounting with automated valuation?",
+    "options": [
+     "The PO is deleted",
+     "It is ignored",
+     "The bill is refused automatically",
+     "Through a price difference account / valuation adjustment"
+    ],
+    "correct": 3,
+    "level": "Intermediate"
+   },
+   {
+    "q": "Which feature reminds vendors before the expected receipt date?",
+    "options": [
+     "Lead scoring",
+     "Timesheet reminder",
+     "Receipt reminder",
+     "Cash control"
+    ],
+    "correct": 2,
+    "level": "Intermediate"
+   },
+   {
+    "q": "What are Incoterms on a purchase order?",
+    "options": [
+     "Payment methods",
+     "International trade terms defining who pays transport and bears the risk",
+     "Tax rates",
+     "Vendor ratings"
+    ],
+    "correct": 1,
+    "level": "Intermediate"
+   },
+   {
+    "q": "A vendor sells in USD. What currency will the purchase order use?",
+    "options": [
+     "No currency",
+     "Always EUR",
+     "Always the company currency",
+     "The vendor's currency (e.g. USD) if configured"
+    ],
+    "correct": 3,
+    "level": "Beginner"
+   },
+   {
+    "q": "Which date on the purchase order is the last date to confirm the order with the vendor?",
+    "options": [
+     "Order Deadline",
+     "Invoice Date",
+     "Accounting Date",
+     "Expiration Date"
+    ],
+    "correct": 0,
+    "level": "Beginner"
+   },
+   {
+    "q": "Only 60 of 100 ordered units are received. With bill control on received quantities, how much can be billed?",
+    "options": [
+     "60 units",
+     "0 units",
+     "40 units",
+     "100 units"
+    ],
+    "correct": 0,
+    "level": "Intermediate"
+   }
+  ]
+ },
+ {
+  "section": "Inventory",
+  "questions": [
+   {
+    "q": "What does the Barcode app help warehouse workers do?",
+    "options": [
+     "Plan payroll",
+     "Pay vendors",
+     "Write quotations",
+     "Process receipts, deliveries and counts by scanning"
+    ],
+    "correct": 3,
+    "level": "Beginner"
+   },
+   {
+    "q": "Who is the 'Responsible' on a product used for?",
+    "options": [
+     "The accountant who posts entries",
+     "The person who gets activities about the product (e.g. replenishment issues)",
+     "The customer",
+     "The vendor"
+    ],
+    "correct": 1,
+    "level": "Beginner"
+   },
+   {
+    "q": "Where do you print the list of items received at the warehouse to plan their storage?",
+    "options": [
+     "Aged payable",
+     "Timesheet report",
+     "Pipeline report",
+     "Reception report"
+    ],
+    "correct": 3,
+    "level": "Intermediate"
+   },
+   {
+    "q": "What does the Customer Lead Time on a product influence?",
+    "options": [
+     "The purchase price",
+     "The promised delivery date on sales orders",
+     "The tax",
+     "The costing method"
+    ],
+    "correct": 1,
+    "level": "Intermediate"
+   },
+   {
+    "q": "How can Odoo generate serial numbers for 50 units being received?",
+    "options": [
+     "Type them in the product name",
+     "Use the option to generate serials on the receipt",
+     "It cannot",
+     "Use a pricelist"
+    ],
+    "correct": 1,
+    "level": "Intermediate"
+   },
+   {
+    "q": "Where can routes be set so they apply to all products of a family?",
+    "options": [
+     "On the customer",
+     "On the payment term",
+     "On the product category",
+     "On the journal"
+    ],
+    "correct": 2,
+    "level": "Intermediate"
+   },
+   {
+    "q": "What are packages used for in Inventory?",
+    "options": [
+     "Taxes",
+     "Payroll",
+     "Pricing",
+     "Grouping products physically (boxes, pallets) to move or ship them together"
+    ],
+    "correct": 3,
+    "level": "Intermediate"
+   },
+   {
+    "q": "Which option lets you count some products more often than others?",
+    "options": [
+     "Backorders",
+     "Counting frequency on locations/products (cycle counts)",
+     "Scrap",
+     "Variants"
+    ],
+    "correct": 1,
+    "level": "Intermediate"
+   },
+   {
+    "q": "Where do you create a warehouse?",
+    "options": [
+     "Sales > Customers",
+     "Inventory > Configuration > Warehouses",
+     "Employees > Departments",
+     "Accounting > Journals"
+    ],
+    "correct": 1,
+    "level": "Beginner"
+   },
+   {
+    "q": "What is the Scheduled Date on a transfer?",
+    "options": [
+     "The invoice date",
+     "The planned date for the transfer to be processed",
+     "The date the product was created",
+     "The payment date"
+    ],
+    "correct": 1,
+    "level": "Beginner"
+   }
+  ]
+ },
+ {
+  "section": "Accounting",
+  "questions": [
+   {
+    "q": "When is an invoice number assigned?",
+    "options": [
+     "When the draft is created",
+     "When it is paid",
+     "When the invoice is posted",
+     "When it is printed"
+    ],
+    "correct": 2,
+    "level": "Beginner"
+   },
+   {
+    "q": "Which journal is typically used for manual adjustments such as salaries or depreciation entries?",
+    "options": [
+     "Sales",
+     "Bank",
+     "Miscellaneous",
+     "Purchase"
+    ],
+    "correct": 2,
+    "level": "Beginner"
+   },
+   {
+    "q": "What are exchange rates used for in multi-currency accounting?",
+    "options": [
+     "Computing stock",
+     "Converting foreign currency amounts to the company currency",
+     "Rounding taxes",
+     "Setting wages"
+    ],
+    "correct": 1,
+    "level": "Intermediate"
+   },
+   {
+    "q": "Where can bank transactions be imported automatically into Odoo?",
+    "options": [
+     "The CRM",
+     "The POS",
+     "Bank synchronisation (online bank feeds)",
+     "Pricelists"
+    ],
+    "correct": 2,
+    "level": "Beginner"
+   },
+   {
+    "q": "What does the Assets feature do?",
+    "options": [
+     "Sends quotations",
+     "Counts stock",
+     "Pays employees",
+     "Depreciates equipment and other fixed assets over their useful life"
+    ],
+    "correct": 3,
+    "level": "Intermediate"
+   },
+   {
+    "q": "How can you follow spending against planned amounts per analytic account?",
+    "options": [
+     "With Budgets",
+     "With cash rounding",
+     "With payment terms",
+     "With lock dates"
+    ],
+    "correct": 0,
+    "level": "Intermediate"
+   },
+   {
+    "q": "A tax is due only when the invoice is paid. Which setting handles this?",
+    "options": [
+     "Lock dates",
+     "Price-included taxes",
+     "Cash Basis taxes",
+     "Fiscal positions"
+    ],
+    "correct": 2,
+    "level": "Intermediate"
+   },
+   {
+    "q": "What is the Tax Report used for?",
+    "options": [
+     "Paying employees",
+     "Preparing the tax return (collected and paid taxes)",
+     "Stock valuation",
+     "Pipeline analysis"
+    ],
+    "correct": 1,
+    "level": "Beginner"
+   },
+   {
+    "q": "How are opening balances of a new company usually recorded?",
+    "options": [
+     "With timesheets",
+     "They cannot be recorded",
+     "With an opening journal entry (or import) at the start date",
+     "With POS orders"
+    ],
+    "correct": 2,
+    "level": "Intermediate"
+   },
+   {
+    "q": "A vendor bill with the same vendor reference was already entered. What does Odoo do?",
+    "options": [
+     "Nothing",
+     "Deletes the first",
+     "Pays it twice",
+     "Warns that it may be a duplicate"
+    ],
+    "correct": 3,
+    "level": "Intermediate"
+   },
+   {
+    "q": "What does the Aged Payable report show?",
+    "options": [
+     "Employee hours",
+     "What you owe to each vendor and how overdue it is",
+     "Stock value",
+     "What customers owe"
+    ],
+    "correct": 1,
+    "level": "Beginner"
+   },
+   {
+    "q": "Where are default terms and conditions printed on invoices set?",
+    "options": [
+     "On the product",
+     "On the employee",
+     "On the warehouse",
+     "In the Accounting/Invoicing settings"
+    ],
+    "correct": 3,
+    "level": "Beginner"
+   }
+  ]
+ },
+ {
+  "section": "Project Management",
+  "questions": [
+   {
+    "q": "How do you add a deadline to a task?",
+    "options": [
+     "Change the stage name",
+     "Create a vendor bill",
+     "Set the task's Deadline field",
+     "It is impossible"
+    ],
+    "correct": 2,
+    "level": "Beginner"
+   },
+   {
+    "q": "What is the difference between project stages and task stages?",
+    "options": [
+     "Task stages are for employees",
+     "Project stages track the whole project's lifecycle; task stages track each task",
+     "They are the same",
+     "Project stages are for invoices"
+    ],
+    "correct": 1,
+    "level": "Intermediate"
+   },
+   {
+    "q": "Which chart shows how quickly tasks are being completed over time?",
+    "options": [
+     "Burndown chart",
+     "Balance sheet",
+     "Aged receivable",
+     "Pipeline"
+    ],
+    "correct": 0,
+    "level": "Intermediate"
+   },
+   {
+    "q": "Where does each user organise their own assigned tasks with personal stages?",
+    "options": [
+     "Sales > Pricelists",
+     "My Tasks",
+     "Inventory > Moves",
+     "Accounting > Journals"
+    ],
+    "correct": 1,
+    "level": "Intermediate"
+   },
+   {
+    "q": "What does linking a customer to a project do?",
+    "options": [
+     "Associates the project with that customer (e.g. for sharing and invoicing)",
+     "Creates a warehouse",
+     "Deletes the tasks",
+     "Nothing"
+    ],
+    "correct": 0,
+    "level": "Beginner"
+   },
+   {
+    "q": "Which feature creates new projects quickly from a predefined structure?",
+    "options": [
+     "Scrap",
+     "Pricelists",
+     "Lock dates",
+     "Project templates"
+    ],
+    "correct": 3,
+    "level": "Intermediate"
+   },
+   {
+    "q": "How do you put a task on hold because it waits for the customer?",
+    "options": [
+     "Delete it",
+     "Invoice it",
+     "Change its status (e.g. Changes Requested / Blocked) or move it to a waiting stage",
+     "Archive the project"
+    ],
+    "correct": 2,
+    "level": "Beginner"
+   }
+  ]
+ },
+ {
+  "section": "Human Resources",
+  "questions": [
+   {
+    "q": "What is a Job Position used for?",
+    "options": [
+     "Choosing a warehouse",
+     "Posting invoices",
+     "Describing a role in the company and recruiting for it",
+     "Setting product prices"
+    ],
+    "correct": 2,
+    "level": "Beginner"
+   },
+   {
+    "q": "How do you create a department structure (e.g. Sales under Management)?",
+    "options": [
+     "It is impossible",
+     "Create a warehouse",
+     "Use a pricelist",
+     "Set a Parent Department on the department"
+    ],
+    "correct": 3,
+    "level": "Beginner"
+   },
+   {
+    "q": "How can an employee check in without a kiosk?",
+    "options": [
+     "By creating an invoice",
+     "From the check-in button in the Odoo top bar (systray)",
+     "Through the POS",
+     "They cannot"
+    ],
+    "correct": 1,
+    "level": "Beginner"
+   },
+   {
+    "q": "Which feature records where an employee works each day (office or home)?",
+    "options": [
+     "Pricelists",
+     "Work locations / Homeworking",
+     "Journals",
+     "Routes"
+    ],
+    "correct": 1,
+    "level": "Intermediate"
+   },
+   {
+    "q": "A time off type does not require an allocation. What does it mean?",
+    "options": [
+     "It is only for managers",
+     "Employees can request it without having days allocated first",
+     "It is paid by customers",
+     "It can never be requested"
+    ],
+    "correct": 1,
+    "level": "Intermediate"
+   },
+   {
+    "q": "Which app is used to run periodic employee evaluations?",
+    "options": [
+     "Appraisals",
+     "Expenses",
+     "Purchase",
+     "Point of Sale"
+    ],
+    "correct": 0,
+    "level": "Intermediate"
+   },
+   {
+    "q": "A manager refuses a time off request. What happens?",
+    "options": [
+     "It is approved anyway",
+     "It is paid out",
+     "It is refused and the days are not deducted",
+     "It becomes an expense"
+    ],
+    "correct": 2,
+    "level": "Beginner"
+   }
+  ]
+ },
+ {
+  "section": "Expenses",
+  "questions": [
+   {
+    "q": "Which journal is used when posting an employee's expense?",
+    "options": [
+     "The sales journal",
+     "No journal",
+     "The POS journal",
+     "The expense journal set in the Expenses settings (a purchase journal)"
+    ],
+    "correct": 3,
+    "level": "Intermediate"
+   },
+   {
+    "q": "Can an employee approve their own expense?",
+    "options": [
+     "No — it must be approved by an authorised approver",
+     "Only for large amounts",
+     "Yes, always",
+     "Only on weekends"
+    ],
+    "correct": 0,
+    "level": "Intermediate"
+   },
+   {
+    "q": "What is attached to an expense to justify it?",
+    "options": [
+     "A BoM",
+     "The receipt (image or PDF)",
+     "A timesheet",
+     "A sales order"
+    ],
+    "correct": 1,
+    "level": "Beginner"
+   },
+   {
+    "q": "What status does an expense get right after the employee submits it?",
+    "options": [
+     "Posted",
+     "Submitted (waiting for approval)",
+     "Paid",
+     "Refused"
+    ],
+    "correct": 1,
+    "level": "Beginner"
+   },
+   {
+    "q": "Which expense setting lets reimbursements be paid through the payslip?",
+    "options": [
+     "Routes",
+     "Lock dates",
+     "Reimburse in Payslip (with Payroll)",
+     "Pricelists"
+    ],
+    "correct": 2,
+    "level": "Intermediate"
+   },
+   {
+    "q": "Where is the employee's bank account for reimbursement stored?",
+    "options": [
+     "On the customer invoice",
+     "On the employee (private information)",
+     "On the warehouse",
+     "On the product"
+    ],
+    "correct": 1,
+    "level": "Beginner"
+   }
+  ]
+ },
+ {
+  "section": "Approvals",
+  "questions": [
+   {
+    "q": "Where do you create a new kind of approval (for example 'Laptop request')?",
+    "options": [
+     "Approvals > Configuration > Approval Types",
+     "Sales > Products",
+     "Accounting > Journals",
+     "Inventory > Warehouses"
+    ],
+    "correct": 0,
+    "level": "Beginner"
+   },
+   {
+    "q": "Which request fields can a 'Payment Application' type use?",
+    "options": [
+     "Pricelist and variant",
+     "Amount and partner/payment details",
+     "Warehouse and route",
+     "BoM and work center"
+    ],
+    "correct": 1,
+    "level": "Intermediate"
+   },
+   {
+    "q": "A request needs 2 approvals and has 3 approvers. When is it approved?",
+    "options": [
+     "Only when all 3 approve",
+     "Never",
+     "When any 2 approvers have approved (unless a required approver is still pending)",
+     "Immediately"
+    ],
+    "correct": 2,
+    "level": "Intermediate"
+   },
+   {
+    "q": "After approval, can a Procurement request create a purchase order?",
+    "options": [
+     "Yes, with the product lines, it can generate RFQs",
+     "No, never",
+     "Only a sales order",
+     "Only a payslip"
+    ],
+    "correct": 0,
+    "level": "Intermediate"
+   },
+   {
+    "q": "What status does a request have before it is submitted?",
+    "options": [
+     "Cancelled",
+     "Refused",
+     "Approved",
+     "To Submit"
+    ],
+    "correct": 3,
+    "level": "Beginner"
+   }
+  ]
+ },
+ {
+  "section": "Timesheets",
+  "questions": [
+   {
+    "q": "Which service invoicing policy invoices a fixed quantity agreed in advance regardless of hours?",
+    "options": [
+     "Prepaid / Fixed Price",
+     "Based on Timesheets",
+     "Based on Milestones",
+     "Delivered quantities of goods"
+    ],
+    "correct": 0,
+    "level": "Intermediate"
+   },
+   {
+    "q": "How are timesheets encoded in days converted to hours?",
+    "options": [
+     "Always 10 hours",
+     "Using the product price",
+     "They are not converted",
+     "Using the employee's/company's working hours per day"
+    ],
+    "correct": 3,
+    "level": "Intermediate"
+   },
+   {
+    "q": "Where can employees log time spent on a helpdesk ticket?",
+    "options": [
+     "They cannot",
+     "In the ticket's timesheets (when enabled on the team)",
+     "In the POS",
+     "In the product"
+    ],
+    "correct": 1,
+    "level": "Beginner"
+   },
+   {
+    "q": "What is the main use of timesheets?",
+    "options": [
+     "Recording taxes",
+     "Recording stock",
+     "Recording time spent on projects and tasks",
+     "Recording payments"
+    ],
+    "correct": 2,
+    "level": "Beginner"
+   },
+   {
+    "q": "A task has 10 allocated hours and 12 hours logged. What does Odoo show?",
+    "options": [
+     "Nothing",
+     "The task is deleted",
+     "The task is over the allocated time (more than 100% progress)",
+     "The hours are refused"
+    ],
+    "correct": 2,
+    "level": "Intermediate"
+   },
+   {
+    "q": "Which report compares billable and non-billable time?",
+    "options": [
+     "Stock valuation",
+     "Timesheets reporting grouped by billing type",
+     "Aged payable",
+     "Pipeline"
+    ],
+    "correct": 1,
+    "level": "Beginner"
+   }
+  ]
+ },
+ {
+  "section": "Helpdesk",
+  "questions": [
+   {
+    "q": "What should an agent use to write an internal comment on a ticket that the customer must not see?",
+    "options": [
+     "Send message",
+     "Reply by email",
+     "Rating",
+     "Log note"
+    ],
+    "correct": 3,
+    "level": "Beginner"
+   },
+   {
+    "q": "An email with attachments creates a ticket. Where are the attachments?",
+    "options": [
+     "In the chart of accounts",
+     "In the POS",
+     "Deleted",
+     "Attached to the ticket"
+    ],
+    "correct": 3,
+    "level": "Beginner"
+   },
+   {
+    "q": "How are customers informed automatically when their ticket changes stage?",
+    "options": [
+     "Email templates set on the stages",
+     "Landed costs",
+     "Pricelists",
+     "Journals"
+    ],
+    "correct": 0,
+    "level": "Intermediate"
+   },
+   {
+    "q": "Where can the average customer rating of a team be shown publicly?",
+    "options": [
+     "On the website ratings page (if enabled)",
+     "On the invoice",
+     "It cannot",
+     "In the POS"
+    ],
+    "correct": 0,
+    "level": "Intermediate"
+   },
+   {
+    "q": "Which option creates on-site interventions from tickets?",
+    "options": [
+     "Backorders",
+     "Field Service",
+     "Pricelists",
+     "Expenses"
+    ],
+    "correct": 1,
+    "level": "Intermediate"
+   },
+   {
+    "q": "What decides which email address creates tickets for a team?",
+    "options": [
+     "The warehouse",
+     "The customer's address",
+     "The team's email alias",
+     "The product"
+    ],
+    "correct": 2,
+    "level": "Intermediate"
+   }
+  ]
+ },
+ {
+  "section": "Manufacturing",
+  "questions": [
+   {
+    "q": "What must happen before production can start on an MO?",
+    "options": [
+     "A timesheet must exist",
+     "The customer must sign",
+     "Components must be available (reserved) or consumed",
+     "The invoice must be paid"
+    ],
+    "correct": 2,
+    "level": "Beginner"
+   },
+   {
+    "q": "What does a manufacturing lead time on the product influence?",
+    "options": [
+     "The planned start date of manufacturing orders",
+     "The tax",
+     "The sales price",
+     "The vendor"
+    ],
+    "correct": 0,
+    "level": "Intermediate"
+   },
+   {
+    "q": "Where can a planner plan work orders on work centers over time?",
+    "options": [
+     "The POS",
+     "The pricelist",
+     "The work orders Gantt / planning view",
+     "The CRM pipeline"
+    ],
+    "correct": 2,
+    "level": "Intermediate"
+   },
+   {
+    "q": "A finished product must be tracked by lot. When is the lot entered?",
+    "options": [
+     "Never",
+     "When the invoice is paid",
+     "When recording production on the manufacturing order",
+     "When the product is created"
+    ],
+    "correct": 2,
+    "level": "Intermediate"
+   },
+   {
+    "q": "What does OEE on a work center measure?",
+    "options": [
+     "The number of employees",
+     "Overall Equipment Effectiveness (availability, performance, quality)",
+     "The tax rate",
+     "The sales margin"
+    ],
+    "correct": 1,
+    "level": "Intermediate"
+   },
+   {
+    "q": "Which app manages quality checks during manufacturing?",
+    "options": [
+     "Expenses",
+     "Quality",
+     "Timesheets",
+     "CRM"
+    ],
+    "correct": 1,
+    "level": "Intermediate"
+   },
+   {
+    "q": "A second work center can replace a busy one. Where is this set?",
+    "options": [
+     "It is not possible",
+     "On the vendor",
+     "On the pricelist",
+     "As an alternative work center"
+    ],
+    "correct": 3,
+    "level": "Intermediate"
+   },
+   {
+    "q": "Which document lists the components and quantities for a product?",
+    "options": [
+     "Delivery slip",
+     "Bill of Materials",
+     "Payment term",
+     "Pricelist"
+    ],
+    "correct": 1,
+    "level": "Beginner"
+   },
+   {
+    "q": "A semi-finished product is made first and used in the final product. How is it modelled?",
+    "options": [
+     "A component with its own BoM (sub-assembly)",
+     "A kit only",
+     "A by-product",
+     "A service"
+    ],
+    "correct": 0,
+    "level": "Beginner"
+   }
+  ]
+ }
+]

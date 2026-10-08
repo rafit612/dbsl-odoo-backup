@@ -1,0 +1,75 @@
+<!-- source: https://aistudio.google.com/docs/models/deep-research-preview-04-2026.md -->
+
+# Deep Research preview
+
+A powerful agentic researcher designed for autonomous, multi-step investigations
+that synthesize complex information into comprehensive, cited reports. This
+model supports collaborative planning, visualization, MCP servers, and File
+Search. It comes in two versions: Deep Research for speed and efficiency, and
+Deep Research Max for maximum comprehensiveness.
+
+## Documentation  {% id="documentation" %}
+
+Visit the [Deep Research](/docs/deep-research) page for full coverage
+of features and capabilities.
+
+## deep-research-preview-04-2026  {% id="deep-research-preview-04-2026" %}
+
+{% table variant="model" %}
+  * Property
+  * Description
+
+  ---
+
+  *     {% section class="model-property" %}
+  {% icon name="id_card" /%}Agent code
+
+    {% /section %}
+
+  * **Interactions API**
+    `deep-research-preview-04-2026`
+
+  ---
+
+  *     {% section class="model-property" %}
+  {% icon name="save" /%}Supported data types
+
+    {% /section %}
+
+  * **Input**
+    Text, Image, PDF, Audio, Video
+    **Output**
+    Text (Cited Reports), Images
+
+  ---
+
+  *     {% section class="model-property" %}
+  {% icon name="token_auto" /%}Token limits[[*]](/docs/tokens)
+
+    {% /section %}
+
+  * **Input context window**
+    1,048,576
+    **Output token limit**
+    65,536
+
+  ---
+
+  *     {% section class="model-property" %}
+  {% icon name="123" /%}Versions
+
+    {% /section %}
+
+  * Read the [model version patterns](/docs/models#model-versions) for more details.
+    Preview: `deep-research-preview-04-2026`
+    Max: `deep-research-max-preview-04-2026`
+
+  ---
+
+  *     {% section class="model-property" %}
+  {% icon name="calendar_month" /%}Latest update
+
+    {% /section %}
+
+  * April 2026
+{% /table %}

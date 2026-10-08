@@ -1,0 +1,13 @@
+<!-- source: https://elevenlabs.io/docs/help-center/product/studio/studio/how-do-i-add-chapters-to-a-studio-project.md -->
+
+> This is a page from the ElevenLabs documentation. For a complete page index, fetch https://elevenlabs.io/docs/llms.txt. For the full documentation in a single file, fetch https://elevenlabs.io/docs/llms-full.txt.
+
+# How do I add chapters to a Studio project?
+
+The **Chapters** sidebar is available in Audio projects. When you import a document that contains chapters, Studio detects them automatically.
+
+Select the **Chapters** tab to open the sidebar.
+
+![Chapters sidebar in a Studio Audio project](https://fdr-prod-docs-files-public.s3.us-east-1.amazonaws.com/elevenlabs.docs.buildwithfern.com/6f636820458f31c4388e8e6f5ce5433fba73340fc4e8712f0ec818f5966365d9/assets/images/product-guides/studio/studio-chapters.webp?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=AKIA6KXJSKKNFOCF7G4B%2F20261003%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20261003T095742Z&X-Amz-Expires=604800&X-Amz-Signature=36645c9612c623dea8c07716bb26e186518fc737657e81c0a01796d51df01603&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject)
+
+Select **+** to add a chapter. Use **Chapter actions** to rename or remove a chapter. Drag chapters to reorder them.

@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<odoo noupdate="0">
-    <!-- Link payment method to provider -->
-    <record id="payment_provider_shurjopay" model="payment.provider">
-        <field name="payment_method_ids" eval="[(4, ref('payment_method_shurjopay'))]"/>
-    </record>
-</odoo>

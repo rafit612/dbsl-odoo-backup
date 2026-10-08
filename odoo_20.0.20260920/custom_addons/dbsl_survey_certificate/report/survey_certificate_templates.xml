@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="certification_report_view_general_recognition"
+              inherit_id="survey.certification_report_view_general">
+        <xpath expr="//div[contains(@t-attf-class, 'o_certification_container')]" position="attributes">
+            <attribute name="t-if">layout_template != 'recognition'</attribute>
+        </xpath>
+        <xpath expr="//div[contains(@t-attf-class, 'o_certification_container')]" position="after">
+            <div t-if="layout_template == 'recognition'" class="o_recognition_certificate">
+                <t t-set="survey" t-value="user_input.survey_id.sudo()"/>
+                <t t-set="company" t-value="user_input.create_uid.sudo().company_id"/>
+                <div class="o_recognition_frame_outer"/>
+                <div class="o_recognition_frame_inner"/>
+                <div class="o_recognition_corner o_recognition_corner_tl"/>
+                <div class="o_recognition_corner o_recognition_corner_tr"/>
+                <div class="o_recognition_corner o_recognition_corner_bl"/>
+                <div class="o_recognition_corner o_recognition_corner_br"/>
+                <div class="o_recognition_seal"><div/></div>
+
+                <table class="o_recognition_header">
+                    <tr>
+                        <td class="o_recognition_logo_left">
+                            <img t-if="survey.recognition_logo_left" t-att-src="image_data_uri(survey.recognition_logo_left)" alt=""/>
+                            <img t-elif="company.logo" t-att-src="image_data_uri(company.logo)" alt=""/>
+                        </td>
+                        <td class="o_recognition_logo_center">
+                            <img t-if="survey.recognition_logo_center" t-att-src="image_data_uri(survey.recognition_logo_center)" alt=""/>
+                            <div t-if="survey.recognition_logo_center_small" class="o_recognition_logo_small">
+                                <img t-att-src="image_data_uri(survey.recognition_logo_center_small)" alt=""/>
+                            </div>
+                        </td>
+                        <td class="o_recognition_logo_right">
+                            <img t-if="survey.recognition_logo_right" t-att-src="image_data_uri(survey.recognition_logo_right)" alt=""/>
+                            <div t-if="survey.recognition_logo_right_caption" class="o_recognition_caption"
+                                 t-field="survey.recognition_logo_right_caption"/>
+                        </td>
+                    </tr>
+                </table>
+
+                <div class="o_recognition_main">
+                    <div class="o_recognition_heading" t-out="survey.recognition_heading or 'Certificate of Recognition'">Certificate of Recognition</div>
+                    <div class="o_recognition_rule"/>
+                    <div class="o_recognition_presented">This certificate is proudly presented to</div>
+                    <div class="o_recognition_name" t-out="user_input.partner_id.name or user_input.nickname or user_input.email or ''">Demo Certified Name</div>
+                    <div class="o_recognition_role" t-out="survey.recognition_role or survey.display_name">Certified Functional Consultant</div>
+                    <div t-if="survey.recognition_body" class="o_recognition_body" t-field="survey.recognition_body"/>
+                    <div class="o_recognition_issuer">
+                        <t t-if="survey.recognition_issuer" t-out="survey.recognition_issuer"/>
+                        <t t-else="">Issued by <t t-out="company.name"/></t>
+                    </div>
+                    <div t-if="survey.recognition_issuer_note" class="o_recognition_issuer_note"
+                         t-out="survey.recognition_issuer_note"/>
+                    <div t-if="survey.recognition_badge" class="o_recognition_badges">
+                        <span t-if="survey.recognition_badge" class="o_recognition_pill o_recognition_pill_badge"><span t-out="survey.recognition_badge"/></span>
+                    </div>
+                </div>
+
+                <div class="o_recognition_bottom_rule"/>
+                <table class="o_recognition_bottom">
+                    <tr>
+                        <td class="o_recognition_meta">
+                            <t t-if="user_input.scoring_success">
+                                <div class="o_recognition_meta_label">Certificate No.</div>
+                                <div class="o_recognition_meta_value" t-out="str(user_input.id).rjust(10, '0')">0000000010</div>
+                            </t>
+                            <div t-else="" class="o_recognition_failed">Certification failed</div>
+                        </td>
+                        <td class="o_recognition_meta">
+                            <div class="o_recognition_meta_label">Issued</div>
+                            <div class="o_recognition_meta_value" t-field="user_input.create_date"
+                                 t-options='{"widget": "date", "format": "dd MMMM yyyy"}'>04 October 2026</div>
+                        </td>
+                        <td class="o_recognition_meta">
+                            <t t-if="survey.recognition_validity">
+                                <div class="o_recognition_meta_label">Valid Till</div>
+                                <div class="o_recognition_meta_value" t-out="survey.recognition_validity">2030</div>
+                            </t>
+                        </td>
+                        <td class="o_recognition_signature">
+                            <div class="o_recognition_signature_image">
+                                <img t-if="survey.recognition_signature" t-att-src="image_data_uri(survey.recognition_signature)" alt=""/>
+                            </div>
+                            <div class="o_recognition_signature_line"/>
+                            <div t-if="survey.recognition_signer_name" class="o_recognition_signer"
+                                 t-out="survey.recognition_signer_name"/>
+                            <div t-if="survey.recognition_signer_title" class="o_recognition_signer_title"
+                                 t-out="survey.recognition_signer_title"/>
+                            <div class="o_recognition_signer_title"
+                                 t-out="survey.recognition_signer_company or company.name"/>
+                        </td>
+                    </tr>
+                </table>
+                <div t-if="survey.recognition_footer" class="o_recognition_footer" t-out="survey.recognition_footer"/>
+            </div>
+        </xpath>
+    </template>
+</odoo>

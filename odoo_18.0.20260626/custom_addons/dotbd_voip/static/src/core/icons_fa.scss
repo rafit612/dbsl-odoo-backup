@@ -1,0 +1,59 @@
+// Odoo 19 has no ligature icon font: draw the module's data-icon names with FontAwesome.
+i.oi[data-icon]::before {
+    font-family: FontAwesome;
+    font-style: normal;
+    font-weight: normal;
+}
+i.oi[data-icon="add"]::before { content: "\f067"; }
+i.oi[data-icon="backspace"]::before { content: "\f177"; }
+i.oi[data-icon="badge"]::before { content: "\f2c1"; }
+i.oi[data-icon="block"]::before { content: "\f05e"; }
+i.oi[data-icon="chat_bubble"]::before { content: "\f075"; }
+i.oi[data-icon="check"]::before { content: "\f00c"; }
+i.oi[data-icon="checklist"]::before { content: "\f0ae"; }
+i.oi[data-icon="chevron_left"]::before { content: "\f053"; }
+i.oi[data-icon="circle"]::before { content: "\f111"; }
+i.oi[data-icon="close"]::before { content: "\f00d"; }
+i.oi[data-icon="contact_page"]::before { content: "\f2b9"; }
+i.oi[data-icon="delete"]::before { content: "\f1f8"; }
+i.oi[data-icon="description"]::before { content: "\f0f6"; }
+i.oi[data-icon="download"]::before { content: "\f019"; }
+i.oi[data-icon="east"]::before { content: "\f061"; }
+i.oi[data-icon="edit"]::before { content: "\f040"; }
+i.oi[data-icon="event_available"]::before { content: "\f274"; }
+i.oi[data-icon="expand_less"]::before { content: "\f077"; }
+i.oi[data-icon="expand_more"]::before { content: "\f078"; }
+i.oi[data-icon="fast_forward"]::before { content: "\f04e"; }
+i.oi[data-icon="fast_rewind"]::before { content: "\f04a"; }
+i.oi[data-icon="forum"]::before { content: "\f086"; }
+i.oi[data-icon="grid_view"]::before { content: "\f00a"; }
+i.oi[data-icon="group"]::before { content: "\f0c0"; }
+i.oi[data-icon="headphones"]::before { content: "\f025"; }
+i.oi[data-icon="history"]::before { content: "\f1da"; }
+i.oi[data-icon="mail"]::before { content: "\f0e0"; }
+i.oi[data-icon="mic"]::before { content: "\f130"; }
+i.oi[data-icon="mic_off"]::before { content: "\f131"; }
+i.oi[data-icon="north_east"]::before { content: "\f062"; }
+i.oi[data-icon="notifications"]::before { content: "\f0f3"; }
+i.oi[data-icon="notifications_off"]::before { content: "\f1f6"; }
+i.oi[data-icon="pause"]::before { content: "\f04c"; }
+i.oi[data-icon="person"]::before { content: "\f007"; }
+i.oi[data-icon="person_add"]::before { content: "\f234"; }
+i.oi[data-icon="phone"]::before { content: "\f095"; }
+i.oi[data-icon="phone_in_talk"]::before { content: "\f2a0"; }
+i.oi[data-icon="play_arrow"]::before { content: "\f04b"; }
+i.oi[data-icon="public"]::before { content: "\f0ac"; }
+i.oi[data-icon="refresh"]::before { content: "\f021"; }
+i.oi[data-icon="schedule"]::before { content: "\f017"; }
+i.oi[data-icon="search"]::before { content: "\f002"; }
+i.oi[data-icon="send"]::before { content: "\f1d8"; }
+i.oi[data-icon="share"]::before { content: "\f064"; }
+i.oi[data-icon="shopping_cart"]::before { content: "\f07a"; }
+i.oi[data-icon="smartphone"]::before { content: "\f10b"; }
+i.oi[data-icon="sms"]::before { content: "\f27a"; }
+i.oi[data-icon="south_west"]::before { content: "\f063"; }
+i.oi[data-icon="star"]::before { content: "\f005"; }
+i.oi[data-icon="stop"]::before { content: "\f04d"; }
+i.oi[data-icon="support"]::before { content: "\f1cd"; }
+i.oi[data-icon="translate"]::before { content: "\f1ab"; }
+i.oi[data-icon="undo"]::before { content: "\f0e2"; }

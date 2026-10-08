@@ -134,8 +134,14 @@ class KormiPush(models.AbstractModel):
 
     # ── Sending ─────────────────────────────────────────────────────────────
 
-    def send(self, tokens, title, body, data=None):
+    def send(self, tokens, title, body, data=None, data_only=False, ttl=None):
         """Deliver one notification to [tokens]. Returns (sent, dead tokens).
+
+        [data_only] sends no visible notification, only [data], so the app
+        itself decides what to show — an incoming call rings full screen
+        instead of arriving as a silent line in the tray. [ttl] (seconds)
+        drops a message Firebase could not deliver in time: a call that rang
+        a minute ago is no use to a phone that just came back online.
 
         Never raises. A company with no Firebase project, an expired key or a
         network that is down must not stop the notification being stored, or
@@ -160,13 +166,12 @@ class KormiPush(models.AbstractModel):
         # have tens of devices, not thousands, and this runs in a cron rather
         # than in the request that approved the leave.
         for token in tokens:
-            message = {
-                'message': {
-                    'token': token,
-                    'notification': {'title': title, 'body': body},
-                    'android': {'priority': 'high'},
-                },
-            }
+            android = {'priority': 'high'}
+            if ttl:
+                android['ttl'] = '%ds' % int(ttl)
+            message = {'message': {'token': token, 'android': android}}
+            if not data_only:
+                message['message']['notification'] = {'title': title, 'body': body}
             if data:
                 # FCM requires every data value to be a string.
                 message['message']['data'] = {

@@ -1,9 +1,0 @@
-<odoo>
-    <templates>
-        <t t-extend="WebClient">
-            <t t-jquery=".o_main_content" t-operation="after">
-                <t t-call="messenger.MessengerDiscussIntegration"/>
-            </t>
-        </t>
-    </templates>
-</odoo>

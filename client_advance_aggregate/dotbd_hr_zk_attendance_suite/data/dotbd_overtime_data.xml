@@ -1,0 +1,224 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+
+        <!--
+        ═══════════════════════════════════════════════════════════════════
+        PREDEFINED HOURLY WORK RULES
+        noupdate="1": installed once; the administrator may edit every
+        value and a module upgrade will not overwrite the changes.
+
+          Normal day, up to 8 h a day and 40 h a week   Regular    1.0x
+          Over 8 h a day or over 40 h a week            Overtime   1.5x
+          Employee rest day                             Rest day   2.0x
+          Public holiday                                Holiday    2.0x
+
+        "Maximum Rate": when two rules cover the same hour, the hour is
+        paid once at the higher rate.
+        ═══════════════════════════════════════════════════════════════════
+        -->
+        <record id="dotbd_overtime_ruleset_hourly" model="hr.attendance.overtime.ruleset">
+            <field name="name">Hourly Work Rules</field>
+            <field name="company_id" eval="False"/>
+            <field name="country_id" eval="False"/>
+            <field name="rate_combination_mode">max</field>
+        </record>
+
+        <record id="dotbd_overtime_rule_daily" model="hr.attendance.overtime.rule">
+            <field name="name">Daily overtime</field>
+            <field name="sequence">10</field>
+            <field name="ruleset_id" ref="dotbd_overtime_ruleset_hourly"/>
+            <field name="base_off">quantity</field>
+            <field name="quantity_period">day</field>
+            <field name="expected_hours_from_contract" eval="False"/>
+            <field name="expected_hours">8</field>
+            <field name="paid" eval="True"/>
+            <field name="amount_rate">1.5</field>
+        </record>
+        <record id="dotbd_overtime_rule_weekly" model="hr.attendance.overtime.rule">
+            <field name="name">Weekly overtime</field>
+            <field name="sequence">20</field>
+            <field name="ruleset_id" ref="dotbd_overtime_ruleset_hourly"/>
+            <field name="base_off">quantity</field>
+            <field name="quantity_period">week</field>
+            <field name="expected_hours_from_contract" eval="False"/>
+            <field name="expected_hours">40</field>
+            <field name="dotbd_regular_hours_only" eval="True"/>
+            <field name="paid" eval="True"/>
+            <field name="amount_rate">1.5</field>
+        </record>
+        <record id="dotbd_overtime_rule_rest_day" model="hr.attendance.overtime.rule">
+            <field name="name">Rest-day work</field>
+            <field name="sequence">30</field>
+            <field name="ruleset_id" ref="dotbd_overtime_ruleset_hourly"/>
+            <field name="base_off">timing</field>
+            <field name="timing_type">non_work_days</field>
+            <field name="timing_start">0</field>
+            <field name="timing_stop">24</field>
+            <field name="paid" eval="True"/>
+            <field name="amount_rate">2.0</field>
+        </record>
+        <record id="dotbd_overtime_rule_holiday" model="hr.attendance.overtime.rule">
+            <field name="name">Public-holiday work</field>
+            <field name="sequence">40</field>
+            <field name="ruleset_id" ref="dotbd_overtime_ruleset_hourly"/>
+            <field name="base_off">timing</field>
+            <field name="timing_type">dotbd_public_holiday</field>
+            <field name="timing_start">0</field>
+            <field name="timing_stop">24</field>
+            <field name="paid" eval="True"/>
+            <field name="amount_rate">2.0</field>
+        </record>
+
+        <!--
+        ═══════════════════════════════════════════════════════════════════
+        PREDEFINED SALARY STRUCTURE: HOURLY + OVERTIME
+        The basic line pays regular hours x hourly rate. Each overtime
+        component pays approved hours x hourly rate x multiplier.
+        Add allowances, deductions and fines to it as needed.
+        ═══════════════════════════════════════════════════════════════════
+        -->
+        <record id="tmpl_hourly_overtime" model="dotbd.salary.template">
+            <field name="name">Hourly + Overtime</field>
+            <field name="template_type">general</field>
+            <field name="wage_type">hourly</field>
+            <field name="note">
+Hourly-paid staff. The contract wage is the rate for one hour.
+Regular Hours = regular hours worked x hourly rate.
+Overtime, Rest-Day Overtime and Holiday Overtime = approved hours x hourly rate x multiplier.
+Multipliers come from DotBD Payroll > Overtime > Overtime Rules and Rates by Location.
+            </field>
+        </record>
+        <record id="tmpl_hourly_overtime_ot" model="dotbd.salary.component">
+            <field name="template_id" ref="tmpl_hourly_overtime"/>
+            <field name="sequence">510</field>
+            <field name="name">Overtime</field>
+            <field name="code">OT</field>
+            <field name="component_type">earning</field>
+            <field name="calculation_type">overtime</field>
+            <field name="ot_type">overtime</field>
+        </record>
+        <record id="tmpl_hourly_overtime_rdot" model="dotbd.salary.component">
+            <field name="template_id" ref="tmpl_hourly_overtime"/>
+            <field name="sequence">520</field>
+            <field name="name">Rest-Day Overtime</field>
+            <field name="code">RDOT</field>
+            <field name="component_type">earning</field>
+            <field name="calculation_type">overtime</field>
+            <field name="ot_type">rest_day</field>
+        </record>
+        <record id="tmpl_hourly_overtime_hot" model="dotbd.salary.component">
+            <field name="template_id" ref="tmpl_hourly_overtime"/>
+            <field name="sequence">530</field>
+            <field name="name">Holiday Overtime</field>
+            <field name="code">HOT</field>
+            <field name="component_type">earning</field>
+            <field name="calculation_type">overtime</field>
+            <field name="ot_type">holiday</field>
+        </record>
+        <record id="tmpl_hourly_overtime_loc" model="dotbd.salary.component">
+            <field name="template_id" ref="tmpl_hourly_overtime"/>
+            <field name="sequence">540</field>
+            <field name="name">Location Allowance</field>
+            <field name="code">LOC</field>
+            <field name="component_type">earning</field>
+            <field name="calculation_type">location_allowance</field>
+        </record>
+
+        <!--
+        ═══════════════════════════════════════════════════════════════════
+        PREDEFINED SALARY STRUCTURE: JAMAICA, HOURLY + OVERTIME
+        Employee statutory deductions, as a percentage of gross earnings:
+          NIS            3 %
+          NHT            2 %
+          Education Tax  2.25 % of (gross less NIS) = 2.1825 % of gross
+        NOT included: PAYE income tax (depends on the annual threshold) and
+        the NIS annual ceiling. Rates change: verify them with Tax
+        Administration Jamaica before processing payroll.
+        ═══════════════════════════════════════════════════════════════════
+        -->
+        <record id="tmpl_jamaica_hourly_overtime" model="dotbd.salary.template">
+            <field name="name">Jamaica — Hourly + Overtime</field>
+            <field name="template_type">jamaica</field>
+            <field name="wage_type">hourly</field>
+            <field name="note">
+Hourly-paid staff in Jamaica. The contract wage is the rate for one hour.
+Regular Hours = regular hours worked x hourly rate.
+Overtime, Rest-Day Overtime and Holiday Overtime = approved hours x hourly rate x multiplier.
+
+Employee statutory deductions are a percentage of gross earnings:
+NIS 3%, NHT 2%, Education Tax 2.25% of (gross less NIS), entered as 2.1825% of gross.
+
+Not included, add or handle separately:
+- PAYE income tax (25% / 30% above the annual threshold).
+- The NIS annual ceiling on insurable earnings.
+- Employer contributions (NIS, NHT, Education Tax, HEART).
+
+Rates change. Verify them with Tax Administration Jamaica before processing payroll.
+            </field>
+        </record>
+        <record id="tmpl_jamaica_ot" model="dotbd.salary.component">
+            <field name="template_id" ref="tmpl_jamaica_hourly_overtime"/>
+            <field name="sequence">510</field>
+            <field name="name">Overtime</field>
+            <field name="code">OT</field>
+            <field name="component_type">earning</field>
+            <field name="calculation_type">overtime</field>
+            <field name="ot_type">overtime</field>
+        </record>
+        <record id="tmpl_jamaica_rdot" model="dotbd.salary.component">
+            <field name="template_id" ref="tmpl_jamaica_hourly_overtime"/>
+            <field name="sequence">520</field>
+            <field name="name">Rest-Day Overtime</field>
+            <field name="code">RDOT</field>
+            <field name="component_type">earning</field>
+            <field name="calculation_type">overtime</field>
+            <field name="ot_type">rest_day</field>
+        </record>
+        <record id="tmpl_jamaica_hot" model="dotbd.salary.component">
+            <field name="template_id" ref="tmpl_jamaica_hourly_overtime"/>
+            <field name="sequence">530</field>
+            <field name="name">Holiday Overtime</field>
+            <field name="code">HOT</field>
+            <field name="component_type">earning</field>
+            <field name="calculation_type">overtime</field>
+            <field name="ot_type">holiday</field>
+        </record>
+        <record id="tmpl_jamaica_loc" model="dotbd.salary.component">
+            <field name="template_id" ref="tmpl_jamaica_hourly_overtime"/>
+            <field name="sequence">540</field>
+            <field name="name">Location Allowance</field>
+            <field name="code">LOC</field>
+            <field name="component_type">earning</field>
+            <field name="calculation_type">location_allowance</field>
+        </record>
+        <record id="tmpl_jamaica_nis" model="dotbd.salary.component">
+            <field name="template_id" ref="tmpl_jamaica_hourly_overtime"/>
+            <field name="sequence">600</field>
+            <field name="name">NIS (3%)</field>
+            <field name="code">NIS</field>
+            <field name="component_type">deduction</field>
+            <field name="calculation_type">percentage_gross</field>
+            <field name="percentage">3.0</field>
+        </record>
+        <record id="tmpl_jamaica_nht" model="dotbd.salary.component">
+            <field name="template_id" ref="tmpl_jamaica_hourly_overtime"/>
+            <field name="sequence">610</field>
+            <field name="name">NHT (2%)</field>
+            <field name="code">NHT</field>
+            <field name="component_type">deduction</field>
+            <field name="calculation_type">percentage_gross</field>
+            <field name="percentage">2.0</field>
+        </record>
+        <record id="tmpl_jamaica_edtax" model="dotbd.salary.component">
+            <field name="template_id" ref="tmpl_jamaica_hourly_overtime"/>
+            <field name="sequence">620</field>
+            <field name="name">Education Tax (2.25% of gross less NIS)</field>
+            <field name="code">EDTAX</field>
+            <field name="component_type">deduction</field>
+            <field name="calculation_type">percentage_gross</field>
+            <field name="percentage">2.1825</field>
+        </record>
+
+    </data>
+</odoo>

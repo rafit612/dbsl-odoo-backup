@@ -1,5 +1,0 @@
-id,name,model_id,group_id/id,operation,domain
-access_hr_employee_education_line_user,hr.employee.education.line.user,hr.employee.education.line,hr.group_hr_user,crud,
-access_hr_employee_previous_job_user,hr.employee.previous.job.user,hr.employee.previous.job,hr.group_hr_user,crud,
-access_hr_employee_nominee_user,hr.employee.nominee.user,hr.employee.nominee,hr.group_hr_user,crud,
-access_hr_employee_reference_user,hr.employee.reference.user,hr.employee.reference,hr.group_hr_user,crud,

@@ -1,7 +1,0 @@
-id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
-access_payment_provider_aamarpay,payment.provider.aamarpay,payment.model_payment_provider,base.group_user,1,0,0,0
-access_payment_transaction_aamarpay,payment.transaction.aamarpay,payment.model_payment_transaction,base.group_user,1,0,0,0
-access_aamarpay_transaction_search_user,aamarpay.transaction.search.user,model_aamarpay_transaction_search,base.group_user,1,1,1,0
-access_aamarpay_transaction_search_manager,aamarpay.transaction.search.manager,model_aamarpay_transaction_search,account.group_account_manager,1,1,1,1
-access_aamarpay_ipn_log_user,aamarpay.ipn.log.user,model_aamarpay_ipn_log,base.group_user,1,1,1,0
-access_aamarpay_ipn_log_manager,aamarpay.ipn.log.manager,model_aamarpay_ipn_log,account.group_account_manager,1,1,1,1
