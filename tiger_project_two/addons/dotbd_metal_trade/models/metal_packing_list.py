@@ -724,6 +724,10 @@ class MetalPackingListLine(models.Model):
             line.lot_id = line.move_line_id.lot_id
             if line.lot_id and line.packing_id.shipment_id and not line.lot_id.mt_shipment_id:
                 line.lot_id.mt_shipment_id = line.packing_id.shipment_id
+            if line.lot_id and not line.lot_id.mt_packing_id:
+                line.lot_id.mt_packing_id = line.packing_id
+            if line.lot_id and line.purchase_order_id and not line.lot_id.mt_purchase_id:
+                line.lot_id.mt_purchase_id = line.purchase_order_id
 
 
 class StockMoveLine(models.Model):

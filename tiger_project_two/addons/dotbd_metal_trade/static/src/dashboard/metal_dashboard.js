@@ -292,6 +292,24 @@ export class MetalDashboard extends Component {
         return cur.position === "before" ? `${cur.symbol} ${text}` : `${text} ${cur.symbol}`;
     }
     has(section) { return this.state.data?.can?.[section]; }
+    get operations() {
+        return this.state.data?.ops || {links: [], status: [], forms: [], origins: [], desk: []};
+    }
+    get hasOperations() {
+        const ops = this.operations;
+        return [ops.links, ops.status, ops.forms, ops.origins, ops.desk].some((items) => items?.length);
+    }
+    operationProgress(value, total) {
+        return total ? Math.min(100, Math.max(0, Number(value || 0) / Number(total) * 100)) : 0;
+    }
+    originProgress(origin, row) {
+        const maximum = Math.max(0, ...(origin.rows || []).map((item) => Number(item.kg || 0)));
+        return this.operationProgress(row.kg, maximum);
+    }
+    openOperation(target, recordId = false) {
+        return this.run(async () => this.action.doAction(
+            await this.orm.call("metal.dashboard", "open_operation", [target, this.payload, recordId])));
+    }
     open(target) {
         return this.run(async () => this.action.doAction(
             await this.orm.call("metal.dashboard", "open_records", [target, this.payload])));

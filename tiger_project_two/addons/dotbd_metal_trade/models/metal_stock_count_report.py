@@ -76,7 +76,7 @@ class MetalStockCountReport(models.Model):
         'stock.move.line': ['product_id', 'location_id', 'location_dest_id', 'lot_id', 'quantity_product_uom',
                             'mt_count_qty', 'mt_count_uom_id', 'state', 'company_id'],
         'stock.location': ['usage', 'warehouse_id', 'company_id'],
-        'stock.lot': ['mt_lc_id'],
+        'stock.lot': ['mt_lc_id', 'mt_shipment_id', 'mt_packing_id', 'mt_purchase_id'],
         'product.product': ['product_tmpl_id'],
         'product.template': ['categ_id'],
         'metal.count.adjustment': ['product_id', 'location_id', 'lot_id', 'count_qty', 'count_uom_id', 'state'],
@@ -89,6 +89,9 @@ class MetalStockCountReport(models.Model):
     warehouse_id = fields.Many2one('stock.warehouse', readonly=True)
     lot_id = fields.Many2one('stock.lot', 'Lot', readonly=True)
     lc_id = fields.Many2one('metal.lc', 'Letter of Credit', readonly=True)
+    shipment_id = fields.Many2one('metal.lc.shipment', 'Shipment', readonly=True)
+    packing_id = fields.Many2one('metal.packing.list', 'Shipping List', readonly=True)
+    purchase_id = fields.Many2one('purchase.order', 'Purchase Order', readonly=True)
     company_id = fields.Many2one('res.company', readonly=True)
     count_uom_id = fields.Many2one('uom.uom', 'Form', readonly=True, help="Empty = loose weight")
     weight_qty = fields.Float('Weight', digits='Product Unit', readonly=True, aggregator='sum')
@@ -101,7 +104,8 @@ class MetalStockCountReport(models.Model):
             CREATE OR REPLACE VIEW %s AS (
                 SELECT row_number() OVER (ORDER BY x.product_id, x.location_id, x.lot_id, x.count_uom_id) AS id,
                        x.product_id, pp.product_tmpl_id, pt.categ_id, x.location_id, loc.warehouse_id,
-                       x.lot_id, lot.mt_lc_id AS lc_id, loc.company_id, x.count_uom_id,
+                       x.lot_id, lot.mt_lc_id AS lc_id, lot.mt_shipment_id AS shipment_id, lot.mt_packing_id AS packing_id,
+                       lot.mt_purchase_id AS purchase_id, loc.company_id, x.count_uom_id,
                        SUM(x.weight) AS weight_qty, SUM(x.cnt) AS count_qty
                   FROM (
                         SELECT ml.product_id, ml.location_dest_id AS location_id, ml.lot_id, ml.mt_count_uom_id AS count_uom_id,
@@ -125,7 +129,8 @@ class MetalStockCountReport(models.Model):
                   JOIN stock_location loc ON loc.id = x.location_id
              LEFT JOIN stock_lot lot ON lot.id = x.lot_id
               GROUP BY x.product_id, pp.product_tmpl_id, pt.categ_id, x.location_id, loc.warehouse_id,
-                       x.lot_id, lot.mt_lc_id, loc.company_id, x.count_uom_id
+                       x.lot_id, lot.mt_lc_id, lot.mt_shipment_id, lot.mt_packing_id, lot.mt_purchase_id,
+                       loc.company_id, x.count_uom_id
                 HAVING ROUND(SUM(x.weight)::numeric, 4) <> 0 OR ROUND(SUM(x.cnt)::numeric, 4) <> 0
             )""", SQL.identifier(self._table)))
 

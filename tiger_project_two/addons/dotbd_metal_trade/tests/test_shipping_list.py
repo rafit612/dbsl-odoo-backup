@@ -1,6 +1,6 @@
 import re
 
-from odoo import Command
+from odoo import Command, fields
 from odoo.exceptions import UserError, ValidationError
 from odoo.tests import Form, tagged
 
@@ -132,6 +132,15 @@ class TestShippingList(MetalTradeCommon):
         lots = self.env['stock.lot'].search([('mt_lc_id', '=', self.lc.id)])
         self.assertEqual(sorted(lots.mapped('name')), ['%s.01' % prefix, '%s.02' % prefix, '%s.03' % prefix])
         self.assertEqual(set(lots.mapped('mt_shipment_id')), {packing.shipment_id})
+        # every coil knows its order and list, so the stock groups by them
+        self.assertEqual((lots.mt_purchase_id, lots.mt_packing_id), (self.po1, packing))
+        groups = self.env['stock.quant']._read_group(
+            [('lot_id', 'in', lots.ids), ('location_id.usage', '=', 'internal')],
+            ['mt_purchase_id', 'mt_packing_id', 'mt_shipment_id', 'mt_lc_id'], ['quantity:sum'])
+        self.assertEqual(groups, [(self.po1, packing, packing.shipment_id, self.lc, 6600.0)])
+        report = self.env['metal.stock.count.report']._read_group(
+            [('lot_id', 'in', lots.ids)], ['packing_id', 'purchase_id'], ['weight_qty:sum'])
+        self.assertEqual(report, [(packing, self.po1, 6600.0)])
         # a shipment was made for the LC, with the B/L and one line per order line
         self.assertEqual((packing.shipment_id.lc_id, packing.shipment_id.bl_number), (self.lc, 'BL-5521'))
         self.assertEqual(sorted(packing.shipment_id.line_ids.mapped('qty')), [600.0, 6000.0])
@@ -503,6 +512,27 @@ class TestShippingListPayments(MetalTradeCommon):
             'currency_id': self.company.currency_id.id, 'amount': 1000.0})
         with self.assertRaises(ValidationError):
             packing.lc_id = other
+
+    def test_the_cost_of_a_product_on_a_date_is_shown_coil_by_coil(self):
+        packing = self._billed()
+        self._pay(packing, 'lc', 3000000.0, rate=1.25)  # paid in full: the cost goes into the coils
+        lots = packing.line_ids.lot_id
+        history = self.env['metal.cost.history'].create({'product_tmpl_id': self.coil.product_tmpl_id.id})
+        self.assertEqual(set(history.line_ids.lot_id.ids), set(lots.ids))
+        line = history.line_ids[0]
+        self.assertEqual((line.lc_id, line.purchase_id, line.shipment_id, line.packing_id),
+                         (self.lc, packing.goods_ids.purchase_id, packing.shipment_id, packing))
+        self.assertAlmostEqual(history.total_qty, 10000.0)
+        self.assertAlmostEqual(history.total_value, sum(lots.mapped('total_value')), places=2)
+        self.assertAlmostEqual(history.avg_cost, 375.0, places=2)  # 3,000,000 at 1.25 over 10,000 kg
+        # the day before the goods came, there was nothing
+        history.date = fields.Date.subtract(fields.Date.context_today(history), days=1)
+        history.action_refresh()
+        self.assertFalse(history.line_ids)
+        grouped = history.action_group_lines()
+        self.assertEqual(grouped['res_model'], 'metal.cost.history.line')
+        action = self.coil.product_tmpl_id.action_mt_cost_history()
+        self.assertEqual(action['res_model'], 'metal.cost.history')
 
     def test_the_bill_follows_the_goods_sent_and_not_the_receipt(self):
         packing = self._received()

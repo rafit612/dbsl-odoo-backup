@@ -105,6 +105,72 @@
 
     <div class="mtd-error" role="alert" t-if="state.error"><i class="fa fa-exclamation-circle"/> <t t-esc="state.error"/></div>
 
+    <!-- ================================================= operations -->
+    <section t-if="state.data and hasOperations" class="o_md_ops" aria-labelledby="o_md_ops_title">
+        <div class="o_md_ops_heading">
+            <div><span class="mtd-eyebrow">WORKFLOW</span><h2 id="o_md_ops_title">Operations</h2></div>
+        </div>
+
+        <div t-if="operations.links.length" class="o_md_ops_links" aria-label="Quick actions">
+            <button t-foreach="operations.links" t-as="link" t-key="link.target" type="button"
+                    t-att-class="'o_md_ops_link ' + (link.target === 'link_quick_quote' ? 'o_md_ops_link_primary' : '')"
+                    t-on-click="() => this.openOperation(link.target)">
+                <i t-att-class="'fa ' + link.icon"/><span t-esc="link.label"/>
+            </button>
+        </div>
+
+        <div t-if="operations.status.length" class="o_md_ops_status_grid">
+            <article t-foreach="operations.status" t-as="status" t-key="status.kind" class="mtd-card o_md_ops_status_card">
+                <div class="o_md_ops_card_head"><h3 t-esc="status.title"/><strong t-esc="fmt(status.total)"/></div>
+                <button t-foreach="status.rows" t-as="row" t-key="row.target" type="button"
+                        t-att-class="'o_md_ops_status_row ' + (row.done ? 'o_md_ops_status_done' : '')"
+                        t-on-click="() => this.openOperation(row.target)">
+                    <span class="o_md_ops_status_line"><span t-esc="row.label"/><i/><b t-esc="fmt(row.count)"/></span>
+                    <span class="o_md_ops_progress" aria-hidden="true"><i t-att-style="'width:' + operationProgress(row.count, status.total) + '%'"/></span>
+                </button>
+            </article>
+        </div>
+
+        <div t-if="operations.forms.length" class="o_md_ops_block">
+            <div class="o_md_ops_subheading"><h3>Stock by form</h3></div>
+            <div class="o_md_ops_forms">
+                <button t-foreach="operations.forms" t-as="form" t-key="form.id" type="button" class="o_md_ops_form"
+                        t-on-click="() => this.openOperation('stock_form', form.id)">
+                    <span><strong t-esc="fmt(form.count, 3)"/><b t-esc="form.label"/></span>
+                    <small><t t-esc="fmt(form.kg)"/> kg</small>
+                </button>
+            </div>
+        </div>
+
+        <div t-if="operations.origins.length" class="o_md_ops_block">
+            <div class="o_md_ops_subheading"><h3>Stock by origin</h3></div>
+            <div class="o_md_ops_origins">
+                <article t-foreach="operations.origins" t-as="origin" t-key="origin.target" class="mtd-card o_md_ops_origin">
+                    <div class="o_md_ops_origin_head"><h3 t-esc="origin.title"/><button type="button" class="mtd-link" t-on-click="() => this.openOperation(origin.target, false)">See all</button></div>
+                    <div t-if="origin.rows.length" class="o_md_ops_origin_rows">
+                        <button t-foreach="origin.rows" t-as="row" t-key="row.id" type="button" class="o_md_ops_origin_row"
+                                t-on-click="() => this.openOperation(origin.target, row.id)">
+                            <span><b t-esc="row.label"/><strong><t t-esc="fmt(row.kg)"/> kg</strong></span>
+                            <i class="o_md_ops_origin_track" aria-hidden="true"><i t-att-style="'width:' + originProgress(origin, row) + '%'"/></i>
+                        </button>
+                    </div>
+                    <p t-else="" class="o_md_ops_empty">Nothing in stock</p>
+                </article>
+            </div>
+        </div>
+
+        <div t-if="operations.desk.length" class="o_md_ops_block">
+            <div class="o_md_ops_subheading"><h3>Order desk</h3></div>
+            <div class="o_md_ops_desk">
+                <button t-foreach="operations.desk" t-as="item" t-key="item.target" type="button" class="mtd-kpi o_md_ops_desk_card"
+                        t-on-click="() => this.openOperation(item.target)">
+                    <span><t t-esc="item.label"/><i class="fa fa-arrow-up"/></span>
+                    <strong><t t-esc="fmt(item.value)"/><em t-if="item.unit" t-esc="item.unit"/></strong>
+                </button>
+            </div>
+        </div>
+    </section>
+
     <section class="mtd-launch-section" aria-label="Metal Trade workspaces">
         <div class="mtd-launch-heading"><div><span class="mtd-eyebrow">YOUR APPS</span><h2>Choose a workspace</h2><p>Jump straight to the work you need.</p></div></div>
         <div class="mtd-launchers">

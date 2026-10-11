@@ -66,3 +66,5 @@ access_metal_lc_amendment_read,metal.lc.amendment read,model_metal_lc_amendment,
 access_metal_lc_amendment_user,metal.lc.amendment user,model_metal_lc_amendment,group_lc_user,1,1,1,0
 access_metal_lc_amendment_manager,metal.lc.amendment manager,model_metal_lc_amendment,group_lc_manager,1,1,1,1
 access_metal_lc_cash_payment_user,metal.lc.cash.payment user,model_metal_lc_cash_payment,group_lc_user,1,1,1,1
+access_metal_cost_history,metal.cost.history,model_metal_cost_history,stock.group_stock_manager,1,1,1,1
+access_metal_cost_history_line,metal.cost.history.line,model_metal_cost_history_line,stock.group_stock_manager,1,1,1,1

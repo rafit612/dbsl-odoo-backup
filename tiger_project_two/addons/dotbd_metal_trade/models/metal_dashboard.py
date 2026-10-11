@@ -158,8 +158,136 @@ class MetalDashboard(models.AbstractModel):
             self._alerts(f, data)
         if can['weighbridge']:
             self._weighbridge(f, data)
+        data['ops'] = self._operations(f, can)
         data['analysis'] = self._analysis(f, can)
         return data
+
+    # ------------------------------------------------------------------ operations: the import and sales desk
+
+    # (target, label, domain) per status; "done" lines are the completed ones
+    OPS_STATUSES = {
+        'lc': [('lc_open', 'Open', [('state', 'in', ('draft', 'open'))]),
+               ('lc_shipped', 'Goods Coming', [('state', '=', 'shipped')]),
+               ('lc_done', 'Complete', [('state', 'in', ('received', 'closed'))])],
+        'packing': [('packing_way', 'On the Way', [('state', '=', 'draft')]),
+                    ('packing_partial', 'Partly Received', [('state', '=', 'partial')]),
+                    ('packing_done', 'Received', [('state', '=', 'done')])],
+        'shipment': [('shipment_way', 'In Transit', [('state', 'in', ('draft', 'in_transit', 'arrived'))]),
+                     ('shipment_received', 'Goods Received', [('state', '=', 'received')]),
+                     ('shipment_done', 'Costed / Closed', [('state', 'in', ('costed', 'closed'))])],
+        'purchase': [('purchase_draft', 'RFQ', [('state', 'in', ('draft', 'sent', 'to approve'))]),
+                     ('purchase_receive', 'To Receive', [('state', '=', 'purchase'), ('receipt_status', '!=', 'full')]),
+                     ('purchase_done', 'Fully Received', [('state', 'in', ('purchase', 'done')), ('receipt_status', '=', 'full')])],
+    }
+    OPS_MODELS = {'lc': 'metal.lc', 'packing': 'metal.packing.list', 'shipment': 'metal.lc.shipment',
+                  'purchase': 'purchase.order'}
+    OPS_ACTIONS = {'lc': 'dotbd_metal_trade.action_metal_lc', 'packing': 'dotbd_metal_trade.action_metal_packing_list',
+                   'shipment': 'dotbd_metal_trade.action_metal_lc_shipment', 'purchase': 'purchase.purchase_form_action'}
+    # stock grouped by where it came from: (target, lot field on the count report)
+    OPS_ORIGINS = [('stock_lc', 'lc_id', 'Letter of Credit'), ('stock_purchase', 'purchase_id', 'Purchase Order'),
+                   ('stock_packing', 'packing_id', 'Shipping List'), ('stock_shipment', 'shipment_id', 'Shipment')]
+
+    def _ops_company_domain(self, kind):
+        if kind in ('lc', 'shipment'):
+            return [('company_id', 'parent_of', self.env.company.id)]
+        return [('company_id', '=', self.env.company.id)]
+
+    def _operations(self, f, can):
+        ops = {'links': [], 'status': [], 'forms': [], 'origins': [], 'desk': []}
+        rights = {'lc': can['lc'], 'packing': can['lc'], 'shipment': can['lc'],
+                  'purchase': self.env['purchase.order'].has_access('read')}
+        _ = self.env._
+        links = [('link_packing', _('Shipping Lists'), 'fa-list-alt', rights['packing']),
+                 ('link_shipment', _('Shipments'), 'fa-ship', rights['shipment']),
+                 ('link_purchase', _('Purchase Orders'), 'fa-shopping-cart', rights['purchase']),
+                 ('link_quotation', _('Sales Quotations'), 'fa-file-text-o', can['sales']),
+                 ('link_quick_quote', _('Quick Quotation'), 'fa-bolt',
+                  self.env.user.has_group('dotbd_metal_trade.group_quick_quote'))]
+        ops['links'] = [{'target': t, 'label': label, 'icon': icon} for t, label, icon, ok in links if ok]
+        titles = {'lc': _('Letters of Credit'), 'packing': _('Shipping Lists'), 'shipment': _('Shipments'),
+                  'purchase': _('Purchase Orders')}
+        for kind, statuses in self.OPS_STATUSES.items():
+            if not rights[kind]:
+                continue
+            Model = self.env[self.OPS_MODELS[kind]]
+            base = self._ops_company_domain(kind)
+            rows = [{'target': target, 'label': _(label), 'count': Model.search_count(base + domain),
+                     'done': target.endswith('_done')} for target, label, domain in self.OPS_STATUSES[kind]]
+            ops['status'].append({'kind': kind, 'title': titles[kind], 'rows': rows,
+                                  'total': sum(r['count'] for r in rows)})
+        if can['stock']:
+            Count = self.env['metal.stock.count.report']
+            domain = self._common(f, partner=False) + [('warehouse_id', '!=', False)]
+            for uom, kg, count in Count._read_group(domain, ['count_uom_id'], ['weight_qty:sum', 'count_qty:sum'],
+                                                     order='weight_qty:sum desc'):
+                if round(kg or 0.0, 3) or round(count or 0.0, 3):
+                    ops['forms'].append({'id': uom.id or 0, 'label': uom.name if uom else _('Loose weight'),
+                                         'kg': kg or 0.0, 'count': count or 0.0})
+            for target, fname, title in self.OPS_ORIGINS:
+                rows = [{'id': rec.id, 'label': rec.display_name, 'kg': kg or 0.0}
+                        for rec, kg in Count._read_group(domain + [(fname, '!=', False)], [fname], ['weight_qty:sum'],
+                                                         order='weight_qty:sum desc', limit=8) if round(kg or 0.0, 3)]
+                ops['origins'].append({'target': target, 'title': _(title), 'rows': rows})
+        if can['order_query']:
+            Query = self.env['metal.order.query']
+            qdomain = [('company_id', '=', self.env.company.id)] + self._period(f, 'create_date')
+            states = dict(Query._read_group(qdomain, ['state'], ['__count']))
+            Shortage = self.env['metal.demand.shortage']
+            (short,), = Shortage._read_group(self._common(f) + self._period(f, 'date'), [], ['short_qty:sum'])
+            (requests,), = self.env['metal.demand.request']._read_group(
+                [('company_id', '=', self.env.company.id)] + self._period(f, 'create_date'), [], ['__count'])
+            ops['desk'] = [
+                {'target': 'desk_queries', 'label': _('Order Queries'), 'value': sum(states.values()), 'unit': ''},
+                {'target': 'desk_quoted', 'label': _('Quoted'), 'value': states.get('quoted', 0) + states.get('pre_order', 0), 'unit': ''},
+                {'target': 'desk_left', 'label': _('Customer Left'), 'value': states.get('cancel', 0), 'unit': ''},
+                {'target': 'desk_requests', 'label': _('Demand Requests'), 'value': requests, 'unit': ''},
+                {'target': 'desk_short', 'label': _('Not Served'), 'value': short or 0.0, 'unit': 'kg'},
+            ]
+        return ops
+
+    @api.model
+    def open_operation(self, target, filters=None, record_id=False):
+        """The action behind an Operations button, count or row."""
+        self._check()
+        f = self._filters(filters)
+        act = self.env['ir.actions.act_window']._for_xml_id
+        if target == 'link_quick_quote':
+            return self.env['ir.actions.client']._for_xml_id('dotbd_metal_trade.action_metal_quick_quote')
+        simple = {
+            'link_packing': ('dotbd_metal_trade.action_metal_packing_list', []),
+            'link_shipment': ('dotbd_metal_trade.action_metal_lc_shipment', []),
+            'link_purchase': ('purchase.purchase_form_action', []),
+            'link_quotation': ('sale.action_quotations_with_onboarding', []),
+        }
+        for kind, statuses in self.OPS_STATUSES.items():
+            for key, _label, domain in statuses:
+                simple[key] = (self.OPS_ACTIONS[kind], self._ops_company_domain(kind) + domain)
+        period = self._period(f, 'create_date')
+        simple.update({
+            'desk_queries': ('dotbd_metal_trade.action_metal_order_query', period),
+            'desk_quoted': ('dotbd_metal_trade.action_metal_order_query', period + [('state', 'in', ('quoted', 'pre_order'))]),
+            'desk_left': ('dotbd_metal_trade.action_metal_order_query', period + [('state', '=', 'cancel')]),
+            'desk_requests': ('dotbd_metal_trade.action_metal_demand_request', period),
+            'desk_short': ('dotbd_metal_trade.action_metal_demand_shortage', self._common(f) + self._period(f, 'date')),
+        })
+        stock = self._common(f, partner=False) + [('warehouse_id', '!=', False)]
+        if target == 'stock_form':
+            simple[target] = ('dotbd_metal_trade.action_metal_stock_count_report',
+                              stock + [('count_uom_id', '=', int(record_id) or False)])
+        for key, fname, _title in self.OPS_ORIGINS:
+            if target == key:
+                simple[key] = ('dotbd_metal_trade.action_metal_stock_count_report',
+                               stock + ([(fname, '=', int(record_id))] if record_id else [(fname, '!=', False)]))
+        if target not in simple:
+            raise UserError(self.env._('Nothing to open here.'))
+        xmlid, domain = simple[target]
+        action = act(xmlid)
+        action.update({'domain': domain, 'target': 'current'})
+        if target.startswith('link_'):
+            action.pop('domain')
+        else:
+            action['context'] = {}
+        return action
 
     # ------------------------------------------------------------------ sections
 

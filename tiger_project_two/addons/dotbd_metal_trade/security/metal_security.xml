@@ -152,7 +152,12 @@
     <record id="group_dashboard" model="res.groups">
         <field name="name">See</field>
         <field name="privilege_id" ref="privilege_dashboard"/>
+        <field name="comment">The whole business on one screen: only administrators and the people they choose.</field>
         <field name="user_ids" eval="[Command.link(ref('base.user_root')), Command.link(ref('base.user_admin'))]"/>
+    </record>
+    <!-- administrators always see it -->
+    <record id="base.group_system" model="res.groups">
+        <field name="implied_ids" eval="[Command.link(ref('group_dashboard'))]"/>
     </record>
 
     <record id="privilege_weighbridge" model="res.groups.privilege">

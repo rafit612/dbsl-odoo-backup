@@ -13,6 +13,10 @@ class StockLot(models.Model):
     mt_count_text = fields.Char('Coils / Pieces On Hand', compute='_compute_mt_count_text')
     mt_shipment_id = fields.Many2one('metal.lc.shipment', 'LC Shipment', index='btree_not_null',
                                      domain="[('lc_id', '=', mt_lc_id)]")
+    mt_packing_id = fields.Many2one('metal.packing.list', 'Shipping List', index='btree_not_null',
+                                    help="The shipping list this coil came with. Coils cut from it keep it.")
+    mt_purchase_id = fields.Many2one('purchase.order', 'Purchase Order', index='btree_not_null',
+                                     help="The purchase order this coil was bought on. Coils cut from it keep it.")
 
     def _compute_mt_count_text(self):
         data = self.env['metal.stock.count.report'].sudo()._read_group(
@@ -52,8 +56,14 @@ class StockQuant(models.Model):
     _inherit = 'stock.quant'
 
     mt_count_text = fields.Char('Coils / Pieces', compute='_compute_mt_count_text')
-    mt_lc_id = fields.Many2one(related='lot_id.mt_lc_id', string='LC')
-    mt_shipment_id = fields.Many2one(related='lot_id.mt_shipment_id', string='LC Shipment')
+    # stored so the stock can be grouped and filtered by them
+    mt_lc_id = fields.Many2one(related='lot_id.mt_lc_id', string='LC', store=True, index='btree_not_null')
+    mt_shipment_id = fields.Many2one(related='lot_id.mt_shipment_id', string='LC Shipment', store=True,
+                                     index='btree_not_null')
+    mt_packing_id = fields.Many2one(related='lot_id.mt_packing_id', string='Shipping List', store=True,
+                                    index='btree_not_null')
+    mt_purchase_id = fields.Many2one(related='lot_id.mt_purchase_id', string='Purchase Order', store=True,
+                                     index='btree_not_null')
 
     def _compute_mt_count_text(self):
         data = self.env['metal.stock.count.report'].sudo()._read_group(

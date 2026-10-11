@@ -118,6 +118,15 @@ class ProductTemplate(models.Model):
         self.ensure_one()
         return self.mt_form_ids.filtered(lambda f: f.count_uom_id == uom)[:1]
 
+    def action_mt_cost_history(self):
+        """What this product cost on a chosen day, coil by coil."""
+        self.ensure_one()
+        template = self.product_tmpl_id if self._name == 'product.product' else self
+        history = self.env['metal.cost.history'].create({
+            'product_tmpl_id': template.id,
+            'product_id': self.id if self._name == 'product.product' else False})
+        return history._reopen()
+
     def action_mt_view_form_stock(self):
         action = self.env['ir.actions.act_window']._for_xml_id('dotbd_metal_trade.action_metal_stock_form_report')
         action['domain'] = [('product_tmpl_id', 'in', self.ids)]
@@ -232,6 +241,15 @@ class ProductProduct(models.Model):
         if isinstance(value, str) and value:
             return Warehouse.search([('name', 'ilike', value)])
         return None
+
+    def action_mt_cost_history(self):
+        """What this product cost on a chosen day, coil by coil."""
+        self.ensure_one()
+        template = self.product_tmpl_id if self._name == 'product.product' else self
+        history = self.env['metal.cost.history'].create({
+            'product_tmpl_id': template.id,
+            'product_id': self.id if self._name == 'product.product' else False})
+        return history._reopen()
 
     def action_mt_view_form_stock(self):
         """The variant form inherits the template form, and _inherits delegates fields but not methods."""

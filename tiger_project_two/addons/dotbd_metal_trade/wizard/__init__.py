@@ -11,3 +11,4 @@ from . import metal_demand_planning
 from . import metal_kpi_dashboard
 from . import metal_shipping_wizard
 from . import metal_lc_payment
+from . import metal_cost_history

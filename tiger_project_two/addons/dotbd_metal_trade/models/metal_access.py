@@ -1,12 +1,14 @@
 from odoo import Command, api, models
 from odoo.exceptions import AccessError
 
-# every feature right of the module; all of them are given to internal users by default (03 AD-12)
+# every feature right of the module; all of them are given to internal users by default (03 AD-12).
+# The Metal Dashboard is not among them: it shows the whole business, so administrators give it person by person
+# (client 2026-10-11).
 FEATURE_GROUPS = [
     'group_lc_user', 'group_lc_manager', 'group_process_user', 'group_sales_kiosk', 'group_stock_kiosk',
     'group_customer_due', 'group_source_stock', 'group_return_adjust', 'group_match_delivered',
     'group_count_adjustment', 'group_order_query', 'group_weighbridge',
-    'group_stock_alert', 'group_dashboard', 'group_quick_quote',
+    'group_stock_alert', 'group_quick_quote',
 ]
 
 

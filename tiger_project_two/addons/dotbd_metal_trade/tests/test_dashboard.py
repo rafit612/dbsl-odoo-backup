@@ -3,6 +3,7 @@ from odoo.exceptions import AccessError
 from odoo.tests import HttpCase, tagged
 from odoo.tests.common import new_test_user
 
+from ..models.metal_access import FEATURE_GROUPS
 from .common import MetalTradeCommon
 
 
@@ -60,6 +61,45 @@ class TestDashboard(MetalTradeCommon):
                        'alerts', 'weighbridge'):
             action = self.board.open_records(target, {'warehouse_id': self.wh.id})
             self.env[action['res_model']].search(action['domain'], limit=1)
+
+    def test_operations_count_the_import_and_sales_desk_and_open_each_number(self):
+        lc = self.env['metal.lc'].create({'name': 'LC-DASH-1', 'partner_id': self.vendor.id,
+                                          'currency_id': self.company.currency_id.id, 'amount': 1000.0})
+        lc.action_open()
+        ops = self.board.get_data({})['ops']
+        self.assertEqual({link['target'] for link in ops['links']} >= {
+            'link_packing', 'link_shipment', 'link_purchase', 'link_quotation', 'link_quick_quote'}, True)
+        status = {entry['kind']: entry for entry in ops['status']}
+        self.assertEqual(set(status), {'lc', 'packing', 'shipment', 'purchase'})
+        lc_open = next(row for row in status['lc']['rows'] if row['target'] == 'lc_open')
+        self.assertGreaterEqual(lc_open['count'], 1)
+        forms = {form['label']: form for form in ops['forms']}
+        self.assertEqual((forms['Piece']['count'], forms['Piece']['kg']), (50.0, 250.0))
+        self.assertEqual([o['target'] for o in ops['origins']],
+                         ['stock_lc', 'stock_purchase', 'stock_packing', 'stock_shipment'])
+        self.assertEqual({d['target'] for d in ops['desk']},
+                         {'desk_queries', 'desk_quoted', 'desk_left', 'desk_requests', 'desk_short'})
+        # every number opens its records
+        targets = [link['target'] for link in ops['links']] + [row['target'] for e in ops['status'] for row in e['rows']]
+        targets += [d['target'] for d in ops['desk']] + [o['target'] for o in ops['origins']]
+        for target in targets:
+            action = self.board.open_operation(target, {})
+            if action.get('res_model'):
+                self.env[action['res_model']].search(action.get('domain') or [], limit=1)
+        action = self.board.open_operation('lc_open', {})
+        self.assertIn(lc, self.env['metal.lc'].search(action['domain']))
+        action = self.board.open_operation('stock_form', {}, forms['Piece']['id'])
+        self.assertEqual(sum(self.env['metal.stock.count.report'].search(action['domain']).mapped('count_qty')), 50.0)
+
+    def test_the_dashboard_is_for_administrators_and_the_people_they_choose(self):
+        self.assertNotIn('group_dashboard', FEATURE_GROUPS)
+        admin = new_test_user(self.env, login='dash_admin', groups='base.group_user,base.group_system')
+        self.assertTrue(admin.has_group('dotbd_metal_trade.group_dashboard'))
+        clerk = new_test_user(self.env, login='dash_clerk', groups='base.group_user')
+        self.env['res.groups']._mt_grant_all_users()  # every feature to every user: still not the dashboard
+        self.assertFalse(clerk.has_group('dotbd_metal_trade.group_dashboard'))
+        clerk.group_ids = [Command.link(self.env.ref('dotbd_metal_trade.group_dashboard').id)]
+        self.assertTrue(self.board.with_user(clerk).get_data({}))
 
     def test_sections_follow_the_user_rights(self):
         user = new_test_user(self.env, login='dash_user', groups='base.group_user')

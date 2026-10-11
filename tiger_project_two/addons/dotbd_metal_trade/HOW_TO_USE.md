@@ -1116,3 +1116,21 @@ that moment, whether it was in stock, and what was not served.
 Each line keeps **Deliver From** (the chosen location, also on the quotation's lines): its warehouse makes the
 delivery and the goods leave from that location. Access: **Settings → Users → Metal Trade → Quick Quotation**.
 
+## Part 28 — Stock by origin, cost on a date, and the operations dashboard
+
+**Stock grouped by where it came from.** Every coil (lot) remembers its Letter of Credit, purchase order, shipping
+list and shipment; coils cut from it keep them. In *Inventory → Stock* (and *Stock by Lot and Form*) search by
+**Letter of Credit**, **Purchase Order**, **Shipping List** or **Shipment**, or group by them from the search panel.
+
+**Cost History.** On a product, the **Cost History** button (inventory managers) shows what the product cost on a
+chosen day: choose the date (and a variant if you like) and press **Show**. Every coil in stock that day is listed with
+its LC, purchase order, shipment and shipping list, its weight, its cost per kg and its value, with the average cost of
+the day on top. **Group by LC, Order, Shipment...** opens the same coils as a list to group and total.
+
+**Metal Dashboard → Operations.** Buttons to Shipping Lists, Shipments, Purchase Orders, Sales Quotations and Quick
+Quotation; how many LCs, shipping lists, shipments and purchase orders are in progress and complete; the stock per
+form (mother coils, leftover coils, coils, crates, pieces); the stock per LC, purchase order, shipping list and
+shipment; and the order desk (queries, quoted, customer left, demand requests, kg not served). Every number opens its
+records. The dashboard is for administrators and the people they choose (**Settings → Users → Metal Trade → Metal
+Dashboard**); it is no longer given to every user.
+

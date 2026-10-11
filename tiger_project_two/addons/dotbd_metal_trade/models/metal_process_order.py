@@ -258,8 +258,13 @@ class MetalProcessOrder(models.Model):
         if not lot:
             lot = self.env['stock.lot'].create({
                 'name': name, 'product_id': product.id, 'company_id': self.company_id.id, 'mt_lc_id': self.lc_id.id,
-                'mt_shipment_id': shipment.id or False})
+                'mt_shipment_id': shipment.id or False, 'mt_packing_id': self.lot_id.mt_packing_id.id or False,
+                'mt_purchase_id': self.lot_id.mt_purchase_id.id or False})
         else:
+            # cut coils keep where the mother coil came from
+            for fname in ('mt_packing_id', 'mt_purchase_id'):
+                if self.lot_id[fname] and not lot[fname]:
+                    lot[fname] = self.lot_id[fname]
             if self.lc_id and not lot.mt_lc_id:
                 lot.mt_lc_id = self.lc_id
             # coils cut from a shipment's mother coil stay in that shipment's profit

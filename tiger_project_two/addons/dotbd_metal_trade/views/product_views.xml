@@ -14,6 +14,8 @@
                         <span class="o_stat_text">Coils &amp; Pieces</span>
                     </div>
                 </button>
+                <button name="action_mt_cost_history" type="object" class="oe_stat_button" icon="fa-history"
+                        string="Cost History" invisible="not id or type != 'consu'" groups="stock.group_stock_manager"/>
             </xpath>
             <xpath expr="//page[@name='general_information']/group" position="after">
                 <group name="mt_forms" string="Coil / Piece Forms" invisible="type != 'consu'">
@@ -87,7 +89,31 @@
             <field name="inventory_quantity_auto_apply" position="after">
                 <field name="mt_count_text" optional="show"/>
                 <field name="mt_lc_id" optional="show"/>
+                <field name="mt_purchase_id" optional="hide"/>
+                <field name="mt_packing_id" optional="hide"/>
+                <field name="mt_shipment_id" optional="hide"/>
             </field>
+        </field>
+    </record>
+
+    <!-- find and group the stock by where it came from -->
+    <record id="quant_search_view_metal" model="ir.ui.view">
+        <field name="name">stock.quant.search.metal.trade</field>
+        <field name="model">stock.quant</field>
+        <field name="inherit_id" ref="stock.quant_search_view"/>
+        <field name="arch" type="xml">
+            <field name="product_id" position="after">
+                <field name="mt_lc_id" string="Letter of Credit"/>
+                <field name="mt_purchase_id" string="Purchase Order"/>
+                <field name="mt_packing_id" string="Shipping List"/>
+                <field name="mt_shipment_id" string="Shipment"/>
+            </field>
+            <filter name="productgroup" position="before">
+                <filter string="Letter of Credit" name="group_mt_lc" context="{'group_by': 'mt_lc_id'}"/>
+                <filter string="Purchase Order" name="group_mt_purchase" context="{'group_by': 'mt_purchase_id'}"/>
+                <filter string="Shipping List" name="group_mt_packing" context="{'group_by': 'mt_packing_id'}"/>
+                <filter string="Shipment" name="group_mt_shipment" context="{'group_by': 'mt_shipment_id'}"/>
+            </filter>
         </field>
     </record>
 

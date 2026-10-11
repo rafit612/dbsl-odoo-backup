@@ -210,6 +210,12 @@ class StockMoveLine(models.Model):
         shipment = self.picking_id.mt_shipment_id
         if shipment:
             vals['mt_shipment_id'] = shipment.id
+        packing = self.mt_packing_line_id.packing_id
+        if packing:
+            vals['mt_packing_id'] = packing.id
+        order = self.move_id.purchase_line_id.order_id
+        if order:
+            vals['mt_purchase_id'] = order.id
         return vals
 
 
