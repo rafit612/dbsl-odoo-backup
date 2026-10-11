@@ -519,6 +519,15 @@ export class QuickQuote extends Component {
         }
         this.commitPendingLine();
         if (!this.validateForSave()) {
+            // say it loudly and put the cursor where the missing thing is
+            this.notification.add(this.state.errors.customer || this.state.errors.lines, {type: "warning"});
+            if (this.state.errors.customer) {
+                this.state.panel = "customer";
+                this.state.activeField = "customer";
+                this.focus("customer");
+            } else {
+                this.focus("item");
+            }
             return;
         }
         if (decision === "cancelled") {
@@ -587,9 +596,12 @@ export class QuickQuote extends Component {
                 decision,
             ]);
             this.state.result = result;
-            const message = result.id
-                ? _t("%s saved for %s.", result.name, result.amount_text)
-                : _t("Demand recorded in %s.", result.query_name);
+            let message = _t("Demand recorded in %s.", result.query_name);
+            if (result.id) {
+                message = result.state === "sale"
+                    ? _t("Sales order %s confirmed for %s.", result.name, result.amount_text)
+                    : _t("Quotation %s saved for %s.", result.name, result.amount_text);
+            }
             this.notification.add(message, {type: "success"});
         } catch (error) {
             this.showError(error, _t("Unable to save the quotation."));
@@ -608,6 +620,19 @@ export class QuickQuote extends Component {
             res_id: this.state.result.id,
             views: [[false, "form"]],
         });
+    }
+
+    /** Print, e-mail or SMS the saved quotation with Odoo's own windows. */
+    async documentAction(kind) {
+        if (!this.state.result?.id) {
+            return;
+        }
+        try {
+            const action = await this.rpc("document_action", [this.state.result.id, kind]);
+            await this.action.doAction(action);
+        } catch (error) {
+            this.showError(error, _t("Unable to open it."));
+        }
     }
 
     openQuery() {

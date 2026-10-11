@@ -77,6 +77,10 @@ class TestQuickQuote(MetalTradeCommon):
         shortage = Shortage.search([('query_id', '=', result['query_id'])])
         self.assertEqual((shortage.asked_qty, shortage.served_qty, shortage.source), (400.0, 250.0, 'quote_available'))
         self.assertEqual(Request.search([('query_id', '=', result['query_id'])]).quantity, 400.0)
+        note = order.message_ids.filtered(lambda m: 'Quick Quotation' in (m.body or ''))[:1].body
+        for text in ('Customer wanted (kg)', '400', '250', 'Free in stock then (kg)', '300', 'Partly: 100 kg short',
+                     'Not served (kg)', '150'):
+            self.assertIn(text, note)
         # nothing more wanted and all in stock: nothing is recorded as not served
         result = self.Quote.create_quotation(self.customer.id, [dict(line, qty=250.0, count_qty=50)])
         self.assertFalse(Shortage.search([('query_id', '=', result['query_id'])]))
@@ -91,6 +95,22 @@ class TestQuickQuote(MetalTradeCommon):
         self.assertEqual((result['id'], query.state), (False, 'cancel'))
         self.assertEqual(Shortage.search([('query_id', '=', query.id)]).short_qty, 500.0)
         self.assertEqual(Request.search([('query_id', '=', query.id)]).state, 'lost')
+
+    def test_the_saved_quotation_can_be_printed_mailed_and_texted(self):
+        order_id = self.Quote.create_quotation(self.customer.id, [{'product_id': self.sheet.id, 'qty': 5.0}])['id']
+        order = self.env['sale.order'].browse(order_id)
+        printed = self.Quote.with_context(discard_logo_check=True).document_action(order_id, 'print')
+        self.assertEqual((printed['report_name'], printed['context']['active_ids']), ('sale.report_saleorder', [order_id]))
+        mail = self.Quote.document_action(order_id, 'email')
+        self.assertEqual(mail['res_model'], 'mail.compose.message')
+        if 'sms.composer' in self.env:
+            self.customer.phone = False
+            with self.assertRaises(UserError):
+                self.Quote.document_action(order_id, 'sms')
+            self.customer.phone = '+8801700000000'
+            sms = self.Quote.document_action(order_id, 'sms')
+            self.assertEqual((sms['res_model'], sms['context']['default_res_id']), ('sms.composer', order_id))
+            self.assertIn(order.name, sms['context']['default_body'])
 
     def test_a_quotation_needs_a_customer_and_a_line(self):
         with self.assertRaises(UserError):
@@ -148,6 +168,7 @@ class TestQuickQuoteScreen(HttpCase):
             setValue(wanted, '600'); key('Enter');
             await wait('saved', () => document.querySelector('.o_qq_success'));
             if (!document.querySelector('.o_qq_success').innerText.includes('200')) throw new Error('200 kg not served not shown');
+            if (!document.querySelector('.o_qq_success').innerText.includes('not confirmed yet')) throw new Error('the strip does not say it is a quotation');
         """
         self.browser_js('/odoo/action-dotbd_metal_trade.action_metal_quick_quote',
                         "(async () => { %s })();" % (PRELUDE + "await run(async () => {" + code + "});"),
@@ -199,7 +220,22 @@ class TestQuickQuoteScreen(HttpCase):
             click(document.querySelector('.o_qq_edit_line .o_qq_delete'));
             await wait('typed line cleared', () => !document.querySelector('.o_qq_edit_line input[aria-label="Quantity in kg"]').value);
             if (!total().includes('80 kg')) throw new Error('wrong total after clearing the typed line: ' + total());
+            // without a customer nothing is saved and the screen says why
+            click(document.querySelector('.o_qq_customer_chip button'));
+            await sleep(300);
+            click(row('.o_qq_top_actions button', 'Save & Confirm'));
+            await wait('the missing customer message', () => document.body.innerText.includes('Choose a customer before saving'));
+            if (document.querySelector('.o_qq_prompt') || document.querySelector('.o_qq_success')) throw new Error('saved without a customer');
+            setValue(document.querySelector('#qq_customer'), 'Mouse Customer QQ');
+            click(await wait('customer row again', () => row('.o_qq_panel_row', 'Mouse Customer QQ')));
+            await wait('customer chosen again', () => document.querySelector('.o_qq_customer_chip'));
+            click(row('.o_qq_top_actions button', 'Save & Confirm'));
+            click(await wait('the question', () => document.querySelector('.o_qq_prompt .o_qq_prompt_skip')));
+            await wait('confirmed', () => document.querySelector('.o_qq_success') && document.querySelector('.o_qq_success').innerText.includes('confirmed'));
         """
         self.browser_js('/odoo/action-dotbd_metal_trade.action_metal_quick_quote',
                         "(async () => { %s })();" % (PRELUDE + "await run(async () => {" + code + "});"),
                         ready="!!document.querySelector('#qq_customer')", login='admin')
+        order = env['sale.order'].search([('partner_id.name', '=', 'Mouse Customer QQ')])
+        self.assertEqual((order.state, order.order_line.product_uom_qty), ('sale', 80.0))
+        self.assertEqual(order.picking_ids.move_ids.product_uom_qty, 80.0)  # the delivery is made

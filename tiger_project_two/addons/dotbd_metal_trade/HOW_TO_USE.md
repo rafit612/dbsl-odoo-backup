@@ -1108,6 +1108,11 @@ Loaded with *Metal Trade → Configuration → Load Demo Data*. Delivery dates a
    KPI dashboard and the demand reports count it.
    **Esc** goes one step back; **Backspace** in an empty item box brings the previous line back to edit.
 
+After saving, the green strip says what was made (*Quotation saved — not confirmed yet*, or *Sales order confirmed
+— the delivery is created*) and has **Print**, **Email** and **SMS** (Odoo's own windows) next to **Open**. The
+quotation's chatter gets a table per product: what the customer wanted, what was quoted, how much was free in stock at
+that moment, whether it was in stock, and what was not served.
+
 Each line keeps **Deliver From** (the chosen location, also on the quotation's lines): its warehouse makes the
 delivery and the goods leave from that location. Access: **Settings → Users → Metal Trade → Quick Quotation**.
 

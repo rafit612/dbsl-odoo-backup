@@ -1,5 +1,7 @@
 from collections import defaultdict
 
+from markupsafe import Markup, escape
+
 from odoo import Command, api, fields, models
 from odoo.exceptions import UserError
 
@@ -25,6 +27,7 @@ class MetalQuickQuote(models.AbstractModel):
                          'digits': company.currency_id.decimal_places},
             'today': str(fields.Date.context_today(self)),
             'can_confirm': self.env.user.has_group('sales_team.group_sale_salesman'),
+            'can_sms': 'sms.composer' in self.env,
         }
 
     @api.model
@@ -113,6 +116,38 @@ class MetalQuickQuote(models.AbstractModel):
                       for uom in form_uoms],
         }
 
+    @api.model
+    def document_action(self, order_id, kind):
+        """After saving: print the quotation, or open Odoo's own e-mail or SMS window for it."""
+        self._check()
+        order = self.env['sale.order'].browse(int(order_id or 0)).exists()
+        if not order:
+            raise UserError(self.env._('This quotation no longer exists.'))
+        order.check_access('read')
+        if kind == 'print':
+            return self.env.ref('sale.action_report_saleorder').report_action(order)
+        if kind == 'email':
+            return order.action_quotation_send()
+        if kind == 'sms':
+            if 'sms.composer' not in self.env:
+                raise UserError(self.env._('The SMS app is not installed.'))
+            if not order.partner_id.phone:
+                raise UserError(self.env._('%s has no phone number.', order.partner_id.display_name))
+            document = self.env._('order') if order.state == 'sale' else self.env._('quotation')
+            return {
+                'type': 'ir.actions.act_window', 'name': self.env._('Send SMS'), 'res_model': 'sms.composer',
+                'view_mode': 'form', 'views': [(False, 'form')], 'target': 'new',
+                'context': {
+                    'default_res_model': 'sale.order', 'default_res_id': order.id,
+                    'default_composition_mode': 'comment', 'default_number_field_name': 'phone',
+                    'default_body': self.env._(
+                        '%(company)s: your %(document)s %(name)s is %(amount)s. Thank you.',
+                        company=order.company_id.name, document=document, name=order.name,
+                        amount=order.currency_id.format(order.amount_total)),
+                },
+            }
+        raise UserError(self.env._('Unknown action.'))
+
     def _free_at(self, product, location):
         """Free kg of the product at the location (and below it), or in the whole company without one."""
         domain = [('product_id', '=', product.id), ('company_id', '=', self.env.company.id),
@@ -122,6 +157,36 @@ class MetalQuickQuote(models.AbstractModel):
         [(quantity, reserved)] = self.env['stock.quant'].sudo()._read_group(
             domain, [], ['quantity:sum', 'reserved_quantity:sum'])
         return max((quantity or 0.0) - (reserved or 0.0), 0.0)
+
+    def _demand_note(self, rows, query, order):
+        """The chatter note of the quotation: what the customer wanted, what was quoted, what was in stock."""
+        _ = self.env._
+        head = Markup('<tr>%s</tr>') % Markup('').join(
+            Markup('<th style="padding:2px 8px;text-align:%s;">%s</th>') % (align, label) for label, align in [
+                (_('Product'), 'left'), (_('From'), 'left'), (_('Customer wanted (kg)'), 'right'),
+                (_('Quoted (kg)'), 'right'), (_('Free in stock then (kg)'), 'right'), (_('In stock?'), 'left'),
+                (_('Not served (kg)'), 'right')])
+        body = Markup('')
+        for row in rows:
+            if row['free'] >= row['asked']:
+                in_stock = _('Yes, all of it')
+            elif row['free'] > 0:
+                in_stock = _('Partly: %s kg short', _fmt(row['asked'] - row['free']))
+            else:
+                in_stock = _('No stock')
+            cells = [(row['product'].display_name, 'left'), (row['location'].display_name or _('Warehouse decides'), 'left'),
+                     (_fmt(row['asked']), 'right'), (_fmt(row['quoted']), 'right'), (_fmt(row['free']), 'right'),
+                     (in_stock, 'left'), (_fmt(row['asked'] - row['served']), 'right')]
+            body += Markup('<tr>%s</tr>') % Markup('').join(
+                Markup('<td style="padding:2px 8px;text-align:%s;">%s</td>') % (align, escape(text))
+                for text, align in cells)
+        title = _('Sales order confirmed on the Quick Quotation screen (%s).', query.name) if order.state == 'sale' \
+            else _('Quotation made on the Quick Quotation screen (%s).', query.name)
+        totals = _('Customer wanted %(asked)s kg, quoted %(quoted)s kg, not served %(short)s kg.',
+                   asked=_fmt(sum(r['asked'] for r in rows)), quoted=_fmt(sum(r['quoted'] for r in rows)),
+                   short=_fmt(sum(r['asked'] - r['served'] for r in rows)))
+        return Markup('<p><b>%s</b><br/>%s</p><table style="border-collapse:collapse;">%s%s</table>') % (
+            title, totals, head, body)
 
     @api.model
     def create_quotation(self, partner_id, lines, note='', confirm=False, decision='full_demand'):
@@ -165,6 +230,7 @@ class MetalQuickQuote(models.AbstractModel):
             count_qty = float(line.get('count_qty') or 0.0)
             count_uom = self.env['uom.uom'].browse(int(line.get('count_uom_id') or 0)).exists()
             rows.append({'product': product, 'location': location, 'qty': qty, 'asked': asked, 'served': served,
+                         'free': free,
                          'quoted': quoted, 'price': line.get('price'),
                          # the customer wanted more than was quoted: only the available part was quoted
                          'source': 'quote_available' if decision == 'full_demand' and asked > qty else decision,
@@ -202,9 +268,9 @@ class MetalQuickQuote(models.AbstractModel):
             if note:
                 order_vals['note'] = str(note)[:2000]
             order = self.env['sale.order'].create(order_vals)
-            order.message_post(body=self.env._('Quotation made on the Quick Quotation screen (%s).', query.name))
             if confirm and decision != 'pre_order':
                 order.action_confirm()
+            order.message_post(body=self._demand_note(rows, query, order))
 
         Shortage = self.env['metal.demand.shortage']
         for row in rows:
@@ -225,7 +291,7 @@ class MetalQuickQuote(models.AbstractModel):
                                'pre_order': 'pre_order', 'cancelled': 'cancel'}[decision]})
         asked = sum(row['asked'] for row in rows)
         short = sum(row['asked'] - row['served'] for row in rows)
-        query.message_post(body=self.env._(
+        query.message_post(body=self._demand_note(rows, query, order) if order else self.env._(
             'Quick Quotation: %(decision)s. Asked %(asked)s kg, not served %(short)s kg.',
             decision=dict(Shortage._fields['source'].selection)[decision], asked=_fmt(asked), short=_fmt(short)))
         return {'id': order.id or False, 'name': order.name or False, 'state': order.state or False,

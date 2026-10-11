@@ -42,14 +42,20 @@
 
                 <div t-if="state.result" class="o_qq_success" role="status">
                     <div>
-                        <strong t-if="state.result.id"><t t-esc="state.result.name"/> saved. </strong>
+                        <strong t-if="state.result.id and state.result.state === 'sale'">Sales order <t t-esc="state.result.name"/> confirmed — the delivery is created. </strong>
+                        <strong t-elif="state.result.id">Quotation <t t-esc="state.result.name"/> saved — not confirmed yet. </strong>
                         <strong t-else="">Demand recorded — no quotation. </strong>
                         <span t-if="state.result.amount_text" t-esc="state.result.amount_text"/>
                         <span class="o_qq_result_demand">
                             Asked <t t-esc="formatNumber(state.result.asked)"/> kg<t t-if="state.result.short"> · not served <strong t-esc="formatNumber(state.result.short)"/> kg kept for the demand report</t> (<t t-esc="state.result.query_name"/>)
                         </span>
                     </div>
-                    <div class="d-flex gap-2">
+                    <div class="d-flex flex-wrap gap-2">
+                        <t t-if="state.result.id">
+                            <button type="button" class="btn btn-sm btn-outline-secondary o_qq_doc_print" t-on-click="() => this.documentAction('print')"><i class="fa fa-print"/> Print</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary o_qq_doc_email" t-on-click="() => this.documentAction('email')"><i class="fa fa-envelope-o"/> Email</button>
+                            <button t-if="state.boot.can_sms" type="button" class="btn btn-sm btn-outline-secondary o_qq_doc_sms" t-on-click="() => this.documentAction('sms')"><i class="fa fa-commenting-o"/> SMS</button>
+                        </t>
                         <button t-if="state.result.id" type="button" class="btn btn-sm btn-success" t-on-click="openResult">Open <t t-esc="state.result.name"/></button>
                         <button type="button" class="btn btn-sm btn-outline-secondary" t-on-click="openQuery">Open <t t-esc="state.result.query_name"/></button>
                         <button type="button" class="btn btn-sm btn-outline-success" t-on-click="newQuotation">New quotation</button>
