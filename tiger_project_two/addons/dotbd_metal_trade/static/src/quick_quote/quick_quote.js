@@ -25,6 +25,7 @@ export class QuickQuote extends Component {
         this.countRef = useRef("count");
         this.qtyRef = useRef("qty");
         this.rateRef = useRef("rate");
+        this.promptRef = useRef("prompt");
         this.state = useState({
             boot: null,
             loading: true,
@@ -47,6 +48,7 @@ export class QuickQuote extends Component {
             errors: {customer: "", lines: "", editing: ""},
             saving: false,
             result: null,
+            prompt: null, // "did the customer want more?" before saving
         });
         this.timers = {};
         this.serial = {customers: 0, items: 0, locations: 0};
@@ -290,6 +292,17 @@ export class QuickQuote extends Component {
     }
 
     onRootKeydown(ev) {
+        if (this.state.prompt) {
+            // the question is open: Enter answers it, Esc goes back to the lines
+            if (ev.key === "Escape") {
+                ev.preventDefault();
+                this.closePrompt();
+            } else if (ev.key === "Enter" || (ev.ctrlKey && ev.key.toLowerCase() === "s")) {
+                ev.preventDefault();
+                this.answerPrompt();
+            }
+            return;
+        }
         if (ev.ctrlKey && ev.key.toLowerCase() === "s") {
             ev.preventDefault();
             this.save(false);
@@ -491,15 +504,76 @@ export class QuickQuote extends Component {
         return !this.state.errors.customer && !this.state.errors.lines;
     }
 
-    async save(confirm, decision = "full_demand") {
-        if (this.state.saving || (confirm && !this.state.boot?.can_confirm) || !this.validateForSave()) {
+    /** A line still being typed (item and kg given) counts: add it before saving. */
+    commitPendingLine() {
+        const edit = this.state.edit;
+        if (edit.product && this.number(edit.qty) > 0) {
+            this.commitLine();
+        }
+    }
+
+    /** Save asks first whether the customer wanted more than what is quoted. */
+    save(confirm, decision = "full_demand") {
+        if (this.state.saving || this.state.prompt || (confirm && !this.state.boot?.can_confirm)) {
             return;
         }
+        this.commitPendingLine();
+        if (!this.validateForSave()) {
+            return;
+        }
+        if (decision === "cancelled") {
+            return this.doSave(false, "cancelled", {});
+        }
+        this.state.prompt = {
+            confirm,
+            rows: this.state.lines.map((line) => ({
+                key: line.key,
+                name: line.product.name,
+                code: line.product.code,
+                location: this.lineLocationName(line),
+                qty: line.qty,
+                free: line.location ? line.location.free : null,
+                asked: "",
+            })),
+        };
+        setTimeout(() => this.promptRef.el?.querySelector("input")?.focus());
+    }
+
+    closePrompt() {
+        this.state.prompt = null;
+        this.focus("item");
+    }
+
+    onPromptInput(row, ev) {
+        row.asked = ev.target.value;
+    }
+
+    /** Empty boxes mean "no, that was all": save as typed. A bigger number is kept as demand. */
+    answerPrompt(skip = false) {
+        const prompt = this.state.prompt;
+        if (!prompt) {
+            return;
+        }
+        const asked = {};
+        if (!skip) {
+            for (const row of prompt.rows) {
+                const wanted = this.number(row.asked);
+                if (Number.isFinite(wanted) && wanted > row.qty) {
+                    asked[row.key] = wanted;
+                }
+            }
+        }
+        this.state.prompt = null;
+        return this.doSave(prompt.confirm, "full_demand", asked);
+    }
+
+    async doSave(confirm, decision, asked) {
         this.state.saving = true;
         try {
             const lines = this.state.lines.map((line) => ({
                 product_id: line.product.id,
                 location_id: line.location?.id || false,
+                asked: asked[line.key] || false,
                 qty: line.qty,
                 price: line.rate,
                 count_qty: line.countQty === null ? false : line.countQty,

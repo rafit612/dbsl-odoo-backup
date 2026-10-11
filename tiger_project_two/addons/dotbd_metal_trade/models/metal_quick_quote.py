@@ -128,7 +128,8 @@ class MetalQuickQuote(models.AbstractModel):
         """The salesman's decision on what the customer asked, like the order query's four buttons:
 
         quote_available  quote what is free at the chosen location, the rest is demand not served
-        full_demand      quote everything asked, the part not in stock is demand not served
+        full_demand      quote what was typed; a line may say the customer wanted more (``asked``): the extra,
+                         and any part not in stock, is demand not served
         pre_order        quote everything asked, all of it is demand not served (nothing in stock)
         cancelled        no quotation, the customer left: all of it is demand not served
 
@@ -151,12 +152,22 @@ class MetalQuickQuote(models.AbstractModel):
             if location and (location.usage != 'internal' or location.company_id not in (self.env.company, False)):
                 raise UserError(self.env._('%s is not a stock location of this company.', location.display_name))
             free = self._free_at(product, location)
-            served = 0.0 if decision in ('pre_order', 'cancelled') else min(asked, free)
-            quoted = served if decision == 'quote_available' else (0.0 if decision == 'cancelled' else asked)
+            qty = asked  # what the salesman typed on the line
+            asked = max(float(line.get('asked') or 0.0), qty)  # what the customer really wanted, when it was more
+            if decision == 'quote_available':
+                quoted = served = min(qty, free)
+            elif decision == 'full_demand':
+                quoted, served = qty, min(qty, free)
+            elif decision == 'pre_order':
+                quoted, served = qty, 0.0
+            else:
+                quoted = served = 0.0
             count_qty = float(line.get('count_qty') or 0.0)
             count_uom = self.env['uom.uom'].browse(int(line.get('count_uom_id') or 0)).exists()
-            rows.append({'product': product, 'location': location, 'asked': asked, 'served': served,
+            rows.append({'product': product, 'location': location, 'qty': qty, 'asked': asked, 'served': served,
                          'quoted': quoted, 'price': line.get('price'),
+                         # the customer wanted more than was quoted: only the available part was quoted
+                         'source': 'quote_available' if decision == 'full_demand' and asked > qty else decision,
                          'count_qty': count_qty if count_uom else 0.0, 'count_uom': count_uom})
         if not rows:
             raise UserError(self.env._('Add at least one item with a quantity.'))
@@ -181,7 +192,7 @@ class MetalQuickQuote(models.AbstractModel):
             if row['price'] not in (None, '', False):
                 vals['price_unit'] = float(row['price'])
             if row['count_uom']:
-                share = row['quoted'] / row['asked'] if row['asked'] else 1.0
+                share = row['quoted'] / row['qty'] if row['qty'] else 1.0
                 vals.update(mt_count_uom_id=row['count_uom'].id, mt_count_qty=round(row['count_qty'] * share, 4))
             order_lines.append(Command.create(vals))
         if order_lines:
@@ -198,7 +209,7 @@ class MetalQuickQuote(models.AbstractModel):
         Shortage = self.env['metal.demand.shortage']
         for row in rows:
             Shortage._mt_record(
-                row['product'], row['asked'], row['served'], decision,
+                row['product'], row['asked'], row['served'], row['source'],
                 company_id=self.env.company.id, partner_id=partner.id, user_id=self.env.user.id,
                 warehouse_id=(row['location'].warehouse_id or warehouse).id or False,
                 count_uom_id=row['count_uom'].id or False, asked_count=row['count_qty'],

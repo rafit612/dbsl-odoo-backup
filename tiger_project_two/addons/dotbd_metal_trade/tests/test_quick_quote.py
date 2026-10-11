@@ -70,6 +70,17 @@ class TestQuickQuote(MetalTradeCommon):
         result = self.Quote.create_quotation(self.customer.id, [line], '', False, 'full_demand')
         self.assertEqual(self.env['sale.order'].browse(result['id']).order_line.product_uom_qty, 500.0)
         self.assertEqual(Shortage.search([('query_id', '=', result['query_id'])]).served_qty, 300.0)
+        # the usual save: 250 kg quoted, and the salesman says the customer wanted 400
+        result = self.Quote.create_quotation(self.customer.id, [dict(line, qty=250.0, count_qty=50, asked=400.0)])
+        order = self.env['sale.order'].browse(result['id'])
+        self.assertEqual((order.order_line.product_uom_qty, order.order_line.mt_count_qty), (250.0, 50.0))
+        shortage = Shortage.search([('query_id', '=', result['query_id'])])
+        self.assertEqual((shortage.asked_qty, shortage.served_qty, shortage.source), (400.0, 250.0, 'quote_available'))
+        self.assertEqual(Request.search([('query_id', '=', result['query_id'])]).quantity, 400.0)
+        # nothing more wanted and all in stock: nothing is recorded as not served
+        result = self.Quote.create_quotation(self.customer.id, [dict(line, qty=250.0, count_qty=50)])
+        self.assertFalse(Shortage.search([('query_id', '=', result['query_id'])]))
+        self.assertEqual(result['short'], 0.0)
         # a pre-order keeps the whole demand
         result = self.Quote.create_quotation(self.customer.id, [line], '', True, 'pre_order')
         self.assertEqual(self.env['sale.order'].browse(result['id']).state, 'draft')  # a pre-order is not confirmed
@@ -132,7 +143,11 @@ class TestQuickQuoteScreen(HttpCase):
             key('Enter');
             await wait('line added', () => document.querySelectorAll('.o_qq_saved_line').length === 1);
             await sleep(300); key('s', {ctrlKey: true});
+            const wanted = await wait('the question', () => document.querySelector('.o_qq_prompt input[aria-label="Customer wanted kg"]'));
+            if (!document.querySelector('.o_qq_prompt').innerText.includes('want more')) throw new Error('no question');
+            setValue(wanted, '600'); key('Enter');
             await wait('saved', () => document.querySelector('.o_qq_success'));
+            if (!document.querySelector('.o_qq_success').innerText.includes('200')) throw new Error('200 kg not served not shown');
         """
         self.browser_js('/odoo/action-dotbd_metal_trade.action_metal_quick_quote',
                         "(async () => { %s })();" % (PRELUDE + "await run(async () => {" + code + "});"),
@@ -142,3 +157,5 @@ class TestQuickQuoteScreen(HttpCase):
         self.assertEqual((order.order_line.product_uom_qty, order.order_line.price_unit,
                           order.order_line.mt_source_location_id), (400.0, 380.0, store))
         self.assertEqual((order.order_line.mt_count_qty, order.order_line.mt_count_uom_id), (20.0, piece))
+        shortage = env['metal.demand.shortage'].search([('sale_order_id', '=', order.id)])
+        self.assertEqual((shortage.asked_qty, shortage.served_qty, shortage.source), (600.0, 400.0, 'quote_available'))

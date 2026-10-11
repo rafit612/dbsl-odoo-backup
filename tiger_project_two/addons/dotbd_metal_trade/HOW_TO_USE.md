@@ -1105,11 +1105,13 @@ Loaded with *Metal Trade → Configuration → Load Demo Data*. Delivery dates a
    (the kg is offered from the form's nominal weight), the quantity in kg the customer asks, **Enter**, the rate (the selling price is filled),
    **Enter**: the line is added and a new empty line starts. A quantity above the free stock of that location shows
    in orange.
-5. Decide, as on the order query: **Quote Available** (only what is free at each location), **Quote Full Demand**
-   (**Ctrl+S**), **Pre-Order** (nothing in stock) or **Customer Left** (no quotation). **Ctrl+Enter** quotes the full
-   demand and confirms it. Each save is also an order query with demand requests, and what the customer asked but did
-   not get is kept under **Demand Not Served**, so the workspace, the KPI dashboard and the demand reports count it. **Esc** goes one step back; **Backspace** in
-   an empty item box brings the previous line back to edit.
+5. **Ctrl+S** (Save Quotation) or **Ctrl+Enter** (Save & Confirm). The screen asks **"Did the customer want more than
+   this?"**: type the kg the customer wanted next to an item, or just press **Enter** if that was all. A line still
+   being typed is added by itself. **Customer Left** saves no quotation and keeps what was asked.
+   Each save is also an order query with demand requests; what the customer wanted but did not get (the extra typed
+   in the question, or a quantity above the free stock) is kept under **Demand Not Served**, so the workspace, the
+   KPI dashboard and the demand reports count it.
+   **Esc** goes one step back; **Backspace** in an empty item box brings the previous line back to edit.
 
 Each line keeps **Deliver From** (the chosen location, also on the quotation's lines): its warehouse makes the
 delivery and the goods leave from that location. Access: **Settings → Users → Metal Trade → Quick Quotation**.

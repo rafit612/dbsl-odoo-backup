@@ -26,26 +26,15 @@
                         <button type="button" class="btn btn-outline-secondary o_qq_action_button" t-on-click="clearAll" t-att-disabled="state.saving">
                             <span>Clear</span><small>Reset form</small>
                         </button>
-                        <div class="o_qq_decisions" role="group" aria-label="Decision">
-                            <button type="button" class="btn btn-primary" t-on-click="() => this.save(false, 'quote_available')" t-att-disabled="state.saving"
-                                    title="Quote only what is free at each location; the rest is kept as demand not served">
-                                <span>Quote Available</span><small>only free stock</small>
-                            </button>
-                            <button type="button" class="btn btn-secondary" t-on-click="() => this.save(false, 'full_demand')" t-att-disabled="state.saving"
-                                    title="Quote everything the customer asked; what is not in stock is kept as demand not served">
-                                <span><t t-if="state.saving">Saving…</t><t t-else="">Quote Full Demand</t></span><small>Ctrl+S</small>
-                            </button>
-                            <button type="button" class="btn btn-secondary" t-on-click="() => this.save(false, 'pre_order')" t-att-disabled="state.saving"
-                                    title="Nothing in stock: quote it as a pre-order and keep the whole demand">
-                                <span>Pre-Order</span><small>nothing in stock</small>
-                            </button>
-                            <button type="button" class="btn btn-outline-danger" t-on-click="() => this.save(false, 'cancelled')" t-att-disabled="state.saving"
-                                    title="No quotation: the customer left; the whole demand is kept">
-                                <span>Customer Left</span><small>no quotation</small>
-                            </button>
-                        </div>
+                        <button type="button" class="btn btn-outline-danger o_qq_action_button" t-on-click="() => this.save(false, 'cancelled')" t-att-disabled="state.saving"
+                                title="No quotation: the customer left; what was asked is kept for the demand report">
+                            <span>Customer Left</span><small>no quotation</small>
+                        </button>
+                        <button type="button" class="btn btn-primary" t-on-click="() => this.save(false)" t-att-disabled="state.saving">
+                            <span><t t-if="state.saving">Saving…</t><t t-else="">Save Quotation</t></span><small>Ctrl+S</small>
+                        </button>
                         <button t-if="state.boot.can_confirm" type="button" class="btn btn-success"
-                                t-on-click="() => this.save(true, 'full_demand')" t-att-disabled="state.saving">
+                                t-on-click="() => this.save(true)" t-att-disabled="state.saving">
                             <span>Save &amp; Confirm</span><small>Ctrl+Enter</small>
                         </button>
                     </div>
@@ -64,6 +53,34 @@
                         <button t-if="state.result.id" type="button" class="btn btn-sm btn-success" t-on-click="openResult">Open <t t-esc="state.result.name"/></button>
                         <button type="button" class="btn btn-sm btn-outline-secondary" t-on-click="openQuery">Open <t t-esc="state.result.query_name"/></button>
                         <button type="button" class="btn btn-sm btn-outline-success" t-on-click="newQuotation">New quotation</button>
+                    </div>
+                </div>
+
+                <div t-if="state.prompt" class="o_qq_prompt_backdrop">
+                    <div class="o_qq_prompt" t-ref="prompt" role="dialog" aria-label="Did the customer want more?">
+                        <h3>Did the customer want more than this?</h3>
+                        <p>If yes, type how many kg the customer wanted next to the item. If not, just press <kbd>Enter</kbd>.</p>
+                        <table class="o_qq_prompt_table">
+                            <thead>
+                                <tr><th>Item</th><th>Location</th><th class="o_qq_numeric">Quoted (kg)</th><th class="o_qq_numeric">Customer wanted (kg)</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="state.prompt.rows" t-as="row" t-key="row.key">
+                                    <td><span t-if="row.code" class="o_qq_code" t-esc="row.code"/> <t t-esc="row.name"/></td>
+                                    <td t-esc="row.location"/>
+                                    <td class="o_qq_numeric"><strong t-esc="formatNumber(row.qty)"/><small t-if="row.free !== null" class="o_qq_prompt_free"> of <t t-esc="formatNumber(row.free)"/> free</small></td>
+                                    <td class="o_qq_numeric"><input type="number" min="0" step="any" aria-label="Customer wanted kg"
+                                               t-att-placeholder="formatNumber(row.qty)" t-att-value="row.asked" t-on-input="(ev) => this.onPromptInput(row, ev)"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <div class="o_qq_prompt_actions">
+                            <button type="button" class="btn btn-light" t-on-click="closePrompt">Back <small>Esc</small></button>
+                            <button type="button" class="btn btn-outline-secondary o_qq_prompt_skip" t-on-click="() => this.answerPrompt(true)">No, that was all</button>
+                            <button type="button" class="btn btn-primary o_qq_prompt_save" t-on-click="() => this.answerPrompt(false)">
+                                <t t-if="state.prompt.confirm">Save &amp; Confirm</t><t t-else="">Save Quotation</t> <small>Enter</small>
+                            </button>
+                        </div>
                     </div>
                 </div>
 
