@@ -128,3 +128,6 @@
     --mtw-line: #3a3936; --mtw-accent: #e7775d; --mtw-soft: #3a2925;
     .mtw-primary { background: #cb553d; border-color: #cb553d; }
 }
+
+// the builder moved to Quick Quotation: the monitor takes the whole width
+.mtw .mtw-layout.mtw-layout-single { grid-template-columns: minmax(0, 1fr); }

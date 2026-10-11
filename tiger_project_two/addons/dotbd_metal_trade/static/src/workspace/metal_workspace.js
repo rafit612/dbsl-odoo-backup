@@ -24,20 +24,17 @@ export class MetalWorkspace extends Component {
         this.state = useState({
             boot: null, data: null, loading: false, error: "", tab: "queries", page: 1, groupBy: "",
             filters: {date_from: "", date_to: "", warehouse_id: "", customer_id: false, search: "", stage: ""},
-            productTerm: "", products: [], productLoading: false, moreProducts: false,
-            customerTerm: "", customers: [], customer: null, basket: [], fulfilment: "",
-            detail: null, detailLoading: false, busy: false, stockProduct: null, confirmation: "",
+            detail: null, detailLoading: false, busy: false, confirmation: "",
         });
         this.timers = {};
-        this.serial = {products: 0, customers: 0, overview: 0, detail: 0};
+        this.serial = {overview: 0, detail: 0};
         this.alive = true;
         onWillStart(async () => {
             await this.run(async () => {
                 this.state.boot = await this.rpc("bootstrap");
                 this.state.filters.date_from = this.state.boot.date_from;
                 this.state.filters.date_to = this.state.boot.date_to;
-                this.state.fulfilment = String(this.state.boot.warehouses[0]?.id || "");
-                await Promise.all([this.load(), this.searchProducts()]);
+                await this.load();
             });
         });
         onWillUnmount(() => {
@@ -70,8 +67,6 @@ export class MetalWorkspace extends Component {
     stageBar(stage) {
         return `width:${Math.max(2, stage.count / (this.state.data.stats.queries || 1) * 100)}%;`;
     }
-    get basketTotal() { return this.state.basket.reduce((sum, line) => sum + Number(line.qty || 0), 0); }
-    get basketShort() { return this.state.basket.reduce((sum, line) => sum + Math.max(Number(line.qty || 0) - line.free, 0), 0); }
     get stageOptions() {
         return ["checking", "quotation", "pre_order", "to_deliver", "partial", "to_invoice", "complete", "closed_short", "cancelled"];
     }
@@ -87,7 +82,7 @@ export class MetalWorkspace extends Component {
     }
     async refresh() {
         await this.run(async () => {
-            await Promise.all([this.load(), this.searchProducts(), this.state.detail ? this.openQuery(this.state.detail.id) : Promise.resolve()]);
+            await Promise.all([this.load(), this.state.detail ? this.openQuery(this.state.detail.id) : Promise.resolve()]);
         });
     }
     changeFilter(name, ev) {
@@ -107,81 +102,8 @@ export class MetalWorkspace extends Component {
     selectTab(tab) { this.state.tab = tab; this.state.page = 1; this.state.groupBy = ""; this.run(() => this.load()); }
     changeGrouping(ev) { this.state.groupBy = ev.target.value; this.run(() => this.load()); }
     changePage(delta) { this.state.page += delta; this.run(() => this.load()); }
-    onProductInput(ev) {
-        this.state.productTerm = ev.target.value;
-        ++this.serial.products;
-        this.state.productLoading = true;
-        this.debounce("products", () => this.searchProducts());
-    }
-    async searchProducts() {
-        const serial = ++this.serial.products;
-        this.state.productLoading = true;
-        try {
-            const data = await this.rpc("search_products", [this.state.productTerm, Number(this.state.fulfilment) || false]);
-            if (this.alive && serial === this.serial.products) {
-                this.state.products = data.products;
-                this.state.moreProducts = data.has_more;
-            }
-        } finally {
-            if (this.alive && serial === this.serial.products) this.state.productLoading = false;
-        }
-    }
-    onCustomerInput(ev) {
-        this.state.customerTerm = ev.target.value;
-        this.state.customer = null;
-        const serial = ++this.serial.customers;
-        this.debounce("customers", async () => {
-            const customers = await this.rpc("search_customers", [this.state.customerTerm]);
-            if (this.alive && serial === this.serial.customers) this.state.customers = customers;
-        });
-    }
-    chooseCustomer(customer) {
-        ++this.serial.customers;
-        clearTimeout(this.timers.customers);
-        this.state.customer = customer;
-        this.state.customerTerm = customer.name;
-        this.state.customers = [];
-    }
-    filterCustomer() {
-        this.state.filters.customer_id = this.state.filters.customer_id ? false : this.state.customer?.id || false;
-        this.state.page = 1;
-        this.run(() => this.load());
-    }
-    async changeFulfilment(ev) {
-        this.state.fulfilment = ev.target.value;
-        for (const line of this.state.basket) {
-            line.free = line.locations.filter(r => r.warehouse_id === Number(this.state.fulfilment)).reduce((s, r) => s + r.free, 0);
-        }
-        await this.run(() => this.searchProducts());
-    }
-    addProduct(product) {
-        if (this.state.busy) return;
-        if (this.state.basket.some(l => l.id === product.id)) {
-            this.notification.add(_t("Already in your list. Update its quantity below."), {type: "info"});
-            return;
-        }
-        this.state.basket.push({...product, qty: 1});
-    }
-    removeProduct(id) { if (!this.state.busy) this.state.basket = this.state.basket.filter(l => l.id !== id); }
-    updateQty(line, ev) { line.qty = ev.target.value; }
-    shortFor(line) { return Math.max(Number(line.qty || 0) - line.free, 0); }
-    async saveQuery() {
-        if (this.state.busy) return;
-        if (!this.state.customer || !this.state.fulfilment || !this.state.basket.length ||
-            this.state.basket.some(l => !Number.isFinite(Number(l.qty)) || Number(l.qty) <= 0)) {
-            this.notification.add(_t("Select a customer, a warehouse and positive kg quantities."), {type: "warning"});
-            return;
-        }
-        this.state.busy = true;
-        try {
-            await this.run(async () => {
-                const result = await this.rpc("create_query", [this.state.customer.id, Number(this.state.fulfilment),
-                    this.state.basket.map(l => ({product_id: l.id, qty: Number(l.qty)}))]);
-                this.state.basket = [];
-                this.notification.add(_t("Order query %s and its demand requests were created.", result.name), {type: "success"});
-                await Promise.all([this.load(), this.openQuery(result.id)]);
-            });
-        } finally { this.state.busy = false; }
+    openQuickQuote() {
+        this.action.doAction("dotbd_metal_trade.action_metal_quick_quote");
     }
     async openQuery(id) {
         const serial = ++this.serial.detail;

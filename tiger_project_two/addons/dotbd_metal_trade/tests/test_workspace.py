@@ -105,15 +105,12 @@ class TestWorkspace(MetalTradeCommon):
 
 @tagged('post_install', '-at_install')
 class TestWorkspaceUi(HttpCase):
-    """Real browser: the page mounts, live search finds a product by short code, Add to List fills the basket."""
+    """Real browser: the page mounts on the monitor, and its Quick Quotation button opens the quotation screen."""
 
-    def test_workspace_search_and_add_to_list(self):
-        self.env['product.product'].create({
-            'name': 'Workspace UI Coil', 'default_code': 'WSUI0001', 'type': 'consu', 'is_storable': True,
-            'uom_id': self.env.ref('uom.product_uom_kgm').id})
+    def test_workspace_opens_and_leads_to_the_quick_quotation(self):
         code = """
             const wait = async (check) => {
-                for (let i = 0; i < 100; i++) {
+                for (let i = 0; i < 150; i++) {
                     const found = check();
                     if (found) return found;
                     await new Promise((r) => setTimeout(r, 100));
@@ -121,14 +118,9 @@ class TestWorkspaceUi(HttpCase):
                 throw new Error('workspace: element never appeared');
             };
             if (document.querySelector('.mtw-error')) throw new Error('workspace shows an error');
-            const input = document.querySelector('#mtw-product');
-            input.value = 'WSUI0001';
-            input.dispatchEvent(new Event('input', {bubbles: true}));
-            const row = await wait(() => [...document.querySelectorAll('.mtw-product')]
-                .find((el) => el.innerText.includes('WSUI0001')));
-            row.querySelector('.mtw-add').click();
-            await wait(() => [...document.querySelectorAll('.mtw-basket-line')]
-                .find((el) => el.innerText.includes('Workspace UI Coil')));
+            if (document.querySelector('.mtw-builder')) throw new Error('the old query builder is still there');
+            document.querySelector('.mtw-desk-nav .mtw-quick-quote').click();
+            await wait(() => document.querySelector('.o_metal_quick_quote #qq_customer'));
             console.log('test successful');
         """
         self.browser_js(

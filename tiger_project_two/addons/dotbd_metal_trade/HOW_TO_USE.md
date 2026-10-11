@@ -651,20 +651,15 @@ goes out short without a backorder is recorded too. *Demand Report to Excel* exp
 
 ---
 
-### Step 19.4 The same at the counter: Order Workspace
-**Metal Trade → Order Workspace** is one screen for the sales counter:
+### Step 19.4 Follow it all: Order Workspace
+**Metal Trade → Order Workspace** is the monitor of the sales counter. New quotations are made on the
+**Quick Quotation** screen (Part 27); its button is at the top of the workspace.
 
-1. **Customer**: type a name or phone and pick the customer. **Fulfilment warehouse**: WH.
-2. **Find products**: type `SS0001` (or part of the name). The product appears at once with its free kg;
-   **Locations** shows the stock per warehouse and location.
-3. **Add to List**, type the kg wanted, then **Save Order Query**. The query and one demand request per product are
-   created.
-4. Open the query from the list on the right: stock by location per product, the path query → quotation →
-   delivery → invoice, recorded shortages, and the buttons **Quote Available**, **Quote Full Demand**, **Pre-Order**
-   or **Customer Left**.
-
-The right side also shows order queries, completed ones, demand requests and kg short, a chart of query stages and
-of unserved demand, and tabs with filters and grouping. **Queries PDF** prints the list.
+The workspace shows order queries, completed ones, demand requests and kg short, a chart of query stages and of
+unserved demand, and tabs with filters and grouping. Open a query from the list: stock by location per product, the
+path query → quotation → delivery → invoice, and the recorded shortages. A query still in *Checking* (made on the
+Order Queries menu) has the buttons **Quote Available**, **Quote Full Demand**, **Pre-Order** or **Customer Left**.
+**Queries PDF** prints the list.
 
 ## Part 20 — Market demand, KPI dashboard and LC planning
 
