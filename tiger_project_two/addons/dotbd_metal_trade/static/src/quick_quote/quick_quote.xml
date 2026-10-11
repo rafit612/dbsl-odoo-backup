@@ -26,11 +26,26 @@
                         <button type="button" class="btn btn-outline-secondary o_qq_action_button" t-on-click="clearAll" t-att-disabled="state.saving">
                             <span>Clear</span><small>Reset form</small>
                         </button>
-                        <button type="button" class="btn btn-primary" t-on-click="() => this.save(false)" t-att-disabled="state.saving">
-                            <span><t t-if="state.saving">Saving…</t><t t-else="">Save Quotation</t></span><small>Ctrl+S</small>
-                        </button>
+                        <div class="o_qq_decisions" role="group" aria-label="Decision">
+                            <button type="button" class="btn btn-primary" t-on-click="() => this.save(false, 'quote_available')" t-att-disabled="state.saving"
+                                    title="Quote only what is free at each location; the rest is kept as demand not served">
+                                <span>Quote Available</span><small>only free stock</small>
+                            </button>
+                            <button type="button" class="btn btn-secondary" t-on-click="() => this.save(false, 'full_demand')" t-att-disabled="state.saving"
+                                    title="Quote everything the customer asked; what is not in stock is kept as demand not served">
+                                <span><t t-if="state.saving">Saving…</t><t t-else="">Quote Full Demand</t></span><small>Ctrl+S</small>
+                            </button>
+                            <button type="button" class="btn btn-secondary" t-on-click="() => this.save(false, 'pre_order')" t-att-disabled="state.saving"
+                                    title="Nothing in stock: quote it as a pre-order and keep the whole demand">
+                                <span>Pre-Order</span><small>nothing in stock</small>
+                            </button>
+                            <button type="button" class="btn btn-outline-danger" t-on-click="() => this.save(false, 'cancelled')" t-att-disabled="state.saving"
+                                    title="No quotation: the customer left; the whole demand is kept">
+                                <span>Customer Left</span><small>no quotation</small>
+                            </button>
+                        </div>
                         <button t-if="state.boot.can_confirm" type="button" class="btn btn-success"
-                                t-on-click="() => this.save(true)" t-att-disabled="state.saving">
+                                t-on-click="() => this.save(true, 'full_demand')" t-att-disabled="state.saving">
                             <span>Save &amp; Confirm</span><small>Ctrl+Enter</small>
                         </button>
                     </div>
@@ -38,11 +53,16 @@
 
                 <div t-if="state.result" class="o_qq_success" role="status">
                     <div>
-                        <strong><t t-esc="state.result.name"/> saved successfully.</strong>
-                        <span t-esc="state.result.amount_text"/>
+                        <strong t-if="state.result.id"><t t-esc="state.result.name"/> saved. </strong>
+                        <strong t-else="">Demand recorded — no quotation. </strong>
+                        <span t-if="state.result.amount_text" t-esc="state.result.amount_text"/>
+                        <span class="o_qq_result_demand">
+                            Asked <t t-esc="formatNumber(state.result.asked)"/> kg<t t-if="state.result.short"> · not served <strong t-esc="formatNumber(state.result.short)"/> kg kept for the demand report</t> (<t t-esc="state.result.query_name"/>)
+                        </span>
                     </div>
                     <div class="d-flex gap-2">
-                        <button type="button" class="btn btn-sm btn-success" t-on-click="openResult">Open <t t-esc="state.result.name"/></button>
+                        <button t-if="state.result.id" type="button" class="btn btn-sm btn-success" t-on-click="openResult">Open <t t-esc="state.result.name"/></button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" t-on-click="openQuery">Open <t t-esc="state.result.query_name"/></button>
                         <button type="button" class="btn btn-sm btn-outline-success" t-on-click="newQuotation">New quotation</button>
                     </div>
                 </div>
@@ -72,7 +92,7 @@
                                         <th class="o_qq_col_no">#</th>
                                         <th class="o_qq_col_item">Name of Item</th>
                                         <th class="o_qq_col_location">Location</th>
-                                        <th class="o_qq_numeric o_qq_col_count">Coils/Pcs</th>
+                                        <th class="o_qq_numeric o_qq_col_count">Form &amp; Count</th>
                                         <th class="o_qq_numeric o_qq_col_qty">Quantity (kg)</th>
                                         <th class="o_qq_numeric o_qq_col_rate">Rate</th>
                                         <th class="o_qq_numeric o_qq_col_amount">Amount</th>
@@ -92,7 +112,7 @@
                                             </td>
                                             <td t-esc="lineLocationName(line)"/>
                                             <td class="o_qq_numeric">
-                                                <t t-if="line.countQty !== null"><t t-esc="formatNumber(line.countQty)"/> <span class="o_qq_unit" t-esc="line.location ? line.location.count_uom : ''"/></t>
+                                                <t t-if="line.countQty !== null"><t t-esc="formatNumber(line.countQty)"/> <span class="o_qq_unit" t-esc="line.formName"/></t>
                                                 <t t-else="">—</t>
                                             </td>
                                             <td class="o_qq_numeric" t-att-class="isShort(line) ? 'o_qq_short' : ''">
@@ -131,11 +151,16 @@
                                             <span t-else="" class="o_qq_placeholder">Choose item first</span>
                                         </td>
                                         <td>
-                                            <div class="o_qq_input_suffix">
+                                            <div class="o_qq_input_suffix o_qq_count_form">
+                                                <select t-if="forms.length" class="form-select o_qq_form_select" aria-label="Form"
+                                                        t-on-change="onFormChange">
+                                                    <t t-foreach="forms" t-as="form" t-key="form.id">
+                                                        <option t-att-value="form.id" t-att-selected="form.id === state.edit.formId" t-esc="form.name"/>
+                                                    </t>
+                                                </select>
                                                 <input t-ref="count" type="number" min="0" step="any" aria-label="Coils or pieces"
                                                        t-att-value="state.edit.countQty" t-on-input="(ev) => this.onEditInput('countQty', ev)"
                                                        t-on-focus="() => this.onFieldFocus('count')" t-on-keydown="(ev) => this.onFieldKeydown('count', ev)"/>
-                                                <span t-if="countUnit" t-esc="countUnit"/>
                                             </div>
                                         </td>
                                         <td><input t-ref="qty" type="number" min="0" step="any" aria-label="Quantity in kg"

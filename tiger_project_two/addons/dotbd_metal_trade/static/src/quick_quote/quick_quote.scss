@@ -294,12 +294,6 @@
             vertical-align: middle;
         }
 
-        th:nth-child(2) { width: 28%; }
-        th:nth-child(3) { width: 20%; }
-        th:nth-child(4) { width: 11%; }
-        th:nth-child(5) { width: 12%; }
-        th:nth-child(6) { width: 10%; }
-        th:nth-child(7) { width: 13%; }
 
         input {
             width: 100%;
@@ -710,12 +704,30 @@
 // fixed columns so Amount always shows; the item name takes what is left
 .o_metal_quick_quote .o_qq_grid {
     .o_qq_col_no { width: 2.4rem; }
-    .o_qq_col_location { width: 10.5rem; }
-    .o_qq_col_count { width: 6.5rem; }
-    .o_qq_col_qty { width: 7.5rem; }
-    .o_qq_col_rate { width: 6.5rem; }
-    .o_qq_col_amount { width: 8.5rem; }
+    .o_qq_col_location { width: 7.5rem; }
+    .o_qq_col_count { width: 11rem; }
+    .o_qq_col_qty { width: 6.5rem; }
+    .o_qq_col_rate { width: 5.5rem; }
+    .o_qq_col_amount { width: 7.5rem; }
     .o_qq_col_delete { width: 2.2rem; }
     td { overflow: hidden; text-overflow: ellipsis; }
     input, .o_qq_location_button { width: 100%; min-width: 0; }
 }
+
+// form dropdown + count side by side in the Coils/Pcs cell
+.o_metal_quick_quote .o_qq_count_form {
+    display: flex;
+    gap: .35rem;
+    .o_qq_form_select { flex: 1 1 58%; min-width: 0; padding-right: 1.6rem; }
+    input { flex: 1 1 42%; min-width: 0; }
+}
+
+// the four decisions, as on the order query
+.o_metal_quick_quote .o_qq_decisions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .4rem;
+    .btn { display: flex; flex-direction: column; align-items: center; line-height: 1.15; }
+    .btn small { font-size: .68rem; opacity: .8; font-weight: 500; }
+}
+.o_metal_quick_quote .o_qq_result_demand { display: block; font-size: .85rem; color: var(--secondary-color); }

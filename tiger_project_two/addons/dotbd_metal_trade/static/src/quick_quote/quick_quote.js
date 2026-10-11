@@ -7,6 +7,7 @@ const EMPTY_LINE = () => ({
     product: null,
     location: null,
     countQty: "",
+    formId: false,
     qty: "",
     rate: "",
 });
@@ -222,8 +223,9 @@ export class QuickQuote extends Component {
         try {
             const data = await this.rpc("item_locations", [item.id]);
             if (this.alive && serial === this.serial.locations) {
-                this.state.edit.product = {...item, ...data.product};
+                this.state.edit.product = {...item, ...data.product, forms: data.forms || []};
                 this.state.locations = data.locations;
+                this.state.edit.formId = data.forms?.length ? data.forms[0].id : false;
             }
         } catch (error) {
             if (this.alive && serial === this.serial.locations) {
@@ -239,6 +241,10 @@ export class QuickQuote extends Component {
 
     chooseLocation(location) {
         this.state.edit.location = location || null;
+        // the form most stocked at that location, else the product's first form
+        if (location?.count_uom_id) {
+            this.state.edit.formId = location.count_uom_id;
+        }
         this.state.panel = "summary";
         this.state.activeField = "count";
         this.state.errors.editing = "";
@@ -266,6 +272,7 @@ export class QuickQuote extends Component {
             ev.preventDefault();
             ev.stopPropagation(); // handled here: the panel list must not take the same Enter
             if (field === "count") {
+                this.suggestWeight();
                 this.focus("qty");
             } else if (field === "qty") {
                 this.focus("rate");
@@ -397,6 +404,8 @@ export class QuickQuote extends Component {
             product: {...this.state.edit.product},
             location: location ? {...location} : null,
             countQty,
+            formId: countQty !== null ? this.state.edit.formId : false,
+            formName: countQty !== null ? this.formName(this.state.edit.formId) : "",
             qty,
             rate,
             amount: qty * rate,
@@ -414,6 +423,7 @@ export class QuickQuote extends Component {
             product: {...line.product},
             location: line.location ? {...line.location} : null,
             countQty: line.countQty === null ? "" : this.inputNumber(line.countQty),
+            formId: line.formId || false,
             qty: this.inputNumber(line.qty),
             rate: this.inputNumber(line.rate),
         };
@@ -481,7 +491,7 @@ export class QuickQuote extends Component {
         return !this.state.errors.customer && !this.state.errors.lines;
     }
 
-    async save(confirm) {
+    async save(confirm, decision = "full_demand") {
         if (this.state.saving || (confirm && !this.state.boot?.can_confirm) || !this.validateForSave()) {
             return;
         }
@@ -493,16 +503,20 @@ export class QuickQuote extends Component {
                 qty: line.qty,
                 price: line.rate,
                 count_qty: line.countQty === null ? false : line.countQty,
-                count_uom_id: line.location?.count_uom_id || false,
+                count_uom_id: line.countQty === null ? false : line.formId || false,
             }));
             const result = await this.rpc("create_quotation", [
                 this.state.customer.id,
                 lines,
                 this.state.note,
                 confirm,
+                decision,
             ]);
             this.state.result = result;
-            this.notification.add(_t("%s saved for %s.", result.name, result.amount_text), {type: "success"});
+            const message = result.id
+                ? _t("%s saved for %s.", result.name, result.amount_text)
+                : _t("Demand recorded in %s.", result.query_name);
+            this.notification.add(message, {type: "success"});
         } catch (error) {
             this.showError(error, _t("Unable to save the quotation."));
         } finally {
@@ -520,6 +534,17 @@ export class QuickQuote extends Component {
             res_id: this.state.result.id,
             views: [[false, "form"]],
         });
+    }
+
+    openQuery() {
+        if (this.state.result?.query_id) {
+            this.action.doAction({
+                type: "ir.actions.act_window",
+                res_model: "metal.order.query",
+                res_id: this.state.result.query_id,
+                views: [[false, "form"]],
+            });
+        }
     }
 
     newQuotation() {
@@ -592,7 +617,29 @@ export class QuickQuote extends Component {
     }
 
     get countUnit() {
-        return this.state.edit.location?.count_uom || "";
+        return this.formName(this.state.edit.formId);
+    }
+
+    get forms() {
+        return this.state.edit.product?.forms || [];
+    }
+
+    formName(formId) {
+        return this.forms.find((form) => form.id === formId)?.name || "";
+    }
+
+    onFormChange(ev) {
+        this.state.edit.formId = parseInt(ev.target.value) || false;
+        this.focus("count");
+    }
+
+    /** 20 pieces of a 5 kg form: offer 100 kg when the weight is still empty. */
+    suggestWeight() {
+        const count = this.optionalNumber(this.state.edit.countQty);
+        const form = this.forms.find((f) => f.id === this.state.edit.formId);
+        if (count && form?.weight && !this.state.edit.qty) {
+            this.state.edit.qty = this.inputNumber(Math.round(count * form.weight * 100) / 100);
+        }
     }
 
     get itemPanelCount() {

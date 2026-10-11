@@ -1101,10 +1101,14 @@ Loaded with *Metal Trade → Configuration → Load Demo Data*. Delivery dates a
    (**In stock only** ticked by default). **↑/↓** move, **Enter** picks.
 3. The panel shows **Locations of the item** with free kg and coils / pieces in each. **Enter** picks the location
    (or *No location* to let the warehouse decide).
-4. Type coils / pieces (optional), **Enter**, the quantity in kg, **Enter**, the rate (the selling price is filled),
+4. Choose the **Form** (Mother Coil, Coil, Piece, a leftover form...) next to the count; type the count, **Enter**
+   (the kg is offered from the form's nominal weight), the quantity in kg the customer asks, **Enter**, the rate (the selling price is filled),
    **Enter**: the line is added and a new empty line starts. A quantity above the free stock of that location shows
    in orange.
-5. **Ctrl+S** saves the quotation, **Ctrl+Enter** saves and confirms it. **Esc** goes one step back; **Backspace** in
+5. Decide, as on the order query: **Quote Available** (only what is free at each location), **Quote Full Demand**
+   (**Ctrl+S**), **Pre-Order** (nothing in stock) or **Customer Left** (no quotation). **Ctrl+Enter** quotes the full
+   demand and confirms it. Each save is also an order query with demand requests, and what the customer asked but did
+   not get is kept under **Demand Not Served**, so the workspace, the KPI dashboard and the demand reports count it. **Esc** goes one step back; **Backspace** in
    an empty item box brings the previous line back to edit.
 
 Each line keeps **Deliver From** (the chosen location, also on the quotation's lines): its warehouse makes the

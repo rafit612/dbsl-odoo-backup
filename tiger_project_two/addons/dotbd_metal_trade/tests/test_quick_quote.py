@@ -29,6 +29,8 @@ class TestQuickQuote(MetalTradeCommon):
         self.assertEqual((locations[self.store.id]['counts'], locations[self.store.id]['count_uom_id']),
                          ('18 Piece', self.uom_piece.id))
         self.assertEqual(locations[self.wh2.lot_stock_id.id]['warehouse'], 'QQ Field')
+        forms = {f['name']: f['weight'] for f in self.Quote.item_locations(self.sheet.id)['forms']}
+        self.assertEqual(forms, {'Piece': 5.0, 'Coil': 100.0})
 
     def test_each_line_is_delivered_from_its_own_location(self):
         self._add_stock(self.sheet, 425.7, self.store, count=18, lot_name='QQ-1', uom=self.uom_piece)
@@ -48,6 +50,36 @@ class TestQuickQuote(MetalTradeCommon):
         self.assertEqual(second.move_ids.picking_id.picking_type_id.warehouse_id, self.wh2)
         self.assertEqual(len(order.picking_ids), 2)
         self.assertEqual(result['amount'], order.amount_total)
+
+    def test_what_the_customer_asked_and_what_we_gave_is_kept_as_demand(self):
+        self._add_stock(self.sheet, 300.0, self.store, count=60, lot_name='QQ-3', uom=self.uom_piece)
+        line = {'product_id': self.sheet.id, 'location_id': self.store.id, 'qty': 500.0, 'price': 380.0,
+                'count_qty': 100, 'count_uom_id': self.uom_piece.id}
+        Shortage, Request = self.env['metal.demand.shortage'], self.env['metal.demand.request']
+        # only what is free: 300 of 500 kg quoted, 200 kg not served
+        result = self.Quote.create_quotation(self.customer.id, [line], '', False, 'quote_available')
+        order, query = self.env['sale.order'].browse(result['id']), self.env['metal.order.query'].browse(result['query_id'])
+        self.assertEqual((order.order_line.product_uom_qty, order.order_line.mt_count_qty), (300.0, 60.0))
+        self.assertEqual((query.state, query.sale_order_id, query.line_ids.asked_qty), ('quoted', order, 500.0))
+        shortage = Shortage.search([('query_id', '=', query.id)])
+        self.assertEqual((shortage.asked_qty, shortage.served_qty, shortage.source, shortage.sale_order_id),
+                         (500.0, 300.0, 'quote_available', order))
+        self.assertEqual(Request.search([('query_id', '=', query.id)]).state, 'quoted')
+        self.assertEqual(result['short'], 200.0)
+        # the full demand: 500 quoted, still 200 kg not in stock
+        result = self.Quote.create_quotation(self.customer.id, [line], '', False, 'full_demand')
+        self.assertEqual(self.env['sale.order'].browse(result['id']).order_line.product_uom_qty, 500.0)
+        self.assertEqual(Shortage.search([('query_id', '=', result['query_id'])]).served_qty, 300.0)
+        # a pre-order keeps the whole demand
+        result = self.Quote.create_quotation(self.customer.id, [line], '', True, 'pre_order')
+        self.assertEqual(self.env['sale.order'].browse(result['id']).state, 'draft')  # a pre-order is not confirmed
+        self.assertEqual(Shortage.search([('query_id', '=', result['query_id'])]).served_qty, 0.0)
+        # the customer left: no quotation, the whole demand lost
+        result = self.Quote.create_quotation(self.customer.id, [line], '', False, 'cancelled')
+        query = self.env['metal.order.query'].browse(result['query_id'])
+        self.assertEqual((result['id'], query.state), (False, 'cancel'))
+        self.assertEqual(Shortage.search([('query_id', '=', query.id)]).short_qty, 500.0)
+        self.assertEqual(Request.search([('query_id', '=', query.id)]).state, 'lost')
 
     def test_a_quotation_needs_a_customer_and_a_line(self):
         with self.assertRaises(UserError):
@@ -89,9 +121,13 @@ class TestQuickQuoteScreen(HttpCase):
             await sleep(300); item.focus(); key('Enter');
             await wait('locations', () => document.body.innerText.includes('QQ Shop'));
             await sleep(300); key('Enter');
-            await active('count'); key('Enter');
+            const count = await wait('count box focused', () => document.activeElement && document.activeElement.getAttribute('aria-label') === 'Coils or pieces' && document.activeElement);
+            const form = document.querySelector('.o_qq_edit_line select[aria-label="Form"]');
+            if (!form || form.selectedOptions[0].text !== 'Piece') throw new Error('no Piece form in the dropdown');
+            setValue(count, '20'); key('Enter');
             const qty = await wait('qty box focused', () => document.activeElement && document.activeElement.getAttribute('aria-label') === 'Quantity in kg' && document.activeElement);
-            setValue(qty, '400'); key('Enter');
+            if (qty.value !== '400') throw new Error('20 pieces of 20 kg should offer 400 kg, got ' + qty.value);
+            key('Enter');
             await wait('rate box focused', () => document.activeElement && document.activeElement.getAttribute('aria-label') === 'Rate per kg');
             key('Enter');
             await wait('line added', () => document.querySelectorAll('.o_qq_saved_line').length === 1);
@@ -105,3 +141,4 @@ class TestQuickQuoteScreen(HttpCase):
         self.assertEqual(len(order), 1)
         self.assertEqual((order.order_line.product_uom_qty, order.order_line.price_unit,
                           order.order_line.mt_source_location_id), (400.0, 380.0, store))
+        self.assertEqual((order.order_line.mt_count_qty, order.order_line.mt_count_uom_id), (20.0, piece))

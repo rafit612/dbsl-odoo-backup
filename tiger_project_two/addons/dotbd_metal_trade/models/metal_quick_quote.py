@@ -86,6 +86,10 @@ class MetalQuickQuote(models.AbstractModel):
         if not product:
             raise UserError(self.env._('This product no longer exists.'))
         rows = product._mt_stock_by_location(self.env.company)
+        forms = product.product_tmpl_id.mt_form_ids
+        form_uoms = forms.count_uom_id
+        for row in rows:  # a form found in stock (a leftover coil...) can be sold too
+            form_uoms |= self.env['uom.uom'].union(*row['counts'].keys())
         locations = []
         for row in rows:
             location = row['location']
@@ -97,52 +101,127 @@ class MetalQuickQuote(models.AbstractModel):
                 'free': row['free'], 'free_text': _fmt(row['free']),
                 'counts': counts_text(counts), 'count_uom_id': main_uom.id or False,
                 'count_uom': main_uom.name or '',
+                'count_by_uom': {str(uom.id): qty for uom, qty in counts.items() if uom},
             })
         return {
             'product': {'id': product.id, 'code': product.default_code or '',
                         'name': product.with_context(display_default_code=False).display_name,
                         'uom': product.uom_id.name, 'price': product.lst_price},
             'locations': locations,
+            'forms': [{'id': uom.id, 'name': uom.name,
+                       'weight': forms.filtered(lambda f: f.count_uom_id == uom)[:1].weight or 0.0}
+                      for uom in form_uoms],
         }
 
+    def _free_at(self, product, location):
+        """Free kg of the product at the location (and below it), or in the whole company without one."""
+        domain = [('product_id', '=', product.id), ('company_id', '=', self.env.company.id),
+                  ('location_id.usage', '=', 'internal')]
+        if location:
+            domain.append(('location_id', 'child_of', location.id))
+        [(quantity, reserved)] = self.env['stock.quant'].sudo()._read_group(
+            domain, [], ['quantity:sum', 'reserved_quantity:sum'])
+        return max((quantity or 0.0) - (reserved or 0.0), 0.0)
+
     @api.model
-    def create_quotation(self, partner_id, lines, note='', confirm=False):
-        """One quotation from the typed lines: each line keeps the location its stock comes from."""
+    def create_quotation(self, partner_id, lines, note='', confirm=False, decision='full_demand'):
+        """The salesman's decision on what the customer asked, like the order query's four buttons:
+
+        quote_available  quote what is free at the chosen location, the rest is demand not served
+        full_demand      quote everything asked, the part not in stock is demand not served
+        pre_order        quote everything asked, all of it is demand not served (nothing in stock)
+        cancelled        no quotation, the customer left: all of it is demand not served
+
+        Every line is kept as an order query with demand requests, so the workspace, the KPI dashboard and
+        the demand reports count it like any other query.
+        """
         self._check()
+        if decision not in ('quote_available', 'full_demand', 'pre_order', 'cancelled'):
+            raise UserError(self.env._('Unknown decision.'))
         partner = self.env['res.partner'].browse(int(partner_id or 0)).exists()
         if not partner:
             raise UserError(self.env._('Choose the customer first.'))
-        values = []
+        rows = []
         for line in lines or []:
             product = self.env['product.product'].browse(int(line.get('product_id') or 0)).exists()
-            qty = float(line.get('qty') or 0.0)
-            if not product or qty <= 0:
+            asked = float(line.get('qty') or 0.0)
+            if not product or asked <= 0:
                 continue
             location = self.env['stock.location'].browse(int(line.get('location_id') or 0)).exists()
             if location and (location.usage != 'internal' or location.company_id not in (self.env.company, False)):
                 raise UserError(self.env._('%s is not a stock location of this company.', location.display_name))
-            vals = {'product_id': product.id, 'product_uom_qty': qty,
-                    'mt_source_location_id': location.id or False}
-            if line.get('price') not in (None, '', False):
-                vals['price_unit'] = float(line['price'])
-            if line.get('count_qty') and line.get('count_uom_id'):
-                vals.update(mt_count_qty=float(line['count_qty']), mt_count_uom_id=int(line['count_uom_id']))
-            values.append(Command.create(vals))
-        if not values:
+            free = self._free_at(product, location)
+            served = 0.0 if decision in ('pre_order', 'cancelled') else min(asked, free)
+            quoted = served if decision == 'quote_available' else (0.0 if decision == 'cancelled' else asked)
+            count_qty = float(line.get('count_qty') or 0.0)
+            count_uom = self.env['uom.uom'].browse(int(line.get('count_uom_id') or 0)).exists()
+            rows.append({'product': product, 'location': location, 'asked': asked, 'served': served,
+                         'quoted': quoted, 'price': line.get('price'),
+                         'count_qty': count_qty if count_uom else 0.0, 'count_uom': count_uom})
+        if not rows:
             raise UserError(self.env._('Add at least one item with a quantity.'))
-        warehouses = self.env['stock.location'].browse(
-            [int(line.get('location_id') or 0) for line in lines or []]).exists().warehouse_id
-        order_vals = {'partner_id': partner.id, 'order_line': values}
-        if warehouses:
-            order_vals['warehouse_id'] = warehouses[0].id  # the first line's store; other lines follow their own
-        if note:
-            order_vals['note'] = str(note)[:2000]
-        order = self.env['sale.order'].create(order_vals)
-        order.message_post(body=self.env._('Quotation made on the Quick Quotation screen.'))
-        if confirm:
-            order.action_confirm()
-        return {'id': order.id, 'name': order.name, 'state': order.state,
-                'amount': order.amount_total, 'amount_text': order.currency_id.format(order.amount_total)}
+        if decision == 'quote_available' and not any(row['quoted'] > 0 for row in rows):
+            raise UserError(self.env._('Nothing is free to quote. Use "Pre-Order" or "Quote Full Demand" instead.'))
+
+        warehouse = rows[0]['location'].warehouse_id or self.env['stock.warehouse'].search(
+            [('company_id', '=', self.env.company.id)], limit=1)
+        query = self.env['metal.order.query'].create({
+            'partner_id': partner.id, 'warehouse_id': warehouse.id or False,
+            'line_ids': [Command.create({
+                'product_id': row['product'].id, 'asked_qty': row['asked'],
+                'count_uom_id': row['count_uom'].id or False, 'asked_count': row['count_qty']}) for row in rows],
+        })
+        order = self.env['sale.order']
+        order_lines = []
+        for row in rows:
+            if row['quoted'] <= 0:
+                continue
+            vals = {'product_id': row['product'].id, 'product_uom_qty': row['quoted'],
+                    'mt_source_location_id': row['location'].id or False}
+            if row['price'] not in (None, '', False):
+                vals['price_unit'] = float(row['price'])
+            if row['count_uom']:
+                share = row['quoted'] / row['asked'] if row['asked'] else 1.0
+                vals.update(mt_count_uom_id=row['count_uom'].id, mt_count_qty=round(row['count_qty'] * share, 4))
+            order_lines.append(Command.create(vals))
+        if order_lines:
+            order_vals = {'partner_id': partner.id, 'order_line': order_lines, 'origin': query.name}
+            if warehouse:
+                order_vals['warehouse_id'] = warehouse.id  # the first line's store; other lines follow their own
+            if note:
+                order_vals['note'] = str(note)[:2000]
+            order = self.env['sale.order'].create(order_vals)
+            order.message_post(body=self.env._('Quotation made on the Quick Quotation screen (%s).', query.name))
+            if confirm and decision != 'pre_order':
+                order.action_confirm()
+
+        Shortage = self.env['metal.demand.shortage']
+        for row in rows:
+            Shortage._mt_record(
+                row['product'], row['asked'], row['served'], decision,
+                company_id=self.env.company.id, partner_id=partner.id, user_id=self.env.user.id,
+                warehouse_id=(row['location'].warehouse_id or warehouse).id or False,
+                count_uom_id=row['count_uom'].id or False, asked_count=row['count_qty'],
+                sale_order_id=order.id or False, query_id=query.id,
+                note=self.env._('From Quick Quotation %s', query.name))
+            self.env['metal.demand.request'].create({
+                'partner_id': partner.id, 'end_customer_id': partner.id, 'party_type': 'customer',
+                'product_id': row['product'].id, 'quantity': row['asked'],
+                'warehouse_id': (row['location'].warehouse_id or warehouse).id or False, 'query_id': query.id,
+                'sale_order_id': order.id or False, 'state': 'lost' if decision == 'cancelled' else 'quoted'})
+        query.write({'sale_order_id': order.id or False,
+                     'state': {'quote_available': 'quoted', 'full_demand': 'quoted',
+                               'pre_order': 'pre_order', 'cancelled': 'cancel'}[decision]})
+        asked = sum(row['asked'] for row in rows)
+        short = sum(row['asked'] - row['served'] for row in rows)
+        query.message_post(body=self.env._(
+            'Quick Quotation: %(decision)s. Asked %(asked)s kg, not served %(short)s kg.',
+            decision=dict(Shortage._fields['source'].selection)[decision], asked=_fmt(asked), short=_fmt(short)))
+        return {'id': order.id or False, 'name': order.name or False, 'state': order.state or False,
+                'query_id': query.id, 'query_name': query.name, 'decision': decision,
+                'asked': asked, 'short': short, 'short_text': _fmt(short),
+                'amount': order.amount_total if order else 0.0,
+                'amount_text': order.currency_id.format(order.amount_total) if order else ''}
 
 
 class SaleOrderLine(models.Model):
