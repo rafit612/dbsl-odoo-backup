@@ -159,3 +159,47 @@ class TestQuickQuoteScreen(HttpCase):
         self.assertEqual((order.order_line.mt_count_qty, order.order_line.mt_count_uom_id), (20.0, piece))
         shortage = env['metal.demand.shortage'].search([('sale_order_id', '=', order.id)])
         self.assertEqual((shortage.asked_qty, shortage.served_qty, shortage.source), (600.0, 400.0, 'quote_available'))
+
+    def test_a_salesman_adds_and_deletes_lines_with_the_mouse(self):
+        env = self.env
+        product = env['product.product'].create({
+            'name': 'QQ Mouse Sheet', 'default_code': 'QQMS', 'type': 'consu', 'is_storable': True,
+            'uom_id': env.ref('uom.product_uom_kgm').id, 'list_price': 270.0})
+        warehouse = env['stock.warehouse'].search([('company_id', '=', env.company.id)], limit=1)
+        env['stock.quant']._update_available_quantity(product, warehouse.lot_stock_id, 5000.0)
+        env['res.partner'].create({'name': 'Mouse Customer QQ'})
+        code = """
+            const row = (selector, text) => [...document.querySelectorAll(selector)].find((el) => el.innerText.includes(text));
+            const total = () => document.querySelector('.o_qq_totals').innerText;
+            const addItem = async (kg) => {
+                const item = document.querySelector('.o_qq_edit_line input[aria-label="Item name"]');
+                setValue(item, 'QQMS');
+                click(await wait('item row', () => row('.o_qq_item_row', 'QQ Mouse Sheet')));
+                click(await wait('location row', () => document.querySelector('.o_qq_location_row')));
+                await sleep(300);
+                setValue(document.querySelector('.o_qq_edit_line input[aria-label="Quantity in kg"]'), kg);
+                await sleep(200);
+            };
+            setValue(await wait('customer box', () => document.querySelector('#qq_customer')), 'Mouse Customer QQ');
+            click(await wait('customer row', () => row('.o_qq_panel_row', 'Mouse Customer QQ')));
+            await wait('customer chosen', () => document.querySelector('.o_qq_customer_chip'));
+            if (document.querySelector('.o_qq_edit_line .o_qq_delete')) throw new Error('the empty new line shows a delete button');
+            await addItem('120');
+            if (!total().includes('120 kg')) throw new Error('the line being typed is not in the total: ' + total());
+            click(document.querySelector('.o_qq_add_line_button'));
+            await wait('first line added', () => document.querySelectorAll('.o_qq_saved_line').length === 1);
+            await addItem('80');
+            click(document.querySelector('.o_qq_add_line_button'));
+            await wait('second line added', () => document.querySelectorAll('.o_qq_saved_line').length === 2);
+            if (!total().includes('200 kg')) throw new Error('wrong total: ' + total());
+            click(document.querySelector('.o_qq_saved_line .o_qq_delete'));
+            await wait('one line deleted', () => document.querySelectorAll('.o_qq_saved_line').length === 1);
+            if (!total().includes('80 kg')) throw new Error('wrong total after delete: ' + total());
+            await addItem('50');
+            click(document.querySelector('.o_qq_edit_line .o_qq_delete'));
+            await wait('typed line cleared', () => !document.querySelector('.o_qq_edit_line input[aria-label="Quantity in kg"]').value);
+            if (!total().includes('80 kg')) throw new Error('wrong total after clearing the typed line: ' + total());
+        """
+        self.browser_js('/odoo/action-dotbd_metal_trade.action_metal_quick_quote',
+                        "(async () => { %s })();" % (PRELUDE + "await run(async () => {" + code + "});"),
+                        ready="!!document.querySelector('#qq_customer')", login='admin')

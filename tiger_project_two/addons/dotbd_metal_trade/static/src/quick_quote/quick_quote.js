@@ -656,12 +656,31 @@ export class QuickQuote extends Component {
         return currency.position === "before" ? `${currency.symbol} ${amount}` : `${amount} ${currency.symbol}`;
     }
 
+    /** The line being typed counts in the totals as soon as it has an item and kg. */
+    get pendingQty() {
+        const qty = this.number(this.state.edit.qty);
+        return this.state.edit.product && Number.isFinite(qty) && qty > 0 ? qty : 0;
+    }
+
     get totalQty() {
-        return this.state.lines.reduce((sum, line) => sum + line.qty, 0);
+        return this.state.lines.reduce((sum, line) => sum + line.qty, 0) + this.pendingQty;
     }
 
     get totalAmount() {
-        return this.state.lines.reduce((sum, line) => sum + line.amount, 0);
+        return this.state.lines.reduce((sum, line) => sum + line.amount, 0) + (this.pendingQty ? this.editAmount : 0);
+    }
+
+    get editStarted() {
+        return Boolean(this.state.edit.product || this.state.itemTerm);
+    }
+
+    /** The mouse way of pressing Enter on the rate: add the typed line, or go to the item box of a new one. */
+    addLine() {
+        if (this.state.edit.product) {
+            this.commitLine();
+        } else {
+            this.focus("item");
+        }
     }
 
     get editAmount() {

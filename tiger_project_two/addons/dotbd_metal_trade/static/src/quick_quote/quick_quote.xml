@@ -137,7 +137,7 @@
                                             </td>
                                             <td class="o_qq_numeric" t-esc="formatNumber(line.rate, state.boot.currency.digits)"/>
                                             <td class="o_qq_numeric o_qq_amount" t-esc="formatMoney(line.amount)"/>
-                                            <td><button type="button" class="o_qq_delete" title="Delete line" t-on-click="() => this.deleteLine(line.key)">×</button></td>
+                                            <td><button type="button" class="o_qq_delete" title="Delete line" aria-label="Delete line" t-on-click="() => this.deleteLine(line.key)"><i class="fa fa-trash-o"/></button></td>
                                         </tr>
                                         <tr class="o_qq_stock_note">
                                             <td></td>
@@ -187,10 +187,16 @@
                                                    t-att-value="state.edit.rate" t-on-input="(ev) => this.onEditInput('rate', ev)"
                                                    t-on-focus="() => this.onFieldFocus('rate')" t-on-keydown="(ev) => this.onFieldKeydown('rate', ev)"/></td>
                                         <td class="o_qq_numeric o_qq_amount" t-esc="formatMoney(editAmount)"/>
-                                        <td><button type="button" class="o_qq_delete" title="Clear editing row" t-on-click="clearEditing">×</button></td>
+                                        <td><button t-if="editStarted" type="button" class="o_qq_delete" title="Clear this line" aria-label="Clear this line" t-on-click="clearEditing"><i class="fa fa-trash-o"/></button></td>
                                     </tr>
                                 </tbody>
                             </table>
+                            <div class="o_qq_add_line">
+                                <button type="button" class="btn btn-light o_qq_add_line_button" t-on-click="addLine" t-att-disabled="state.saving">
+                                    <i class="fa fa-plus"/> Add line <small>Enter</small>
+                                </button>
+                                <span t-if="editStarted" class="o_qq_add_line_hint">adds this line and starts a new one</span>
+                            </div>
                             <div t-if="state.errors.editing" class="o_qq_error o_qq_grid_error" t-esc="state.errors.editing"/>
                             <div t-if="state.errors.lines" class="o_qq_error o_qq_grid_error" t-esc="state.errors.lines"/>
                         </section>

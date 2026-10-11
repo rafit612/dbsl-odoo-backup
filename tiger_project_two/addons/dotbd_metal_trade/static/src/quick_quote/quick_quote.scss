@@ -704,11 +704,11 @@
 // fixed columns so Amount always shows; the item name takes what is left
 .o_metal_quick_quote .o_qq_grid {
     .o_qq_col_no { width: 2.4rem; }
-    .o_qq_col_location { width: 7.5rem; }
-    .o_qq_col_count { width: 11rem; }
-    .o_qq_col_qty { width: 6.5rem; }
-    .o_qq_col_rate { width: 5.5rem; }
-    .o_qq_col_amount { width: 7.5rem; }
+    .o_qq_col_location { width: 6.5rem; }
+    .o_qq_col_count { width: 9.5rem; }
+    .o_qq_col_qty { width: 5.8rem; }
+    .o_qq_col_rate { width: 5rem; }
+    .o_qq_col_amount { width: 7rem; }
     .o_qq_col_delete { width: 2.2rem; }
     td { overflow: hidden; text-overflow: ellipsis; }
     input, .o_qq_location_button { width: 100%; min-width: 0; }
@@ -778,4 +778,30 @@
     gap: .5rem;
     margin-top: 1rem;
     small { opacity: .75; font-weight: 500; }
+}
+
+// add / delete a line with the mouse
+.o_metal_quick_quote .o_qq_add_line {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    padding: .6rem .75rem;
+    .o_qq_add_line_button { border: 1px dashed var(--border-color); border-radius: 8px; font-weight: 600;
+        small { margin-left: .35rem; opacity: .6; font-weight: 500; } }
+    .o_qq_add_line_hint { color: var(--secondary-color); font-size: .82rem; }
+}
+.o_metal_quick_quote .o_qq_grid {
+    .o_qq_col_delete { width: 2.8rem; }
+    .o_qq_saved_line td:last-child, .o_qq_edit_line td:last-child { overflow: visible; text-align: center; }
+    .o_qq_delete { width: 2.2rem; height: 2.2rem; border-radius: 8px; font-size: 1.05rem; cursor: pointer;
+        &:hover { background: rgba(var(--danger-rgb), .12); } }
+}
+
+// narrower windows: tighter cells so the item name keeps its room
+@media (max-width: 1400px) {
+    .o_metal_quick_quote .o_qq_grid {
+        th, td { padding-left: .3rem; padding-right: .3rem; }
+        input, select { padding-left: .45rem; padding-right: .45rem; }
+        .o_qq_form_select { padding-right: 1.3rem; }
+    }
 }
