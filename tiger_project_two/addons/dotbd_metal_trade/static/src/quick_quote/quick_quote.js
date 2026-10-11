@@ -599,6 +599,29 @@ export class QuickQuote extends Component {
         return this.state.items.length;
     }
 
+    get currentStep() {
+        if (this.state.saving || this.state.result) {
+            return 5;
+        }
+        if (!this.state.customer || this.state.panel === "customer") {
+            return 1;
+        }
+        if (this.state.panel === "items") {
+            return 2;
+        }
+        if (this.state.panel === "locations") {
+            return 3;
+        }
+        return ["count", "qty", "rate"].includes(this.state.activeField) ? 4 : 2;
+    }
+
+    get contextKeyboardHint() {
+        if (["customer", "items", "locations"].includes(this.state.panel)) {
+            return _t("↑ ↓ move · Enter choose");
+        }
+        return _t("Enter next · Esc back");
+    }
+
     get locationPanelTitle() {
         return this.state.edit.product ? _t("Locations of %s", this.state.edit.product.name) : _t("Locations");
     }

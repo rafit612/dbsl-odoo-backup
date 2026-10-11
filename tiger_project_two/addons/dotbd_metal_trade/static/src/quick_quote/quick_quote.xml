@@ -7,22 +7,32 @@
             </t>
             <t t-elif="state.boot">
                 <header class="o_qq_topbar">
-                    <div>
+                    <div class="o_qq_heading">
                         <h2>Quick Quotation</h2>
                         <div class="o_qq_meta">
                             <span t-esc="state.boot.company"/>
                             <span aria-hidden="true">·</span>
                             <span t-esc="state.boot.today"/>
                         </div>
+                        <ol class="o_qq_steps" aria-label="Quotation steps">
+                            <li t-att-class="currentStep === 1 ? 'is-current' : (currentStep > 1 ? 'is-done' : '')"><span>1</span> Customer</li>
+                            <li t-att-class="currentStep === 2 ? 'is-current' : (currentStep > 2 ? 'is-done' : '')"><span>2</span> Item</li>
+                            <li t-att-class="currentStep === 3 ? 'is-current' : (currentStep > 3 ? 'is-done' : '')"><span>3</span> Location</li>
+                            <li t-att-class="currentStep === 4 ? 'is-current' : (currentStep > 4 ? 'is-done' : '')"><span>4</span> Qty &amp; Rate</li>
+                            <li t-att-class="currentStep === 5 ? 'is-current' : ''"><span>5</span> Save</li>
+                        </ol>
                     </div>
                     <div class="o_qq_top_actions">
-                        <span class="o_qq_shortcuts d-none d-xl-inline">Ctrl+S · Ctrl+Enter</span>
-                        <button type="button" class="btn btn-outline-secondary" t-on-click="clearAll" t-att-disabled="state.saving">Clear</button>
+                        <button type="button" class="btn btn-outline-secondary o_qq_action_button" t-on-click="clearAll" t-att-disabled="state.saving">
+                            <span>Clear</span><small>Reset form</small>
+                        </button>
                         <button type="button" class="btn btn-primary" t-on-click="() => this.save(false)" t-att-disabled="state.saving">
-                            <t t-if="state.saving">Saving…</t><t t-else="">Save Quotation</t>
+                            <span><t t-if="state.saving">Saving…</t><t t-else="">Save Quotation</t></span><small>Ctrl+S</small>
                         </button>
                         <button t-if="state.boot.can_confirm" type="button" class="btn btn-success"
-                                t-on-click="() => this.save(true)" t-att-disabled="state.saving">Save &amp; Confirm</button>
+                                t-on-click="() => this.save(true)" t-att-disabled="state.saving">
+                            <span>Save &amp; Confirm</span><small>Ctrl+Enter</small>
+                        </button>
                     </div>
                 </header>
 
@@ -50,7 +60,7 @@
                                 <button type="button" title="Change customer" aria-label="Change customer" t-on-click="changeCustomer">×</button>
                             </div>
                             <input t-else="" id="qq_customer" t-ref="customer" class="form-control o_qq_large_input" type="text"
-                                   autocomplete="off" placeholder="Type customer name, phone or reference"
+                                   autocomplete="off" placeholder="Search customer by name or phone"
                                    t-att-value="state.customerTerm" t-on-input="onCustomerInput" t-on-focus="onCustomerFocus"/>
                             <div t-if="state.errors.customer" class="o_qq_error" t-esc="state.errors.customer"/>
                         </section>
@@ -70,6 +80,9 @@
                                     </tr>
                                 </thead>
                                 <tbody>
+                                    <tr t-if="!state.lines.length" class="o_qq_empty_line">
+                                        <td colspan="8">Pick a customer, then type an item — its stock appears on the right</td>
+                                    </tr>
                                     <t t-foreach="state.lines" t-as="line" t-key="line.key">
                                         <tr class="o_qq_saved_line">
                                             <td t-esc="line_index + 1"/>
@@ -107,7 +120,7 @@
                                             <div class="o_qq_item_input">
                                                 <span t-if="state.edit.product and state.edit.product.code" class="o_qq_code" t-esc="state.edit.product.code"/>
                                                 <input t-ref="item" type="text" autocomplete="off" aria-label="Item name"
-                                                       placeholder="Type item name or code" t-att-value="state.itemTerm"
+                                                       placeholder="Type item name or code…" t-att-value="state.itemTerm"
                                                        t-on-input="onItemInput" t-on-focus="onItemFocus" t-on-keydown="onItemKeydown"/>
                                             </div>
                                         </td>
@@ -147,7 +160,7 @@
                                           t-att-value="state.note" t-on-input="(ev) => state.note = ev.target.value"/>
                             </label>
                             <div class="o_qq_totals">
-                                <div><span>Total quantity</span><strong><t t-esc="formatNumber(totalQty)"/> kg</strong></div>
+                                <div><span>Total kg</span><strong><t t-esc="formatNumber(totalQty)"/> kg</strong></div>
                                 <div class="o_qq_grand_total"><span>Total amount</span><strong t-esc="formatMoney(totalAmount)"/></div>
                             </div>
                         </footer>
@@ -217,12 +230,11 @@
                                 <div><span>Count</span><strong t-esc="selectedCounts"/></div>
                                 <div><span>Default rate</span><strong t-esc="formatMoney(state.edit.product ? state.edit.product.price : 0)"/></div>
                             </div>
-                            <div class="o_qq_keyboard_help">
-                                <strong>Keyboard flow</strong>
-                                <span>Enter advances · Esc goes back</span>
-                                <span>Ctrl+S saves · Ctrl+Enter confirms</span>
-                            </div>
                         </t>
+                        <div class="o_qq_keyboard_help" aria-label="Keyboard shortcuts">
+                            <span class="o_qq_hint_chip" t-esc="contextKeyboardHint"/>
+                            <span class="o_qq_hint_chip">Ctrl+S save</span>
+                        </div>
                     </aside>
                 </div>
             </t>
