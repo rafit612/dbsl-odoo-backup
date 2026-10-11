@@ -1,0 +1,607 @@
+import { Component, onMounted, onWillStart, onWillUnmount, useRef, useState } from "@odoo/owl";
+import { registry } from "@web/core/registry";
+import { useService } from "@web/core/utils/hooks";
+import { _t } from "@web/core/l10n/translation";
+
+const EMPTY_LINE = () => ({
+    product: null,
+    location: null,
+    countQty: "",
+    qty: "",
+    rate: "",
+});
+
+export class QuickQuote extends Component {
+    static template = "dotbd_metal_trade.QuickQuote";
+    static props = ["*"];
+
+    setup() {
+        this.orm = useService("orm");
+        this.action = useService("action");
+        this.notification = useService("notification");
+        this.customerRef = useRef("customer");
+        this.itemRef = useRef("item");
+        this.countRef = useRef("count");
+        this.qtyRef = useRef("qty");
+        this.rateRef = useRef("rate");
+        this.state = useState({
+            boot: null,
+            loading: true,
+            customer: null,
+            customerTerm: "",
+            customers: [],
+            items: [],
+            itemTerm: "",
+            locations: [],
+            hasMore: false,
+            inStockOnly: true,
+            panel: "customer",
+            highlighted: 0,
+            activeField: "customer",
+            searching: false,
+            locationsLoading: false,
+            edit: EMPTY_LINE(),
+            lines: [],
+            note: "",
+            errors: {customer: "", lines: "", editing: ""},
+            saving: false,
+            result: null,
+        });
+        this.timers = {};
+        this.serial = {customers: 0, items: 0, locations: 0};
+        this.alive = true;
+
+        onWillStart(async () => {
+            try {
+                const [boot] = await Promise.all([
+                    this.rpc("bootstrap"),
+                    this.searchCustomers(),
+                ]);
+                this.state.boot = boot;
+            } catch (error) {
+                this.showError(error, _t("Unable to open Quick Quotation."));
+            } finally {
+                this.state.loading = false;
+            }
+        });
+        onMounted(() => this.focus("customer"));
+        onWillUnmount(() => {
+            this.alive = false;
+            Object.values(this.timers).forEach(clearTimeout);
+        });
+    }
+
+    rpc(method, args = []) {
+        return this.orm.call("metal.quick.quote", method, args);
+    }
+
+    showError(error, fallback) {
+        const message = error.data?.message || error.message || fallback;
+        this.notification.add(message, {type: "danger"});
+        return message;
+    }
+
+    focus(name) {
+        clearTimeout(this.timers.focus);
+        this.timers.focus = setTimeout(() => {
+            const refs = {
+                customer: this.customerRef,
+                item: this.itemRef,
+                count: this.countRef,
+                qty: this.qtyRef,
+                rate: this.rateRef,
+            };
+            refs[name]?.el?.focus();
+            refs[name]?.el?.select?.();
+        });
+    }
+
+    debounce(key, callback) {
+        clearTimeout(this.timers[key]);
+        this.timers[key] = setTimeout(callback, 200);
+    }
+
+    async searchCustomers() {
+        const serial = ++this.serial.customers;
+        this.state.searching = true;
+        try {
+            const rows = await this.rpc("search_customers", [this.state.customerTerm]);
+            if (this.alive && serial === this.serial.customers) {
+                this.state.customers = rows;
+                this.state.highlighted = 0;
+            }
+        } catch (error) {
+            if (this.alive && serial === this.serial.customers) {
+                this.showError(error, _t("Unable to search customers."));
+            }
+        } finally {
+            if (this.alive && serial === this.serial.customers) {
+                this.state.searching = false;
+            }
+        }
+    }
+
+    onCustomerInput(ev) {
+        this.state.customerTerm = ev.target.value;
+        this.state.customer = null;
+        this.state.result = null;
+        this.state.panel = "customer";
+        this.state.activeField = "customer";
+        this.state.errors.customer = "";
+        ++this.serial.customers;
+        this.debounce("customers", () => this.searchCustomers());
+    }
+
+    onCustomerFocus() {
+        this.state.panel = "customer";
+        this.state.activeField = "customer";
+        this.state.highlighted = 0;
+        if (!this.state.customers.length) {
+            this.searchCustomers();
+        }
+    }
+
+    chooseCustomer(customer) {
+        ++this.serial.customers;
+        clearTimeout(this.timers.customers);
+        this.state.customer = customer;
+        this.state.customerTerm = customer.name;
+        this.state.customers = [];
+        this.state.errors.customer = "";
+        this.state.panel = "items";
+        this.searchItems();
+        this.focus("item");
+    }
+
+    changeCustomer() {
+        this.state.customer = null;
+        this.state.customerTerm = "";
+        this.state.result = null;
+        this.state.panel = "customer";
+        this.searchCustomers();
+        this.focus("customer");
+    }
+
+    async searchItems() {
+        const serial = ++this.serial.items;
+        this.state.searching = true;
+        try {
+            const data = await this.rpc("search_items", [this.state.itemTerm, this.state.inStockOnly, 40]);
+            if (this.alive && serial === this.serial.items) {
+                this.state.items = data.items;
+                this.state.hasMore = data.has_more;
+                this.state.highlighted = 0;
+            }
+        } catch (error) {
+            if (this.alive && serial === this.serial.items) {
+                this.showError(error, _t("Unable to search stock items."));
+            }
+        } finally {
+            if (this.alive && serial === this.serial.items) {
+                this.state.searching = false;
+            }
+        }
+    }
+
+    onItemInput(ev) {
+        this.state.itemTerm = ev.target.value;
+        this.state.edit = EMPTY_LINE();
+        this.state.panel = "items";
+        this.state.activeField = "item";
+        this.state.errors.editing = "";
+        ++this.serial.items;
+        this.debounce("items", () => this.searchItems());
+    }
+
+    onItemFocus() {
+        this.state.panel = "items";
+        this.state.activeField = "item";
+        this.state.highlighted = 0;
+        if (!this.state.items.length) {
+            this.searchItems();
+        }
+    }
+
+    toggleInStock(ev) {
+        this.state.inStockOnly = ev.target.checked;
+        this.searchItems();
+        this.focus("item");
+    }
+
+    async chooseItem(item) {
+        ++this.serial.items;
+        clearTimeout(this.timers.items);
+        this.state.edit = {...EMPTY_LINE(), product: item, rate: this.inputNumber(item.price)};
+        this.state.itemTerm = item.name;
+        this.state.panel = "locations";
+        this.state.activeField = "location";
+        this.state.locations = [];
+        this.state.highlighted = 0;
+        this.state.locationsLoading = true;
+        const serial = ++this.serial.locations;
+        try {
+            const data = await this.rpc("item_locations", [item.id]);
+            if (this.alive && serial === this.serial.locations) {
+                this.state.edit.product = {...item, ...data.product};
+                this.state.locations = data.locations;
+            }
+        } catch (error) {
+            if (this.alive && serial === this.serial.locations) {
+                this.showError(error, _t("Unable to load item locations."));
+                this.clearEditing();
+            }
+        } finally {
+            if (this.alive && serial === this.serial.locations) {
+                this.state.locationsLoading = false;
+            }
+        }
+    }
+
+    chooseLocation(location) {
+        this.state.edit.location = location || null;
+        this.state.panel = "summary";
+        this.state.activeField = "count";
+        this.state.errors.editing = "";
+        this.focus("count");
+    }
+
+    showLocations() {
+        this.state.panel = "locations";
+        this.state.activeField = "location";
+        this.state.highlighted = 0;
+    }
+
+    onEditInput(field, ev) {
+        this.state.edit[field] = ev.target.value;
+        this.state.errors.editing = "";
+    }
+
+    onFieldFocus(field) {
+        this.state.activeField = field;
+        this.state.panel = "summary";
+    }
+
+    onFieldKeydown(field, ev) {
+        if (ev.key === "Enter" && !ev.ctrlKey && !ev.metaKey) {
+            ev.preventDefault();
+            ev.stopPropagation(); // handled here: the panel list must not take the same Enter
+            if (field === "count") {
+                this.focus("qty");
+            } else if (field === "qty") {
+                this.focus("rate");
+            } else if (field === "rate") {
+                this.commitLine();
+            }
+        }
+    }
+
+    onItemKeydown(ev) {
+        if (ev.key === "Backspace" && !this.state.itemTerm && this.state.lines.length) {
+            ev.preventDefault();
+            this.editPreviousLine();
+        }
+    }
+
+    onRootKeydown(ev) {
+        if (ev.ctrlKey && ev.key.toLowerCase() === "s") {
+            ev.preventDefault();
+            this.save(false);
+            return;
+        }
+        if (ev.ctrlKey && ev.key === "Enter") {
+            ev.preventDefault();
+            if (this.state.boot?.can_confirm) {
+                this.save(true);
+            }
+            return;
+        }
+        if (ev.ctrlKey && ev.key === "Delete") {
+            ev.preventDefault();
+            this.clearEditing();
+            return;
+        }
+        if (ev.key === "Escape") {
+            ev.preventDefault();
+            this.goBack();
+            return;
+        }
+        const count = this.panelRowCount;
+        if (!count || !["ArrowUp", "ArrowDown", "Enter"].includes(ev.key)) {
+            return;
+        }
+        ev.preventDefault();
+        if (ev.key === "ArrowUp") {
+            this.state.highlighted = (this.state.highlighted - 1 + count) % count;
+        } else if (ev.key === "ArrowDown") {
+            this.state.highlighted = (this.state.highlighted + 1) % count;
+        } else {
+            this.chooseHighlighted();
+        }
+    }
+
+    get panelRowCount() {
+        if (this.state.panel === "customer") {
+            return this.state.customers.length;
+        }
+        if (this.state.panel === "items") {
+            return this.state.items.length;
+        }
+        if (this.state.panel === "locations" && !this.state.locationsLoading) {
+            return this.state.locations.length + 1;
+        }
+        return 0;
+    }
+
+    chooseHighlighted() {
+        const index = this.state.highlighted;
+        if (this.state.panel === "customer") {
+            const customer = this.state.customers[index];
+            if (customer) {
+                this.chooseCustomer(customer);
+            }
+        } else if (this.state.panel === "items") {
+            const item = this.state.items[index];
+            if (item) {
+                this.chooseItem(item);
+            }
+        } else if (this.state.panel === "locations") {
+            this.chooseLocation(this.state.locations[index] || null);
+        }
+    }
+
+    goBack() {
+        if (this.state.activeField === "rate") {
+            this.state.activeField = "qty";
+            this.focus("qty");
+        } else if (this.state.activeField === "qty") {
+            this.state.activeField = "count";
+            this.focus("count");
+        } else if (this.state.activeField === "count") {
+            this.state.panel = "locations";
+            this.state.activeField = "location";
+            this.state.highlighted = 0;
+        } else if (this.state.activeField === "location") {
+            this.clearEditing();
+        } else if (this.state.activeField === "item") {
+            this.clearEditing();
+        }
+    }
+
+    commitLine() {
+        const qty = this.number(this.state.edit.qty);
+        const rate = this.number(this.state.edit.rate);
+        const countQty = this.optionalNumber(this.state.edit.countQty);
+        if (!this.state.edit.product) {
+            this.state.errors.editing = _t("Choose a stock item.");
+            this.focus("item");
+            return;
+        }
+        if (!Number.isFinite(qty) || qty <= 0) {
+            this.state.errors.editing = _t("Enter a quantity greater than zero.");
+            this.focus("qty");
+            return;
+        }
+        if (!Number.isFinite(rate) || rate < 0) {
+            this.state.errors.editing = _t("Enter a valid rate.");
+            this.focus("rate");
+            return;
+        }
+        if (countQty !== null && (!Number.isFinite(countQty) || countQty < 0)) {
+            this.state.errors.editing = _t("Enter a valid coils/pieces count.");
+            this.focus("count");
+            return;
+        }
+        const location = this.state.edit.location;
+        this.state.lines.push({
+            key: `${Date.now()}-${this.state.lines.length}`,
+            product: {...this.state.edit.product},
+            location: location ? {...location} : null,
+            countQty,
+            qty,
+            rate,
+            amount: qty * rate,
+        });
+        this.state.errors.lines = "";
+        this.clearEditing();
+    }
+
+    async editPreviousLine() {
+        const line = this.state.lines.pop();
+        if (!line) {
+            return;
+        }
+        this.state.edit = {
+            product: {...line.product},
+            location: line.location ? {...line.location} : null,
+            countQty: line.countQty === null ? "" : this.inputNumber(line.countQty),
+            qty: this.inputNumber(line.qty),
+            rate: this.inputNumber(line.rate),
+        };
+        this.state.itemTerm = line.product.name;
+        this.state.panel = "summary";
+        this.state.activeField = "item";
+        const serial = ++this.serial.locations;
+        try {
+            const data = await this.rpc("item_locations", [line.product.id]);
+            if (this.alive && serial === this.serial.locations) {
+                this.state.locations = data.locations;
+            }
+        } catch (error) {
+            this.showError(error, _t("Unable to refresh item locations."));
+        }
+        this.focus("item");
+    }
+
+    deleteLine(key) {
+        if (!this.state.saving) {
+            this.state.lines = this.state.lines.filter((line) => line.key !== key);
+        }
+    }
+
+    clearEditing() {
+        ++this.serial.locations;
+        this.state.edit = EMPTY_LINE();
+        this.state.itemTerm = "";
+        this.state.locations = [];
+        this.state.panel = "items";
+        this.state.activeField = "item";
+        this.state.highlighted = 0;
+        this.state.errors.editing = "";
+        this.searchItems();
+        this.focus("item");
+    }
+
+    clearAll() {
+        ++this.serial.customers;
+        ++this.serial.items;
+        ++this.serial.locations;
+        clearTimeout(this.timers.customers);
+        clearTimeout(this.timers.items);
+        this.state.customer = null;
+        this.state.customerTerm = "";
+        this.state.customers = [];
+        this.state.items = [];
+        this.state.locations = [];
+        this.state.itemTerm = "";
+        this.state.edit = EMPTY_LINE();
+        this.state.lines = [];
+        this.state.note = "";
+        this.state.result = null;
+        this.state.errors = {customer: "", lines: "", editing: ""};
+        this.state.panel = "customer";
+        this.state.activeField = "customer";
+        this.state.highlighted = 0;
+        this.searchCustomers();
+        this.focus("customer");
+    }
+
+    validateForSave() {
+        this.state.errors.customer = this.state.customer ? "" : _t("Choose a customer before saving.");
+        this.state.errors.lines = this.state.lines.length ? "" : _t("Add at least one item with a positive quantity.");
+        return !this.state.errors.customer && !this.state.errors.lines;
+    }
+
+    async save(confirm) {
+        if (this.state.saving || (confirm && !this.state.boot?.can_confirm) || !this.validateForSave()) {
+            return;
+        }
+        this.state.saving = true;
+        try {
+            const lines = this.state.lines.map((line) => ({
+                product_id: line.product.id,
+                location_id: line.location?.id || false,
+                qty: line.qty,
+                price: line.rate,
+                count_qty: line.countQty === null ? false : line.countQty,
+                count_uom_id: line.location?.count_uom_id || false,
+            }));
+            const result = await this.rpc("create_quotation", [
+                this.state.customer.id,
+                lines,
+                this.state.note,
+                confirm,
+            ]);
+            this.state.result = result;
+            this.notification.add(_t("%s saved for %s.", result.name, result.amount_text), {type: "success"});
+        } catch (error) {
+            this.showError(error, _t("Unable to save the quotation."));
+        } finally {
+            this.state.saving = false;
+        }
+    }
+
+    openResult() {
+        if (!this.state.result) {
+            return;
+        }
+        this.action.doAction({
+            type: "ir.actions.act_window",
+            res_model: "sale.order",
+            res_id: this.state.result.id,
+            views: [[false, "form"]],
+        });
+    }
+
+    newQuotation() {
+        this.clearAll();
+    }
+
+    number(value) {
+        return Number(String(value ?? "").replace(/,/g, ""));
+    }
+
+    optionalNumber(value) {
+        return String(value ?? "").trim() === "" ? null : this.number(value);
+    }
+
+    inputNumber(value) {
+        return value === null || value === undefined ? "" : String(value);
+    }
+
+    formatNumber(value, digits = 2) {
+        return Number(value || 0).toLocaleString(undefined, {
+            minimumFractionDigits: 0,
+            maximumFractionDigits: digits,
+        });
+    }
+
+    formatMoney(value) {
+        const currency = this.state.boot?.currency;
+        if (!currency) {
+            return this.formatNumber(value, 2);
+        }
+        const amount = Number(value || 0).toLocaleString(undefined, {
+            minimumFractionDigits: currency.digits,
+            maximumFractionDigits: currency.digits,
+        });
+        return currency.position === "before" ? `${currency.symbol} ${amount}` : `${amount} ${currency.symbol}`;
+    }
+
+    get totalQty() {
+        return this.state.lines.reduce((sum, line) => sum + line.qty, 0);
+    }
+
+    get totalAmount() {
+        return this.state.lines.reduce((sum, line) => sum + line.amount, 0);
+    }
+
+    get editAmount() {
+        const qty = this.number(this.state.edit.qty);
+        const rate = this.number(this.state.edit.rate);
+        return Number.isFinite(qty) && Number.isFinite(rate) ? qty * rate : 0;
+    }
+
+    isShort(line) {
+        return Boolean(line.location && line.qty > line.location.free);
+    }
+
+    lineLocationName(line) {
+        return line.location?.name || _t("Warehouse decides");
+    }
+
+    get selectedLocationLabel() {
+        return this.state.edit.location?.name || _t("Warehouse decides");
+    }
+
+    get selectedFreeText() {
+        return this.state.edit.location?.free_text || "—";
+    }
+
+    get selectedCounts() {
+        return this.state.edit.location?.counts || _t("No count available");
+    }
+
+    get countUnit() {
+        return this.state.edit.location?.count_uom || "";
+    }
+
+    get itemPanelCount() {
+        return this.state.items.length;
+    }
+
+    get locationPanelTitle() {
+        return this.state.edit.product ? _t("Locations of %s", this.state.edit.product.name) : _t("Locations");
+    }
+}
+
+registry.category("actions").add("metal_quick_quote", QuickQuote);

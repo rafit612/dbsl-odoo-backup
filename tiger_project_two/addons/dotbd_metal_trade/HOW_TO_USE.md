@@ -1091,3 +1091,22 @@ Loaded with *Metal Trade → Configuration → Load Demo Data*. Delivery dates a
 | 8 | Karim Metal Works | Quotation: mirror as pieces and as a coil | forms, stock columns, due banner, print |
 | 9 | Asia Fabricators | From MH, transfer from WH on its way | *Supply Transfers* → Validate |
 | 10 | Nova Kitchen Equipment | One coil returned and exchanged, replacement today | return *Exchanged*; validate the replacement |
+
+## Part 27 — Quick Quotation (keyboard screen for salesmen)
+
+**Sales → Orders → Quick Quotation** (also **Metal Trade → Sales → Quick Quotation**). One screen, keyboard first:
+
+1. Type the customer's name or phone; the right panel lists customers with their previous due. **Enter** picks.
+2. Type the item name or short code; the right panel **List of Stock Items** shows the free kg of every item
+   (**In stock only** ticked by default). **↑/↓** move, **Enter** picks.
+3. The panel shows **Locations of the item** with free kg and coils / pieces in each. **Enter** picks the location
+   (or *No location* to let the warehouse decide).
+4. Type coils / pieces (optional), **Enter**, the quantity in kg, **Enter**, the rate (the selling price is filled),
+   **Enter**: the line is added and a new empty line starts. A quantity above the free stock of that location shows
+   in orange.
+5. **Ctrl+S** saves the quotation, **Ctrl+Enter** saves and confirms it. **Esc** goes one step back; **Backspace** in
+   an empty item box brings the previous line back to edit.
+
+Each line keeps **Deliver From** (the chosen location, also on the quotation's lines): its warehouse makes the
+delivery and the goods leave from that location. Access: **Settings → Users → Metal Trade → Quick Quotation**.
+

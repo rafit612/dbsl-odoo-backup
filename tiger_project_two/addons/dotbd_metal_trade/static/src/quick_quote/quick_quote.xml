@@ -1,0 +1,231 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="dotbd_metal_trade.QuickQuote">
+        <div class="o_action o_metal_quick_quote" t-on-keydown="onRootKeydown">
+            <t t-if="state.loading">
+                <div class="o_qq_loading">Loading Quick Quotation…</div>
+            </t>
+            <t t-elif="state.boot">
+                <header class="o_qq_topbar">
+                    <div>
+                        <h2>Quick Quotation</h2>
+                        <div class="o_qq_meta">
+                            <span t-esc="state.boot.company"/>
+                            <span aria-hidden="true">·</span>
+                            <span t-esc="state.boot.today"/>
+                        </div>
+                    </div>
+                    <div class="o_qq_top_actions">
+                        <span class="o_qq_shortcuts d-none d-xl-inline">Ctrl+S · Ctrl+Enter</span>
+                        <button type="button" class="btn btn-outline-secondary" t-on-click="clearAll" t-att-disabled="state.saving">Clear</button>
+                        <button type="button" class="btn btn-primary" t-on-click="() => this.save(false)" t-att-disabled="state.saving">
+                            <t t-if="state.saving">Saving…</t><t t-else="">Save Quotation</t>
+                        </button>
+                        <button t-if="state.boot.can_confirm" type="button" class="btn btn-success"
+                                t-on-click="() => this.save(true)" t-att-disabled="state.saving">Save &amp; Confirm</button>
+                    </div>
+                </header>
+
+                <div t-if="state.result" class="o_qq_success" role="status">
+                    <div>
+                        <strong><t t-esc="state.result.name"/> saved successfully.</strong>
+                        <span t-esc="state.result.amount_text"/>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-sm btn-success" t-on-click="openResult">Open <t t-esc="state.result.name"/></button>
+                        <button type="button" class="btn btn-sm btn-outline-success" t-on-click="newQuotation">New quotation</button>
+                    </div>
+                </div>
+
+                <div class="o_qq_body">
+                    <main class="o_qq_main">
+                        <section class="o_qq_customer">
+                            <label class="o_qq_label" for="qq_customer">Customer</label>
+                            <div t-if="state.customer" class="o_qq_customer_chip">
+                                <div>
+                                    <strong t-esc="state.customer.name"/>
+                                    <span t-if="state.customer.phone" t-esc="state.customer.phone"/>
+                                    <span t-if="state.customer.due_text" class="o_qq_due">Previous due: <t t-esc="state.customer.due_text"/></span>
+                                </div>
+                                <button type="button" title="Change customer" aria-label="Change customer" t-on-click="changeCustomer">×</button>
+                            </div>
+                            <input t-else="" id="qq_customer" t-ref="customer" class="form-control o_qq_large_input" type="text"
+                                   autocomplete="off" placeholder="Type customer name, phone or reference"
+                                   t-att-value="state.customerTerm" t-on-input="onCustomerInput" t-on-focus="onCustomerFocus"/>
+                            <div t-if="state.errors.customer" class="o_qq_error" t-esc="state.errors.customer"/>
+                        </section>
+
+                        <section class="o_qq_grid_wrap">
+                            <table class="o_qq_grid">
+                                <thead>
+                                    <tr>
+                                        <th class="o_qq_col_no">#</th>
+                                        <th class="o_qq_col_item">Name of Item</th>
+                                        <th class="o_qq_col_location">Location</th>
+                                        <th class="o_qq_numeric o_qq_col_count">Coils/Pcs</th>
+                                        <th class="o_qq_numeric o_qq_col_qty">Quantity (kg)</th>
+                                        <th class="o_qq_numeric o_qq_col_rate">Rate</th>
+                                        <th class="o_qq_numeric o_qq_col_amount">Amount</th>
+                                        <th class="o_qq_col_delete"><span class="visually-hidden">Delete</span></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-foreach="state.lines" t-as="line" t-key="line.key">
+                                        <tr class="o_qq_saved_line">
+                                            <td t-esc="line_index + 1"/>
+                                            <td>
+                                                <span t-if="line.product.code" class="o_qq_code" t-esc="line.product.code"/>
+                                                <strong t-esc="line.product.name"/>
+                                            </td>
+                                            <td t-esc="lineLocationName(line)"/>
+                                            <td class="o_qq_numeric">
+                                                <t t-if="line.countQty !== null"><t t-esc="formatNumber(line.countQty)"/> <span class="o_qq_unit" t-esc="line.location ? line.location.count_uom : ''"/></t>
+                                                <t t-else="">—</t>
+                                            </td>
+                                            <td class="o_qq_numeric" t-att-class="isShort(line) ? 'o_qq_short' : ''">
+                                                <span t-if="isShort(line)" title="Quantity exceeds free stock">⚠ </span><t t-esc="formatNumber(line.qty)"/>
+                                            </td>
+                                            <td class="o_qq_numeric" t-esc="formatNumber(line.rate, state.boot.currency.digits)"/>
+                                            <td class="o_qq_numeric o_qq_amount" t-esc="formatMoney(line.amount)"/>
+                                            <td><button type="button" class="o_qq_delete" title="Delete line" t-on-click="() => this.deleteLine(line.key)">×</button></td>
+                                        </tr>
+                                        <tr class="o_qq_stock_note">
+                                            <td></td>
+                                            <td colspan="7">
+                                                <t t-if="line.location">
+                                                    <t t-esc="line.location.name"/> · free <t t-esc="formatNumber(line.location.free)"/> kg
+                                                    <t t-if="line.location.counts"> · <t t-esc="line.location.counts"/></t>
+                                                </t>
+                                                <t t-else="">No location · warehouse will decide</t>
+                                            </td>
+                                        </tr>
+                                    </t>
+
+                                    <tr class="o_qq_edit_line">
+                                        <td t-esc="state.lines.length + 1"/>
+                                        <td>
+                                            <div class="o_qq_item_input">
+                                                <span t-if="state.edit.product and state.edit.product.code" class="o_qq_code" t-esc="state.edit.product.code"/>
+                                                <input t-ref="item" type="text" autocomplete="off" aria-label="Item name"
+                                                       placeholder="Type item name or code" t-att-value="state.itemTerm"
+                                                       t-on-input="onItemInput" t-on-focus="onItemFocus" t-on-keydown="onItemKeydown"/>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <button t-if="state.edit.product" type="button" class="o_qq_location_button"
+                                                    t-on-click="showLocations"
+                                                    t-esc="selectedLocationLabel"/>
+                                            <span t-else="" class="o_qq_placeholder">Choose item first</span>
+                                        </td>
+                                        <td>
+                                            <div class="o_qq_input_suffix">
+                                                <input t-ref="count" type="number" min="0" step="any" aria-label="Coils or pieces"
+                                                       t-att-value="state.edit.countQty" t-on-input="(ev) => this.onEditInput('countQty', ev)"
+                                                       t-on-focus="() => this.onFieldFocus('count')" t-on-keydown="(ev) => this.onFieldKeydown('count', ev)"/>
+                                                <span t-if="countUnit" t-esc="countUnit"/>
+                                            </div>
+                                        </td>
+                                        <td><input t-ref="qty" type="number" min="0" step="any" aria-label="Quantity in kg"
+                                                   t-att-value="state.edit.qty" t-on-input="(ev) => this.onEditInput('qty', ev)"
+                                                   t-on-focus="() => this.onFieldFocus('qty')" t-on-keydown="(ev) => this.onFieldKeydown('qty', ev)"/></td>
+                                        <td><input t-ref="rate" type="number" min="0" step="any" aria-label="Rate per kg"
+                                                   t-att-value="state.edit.rate" t-on-input="(ev) => this.onEditInput('rate', ev)"
+                                                   t-on-focus="() => this.onFieldFocus('rate')" t-on-keydown="(ev) => this.onFieldKeydown('rate', ev)"/></td>
+                                        <td class="o_qq_numeric o_qq_amount" t-esc="formatMoney(editAmount)"/>
+                                        <td><button type="button" class="o_qq_delete" title="Clear editing row" t-on-click="clearEditing">×</button></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                            <div t-if="state.errors.editing" class="o_qq_error o_qq_grid_error" t-esc="state.errors.editing"/>
+                            <div t-if="state.errors.lines" class="o_qq_error o_qq_grid_error" t-esc="state.errors.lines"/>
+                        </section>
+
+                        <footer class="o_qq_footer">
+                            <label>
+                                <span class="o_qq_label">Note</span>
+                                <textarea rows="1" maxlength="2000" placeholder="Optional quotation note"
+                                          t-att-value="state.note" t-on-input="(ev) => state.note = ev.target.value"/>
+                            </label>
+                            <div class="o_qq_totals">
+                                <div><span>Total quantity</span><strong><t t-esc="formatNumber(totalQty)"/> kg</strong></div>
+                                <div class="o_qq_grand_total"><span>Total amount</span><strong t-esc="formatMoney(totalAmount)"/></div>
+                            </div>
+                        </footer>
+                    </main>
+
+                    <aside class="o_qq_panel">
+                        <t t-if="state.panel === 'customer'">
+                            <div class="o_qq_panel_header"><h3>Customers</h3><span t-esc="state.customers.length"/></div>
+                            <div class="o_qq_panel_rows">
+                                <button t-foreach="state.customers" t-as="customer" t-key="customer.id" type="button"
+                                        class="o_qq_panel_row" t-att-class="customer_index === state.highlighted ? 'is-highlighted' : ''"
+                                        t-on-mouseenter="() => state.highlighted = customer_index" t-on-click="() => this.chooseCustomer(customer)">
+                                    <span><strong t-esc="customer.name"/><small t-if="customer.phone" t-esc="customer.phone"/></span>
+                                    <span t-if="customer.due_text" class="o_qq_due"><small>Due</small><strong t-esc="customer.due_text"/></span>
+                                </button>
+                                <div t-if="state.searching" class="o_qq_panel_empty">Searching…</div>
+                                <div t-elif="!state.customers.length" class="o_qq_panel_empty">No customers found</div>
+                            </div>
+                        </t>
+
+                        <t t-elif="state.panel === 'items'">
+                            <div class="o_qq_panel_header o_qq_items_header">
+                                <div><h3>List of Stock Items</h3><span><t t-esc="itemPanelCount"/> shown</span></div>
+                                <label><input type="checkbox" t-att-checked="state.inStockOnly" t-on-change="toggleInStock"/> In stock only</label>
+                            </div>
+                            <div class="o_qq_panel_rows">
+                                <button t-foreach="state.items" t-as="item" t-key="item.id" type="button"
+                                        class="o_qq_panel_row o_qq_item_row" t-att-class="item_index === state.highlighted ? 'is-highlighted' : ''"
+                                        t-on-mouseenter="() => state.highlighted = item_index" t-on-click="() => this.chooseItem(item)">
+                                    <span><small t-if="item.code" class="o_qq_panel_code" t-esc="item.code"/><strong t-esc="item.name"/></span>
+                                    <span class="o_qq_stock" t-att-class="item.free > 0 ? 'has-stock' : 'no-stock'"><strong t-esc="formatNumber(item.free)"/><small>kg free</small></span>
+                                </button>
+                                <div t-if="state.searching" class="o_qq_panel_empty">Searching…</div>
+                                <div t-elif="!state.items.length" class="o_qq_panel_empty">No stock items found</div>
+                                <div t-if="state.hasMore" class="o_qq_more">More… keep typing to narrow the list</div>
+                            </div>
+                        </t>
+
+                        <t t-elif="state.panel === 'locations'">
+                            <div class="o_qq_panel_header"><h3 t-esc="locationPanelTitle"/><span><t t-esc="state.locations.length"/> stores</span></div>
+                            <div class="o_qq_panel_rows">
+                                <div t-if="state.locationsLoading" class="o_qq_panel_empty">Loading locations…</div>
+                                <t t-else="">
+                                    <button t-foreach="state.locations" t-as="location" t-key="location.id" type="button"
+                                            class="o_qq_panel_row o_qq_location_row" t-att-class="location_index === state.highlighted ? 'is-highlighted' : ''"
+                                            t-on-mouseenter="() => state.highlighted = location_index" t-on-click="() => this.chooseLocation(location)">
+                                        <span><strong t-esc="location.name"/><small t-if="location.warehouse" t-esc="location.warehouse"/></span>
+                                        <span class="o_qq_stock" t-att-class="location.free > 0 ? 'has-stock' : 'no-stock'">
+                                            <strong><t t-esc="formatNumber(location.free)"/> kg</strong><small t-if="location.counts" t-esc="location.counts"/>
+                                        </span>
+                                    </button>
+                                    <button type="button" class="o_qq_panel_row o_qq_no_location"
+                                            t-att-class="state.highlighted === state.locations.length ? 'is-highlighted' : ''"
+                                            t-on-mouseenter="() => state.highlighted = state.locations.length" t-on-click="() => this.chooseLocation(null)">
+                                        <span><strong>No location</strong><small>Let the warehouse decide</small></span><span>→</span>
+                                    </button>
+                                </t>
+                            </div>
+                        </t>
+
+                        <t t-else="">
+                            <div class="o_qq_panel_header"><h3>Stock summary</h3><span t-esc="state.edit.product ? state.edit.product.code : ''"/></div>
+                            <div class="o_qq_summary">
+                                <h4 t-esc="state.edit.product ? state.edit.product.name : ''"/>
+                                <div><span>Location</span><strong t-esc="selectedLocationLabel"/></div>
+                                <div><span>Free stock</span><strong><t t-esc="selectedFreeText"/> kg</strong></div>
+                                <div><span>Count</span><strong t-esc="selectedCounts"/></div>
+                                <div><span>Default rate</span><strong t-esc="formatMoney(state.edit.product ? state.edit.product.price : 0)"/></div>
+                            </div>
+                            <div class="o_qq_keyboard_help">
+                                <strong>Keyboard flow</strong>
+                                <span>Enter advances · Esc goes back</span>
+                                <span>Ctrl+S saves · Ctrl+Enter confirms</span>
+                            </div>
+                        </t>
+                    </aside>
+                </div>
+            </t>
+        </div>
+    </t>
+</templates>

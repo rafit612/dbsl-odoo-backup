@@ -28,3 +28,4 @@ from . import test_variant_price
 from . import test_shipping_list
 from . import test_landed_bills
 from . import test_ui_flow
+from . import test_quick_quote
