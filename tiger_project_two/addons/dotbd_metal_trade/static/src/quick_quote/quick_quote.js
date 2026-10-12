@@ -1188,6 +1188,27 @@ export class QuickQuote extends Component {
         return ["size", "count", "qty", "rate"].includes(this.state.activeField) ? 4 : 2;
     }
 
+    /** Phone layout: where the list sits (under the customer box or under the item line) and whether one is open. */
+    get phoneClass() {
+        const list = ["customer", "items", "locations", "configure"].includes(this.state.panel);
+        return {
+            o_qq_list_open: list,
+            o_qq_list_at_customer: this.state.panel === "customer",
+        };
+    }
+
+    /** On a phone, the box being typed in goes to the top so its list shows below it, above the keyboard. */
+    onFocusIn(ev) {
+        if (window.innerWidth >= 768 || !ev.target.matches("input, select, textarea")) {
+            return;
+        }
+        if (ev.target.closest(".o_qq_prompt, .o_qq_panel")) {
+            return;
+        }
+        clearTimeout(this.timers.scroll);
+        this.timers.scroll = setTimeout(() => ev.target.scrollIntoView({block: "start", behavior: "smooth"}), 150);
+    }
+
     get contextKeyboardHint() {
         if (this.state.panel === "configure") {
             return _t("↑ ↓ attribute · ← → value · Enter choose · Esc back");

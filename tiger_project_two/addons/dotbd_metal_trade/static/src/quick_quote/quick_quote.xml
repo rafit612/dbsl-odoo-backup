@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates xml:space="preserve">
     <t t-name="dotbd_metal_trade.QuickQuote">
-        <div class="o_action o_metal_quick_quote" t-on-keydown="onRootKeydown">
+        <div class="o_action o_metal_quick_quote" t-att-class="phoneClass" t-on-keydown="onRootKeydown" t-on-focusin="onFocusIn">
             <t t-if="state.loading">
                 <div class="o_qq_loading">Loading Quick Quotation…</div>
             </t>
@@ -125,30 +125,30 @@
                                 </thead>
                                 <tbody>
                                     <tr t-if="!state.lines.length" class="o_qq_empty_line">
-                                        <td colspan="9">Pick a customer, then type an item — its stock appears on the right</td>
+                                        <td colspan="9">Pick a customer, then type an item — its stock shows in the list</td>
                                     </tr>
                                     <t t-foreach="state.lines" t-as="line" t-key="line.key">
                                         <tr class="o_qq_saved_line">
-                                            <td t-esc="line_index + 1"/>
-                                            <td>
+                                            <td class="o_qq_cell_no" t-esc="line_index + 1"/>
+                                            <td class="o_qq_cell_item">
                                                 <span t-if="line.product.code" class="o_qq_code" t-esc="line.product.code"/>
                                                 <strong t-esc="line.product.name"/>
                                             </td>
-                                            <td t-esc="lineLocationName(line)"/>
-                                            <td t-esc="line.size || '—'"/>
-                                            <td class="o_qq_numeric">
+                                            <td data-label="Location" t-esc="lineLocationName(line)"/>
+                                            <td data-label="Size" t-esc="line.size || '—'"/>
+                                            <td class="o_qq_numeric" data-label="Count">
                                                 <t t-if="line.countQty !== null"><t t-esc="formatNumber(line.countQty)"/> <span class="o_qq_unit" t-esc="line.formName"/></t>
                                                 <t t-else="">—</t>
                                             </td>
-                                            <td class="o_qq_numeric" t-att-class="isShort(line) ? 'o_qq_short' : ''">
+                                            <td class="o_qq_numeric" data-label="Kg" t-att-class="isShort(line) ? 'o_qq_short' : ''">
                                                 <span t-if="isShort(line)" title="Quantity exceeds free stock">⚠ </span><t t-esc="formatNumber(line.qty)"/>
                                             </td>
-                                            <td class="o_qq_numeric" t-esc="formatNumber(line.rate, state.boot.currency.digits)"/>
-                                            <td class="o_qq_numeric o_qq_amount" t-esc="formatMoney(line.amount)"/>
-                                            <td><button type="button" class="o_qq_delete" title="Delete line" aria-label="Delete line" t-on-click="() => this.deleteLine(line.key)"><i class="fa fa-trash-o"/></button></td>
+                                            <td class="o_qq_numeric" data-label="Rate" t-esc="formatNumber(line.rate, state.boot.currency.digits)"/>
+                                            <td class="o_qq_numeric o_qq_amount" data-label="Amount" t-esc="formatMoney(line.amount)"/>
+                                            <td class="o_qq_cell_delete"><button type="button" class="o_qq_delete" title="Delete line" aria-label="Delete line" t-on-click="() => this.deleteLine(line.key)"><i class="fa fa-trash-o"/></button></td>
                                         </tr>
                                         <tr class="o_qq_stock_note">
-                                            <td></td>
+                                            <td class="o_qq_cell_no"></td>
                                             <td colspan="8">
                                                 <t t-if="line.location">
                                                     <t t-esc="line.location.name"/> · free <t t-esc="formatNumber(line.location.free)"/> kg
@@ -166,8 +166,8 @@
                                     </t>
 
                                     <tr class="o_qq_edit_line">
-                                        <td t-esc="state.lines.length + 1"/>
-                                        <td>
+                                        <td class="o_qq_cell_no" t-esc="state.lines.length + 1"/>
+                                        <td class="o_qq_cell_item" data-label="Item">
                                             <div class="o_qq_item_input">
                                                 <span t-if="state.edit.product and state.edit.product.code" class="o_qq_code" t-esc="state.edit.product.code"/>
                                                 <input t-ref="item" type="text" autocomplete="off" aria-label="Item name"
@@ -175,7 +175,7 @@
                                                        t-on-input="onItemInput" t-on-focus="onItemFocus" t-on-keydown="onItemKeydown"/>
                                             </div>
                                         </td>
-                                        <td>
+                                        <td data-label="Location">
                                             <div t-if="chosenLots.length" class="o_qq_lot_chip">
                                                 <button type="button" class="o_qq_location_button" t-on-click="showLocations">
                                                     <strong t-esc="lotChoiceLabel"/><small t-esc="lotChoicePlaceLabel"/>
@@ -187,11 +187,11 @@
                                                     t-on-click="showLocations" t-esc="selectedLocationLabel"/>
                                             <span t-else="" class="o_qq_placeholder">Choose item first</span>
                                         </td>
-                                        <td><input t-ref="size" type="text" maxlength="60" autocomplete="off" aria-label="Size"
+                                        <td data-label="Size"><input t-ref="size" type="text" maxlength="60" autocomplete="off" aria-label="Size"
                                                    placeholder="e.g. 4 x 8 ft" t-att-value="state.edit.size"
                                                    t-on-input="(ev) => state.edit.size = ev.target.value"
                                                    t-on-focus="() => this.onFieldFocus('size')" t-on-keydown="(ev) => this.onFieldKeydown('size', ev)"/></td>
-                                        <td>
+                                        <td data-label="Form &amp; count">
                                             <div class="o_qq_input_suffix o_qq_count_form">
                                                 <select t-if="forms.length" class="form-select o_qq_form_select" aria-label="Form"
                                                         t-on-change="onFormChange">
@@ -199,22 +199,22 @@
                                                         <option t-att-value="form.id" t-att-selected="form.id === state.edit.formId" t-esc="form.name"/>
                                                     </t>
                                                 </select>
-                                                <input t-ref="count" type="number" min="0" step="any" aria-label="Coils or pieces"
+                                                <input t-ref="count" type="number" min="0" step="any" inputmode="decimal" aria-label="Coils or pieces"
                                                        t-att-value="state.edit.countQty" t-on-input="(ev) => this.onEditInput('countQty', ev)"
                                                        t-on-focus="() => this.onFieldFocus('count')" t-on-keydown="(ev) => this.onFieldKeydown('count', ev)"/>
                                             </div>
                                         </td>
-                                        <td><input t-ref="qty" type="number" min="0" step="any" aria-label="Quantity in kg"
+                                        <td data-label="Kg"><input t-ref="qty" type="number" min="0" step="any" inputmode="decimal" aria-label="Quantity in kg"
                                                    t-att-value="state.edit.qty" t-on-input="(ev) => this.onEditInput('qty', ev)"
                                                    t-on-focus="() => this.onFieldFocus('qty')" t-on-keydown="(ev) => this.onFieldKeydown('qty', ev)"/></td>
-                                        <td><input t-ref="rate" type="number" min="0" step="any" aria-label="Rate per kg"
+                                        <td data-label="Rate"><input t-ref="rate" type="number" min="0" step="any" inputmode="decimal" aria-label="Rate per kg"
                                                    t-att-value="state.edit.rate" t-on-input="(ev) => this.onEditInput('rate', ev)"
                                                    t-on-focus="() => this.onFieldFocus('rate')" t-on-keydown="(ev) => this.onFieldKeydown('rate', ev)"/></td>
-                                        <td class="o_qq_numeric o_qq_amount" t-esc="formatMoney(editAmount)"/>
-                                        <td><button t-if="editStarted" type="button" class="o_qq_delete" title="Clear this line" aria-label="Clear this line" t-on-click="clearEditing"><i class="fa fa-trash-o"/></button></td>
+                                        <td class="o_qq_numeric o_qq_amount" data-label="Amount" t-esc="formatMoney(editAmount)"/>
+                                        <td class="o_qq_cell_delete"><button t-if="editStarted" type="button" class="o_qq_delete" title="Clear this line" aria-label="Clear this line" t-on-click="clearEditing"><i class="fa fa-trash-o"/></button></td>
                                     </tr>
                                     <tr t-if="lotQtyMismatch" class="o_qq_lot_mismatch">
-                                        <td></td><td colspan="8"><i class="fa fa-info-circle"/> <t t-esc="lotCoverageText"/></td>
+                                        <td class="o_qq_cell_no"></td><td colspan="8"><i class="fa fa-info-circle"/> <t t-esc="lotCoverageText"/></td>
                                     </tr>
                                 </tbody>
                             </table>

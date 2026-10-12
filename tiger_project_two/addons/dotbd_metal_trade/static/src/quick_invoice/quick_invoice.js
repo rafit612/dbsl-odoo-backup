@@ -128,6 +128,15 @@ export class QuickInvoice extends Component {
         }
     }
 
+    /** On a phone, the box being typed in goes to the top so the customer list shows below it, above the keyboard. */
+    onFocusIn(ev) {
+        if (window.innerWidth >= 768 || !ev.target.matches("#qi_customer")) {
+            return;
+        }
+        clearTimeout(this.timers.scroll);
+        this.timers.scroll = setTimeout(() => ev.target.scrollIntoView({block: "start", behavior: "smooth"}), 150);
+    }
+
     onCustomerInput(ev) {
         this.state.customerTerm = ev.target.value;
         this.state.customers = [];

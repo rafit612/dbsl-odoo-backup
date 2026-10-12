@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates xml:space="preserve">
     <t t-name="dotbd_metal_trade.QuickInvoice">
-        <div class="o_action o_metal_quick_invoice" t-on-keydown="onRootKeydown">
+        <div class="o_action o_metal_quick_invoice" t-on-keydown="onRootKeydown" t-on-focusin="onFocusIn">
             <t t-if="state.loading">
                 <div class="o_qi_loading">Loading Quick Invoice…</div>
             </t>
@@ -75,7 +75,7 @@
                                         <td><strong t-esc="row.name"/></td>
                                         <td class="o_qi_numeric" t-esc="formatMoney(row.residual)"/>
                                         <td class="o_qi_numeric">
-                                            <input type="number" min="0" step="any" t-att-max="row.residual"
+                                            <input type="number" min="0" step="any" inputmode="decimal" t-att-max="row.residual"
                                                    t-att-aria-label="allocationAria(row)" t-att-value="row.amountInput"
                                                    t-on-input="(ev) => this.onAllocationInput(row, ev)"/>
                                         </td>
@@ -137,14 +137,14 @@
                                             <thead><tr><th>Invoice no.</th><th>Date</th><th>Due date</th><th>Sales order(s)</th><th>Products</th><th class="o_qi_numeric">Total</th><th class="o_qi_numeric">Still due</th><th><span class="visually-hidden">Print</span></th></tr></thead>
                                             <tbody>
                                                 <tr t-foreach="state.overview.invoices" t-as="invoice" t-key="invoice.id" class="o_qi_invoice_row">
-                                                    <td><button type="button" class="o_qi_link" t-on-click="() => this.documentAction('open_invoice', invoice.id)" t-esc="invoice.name"/></td>
-                                                    <td t-esc="invoice.date"/>
-                                                    <td t-att-class="invoice.overdue ? 'o_qi_overdue' : ''"><span t-esc="invoice.due_date"/><small t-if="invoice.overdue" class="o_qi_badge">overdue</small></td>
-                                                    <td t-esc="invoice.orders or '—'"/>
-                                                    <td class="o_qi_products" t-att-title="invoice.products" t-esc="invoice.products or '—'"/>
-                                                    <td class="o_qi_numeric" t-esc="invoice.total_text"/>
-                                                    <td class="o_qi_numeric o_qi_still_due" t-esc="invoice.residual_text"/>
-                                                    <td><button type="button" class="o_qi_icon_btn" title="Print invoice" aria-label="Print invoice" t-on-click="() => this.documentAction('print_invoice', invoice.id)"><i class="fa fa-print"/></button></td>
+                                                    <td class="o_qi_cell_title"><button type="button" class="o_qi_link" t-on-click="() => this.documentAction('open_invoice', invoice.id)" t-esc="invoice.name"/></td>
+                                                    <td data-label="Date" t-esc="invoice.date"/>
+                                                    <td data-label="Due date" t-att-class="invoice.overdue ? 'o_qi_overdue' : ''"><span t-esc="invoice.due_date"/><small t-if="invoice.overdue" class="o_qi_badge">overdue</small></td>
+                                                    <td data-label="Sales order" t-esc="invoice.orders or '—'"/>
+                                                    <td data-label="Products" class="o_qi_products" t-att-title="invoice.products" t-esc="invoice.products or '—'"/>
+                                                    <td data-label="Total" class="o_qi_numeric" t-esc="invoice.total_text"/>
+                                                    <td data-label="Still due" class="o_qi_numeric o_qi_still_due" t-esc="invoice.residual_text"/>
+                                                    <td class="o_qi_cell_corner"><button type="button" class="o_qi_icon_btn" title="Print invoice" aria-label="Print invoice" t-on-click="() => this.documentAction('print_invoice', invoice.id)"><i class="fa fa-print"/></button></td>
                                                 </tr>
                                                 <tr t-if="!state.overview.invoices.length" class="o_qi_empty"><td colspan="8">No open invoices for this customer.</td></tr>
                                             </tbody>
@@ -166,11 +166,11 @@
                                             <thead><tr><th>Order</th><th>Date</th><th>Products</th><th class="o_qi_numeric">Amount</th><th></th></tr></thead>
                                             <tbody>
                                                 <tr t-foreach="state.overview.to_invoice" t-as="order" t-key="order.id" class="o_qi_order_row">
-                                                    <td><button type="button" class="o_qi_link" t-on-click="() => this.documentAction('open_order', order.id)" t-esc="order.name"/></td>
-                                                    <td t-esc="order.date"/>
-                                                    <td class="o_qi_products" t-att-title="order.products" t-esc="order.products"/>
-                                                    <td class="o_qi_numeric o_qi_order_amount" t-esc="orderAmount(order)"/>
-                                                    <td><button t-if="canInvoice(order)" type="button" class="btn btn-sm btn-primary o_qi_invoice_btn" t-on-click="() => this.createInvoice(order)" t-att-disabled="state.creatingInvoice">
+                                                    <td class="o_qi_cell_title"><button type="button" class="o_qi_link" t-on-click="() => this.documentAction('open_order', order.id)" t-esc="order.name"/></td>
+                                                    <td data-label="Date" t-esc="order.date"/>
+                                                    <td data-label="Products" class="o_qi_products" t-att-title="order.products" t-esc="order.products"/>
+                                                    <td data-label="Amount" class="o_qi_numeric o_qi_order_amount" t-esc="orderAmount(order)"/>
+                                                    <td class="o_qi_cell_action"><button t-if="canInvoice(order)" type="button" class="btn btn-sm btn-primary o_qi_invoice_btn" t-on-click="() => this.createInvoice(order)" t-att-disabled="state.creatingInvoice">
                                                         <t t-if="state.creatingInvoice === order.id">Posting…</t><t t-else="">Invoice</t>
                                                     </button>
                                                     <span t-else="" class="o_qi_nothing">Nothing delivered yet</span></td>
@@ -193,11 +193,11 @@
                                                 tabindex="0" role="button" t-att-aria-label="'Open ' + order.partner.name"
                                                 t-on-click="() => this.chooseCustomer(order.partner)"
                                                 t-on-keydown="(ev) => ev.key === 'Enter' and this.chooseCustomer(order.partner)">
-                                                <td><strong t-esc="order.name"/></td>
-                                                <td t-esc="order.date"/>
-                                                <td><t t-esc="order.partner.name"/><small t-if="order.partner.phone" class="d-block text-muted" t-esc="order.partner.phone"/></td>
-                                                <td t-esc="order.salesperson"/>
-                                                <td class="o_qi_numeric"><strong t-esc="order.amount_text"/></td>
+                                                <td class="o_qi_cell_title"><strong t-esc="order.name"/></td>
+                                                <td data-label="Date" t-esc="order.date"/>
+                                                <td data-label="Customer" class="o_qi_cell_wide"><t t-esc="order.partner.name"/><small t-if="order.partner.phone" class="d-block text-muted" t-esc="order.partner.phone"/></td>
+                                                <td data-label="Salesperson" t-esc="order.salesperson"/>
+                                                <td data-label="Delivered value" class="o_qi_numeric"><strong t-esc="order.amount_text"/></td>
                                             </tr>
                                         </tbody>
                                     </table>
@@ -236,7 +236,7 @@
                             <div class="o_qi_panel_header"><h3>Take a payment</h3><span t-esc="state.customer.name"/></div>
                             <div class="o_qi_payment_form">
                                 <label class="o_qi_amount_label"><span>Amount received</span>
-                                    <input t-ref="amount" type="number" min="0" step="any" aria-label="Amount received" placeholder="0.00"
+                                    <input t-ref="amount" type="number" min="0" step="any" inputmode="decimal" aria-label="Amount received" placeholder="0.00"
                                            t-att-value="state.payment.amount" t-on-input="(ev) => this.onPaymentField('amount', ev)"/>
                                 </label>
                                 <label><span>Paid to</span>

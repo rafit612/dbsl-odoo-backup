@@ -59,7 +59,12 @@ class MetalDemoWizard(models.TransientModel):
         result = picking.button_validate()
         if isinstance(result, dict) and result.get('res_model') == 'metal.lot.choice':
             # the demo store keeper does not pick a coil by hand: skip and let Odoo reserve
-            result = self.env['metal.lot.choice'].with_context(result['context']).create({}).action_skip()
+            # merged, not replaced: a replaced context drops skip_sms and Enterprise then asks the SMS question
+            result = self.env['metal.lot.choice'].with_context(**result['context']).create({}).action_skip()
+        if isinstance(result, dict) and result.get('res_model') == 'confirm.stock.sms':
+            # answered without touching the company's SMS setting; skip_sms keeps the text from being sent
+            result = self.env['confirm.stock.sms'].with_context(**result['context'], skip_sms=True).create(
+                {'pick_ids': [Command.set(picking.ids)]}).send_sms()
         if isinstance(result, dict) and result.get('res_model') == 'stock.backorder.confirmation':
             confirmation = self.env['stock.backorder.confirmation'].with_context(result['context']).create({})
             if backorder:

@@ -827,3 +827,135 @@
     .o_qi_table_wrap, .o_qi_section { overflow-x: auto; }
     .o_qi_nothing { color: var(--secondary-color); font-size: .8rem; white-space: nowrap; }
 }
+
+// ---------------------------------------------------------------- phones
+// One column: the customer list sits right under the search box (above the on-screen keyboard); once a customer
+// is chosen, the payment form comes right after Due / Overdue / Advance; invoices and orders become cards.
+@media (max-width: 767.98px) {
+    .o_metal_quick_invoice {
+        overflow: auto;
+
+        .o_qi_topbar { gap: .4rem; padding: .6rem .75rem; }
+        .o_qi_heading h2 { font-size: 1.2rem; }
+        .o_qi_meta { font-size: .78rem; }
+        .o_qi_steps { margin-top: .35rem; }
+        .o_qi_steps li:not(.is-current) { display: none; }
+        .o_qi_steps li::after { content: none !important; }
+        // the same buttons are in the account section, and × on the customer changes the customer
+        .o_qi_top_actions { display: none; }
+
+        .o_qi_success { padding: .6rem .75rem; }
+        .o_qi_success .btn { min-height: 2.5rem; }
+
+        .o_qi_body {
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            padding: .5rem .5rem 1.5rem;
+            gap: .5rem;
+        }
+        .o_qi_main { display: contents; }
+        .o_qi_customer,
+        .o_qi_account_summary,
+        .o_qi_section,
+        .o_qi_section_loading,
+        .o_qi_welcome,
+        .o_qi_panel {
+            border: 1px solid var(--qi-border);
+            border-radius: .75rem;
+            background: var(--qi-surface);
+        }
+        .o_qi_customer { order: 1; padding: .75rem; }
+        .o_qi_account_summary { order: 2; padding: .75rem; }
+        .o_qi_panel { order: 3; min-height: 0; overflow: visible; }
+        .o_qi_section,
+        .o_qi_section_loading { order: 4; margin: 0; overflow: visible; }
+        .o_qi_welcome { order: 5; padding: 1.25rem .75rem; }
+        .o_qi_keyboard_help { display: none; }
+        .o_qi_panel_rows { max-height: 55vh; overflow: auto; }
+        .o_qi_customer_row { min-height: 3.4rem; }
+
+        input,
+        select,
+        textarea { font-size: 16px; } // no zoom on focus
+        .o_qi_large_input { min-height: 3rem; }
+
+        .o_qi_kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; }
+        .o_qi_kpi { padding: .5rem .55rem; }
+        .o_qi_kpi span { font-size: .68rem; }
+        .o_qi_kpi strong { font-size: .95rem; overflow-wrap: anywhere; }
+        .o_qi_customer_actions { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; margin-top: .5rem; }
+        .o_qi_customer_actions .btn { min-height: 2.75rem; }
+
+        .o_qi_payment_form { grid-template-columns: 1fr 1fr; }
+        .o_qi_payment_form .o_qi_amount_label,
+        .o_qi_pay_btn { grid-column: 1 / -1; }
+        .o_qi_amount_label input { min-height: 3.2rem; font-size: 1.35rem; }
+        .o_qi_pay_btn { min-height: 3.2rem; small { display: none; } }
+
+        .o_qi_section_head { position: relative; align-items: flex-start; flex-direction: column; gap: .4rem; }
+        .o_qi_section_head > strong { position: absolute; top: .7rem; right: .8rem; }
+        .o_qi_payment_form > label:nth-of-type(4) { grid-column: 1 / -1; }
+        .o_qi_basis_toggle button { min-height: 2.5rem; }
+
+        // ---- tables as cards
+        .o_qi_table_wrap { overflow: visible; }
+        .o_qi_table {
+            display: block;
+            min-width: 0;
+            thead { display: none; }
+            tbody { display: block; }
+            tr {
+                position: relative;
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: .35rem .6rem;
+                padding: .7rem .75rem;
+                border-bottom: 1px solid var(--qi-border);
+            }
+            td {
+                display: block;
+                min-width: 0;
+                max-width: none !important;
+                width: auto !important;
+                padding: 0 !important;
+                border: 0 !important;
+                overflow: visible !important;
+                text-align: left;
+                white-space: normal !important;
+            }
+            td[data-label]::before {
+                display: block;
+                margin-bottom: .1rem;
+                color: var(--qi-muted);
+                content: attr(data-label);
+                font-size: .68rem;
+                font-weight: 700;
+                letter-spacing: .04em;
+                text-transform: uppercase;
+            }
+            .o_qi_cell_title { grid-column: 1 / -1; padding-right: 2.6rem !important; font-size: 1.02rem; }
+            .o_qi_products,
+            .o_qi_cell_wide { grid-column: 1 / -1; }
+            .o_qi_cell_corner { position: absolute; top: .5rem; right: .5rem; }
+            .o_qi_cell_action { grid-column: 1 / -1; }
+            .o_qi_invoice_btn { width: 100%; min-height: 2.75rem; }
+            .o_qi_still_due { font-weight: 700; }
+            .o_qi_empty td { grid-column: 1 / -1; }
+        }
+        .o_qi_pending_row:active { background: rgba(var(--warning-rgb), .14); }
+
+        // "how is this payment shared?" on a phone: a sheet from the bottom
+        .o_qi_alloc_backdrop { position: fixed; align-items: flex-end; padding: 0; }
+        .o_qi_alloc {
+            max-height: 92vh;
+            padding: 1rem .9rem calc(1rem + env(safe-area-inset-bottom));
+            border-radius: 16px 16px 0 0;
+        }
+        .o_qi_alloc_table input { width: 7.5rem; min-height: 2.75rem; }
+        .o_qi_alloc_actions {
+            .btn { flex: 1 1 auto; min-height: 2.9rem; }
+            small { display: none; }
+        }
+    }
+}
