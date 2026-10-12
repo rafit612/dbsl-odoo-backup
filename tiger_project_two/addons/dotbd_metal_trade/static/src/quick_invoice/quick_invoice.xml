@@ -182,11 +182,33 @@
                                 </section>
                             </t>
                         </t>
-                        <div t-else="" class="o_qi_welcome">
-                            <i class="fa fa-user-circle-o"/>
-                            <h3>Choose a customer to begin</h3>
-                            <p>Search by customer, mobile, sales order, or invoice number. Customers with the biggest dues appear first.</p>
-                        </div>
+                        <t t-else="">
+                            <section t-if="state.pending.length" class="o_qi_section o_qi_pending">
+                                <div class="o_qi_section_head"><div><h3>Delivered, not invoiced</h3><span>Goods have left; make the invoice. Click a row to open the customer.</span></div><strong t-esc="state.pending.length"/></div>
+                                <div class="o_qi_table_wrap">
+                                    <table class="o_qi_table">
+                                        <thead><tr><th>Order</th><th>Date</th><th>Customer</th><th>Salesperson</th><th class="o_qi_numeric">Delivered value</th></tr></thead>
+                                        <tbody>
+                                            <tr t-foreach="state.pending" t-as="order" t-key="order.id" class="o_qi_pending_row"
+                                                tabindex="0" role="button" t-att-aria-label="'Open ' + order.partner.name"
+                                                t-on-click="() => this.chooseCustomer(order.partner)"
+                                                t-on-keydown="(ev) => ev.key === 'Enter' and this.chooseCustomer(order.partner)">
+                                                <td><strong t-esc="order.name"/></td>
+                                                <td t-esc="order.date"/>
+                                                <td><t t-esc="order.partner.name"/><small t-if="order.partner.phone" class="d-block text-muted" t-esc="order.partner.phone"/></td>
+                                                <td t-esc="order.salesperson"/>
+                                                <td class="o_qi_numeric"><strong t-esc="order.amount_text"/></td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </section>
+                            <div class="o_qi_welcome">
+                                <i class="fa fa-user-circle-o"/>
+                                <h3>Choose a customer to begin</h3>
+                                <p>Search by customer, mobile, sales order, or invoice number. Customers with the biggest dues, and those with goods delivered but not invoiced, appear first.</p>
+                            </div>
+                        </t>
                     </main>
 
                     <aside class="o_qi_panel">
@@ -197,7 +219,13 @@
                                         class="o_qi_customer_row" t-att-class="customer_index === state.highlighted ? 'is-highlighted' : ''"
                                         t-on-mouseenter="() => state.highlighted = customer_index" t-on-click="() => this.chooseCustomer(customer)">
                                     <span><strong t-esc="customer.name"/><small t-if="customer.phone" t-esc="customer.phone"/></span>
-                                    <span class="o_qi_customer_due" t-att-class="customer.overdue > 0 ? 'is-overdue' : ''"><small>Due</small><strong t-esc="customer.due_text or '—'"/></span>
+                                    <span class="o_qi_customer_amounts">
+                                        <span class="o_qi_customer_due" t-att-class="customer.overdue > 0 ? 'is-overdue' : ''"><small>Due</small><strong t-esc="customer.due_text or '—'"/></span>
+                                        <span t-if="customer.to_invoice" class="o_qi_customer_due o_qi_customer_to_invoice"
+                                              t-att-title="customer.to_invoice_count + ' delivered order(s) not invoiced yet'">
+                                            <small>To invoice</small><strong t-esc="customer.to_invoice_text"/>
+                                        </span>
+                                    </span>
                                 </button>
                                 <div t-if="state.searching" class="o_qi_panel_empty">Searching…</div>
                                 <div t-elif="!state.customers.length" class="o_qi_panel_empty">No customers found</div>

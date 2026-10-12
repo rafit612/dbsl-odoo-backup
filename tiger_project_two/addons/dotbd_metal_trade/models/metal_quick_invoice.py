@@ -53,17 +53,65 @@ class MetalQuickInvoice(models.AbstractModel):
             invoices = self.env['account.move'].sudo().search(
                 [('company_id', '=', company.id), ('move_type', '=', 'out_invoice'), ('name', 'ilike', term)], limit=6)
             partners |= orders.partner_id.commercial_partner_id | invoices.partner_id.commercial_partner_id
-        else:
+        pending = self._to_invoice_by_partner(partners.commercial_partner_id if term else None)
+        if not term:
+            # the biggest dues, and every customer whose goods left but are not invoiced yet (no due shows for them)
             dues = Partner._mt_partners_by_due(company)
-            partners = Partner.browse([pid for pid, due in sorted(dues.items(), key=lambda kv: -kv[1]) if due > 0][:12])
+            weight = {pid: due for pid, due in dues.items() if due > 0}
+            for pid, row in pending.items():
+                weight[pid] = weight.get(pid, 0.0) + row['amount']
+            partners = Partner.browse([pid for pid, _w in sorted(weight.items(), key=lambda kv: -kv[1])][:15])
         currency = company.currency_id
         result = []
         for partner in partners.commercial_partner_id[:15]:
             amounts = partner._mt_receivable_amounts(company)
+            waiting = pending.get(partner.id, {'amount': 0.0, 'count': 0})
             result.append({'id': partner.id, 'name': partner.display_name, 'phone': partner.phone or '',
                            'due': amounts['due'], 'due_text': currency.format(amounts['due']) if amounts['due'] else '',
-                           'overdue': amounts['overdue']})
+                           'overdue': amounts['overdue'],
+                           'to_invoice': waiting['amount'], 'to_invoice_count': waiting['count'],
+                           'to_invoice_text': currency.format(waiting['amount']) if waiting['amount'] else ''})
         return result
+
+    def _delivered_not_invoiced(self, partners=None, limit=None):
+        """Confirmed orders with goods delivered and not invoiced yet, with the value of that part, oldest first."""
+        company = self._company()
+        domain = [('company_id', '=', company.id), ('state', '=', 'sale'), ('invoice_status', '=', 'to invoice')]
+        if partners is not None:
+            domain.append(('partner_id', 'child_of', partners.ids))
+        rows = []
+        for order in self.env['sale.order'].sudo().search(domain, order='date_order, id', limit=500):
+            lines = order.order_line.filtered(lambda l: not l.display_type and l.product_id)
+            amount = sum(max(l.qty_delivered - l.qty_invoiced, 0.0) * l.price_unit * (1 - l.discount / 100) for l in lines)
+            if company.currency_id.is_zero(amount):
+                continue
+            rows.append((order, amount))
+            if limit and len(rows) >= limit:
+                break
+        return rows
+
+    def _to_invoice_by_partner(self, partners=None):
+        result = {}
+        for order, amount in self._delivered_not_invoiced(partners):
+            row = result.setdefault(order.partner_id.commercial_partner_id.id, {'amount': 0.0, 'count': 0})
+            row['amount'] += amount
+            row['count'] += 1
+        return result
+
+    @api.model
+    def pending_orders(self, limit=30):
+        """The first screen: every order delivered and not invoiced yet, so a seller sees them before searching."""
+        self._check()
+        currency = self._company().currency_id
+        rows = self._delivered_not_invoiced(limit=min(int(limit or 30), 100))
+        return [{
+            'id': order.id, 'name': order.name, 'date': str(order.date_order.date()),
+            'partner': {'id': order.partner_id.commercial_partner_id.id,
+                        'name': order.partner_id.commercial_partner_id.display_name,
+                        'phone': order.partner_id.commercial_partner_id.phone or ''},
+            'amount': amount, 'amount_text': currency.format(amount),
+            'salesperson': order.user_id.name or '',
+        } for order, amount in rows]
 
     def _partner(self, partner_id):
         partner = self.env['res.partner'].sudo().browse(int(partner_id or 0)).exists()

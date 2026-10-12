@@ -114,6 +114,7 @@ class AccountMoveLine(models.Model):
     mt_allowed_count_uom_ids = fields.Many2many('uom.uom', compute='_compute_mt_allowed_count_uom_ids')
     mt_count_uom_id = fields.Many2one('uom.uom', 'Coil/Piece', domain="[('id', 'in', mt_allowed_count_uom_ids)]")
     mt_count_qty = fields.Float('Coil/Piece Qty', digits='Product Unit')
+    mt_size = fields.Char('Size', help="Size the customer asked for, from the order line.")
 
     @api.depends('product_id')
     def _compute_mt_allowed_count_uom_ids(self):

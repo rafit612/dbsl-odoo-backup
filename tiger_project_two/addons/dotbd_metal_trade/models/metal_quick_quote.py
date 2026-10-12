@@ -347,7 +347,8 @@ class MetalQuickQuote(models.AbstractModel):
                          'quoted': quoted, 'price': line.get('price'), 'lots': lot_rows,
                          # the customer wanted more than was quoted: only the available part was quoted
                          'source': 'quote_available' if decision == 'full_demand' and asked > qty else decision,
-                         'count_qty': count_qty if count_uom else 0.0, 'count_uom': count_uom})
+                         'count_qty': count_qty if count_uom else 0.0, 'count_uom': count_uom,
+                         'size': str(line.get('size') or '').strip()[:60]})
         if not rows:
             raise UserError(self.env._('Add at least one item with a quantity.'))
         if decision == 'quote_available' and not any(row['quoted'] > 0 for row in rows):
@@ -367,7 +368,7 @@ class MetalQuickQuote(models.AbstractModel):
             if row['quoted'] <= 0:
                 continue
             vals = {'product_id': row['product'].id, 'product_uom_qty': row['quoted'],
-                    'mt_source_location_id': row['location'].id or False}
+                    'mt_source_location_id': row['location'].id or False, 'mt_size': row['size'] or False}
             if row['price'] not in (None, '', False):
                 vals['price_unit'] = float(row['price'])
             if row['lots']:

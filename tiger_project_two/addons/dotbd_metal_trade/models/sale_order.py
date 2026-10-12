@@ -386,6 +386,7 @@ class SaleOrderLine(models.Model):
         domain="[('id', 'in', mt_allowed_count_uom_ids)]", help="Form sold on this line (Coil, Piece...).")
     mt_count_qty = fields.Float('Coil/Piece Qty', digits='Product Unit',
                                 help="Number of coils or pieces ordered. The weight stays the sold quantity.")
+    mt_size = fields.Char('Size', help="Size the customer asked for, as the salesman says it (e.g. 4 x 8 ft, 1220 x 2440 mm). Goes to the delivery and the invoice and prints on their PDFs.")
     mt_count_delivered = fields.Float('Coil/Piece Delivered', compute='_compute_mt_count_delivered', digits='Product Unit')
     mt_count_invoiced = fields.Float('Coil/Piece Invoiced', compute='_compute_mt_count_invoiced', digits='Product Unit')
     mt_stock_hint = fields.Char('Stock', compute='_compute_mt_stock_hint',
@@ -520,6 +521,7 @@ class SaleOrderLine(models.Model):
         values = super()._prepare_invoice_line(**optional_values)
         if not self.display_type:
             values.setdefault('mt_count_uom_id', self.mt_count_uom_id.id)
+            values.setdefault('mt_size', self.mt_size or False)
             if 'mt_count_qty' not in optional_values:
                 values['mt_count_qty'] = self._mt_count_to_invoice()
         return values
@@ -537,6 +539,8 @@ class SaleOrderLine(models.Model):
 
     def _prepare_procurement_values(self):
         values = super()._prepare_procurement_values()
+        if self.mt_size:
+            values['mt_size'] = self.mt_size
         if self.mt_count_uom_id:
             values['mt_count_uom_id'] = self.mt_count_uom_id.id
         if self.mt_count_qty:

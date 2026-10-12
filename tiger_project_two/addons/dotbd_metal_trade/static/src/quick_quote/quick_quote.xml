@@ -115,6 +115,7 @@
                                         <th class="o_qq_col_no">#</th>
                                         <th class="o_qq_col_item">Name of Item</th>
                                         <th class="o_qq_col_location">Location</th>
+                                        <th class="o_qq_col_size">Size</th>
                                         <th class="o_qq_numeric o_qq_col_count">Form &amp; Count</th>
                                         <th class="o_qq_numeric o_qq_col_qty">Quantity (kg)</th>
                                         <th class="o_qq_numeric o_qq_col_rate">Rate</th>
@@ -124,7 +125,7 @@
                                 </thead>
                                 <tbody>
                                     <tr t-if="!state.lines.length" class="o_qq_empty_line">
-                                        <td colspan="8">Pick a customer, then type an item — its stock appears on the right</td>
+                                        <td colspan="9">Pick a customer, then type an item — its stock appears on the right</td>
                                     </tr>
                                     <t t-foreach="state.lines" t-as="line" t-key="line.key">
                                         <tr class="o_qq_saved_line">
@@ -134,6 +135,7 @@
                                                 <strong t-esc="line.product.name"/>
                                             </td>
                                             <td t-esc="lineLocationName(line)"/>
+                                            <td t-esc="line.size || '—'"/>
                                             <td class="o_qq_numeric">
                                                 <t t-if="line.countQty !== null"><t t-esc="formatNumber(line.countQty)"/> <span class="o_qq_unit" t-esc="line.formName"/></t>
                                                 <t t-else="">—</t>
@@ -147,7 +149,7 @@
                                         </tr>
                                         <tr class="o_qq_stock_note">
                                             <td></td>
-                                            <td colspan="7">
+                                            <td colspan="8">
                                                 <t t-if="line.location">
                                                     <t t-esc="line.location.name"/> · free <t t-esc="formatNumber(line.location.free)"/> kg
                                                     <t t-if="line.location.counts"> · <t t-esc="line.location.counts"/></t>
@@ -185,6 +187,10 @@
                                                     t-on-click="showLocations" t-esc="selectedLocationLabel"/>
                                             <span t-else="" class="o_qq_placeholder">Choose item first</span>
                                         </td>
+                                        <td><input t-ref="size" type="text" maxlength="60" autocomplete="off" aria-label="Size"
+                                                   placeholder="e.g. 4 x 8 ft" t-att-value="state.edit.size"
+                                                   t-on-input="(ev) => state.edit.size = ev.target.value"
+                                                   t-on-focus="() => this.onFieldFocus('size')" t-on-keydown="(ev) => this.onFieldKeydown('size', ev)"/></td>
                                         <td>
                                             <div class="o_qq_input_suffix o_qq_count_form">
                                                 <select t-if="forms.length" class="form-select o_qq_form_select" aria-label="Form"
@@ -208,7 +214,7 @@
                                         <td><button t-if="editStarted" type="button" class="o_qq_delete" title="Clear this line" aria-label="Clear this line" t-on-click="clearEditing"><i class="fa fa-trash-o"/></button></td>
                                     </tr>
                                     <tr t-if="lotQtyMismatch" class="o_qq_lot_mismatch">
-                                        <td></td><td colspan="7"><i class="fa fa-info-circle"/> <t t-esc="lotCoverageText"/></td>
+                                        <td></td><td colspan="8"><i class="fa fa-info-circle"/> <t t-esc="lotCoverageText"/></td>
                                     </tr>
                                 </tbody>
                             </table>

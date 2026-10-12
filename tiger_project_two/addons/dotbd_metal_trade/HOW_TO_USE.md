@@ -1105,6 +1105,10 @@ Loaded with *Metal Trade → Configuration → Load Demo Data*. Delivery dates a
    values in the item box — `Mirror 201 3F` lists only those variants.
 3. The panel shows **Locations of the item** with free kg and coils / pieces in each. **Enter** picks the location
    (or *No location* to let the warehouse decide).
+   The **Size** box comes next: type the size the customer asks for (e.g. `4 x 8 ft`, `1220 x 2440 mm`) or just press
+   **Enter** to leave it empty. The size stays on the order line and goes to the delivery and the invoice; it prints
+   under the product on the quotation, pro-forma, delivery slip, picking list and invoice. On the order, delivery
+   and invoice forms it is the **Size** column, which can be typed or changed there too.
 4. Choose the **Form** (Mother Coil, Coil, Piece, a leftover form...) next to the count; type the count, **Enter**
    (the kg is offered from the form's nominal weight), the quantity in kg the customer asks, **Enter**, the rate (the selling price is filled),
    **Enter**: the line is added and a new empty line starts. A quantity above the free stock of that location shows
@@ -1172,7 +1176,9 @@ shipping list and shipment. Administrators also have smart buttons on the sales 
 Quick Quotation. Access: **Settings → Users → Metal Trade → Quick Invoice**.
 
 1. **Find the customer** by name, mobile, a sales order number or an invoice number. With nothing typed, the customers
-   with the biggest due are listed.
+   with the biggest due are listed, together with every customer whose goods left but are not invoiced yet; each row
+   shows **Due** and **To invoice**. Before a customer is chosen, the screen lists **Delivered, not invoiced**: every
+   such order with its customer, salesperson and delivered value — click a row to open that customer and invoice it.
 2. The screen shows **Total Due**, **Overdue** and **Advance**, the **open invoices** (with their sales orders and
    products, overdue in red, a print button each) and the **orders delivered but not invoiced**.
 3. **Invoice on: Delivered** (default) or **Ordered**, then **Invoice** on an order: the invoice for what was delivered

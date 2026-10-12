@@ -16,6 +16,7 @@ class StockMove(models.Model):
                                       domain="[('id', 'in', mt_allowed_count_uom_ids)]")
     mt_count_qty = fields.Float('Coil/Piece Qty', digits='Product Unit', copy=False)
     mt_count_done = fields.Float('Coil/Piece Done', compute='_compute_mt_count_done', digits='Product Unit')
+    mt_size = fields.Char('Size', help="Size the customer asked for, from the order line.")
     mt_process_id = fields.Many2one('metal.process.order', 'Processing Order', index='btree_not_null', copy=False)
     mt_process_unit_cost = fields.Float('Processing Unit Cost', digits=0, copy=False)  # unrounded: outputs must add up to the input value
     mt_stock_hint = fields.Char('Stock in Warehouses', compute='_compute_mt_stock_hint')
@@ -189,6 +190,11 @@ class StockMoveLine(models.Model):
         if form:
             properties['line_key'] = '%s_mt%s' % (properties['line_key'], form.id)
         properties['mt_count_uom'] = form
+        # a size asked on the order prints on its own row of the delivery slip
+        size = (move or move_line.move_id).mt_size
+        if size:
+            properties['line_key'] = '%s_sz%s' % (properties['line_key'], size)
+        properties['mt_size'] = size or ''
         return properties
 
     def _get_aggregated_product_quantities(self, **kwargs):
@@ -223,7 +229,7 @@ class StockRule(models.Model):
     _inherit = 'stock.rule'
 
     def _get_custom_move_fields(self):
-        return super()._get_custom_move_fields() + ['mt_count_qty', 'mt_count_uom_id']
+        return super()._get_custom_move_fields() + ['mt_count_qty', 'mt_count_uom_id', 'mt_size']
 
 
 class StockScrap(models.Model):

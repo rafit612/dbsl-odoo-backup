@@ -8,6 +8,11 @@
         <div t-if="mt_count_text" class="text-muted small text-nowrap" name="mt_count">(<t t-out="mt_count_text"/>)</div>
     </template>
 
+    <!-- The size the customer asked for, under the product name. Expects: mt_size -->
+    <template id="report_size_line">
+        <div t-if="mt_size" class="small" name="mt_size">Size: <strong t-out="mt_size"/></div>
+    </template>
+
     <!-- Previous unpaid invoices and total due. Expects: mt_doc (sale.order or account.move), mt_label -->
     <template id="report_previous_due_block">
         <t t-set="mt_currency" t-value="mt_doc.company_id.currency_id"/>
@@ -91,6 +96,9 @@
     <!-- ================================================================ customer invoice -->
 
     <template id="report_invoice_document_metal" inherit_id="account.report_invoice_document">
+        <xpath expr="//td[@name='account_invoice_line_name']" position="inside">
+            <t t-call="dotbd_metal_trade.report_size_line"><t t-set="mt_size" t-value="line.mt_size"/></t>
+        </xpath>
         <xpath expr="//td[@name='td_quantity']" position="inside">
             <t t-call="dotbd_metal_trade.report_count_line">
                 <t t-set="mt_product" t-value="line.product_id"/>
@@ -109,6 +117,9 @@
     <!-- ================================================================ quotation, sales order, pro-forma -->
 
     <template id="report_saleorder_document_metal" inherit_id="sale.report_saleorder_document">
+        <xpath expr="//td[@name='td_product_name']" position="inside">
+            <t t-call="dotbd_metal_trade.report_size_line"><t t-set="mt_size" t-value="line.mt_size"/></t>
+        </xpath>
         <xpath expr="//td[@name='td_product_quantity']" position="inside">
             <t t-call="dotbd_metal_trade.report_count_line">
                 <t t-set="mt_product" t-value="line.product_id"/>
@@ -131,6 +142,9 @@
     <!-- ================================================================ inventory -->
 
     <template id="report_delivery_document_metal" inherit_id="stock.report_delivery_document">
+        <xpath expr="//span[@t-field='move.product_id']/.." position="inside">
+            <t t-call="dotbd_metal_trade.report_size_line"><t t-set="mt_size" t-value="move.mt_size"/></t>
+        </xpath>
         <xpath expr="//span[@t-out='format_number(move.product_uom_qty)']/.." position="inside">
             <t t-call="dotbd_metal_trade.report_count_line">
                 <t t-set="mt_product" t-value="move.product_id"/>
@@ -148,6 +162,9 @@
     </template>
 
     <template id="stock_report_delivery_aggregated_move_lines_metal" inherit_id="stock.stock_report_delivery_aggregated_move_lines">
+        <xpath expr="//span[@t-out=&quot;aggregated_lines[line]['name']&quot;]/.." position="inside">
+            <t t-call="dotbd_metal_trade.report_size_line"><t t-set="mt_size" t-value="aggregated_lines[line].get('mt_size')"/></t>
+        </xpath>
         <xpath expr="//td[@name='move_line_aggregated_quantity']" position="inside">
             <t t-call="dotbd_metal_trade.report_count_line">
                 <t t-set="mt_product" t-value="aggregated_lines[line]['product']"/>
@@ -158,6 +175,9 @@
     </template>
 
     <template id="stock_report_delivery_has_serial_move_line_metal" inherit_id="stock.stock_report_delivery_has_serial_move_line">
+        <xpath expr="//span[@t-field='move_line.product_id']/.." position="inside">
+            <t t-call="dotbd_metal_trade.report_size_line"><t t-set="mt_size" t-value="move_line.move_id.mt_size"/></t>
+        </xpath>
         <xpath expr="//td[@name='move_line_lot_quantity']" position="inside">
             <t t-call="dotbd_metal_trade.report_count_line">
                 <t t-set="mt_product" t-value="move_line.product_id"/>
@@ -168,6 +188,9 @@
     </template>
 
     <template id="report_picking_metal" inherit_id="stock.report_picking">
+        <xpath expr="//span[@t-field='move.product_id.display_name']/.." position="inside">
+            <t t-call="dotbd_metal_trade.report_size_line"><t t-set="mt_size" t-value="move.mt_size"/></t>
+        </xpath>
         <xpath expr="//span[@t-out='format_number(move.quantity)']/.." position="inside">
             <t t-call="dotbd_metal_trade.report_count_line">
                 <t t-set="mt_product" t-value="move.product_id"/>

@@ -47,6 +47,8 @@
                 </div>
             </xpath>
             <xpath expr="//field[@name='invoice_line_ids']/list/field[@name='quantity']" position="before">
+                <field name="mt_size" optional="show"
+                       column_invisible="parent.move_type not in ('out_invoice', 'out_refund')"/>
                 <field name="mt_allowed_count_uom_ids" column_invisible="True"/>
                 <field name="mt_count_uom_id" optional="show" options="{'no_create': True}"
                        column_invisible="parent.move_type not in ('out_invoice', 'out_refund', 'in_invoice', 'in_refund')"/>

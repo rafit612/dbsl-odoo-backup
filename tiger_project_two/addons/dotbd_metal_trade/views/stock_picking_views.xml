@@ -35,6 +35,7 @@
                 <field name="mt_has_shortage" invisible="1"/>
             </xpath>
             <xpath expr="//field[@name='move_ids']/list/field[@name='product_uom_qty']" position="before">
+                <field name="mt_size" optional="show" readonly="state == 'done'"/>
                 <field name="mt_allowed_count_uom_ids" column_invisible="True"/>
                 <field name="mt_count_uom_id" options="{'no_create': True}" readonly="state == 'done'"/>
                 <field name="mt_count_qty" string="Coils / Pieces" readonly="state == 'done'"/>

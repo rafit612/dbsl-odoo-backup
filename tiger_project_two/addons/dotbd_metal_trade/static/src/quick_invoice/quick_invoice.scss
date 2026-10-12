@@ -570,7 +570,35 @@
         }
     }
 
+    .o_qi_customer_amounts {
+        display: flex;
+        flex: 0 0 auto;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: .2rem;
+    }
+
+    .o_qi_customer_to_invoice strong {
+        color: var(--warning-text-emphasis, #b26a00);
+    }
+
+    .o_qi_pending {
+        margin-bottom: 1rem;
+    }
+
+    .o_qi_pending_row {
+        cursor: pointer;
+
+        &:hover,
+        &:focus-visible {
+            background: rgba(var(--warning-rgb), .14);
+            outline: none;
+        }
+    }
+
     .o_qi_customer_due {
+        display: flex;
+        flex-direction: column;
         flex: 0 0 auto;
         align-items: flex-end;
         font-variant-numeric: tabular-nums;

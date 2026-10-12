@@ -39,6 +39,22 @@ class TestQuickInvoice(MetalTradeCommon):
         with self.assertRaises(UserError):
             self.Quick.create_invoice(order.id)  # nothing more was delivered
 
+    def test_delivered_orders_waiting_for_an_invoice_show_before_any_search(self):
+        order = self._delivered_order(ordered=100.0, delivered=60.0, price=50.0)
+        pending = {row['id']: row for row in self.Quick.pending_orders()}
+        self.assertEqual((pending[order.id]['amount'], pending[order.id]['partner']['id']),
+                         (3000.0, self.customer.commercial_partner_id.id))
+        # the customer has no due yet, but is listed with what waits for an invoice
+        listed = {c['id']: c for c in self.Quick.search_customers('')}
+        row = listed[self.customer.commercial_partner_id.id]
+        self.assertEqual((row['due'], row['to_invoice'], row['to_invoice_count']), (0.0, 3000.0, 1))
+        self.assertEqual(next(c for c in self.Quick.search_customers('755000')
+                              if c['id'] == self.customer.commercial_partner_id.id)['to_invoice'], 3000.0)
+        self.Quick.create_invoice(order.id)
+        self.assertNotIn(order.id, [row['id'] for row in self.Quick.pending_orders()])
+        after = {c['id']: c for c in self.Quick.search_customers('')}
+        self.assertEqual(after[self.customer.commercial_partner_id.id]['to_invoice'], 0.0)
+
     def test_a_payment_is_shared_over_the_open_invoices(self):
         invoices = self.env['account.move']
         for _ in range(4):

@@ -45,6 +45,7 @@
                 </button>
             </xpath>
             <xpath expr="//field[@name='order_line']/list/field[@name='product_uom_qty']" position="before">
+                <field name="mt_size" optional="show" placeholder="e.g. 4 x 8 ft"/>
                 <field name="mt_allowed_count_uom_ids" column_invisible="True"/>
                 <field name="mt_count_uom_id" optional="show" options="{'no_create': True}"/>
                 <field name="mt_count_qty" optional="show"/>
@@ -62,6 +63,7 @@
                 <field name="mt_count_delivered" optional="hide" column_invisible="parent.state != 'sale'"/>
             </xpath>
             <xpath expr="//field[@name='order_line']/form//div[@name='ordered_qty']" position="after">
+                <field name="mt_size" placeholder="e.g. 4 x 8 ft"/>
                 <field name="mt_allowed_count_uom_ids" invisible="1"/>
                 <field name="mt_count_uom_id" options="{'no_create': True}"/>
                 <field name="mt_count_qty" invisible="not mt_count_uom_id"/>

@@ -7,6 +7,7 @@ const EMPTY_LINE = () => ({
     product: null,
     location: null,
     lotChoice: [],
+    size: "",
     countQty: "",
     formId: false,
     qty: "",
@@ -26,6 +27,7 @@ export class QuickQuote extends Component {
         this.countRef = useRef("count");
         this.qtyRef = useRef("qty");
         this.rateRef = useRef("rate");
+        this.sizeRef = useRef("size");
         this.promptRef = useRef("prompt");
         this.newNameRef = useRef("newName");
         this.newPhoneRef = useRef("newPhone");
@@ -100,6 +102,7 @@ export class QuickQuote extends Component {
                 count: this.countRef,
                 qty: this.qtyRef,
                 rate: this.rateRef,
+                size: this.sizeRef,
                 newName: this.newNameRef,
                 newPhone: this.newPhoneRef,
                 newStreet: this.newStreetRef,
@@ -432,9 +435,9 @@ export class QuickQuote extends Component {
             this.state.edit.formId = location.count_uom_id;
         }
         this.state.panel = "summary";
-        this.state.activeField = "count";
+        this.state.activeField = "size";
         this.state.errors.editing = "";
-        this.focus("count");
+        this.focus("size");
     }
 
     showLocations() {
@@ -509,9 +512,9 @@ export class QuickQuote extends Component {
             this.state.edit.location = null;
         }
         this.state.panel = "summary";
-        this.state.activeField = "count";
+        this.state.activeField = "size";
         this.state.errors.editing = "";
-        this.focus("count");
+        this.focus("size");
     }
 
     clearLotChoice() {
@@ -551,7 +554,9 @@ export class QuickQuote extends Component {
         if (ev.key === "Enter" && !ev.ctrlKey && !ev.metaKey) {
             ev.preventDefault();
             ev.stopPropagation(); // handled here: the panel list must not take the same Enter
-            if (field === "count") {
+            if (field === "size") {
+                this.focus("count");
+            } else if (field === "count") {
                 this.suggestWeight();
                 this.focus("qty");
             } else if (field === "qty") {
@@ -662,6 +667,9 @@ export class QuickQuote extends Component {
             this.state.activeField = "count";
             this.focus("count");
         } else if (this.state.activeField === "count") {
+            this.state.activeField = "size";
+            this.focus("size");
+        } else if (this.state.activeField === "size") {
             this.state.panel = "locations";
             this.state.activeField = "location";
             this.state.highlighted = 0;
@@ -716,6 +724,7 @@ export class QuickQuote extends Component {
                 product: {...this.state.edit.product},
                 location: group.location,
                 lots: group.lots,
+                size: (this.state.edit.size || "").trim(),
                 countQty: lotChoice.length ? lineCount : countQty,
                 formId: countQty !== null ? this.state.edit.formId : false,
                 formName: countQty !== null ? this.formName(this.state.edit.formId) : "",
@@ -753,6 +762,7 @@ export class QuickQuote extends Component {
             product: {...line.product},
             location: line.location ? {...line.location} : null,
             lotChoice: line.lots ? line.lots.map((choice) => ({lot: {...choice.lot}, qty: choice.qty})) : [],
+            size: line.size || "",
             countQty: line.countQty === null ? "" : this.inputNumber(line.countQty),
             formId: line.formId || false,
             qty: this.inputNumber(line.qty),
@@ -916,6 +926,7 @@ export class QuickQuote extends Component {
                 asked: asked[line.key] || false,
                 qty: line.qty,
                 price: line.rate,
+                size: line.size || false,
                 count_qty: line.countQty === null ? false : line.countQty,
                 count_uom_id: line.countQty === null ? false : line.formId || false,
                 lots: line.lots ? line.lots.map((choice) => ({lot_id: choice.lot.id, qty: choice.qty})) : [],
@@ -1174,7 +1185,7 @@ export class QuickQuote extends Component {
         if (this.state.panel === "locations") {
             return 3;
         }
-        return ["count", "qty", "rate"].includes(this.state.activeField) ? 4 : 2;
+        return ["size", "count", "qty", "rate"].includes(this.state.activeField) ? 4 : 2;
     }
 
     get contextKeyboardHint() {

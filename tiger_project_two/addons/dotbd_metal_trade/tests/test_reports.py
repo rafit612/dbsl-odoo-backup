@@ -51,6 +51,24 @@ class TestReports(MetalTradeCommon):
         self.assertNotIn(invoice, invoice.mt_open_invoice_ids, "an invoice never lists itself")
         self.assertIn('This Order', self._html('sale.action_report_saleorder', order))
 
+    def test_the_size_asked_goes_to_the_delivery_the_invoice_and_every_pdf(self):
+        self._add_stock(self.coil, 330.0, self.stock, count=4)
+        order = self._sale([(self.coil, 330.0, 4, 330.0)], confirm=False)
+        order.order_line.mt_size = '1220 x 2440 mm'
+        self.assertIn('1220 x 2440 mm', self._html('sale.action_report_saleorder', order))
+        self.assertIn('1220 x 2440 mm', self._html('sale.action_report_pro_forma_invoice', order))
+        order.action_confirm()
+        delivery = order.picking_ids
+        self.assertEqual(delivery.move_ids.mt_size, '1220 x 2440 mm')
+        delivery.action_assign()
+        self.assertIn('1220 x 2440 mm', self._html('stock.action_report_picking', delivery))
+        self.assertIn('1220 x 2440 mm', self._html('stock.action_report_delivery', delivery))
+        self._validate(delivery)
+        self.assertIn('1220 x 2440 mm', self._html('stock.action_report_delivery', delivery), "done delivery slip")
+        invoice = self._invoice(order)
+        self.assertEqual(invoice.invoice_line_ids.filtered('product_id').mt_size, '1220 x 2440 mm')
+        self.assertIn('1220 x 2440 mm', self._html('account.account_invoices', invoice))
+
     def test_no_due_block_without_due_or_when_disabled(self):
         order = self._sale([(self.sheet, 10.0, 2, 370.0)], confirm=False)
         self.assertNotIn('Previous Due', self._html('sale.action_report_saleorder', order))

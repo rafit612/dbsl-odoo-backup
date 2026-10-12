@@ -20,6 +20,7 @@ export class QuickInvoice extends Component {
             customer: null,
             customerTerm: "",
             customers: [],
+            pending: [], // orders delivered and not invoiced yet, shown before a customer is chosen
             highlighted: 0,
             searching: false,
             overview: null,
@@ -49,7 +50,7 @@ export class QuickInvoice extends Component {
                 this.state.boot = boot;
                 this.state.payment.date = boot.today;
                 this.state.payment.journalId = boot.journals[0]?.id || false;
-                await this.searchCustomers();
+                await Promise.all([this.searchCustomers(), this.loadPending()]);
             } catch (error) {
                 this.showError(error, _t("Unable to open Quick Invoice."));
             } finally {
@@ -114,6 +115,19 @@ export class QuickInvoice extends Component {
         }
     }
 
+    async loadPending() {
+        try {
+            const pending = await this.rpc("pending_orders", [30]);
+            if (this.alive) {
+                this.state.pending = pending;
+            }
+        } catch (error) {
+            if (this.alive) {
+                this.showError(error, _t("Unable to load the orders waiting for an invoice."));
+            }
+        }
+    }
+
     onCustomerInput(ev) {
         this.state.customerTerm = ev.target.value;
         this.state.customers = [];
@@ -152,6 +166,7 @@ export class QuickInvoice extends Component {
         this.state.allocation = null;
         this.resetPayment();
         this.searchCustomers();
+        this.loadPending();
         this.focusCustomer();
     }
 

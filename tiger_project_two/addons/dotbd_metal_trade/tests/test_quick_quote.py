@@ -251,6 +251,8 @@ class TestQuickQuoteScreen(HttpCase):
             await sleep(300); item.focus(); key('Enter');
             await wait('locations', () => document.body.innerText.includes('QQ Shop'));
             await sleep(300); key('Enter');
+            const size = await wait('size box focused', () => document.activeElement && document.activeElement.getAttribute('aria-label') === 'Size' && document.activeElement);
+            setValue(size, '4 x 8 ft'); key('Enter');
             const count = await wait('count box focused', () => document.activeElement && document.activeElement.getAttribute('aria-label') === 'Coils or pieces' && document.activeElement);
             const form = document.querySelector('.o_qq_edit_line select[aria-label="Form"]');
             if (!form || form.selectedOptions[0].text !== 'Piece') throw new Error('no Piece form in the dropdown');
@@ -277,6 +279,7 @@ class TestQuickQuoteScreen(HttpCase):
         self.assertEqual((order.order_line.product_uom_qty, order.order_line.price_unit,
                           order.order_line.mt_source_location_id), (400.0, 380.0, store))
         self.assertEqual((order.order_line.mt_count_qty, order.order_line.mt_count_uom_id), (20.0, piece))
+        self.assertEqual(order.order_line.mt_size, '4 x 8 ft')
         shortage = env['metal.demand.shortage'].search([('sale_order_id', '=', order.id)])
         self.assertEqual((shortage.asked_qty, shortage.served_qty, shortage.source), (600.0, 400.0, 'quote_available'))
 
