@@ -94,6 +94,10 @@
                             <label><input type="radio" name="qd_backorder" t-att-checked="!state.confirm.backorder" t-on-change="() => state.confirm.backorder = false"/>
                                 <span><strong>No backorder</strong> — the customer will not take it</span></label>
                         </fieldset>
+                        <p t-if="state.mode !== 'return' and state.picking.invoice_by_others" class="o_qd_invoice_note">
+                            The invoice is made by the salesperson or accounts (you do not have the invoice right).
+                            This order will wait for them under <strong>Quick Invoice → Delivered, not invoiced</strong>.
+                        </p>
                         <label t-if="state.mode !== 'return' and state.picking.invoiceable" class="o_qd_invoice_toggle">
                             <input type="checkbox" t-att-checked="state.confirm.invoice" t-on-change="(ev) => state.confirm.invoice = ev.target.checked"/>
                             <span><strong>Make the invoice</strong> for what goes out and post it for the salesperson</span>

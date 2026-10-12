@@ -80,21 +80,42 @@ class TestQuickDelivery(MetalTradeCommon):
         self.assertEqual(delivery.state, 'cancel')
         self.assertEqual(self.env['account.move'].browse(result['invoice']['id']).amount_untaxed, 10000.0)
 
-    def test_a_store_user_without_accounting_rights_delivers_and_invoices(self):
+    def test_each_step_needs_its_right(self):
+        """Delivering needs the delivery right; the invoice needs Quick Invoice (or Invoicing), and another
+        warehouse needs Stock from Other Warehouse. Accounting rights are not needed for the invoice."""
         self._add_stock(self.coil, 300.0, self.shelf, lot_name='QD-1')
-        order, delivery = self._order(100.0)
+        self._add_stock(self.coil, 300.0, self.stock2, lot_name='QD-2')
+        first, delivery = self._order(100.0)
+        base = self.env.ref('base.group_user') | self.env.ref('stock.group_stock_user')
         user = new_test_user(self.env, login='qd_store', groups='base.group_user,stock.group_stock_user')
-        user.group_ids = [Command.set((self.env.ref('base.group_user') | self.env.ref('stock.group_stock_user')
-                                       | self.env.ref('dotbd_metal_trade.group_quick_delivery')).ids)]
+        user.group_ids = [Command.set((base | self.env.ref('dotbd_metal_trade.group_quick_delivery')).ids)]
         quick = self.Quick.with_user(user)
-        self.assertIn(delivery.id, [c['id'] for c in quick.search_deliveries(order.name)])
+        boot = quick.bootstrap()
+        self.assertEqual((boot['can_invoice'], boot['can_other_warehouse']), (False, False))
+        detail = quick.delivery_detail(delivery.id)
+        self.assertEqual((detail['invoiceable'], detail['invoice_by_others']), (False, True))
+        self.assertFalse([loc for loc in detail['lines'][0]['locations'] if loc['other']])
+        with self.assertRaises(AccessError):
+            quick.validate_delivery(delivery.id, [{'move_id': delivery.move_ids.id, 'location_id': self.stock2.id,
+                                                   'qty': 100.0}], True, True)
         result = quick.validate_delivery(delivery.id, [{'move_id': delivery.move_ids.id, 'qty': 100.0}], True, True)
-        self.assertEqual(delivery.state, 'done')
+        self.assertEqual((delivery.state, result['invoice']), ('done', False))
+        self.assertIn('invoice right', result['invoice_error'])
+        self.assertFalse(first.invoice_ids)
+        self.assertEqual(quick.document_action('print_delivery', delivery.id)['report_name'], 'stock.report_deliveryslip')
+
+        # with the Quick Invoice right (still no accounting right) the invoice is made and printed
+        user.group_ids = [Command.link(self.env.ref('dotbd_metal_trade.group_quick_invoice').id)]
+        second, delivery = self._order(100.0)
+        result = quick.validate_delivery(delivery.id, [{'move_id': delivery.move_ids.id, 'qty': 100.0}], True, True)
         self.assertTrue(result['invoice'])
         action = quick.with_context(discard_logo_check=True).document_action('print_invoice', result['invoice']['id'])
         self.assertTrue(action['url'].startswith('/web/content/'))
-        self.assertEqual(quick.document_action('print_delivery', delivery.id)['report_name'], 'stock.report_deliveryslip')
-        user.group_ids = [Command.set((self.env.ref('base.group_user') | self.env.ref('stock.group_stock_user')).ids)]
+        # with Stock from Other Warehouse, other warehouses are offered
+        user.group_ids = [Command.link(self.env.ref('dotbd_metal_trade.group_source_stock').id)]
+        third, delivery = self._order(100.0)
+        self.assertTrue([loc for loc in quick.delivery_detail(delivery.id)['lines'][0]['locations'] if loc['other']])
+        user.group_ids = [Command.set(base.ids)]
         with self.assertRaises(AccessError):
             self.Quick.with_user(user).search_deliveries('')
 

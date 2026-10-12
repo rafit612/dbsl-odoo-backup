@@ -1194,7 +1194,17 @@ Quick Quotation. Access: **Settings → Users → Metal Trade → Quick Invoice*
 After the salesperson's quotation is confirmed, the store person does the rest on one screen:
 **Metal Trade → Inventory & Operations → Quick Inventory Delivery** (also **Inventory → Operations → Transfers →
 Quick Inventory Delivery**). It is a menu entry; nothing opens it by itself. Access: **Settings → Users → Metal Trade →
-Quick Inventory Delivery**. The store person needs normal Inventory rights; accounting rights are not needed.
+Quick Inventory Delivery**. The store person needs normal Inventory rights. Each extra step needs its own right:
+
+| Step | Right needed (Settings → Users) |
+|---|---|
+| Make and print the invoice | **Metal Trade → Quick Invoice** (or Odoo's **Invoicing**); accounting rights are not needed |
+| Take a line from another warehouse | **Metal Trade → Stock from Other Warehouse** |
+| Credit or Exchange after a return | **Metal Trade → Return Adjustment** |
+
+Without the invoice right the delivery is still validated; the popup says the invoice is made by the salesperson or
+accounts, and the order waits under **Quick Invoice → Delivered, not invoiced**. Without the other-warehouse right only
+this warehouse's stores are offered.
 
 1. **Deliver** tab: every delivery waiting to leave, oldest first, with order, customer and mobile, salesperson,
    warehouse, kg and coils / pieces, and **Ready** or **Waiting for stock**. Type a customer name, mobile, sales order

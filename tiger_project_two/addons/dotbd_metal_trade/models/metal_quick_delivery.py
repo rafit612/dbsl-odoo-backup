@@ -4,7 +4,7 @@ from collections import defaultdict
 from markupsafe import Markup
 
 from odoo import Command, api, fields, models
-from odoo.exceptions import UserError
+from odoo.exceptions import AccessError, UserError
 from odoo.tools import html2plaintext
 
 from .metal_access import require_feature
@@ -27,6 +27,15 @@ class MetalQuickDelivery(models.AbstractModel):
     def _check(self):
         require_feature(self.env, 'group_quick_delivery', self.env._('Quick Inventory Delivery'))
 
+    # each extra step needs its own right (client 2026-10-13: "if they have the right, they can do it")
+    def _can_invoice(self):
+        user = self.env.user
+        return self.env.su or user.has_group('dotbd_metal_trade.group_quick_invoice') \
+            or user.has_group('account.group_account_invoice')
+
+    def _can_other_warehouse(self):
+        return self.env.su or self.env.user.has_group('dotbd_metal_trade.group_source_stock')
+
     def _company(self):
         return self.env.company
 
@@ -39,6 +48,8 @@ class MetalQuickDelivery(models.AbstractModel):
             'today': str(fields.Date.context_today(self)),
             'warehouses': [{'id': w.id, 'name': w.name, 'code': w.code}
                            for w in self.env['stock.warehouse'].search([('company_id', '=', company.id)])],
+            'can_invoice': self._can_invoice(),
+            'can_other_warehouse': self._can_other_warehouse(),
         }
 
     # ------------------------------------------------------------------ the list
@@ -139,6 +150,8 @@ class MetalQuickDelivery(models.AbstractModel):
             if location.id not in seen:
                 result.append({'id': location.id, 'name': location.complete_name, 'warehouse': own.name or '',
                                'other': False, 'free': qty, 'free_text': _fmt(qty), 'counts': ''})
+        if not self._can_other_warehouse():
+            result = [r for r in result if not r['other']]
         result.sort(key=lambda r: (r['other'], -r['free']))
         return result
 
@@ -167,7 +180,8 @@ class MetalQuickDelivery(models.AbstractModel):
                 'locations': self._locations(move),
             })
         return {'card': self._card(picking), 'customer': self._customer(picking), 'lines': lines,
-                'invoiceable': bool(picking.sale_id)}
+                'invoiceable': bool(picking.sale_id) and self._can_invoice(),
+                'invoice_by_others': bool(picking.sale_id) and not self._can_invoice()}
 
     # ------------------------------------------------------------------ validate
 
@@ -248,6 +262,8 @@ class MetalQuickDelivery(models.AbstractModel):
             warehouse = w['location'].warehouse_id
             if w['qty'] > 0 and warehouse and warehouse != own:
                 elsewhere[warehouse].append(move)
+        if elsewhere:
+            require_feature(self.env, 'group_source_stock', self.env._('Stock from Other Warehouse'))
         for warehouse, moves in elsewhere.items():
             wizard = self.env['metal.source.wizard'].with_context(default_picking_id=picking.id).create({
                 'picking_id': picking.id, 'mode': 'direct', 'line_ids': [Command.clear()] + [Command.create({
@@ -290,7 +306,10 @@ class MetalQuickDelivery(models.AbstractModel):
         result = {'pickings': [{'id': p.id, 'name': p.name} for p in done if p.state == 'done'],
                   'backorders': [{'id': b.id, 'name': b.name} for b in done.backorder_ids], 'invoice': False,
                   'invoice_error': ''}
-        if make_invoice and order:
+        if make_invoice and order and not self._can_invoice():
+            result['invoice_error'] = self.env._(
+                'You do not have the invoice right; the salesperson or accounts invoice it from Quick Invoice.')
+        elif make_invoice and order:
             try:
                 with self.env.cr.savepoint():
                     invoice = self.env['metal.quick.invoice'].sudo()._invoice_order(
@@ -370,6 +389,8 @@ class MetalQuickDelivery(models.AbstractModel):
         if kind == 'print_delivery':
             return self.env.ref('stock.action_report_delivery').report_action(self.env['stock.picking'].browse(record_id))
         if kind == 'print_invoice':
+            if not self._can_invoice():
+                raise AccessError(self.env._('Printing invoices needs the Quick Invoice or the Invoicing right.'))
             # store staff seldom read invoices: the PDF is made here and handed over as a file
             invoice = self.env['account.move'].sudo().browse(record_id).exists()
             if not invoice or invoice.company_id != self._company() or invoice.move_type != 'out_invoice':

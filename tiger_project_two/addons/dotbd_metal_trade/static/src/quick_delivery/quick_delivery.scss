@@ -159,6 +159,14 @@
         }
     }
 
+    .o_qd_invoice_note {
+        margin: .9rem 0 0;
+        padding: .6rem .75rem;
+        border-radius: .5rem;
+        background: var(--qi-info-bg);
+        font-size: .88rem;
+    }
+
     .o_qd_loading {
         position: absolute;
         top: 50%;
