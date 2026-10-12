@@ -48,11 +48,11 @@ class PurchaseOrder(models.Model):
             order.mt_sold_kg = sold.get(order, 0.0)
 
     def action_mt_view_sold(self):
-        """Which coils bought on this order were sold: kg, cost, sales and margin."""
+        """Which products bought on this order were sold, lot by lot: kg, cost, sales and margin."""
         self.ensure_one()
         action = self.env['ir.actions.act_window']._for_xml_id('dotbd_metal_trade.action_metal_lot_sales_report')
-        action.update({'domain': [('purchase_id', '=', self.id)], 'context': {'search_default_group_lot': 1},
-                       'name': self.env._('Sold Coils of %s', self.name)})
+        action.update({'domain': [('purchase_id', '=', self.id)], 'context': {'search_default_group_product': 1},
+                       'name': self.env._('Sold Products of %s', self.name)})
         return action
 
     def action_mt_view_shipments(self):

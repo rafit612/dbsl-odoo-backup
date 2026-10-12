@@ -137,7 +137,7 @@
         </field>
     </record>
 
-    <!-- administrators: the coils of this document and where they came from -->
+    <!-- administrators: the product lots of this document and where they came from -->
     <record id="view_picking_form_metal_origin" model="ir.ui.view">
         <field name="name">stock.picking.form.metal.origin</field>
         <field name="model">stock.picking</field>
@@ -146,7 +146,7 @@
             <xpath expr="//div[@name='button_box']" position="inside">
                 <button name="action_mt_origin_lots" type="object" class="oe_stat_button" icon="fa-barcode"
                         invisible="not mt_origin_lot_count" groups="base.group_system">
-                    <field name="mt_origin_lot_count" widget="statinfo" string="Coils"/>
+                    <field name="mt_origin_lot_count" widget="statinfo" string="Lots"/>
                 </button>
                 <button name="action_mt_origin_lcs" type="object" class="oe_stat_button" icon="fa-university"
                         invisible="not mt_origin_lc_count" groups="base.group_system">

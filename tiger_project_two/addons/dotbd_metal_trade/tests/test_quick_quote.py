@@ -129,7 +129,7 @@ class TestQuickQuote(MetalTradeCommon):
         order = self.env['sale.order'].browse(result['id'])
         first, second = order.order_line.sorted('id')
         self.assertEqual(first.mt_lot_text, 'QQ-A: 50 kg, QQ-B: 60 kg')
-        note = order.message_ids.filtered(lambda m: 'Coils chosen by the seller' in (m.body or ''))[:1].body or ''
+        note = order.message_ids.filtered(lambda m: 'Products and lots chosen by the seller' in (m.body or ''))[:1].body or ''
         self.assertTrue(all(name in note for name in ('QQ-A', 'QQ-B', 'QQ-C', 'Letter of Credit', 'Shipping List')))
         reserved = {(ml.lot_id.name, ml.location_id, ml.quantity) for ml in order.picking_ids.move_line_ids}
         self.assertEqual(reserved, {('QQ-A', self.store, 50.0), ('QQ-B', self.store, 60.0),

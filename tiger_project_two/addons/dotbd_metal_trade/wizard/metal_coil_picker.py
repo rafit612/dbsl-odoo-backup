@@ -99,7 +99,7 @@ class MetalCoilPicker(models.TransientModel):
             '%s (%s %s, %s)' % (row.lot_id.name or self.env._('no lot'), _fmt(row.weight), self.uom_id.name,
                                 row.location_id.complete_name) for row in chosen))
         line.order_id.message_post(body=chosen.lot_id._mt_origin_note(
-            '%s — %s' % (line.product_id.display_name, self.env._('coils chosen')),
+            '%s — %s' % (line.product_id.display_name, self.env._('lots chosen')),
             {row.lot_id.id: row.weight for row in chosen if row.lot_id}) if chosen.lot_id else
             '%s — %s' % (line.product_id.display_name, note))
         return {

@@ -144,23 +144,23 @@ class MetalTradeLinks(models.AbstractModel):
         return action
 
     def _mt_link_sold_domain(self):
-        """The rows of Sales per Coil that belong to this record (its own lot field on the report)."""
+        """The rows of Sales per Product & Lot that belong to this record (its own lot field on the report)."""
         field = {'metal.lc': 'lc_id', 'metal.lc.shipment': 'shipment_id', 'metal.packing.list': 'packing_id'}[self._name]
         return [(field, 'in', self.ids)]
 
     def action_mt_link_sold(self):
-        """Which coils of this record were sold: kg, cost, sales and margin."""
+        """Which products of this record were sold, lot by lot: kg, cost, sales and margin."""
         self.ensure_one()
         action = self.env['ir.actions.act_window']._for_xml_id('dotbd_metal_trade.action_metal_lot_sales_report')
-        action.update({'domain': self._mt_link_sold_domain(), 'context': {'search_default_group_lot': 1},
-                       'name': self.env._('Sold Coils of %s', self.display_name)})
+        action.update({'domain': self._mt_link_sold_domain(), 'context': {'search_default_group_product': 1},
+                       'name': self.env._('Sold Products of %s', self.display_name)})
         return action
 
     def action_mt_print_sold(self):
         self.ensure_one()
         rows = self.env['metal.lot.sales.report'].search(self._mt_link_sold_domain())
         if not rows:
-            raise UserError(self.env._('No coil of %s has been sold yet.', self.display_name))
+            raise UserError(self.env._('Nothing of %s has been sold yet.', self.display_name))
         return self.env.ref('dotbd_metal_trade.action_report_metal_lot_sales').report_action(rows)
 
     def action_mt_link_sales(self):

@@ -20,16 +20,21 @@ class StockLot(models.Model):
     mt_purchase_id = fields.Many2one('purchase.order', 'Purchase Order', index='btree_not_null',
                                      help="The purchase order this coil was bought on. Coils cut from it keep it.")
 
-    def _mt_origin_note(self, title, qty_by_lot=None):
-        """A chatter table: each coil with its kg, LC, purchase order, shipping list and shipment."""
+    def _mt_origin_note(self, title, qty_by_lot=None, count_by_lot=None):
+        """A chatter table, product first: each product's lot, its quantity (kg and the form, e.g. 2 Piece,
+        1 Mother Coil), and where the lot came from: LC, purchase order, shipping list and shipment."""
         _ = self.env._
-        lots = self.sudo()
         head = Markup('').join(Markup('<th style="padding:2px 8px;text-align:left;">%s</th>') % label for label in (
-            _('Coil'), _('Weight'), _('Letter of Credit'), _('Purchase Order'), _('Shipping List'), _('Shipment')))
+            _('Product'), _('Lot'), _('Quantity'), _('Letter of Credit'), _('Purchase Order'), _('Shipping List'),
+            _('Shipment')))
         body = Markup('')
-        for lot in lots:
+        for lot in self.sudo().sorted(lambda l: (l.product_id.display_name, l.name)):
             qty = (qty_by_lot or {}).get(lot.id)
-            cells = (lot.name, '%s %s' % (_fmt(qty), lot.product_id.uom_id.name) if qty else '', lot.mt_lc_id.name or '',
+            count, form = (count_by_lot or {}).get(lot.id, (0.0, False))
+            quantity = '%s %s' % (_fmt(qty), lot.product_id.uom_id.name) if qty else ''
+            if count and form:
+                quantity = '%s (%s %s)' % (quantity, _fmt(count), form.name) if quantity else '%s %s' % (_fmt(count), form.name)
+            cells = (lot.product_id.display_name, lot.name, quantity, lot.mt_lc_id.name or '',
                      lot.mt_purchase_id.name or '', lot.mt_packing_id.name or '', lot.mt_shipment_id.name or '')
             body += Markup('<tr>%s</tr>') % Markup('').join(
                 Markup('<td style="padding:2px 8px;">%s</td>') % escape(cell) for cell in cells)

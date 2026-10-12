@@ -55,11 +55,11 @@ class MetalLotChoiceWizard(models.TransientModel):
         lots = self.line_ids.lot_ids
         if self.sale_order_id:
             self.sale_order_id._mt_reserve_chosen_coils()
-            self.sale_order_id.message_post(body=lots._mt_origin_note(self.env._('Coils chosen for this order'))
-                                            if lots else self.env._('Coils chosen for this order: none'))
+            self.sale_order_id.message_post(body=lots._mt_origin_note(self.env._('Lots chosen for this order'))
+                                            if lots else self.env._('Lots chosen for this order: none'))
         if self.picking_id:
-            self.picking_id.message_post(body=lots._mt_origin_note(self.env._('Coils going out'))
-                                         if lots else self.env._('Coils going out: none'))
+            self.picking_id.message_post(body=lots._mt_origin_note(self.env._('Lots going out'))
+                                         if lots else self.env._('Lots going out: none'))
             return self.picking_id.with_context(mt_lot_asked=True).button_validate()
         return {'type': 'ir.actions.act_window_close'}
 

@@ -507,7 +507,7 @@ export class QuickQuote extends Component {
             return;
         }
         if (countQty !== null && (!Number.isFinite(countQty) || countQty < 0)) {
-            this.state.errors.editing = _t("Enter a valid coils/pieces count.");
+            this.state.errors.editing = _t("Enter a valid count.");
             this.focus("count");
             return;
         }
@@ -908,12 +908,12 @@ export class QuickQuote extends Component {
     }
 
     get lotChoiceLabel() {
-        return _t("%s coils · %s kg", this.chosenLots.length, this.formatNumber(this.lotChoiceTotal));
+        return _t("%s lots · %s kg", this.chosenLots.length, this.formatNumber(this.lotChoiceTotal));
     }
 
     get lotChoicePlaceLabel() {
         return this.lotChoiceLocationCount > 1
-            ? _t("%s coils in %s places", this.chosenLots.length, this.lotChoiceLocationCount)
+            ? _t("%s lots in %s places", this.chosenLots.length, this.lotChoiceLocationCount)
             : this.state.edit.location?.name || _t("Warehouse decides");
     }
 
@@ -925,7 +925,7 @@ export class QuickQuote extends Component {
 
     get lotCoverageText() {
         return _t(
-            "Coils cover %s of %s kg",
+            "Lots cover %s of %s kg",
             this.formatNumber(this.lotChoiceTotal),
             this.formatNumber(this.number(this.state.edit.qty))
         );

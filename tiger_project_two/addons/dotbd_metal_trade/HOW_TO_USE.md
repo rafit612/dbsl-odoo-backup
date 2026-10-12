@@ -1134,23 +1134,26 @@ shipment; and the order desk (queries, quoted, customer left, demand requests, k
 records. The dashboard is for administrators and the people they choose (**Settings → Users → Metal Trade → Metal
 Dashboard**); it is no longer given to every user.
 
-## Part 29 — Sold coils, choosing coils with their kg, and where a coil came from
+## Part 29 — Sold products per lot, choosing lots with their kg, and where a lot came from
 
-**Sales per Coil** (*Metal Trade → Sales* and *Letters of Credit → Reporting*): every coil that left for a customer,
-with its LC, purchase order, shipping list and shipment, the kg, the cost of that coil, the sale and the margin;
-returns count back. List, pivot and graph; group by LC, purchase order, shipping list, shipment, coil, product,
-customer or month; **Print** gives the PDF grouped by LC. The LC, the shipment, the shipping list and the purchase order
-have a **Sold Coils** button (and **Print Sold Coils**), and the Metal Dashboard has **Sold coils by origin**.
+A product's quantity is always kg; it can be sold as mother coils, coils, leftover coils, pieces or crates, and every
+lot of the product keeps its Letter of Credit, purchase order, shipping list and shipment.
 
-**Choosing coils in Quick Quotation (optional).** When the item's locations show, the panel also lists **Coils
-(optional)**: every coil with free stock, wherever it is, with its LC. Type the kg to take from each (or **All**) and
-press **Use chosen coils**: 50 kg from coil A and 60 kg from coil B in the store, 70 kg from coil C in another
-warehouse. Coils in different places become separate lines, each delivered from its own place, and the delivery reserves
-exactly those kg from those coils. Skip it and the warehouse chooses at delivery as before.
+**Sales per Product & Lot** (*Metal Trade → Sales* and *Letters of Credit → Reporting*): every product that left for a
+customer, lot by lot, with the form and count it went out in, the kg, the cost of that lot, the sale and the margin;
+returns count back. Grouped by product by default; group by LC, purchase order, shipping list, shipment, lot, customer
+or month; **Print** gives the PDF grouped by LC. The LC, the shipment, the shipping list and the purchase order have a
+**Sold Products** button (and **Print Sold Products**), and the Metal Dashboard has **Sold products by origin**.
 
-**Where a coil came from, in the chatter.** When the seller chooses coils (Quick Quotation or the coil button on the
-order line), when the warehouse answers *Which coil goes out*, and when a delivery is done, the quotation and the
-delivery get a table: each coil with its kg, Letter of Credit, purchase order, shipping list and shipment.
-Administrators also have smart buttons on the sales order and the delivery: **Coils**, **Letters of Credit**,
-**Shipments**, **Shipping Lists**, **Purchases**.
+**Choosing lots in Quick Quotation (optional).** When the product's locations show, the panel also lists **Lots
+(optional)**: every lot of the product with free stock, wherever it is, with its LC. Type the kg to take from each (or
+**All**) and press **Use chosen lots**: 50 kg from lot A and 60 kg from lot B in the store, 70 kg from lot C in another
+warehouse. Lots in different places become separate lines, each delivered from its own place, and the delivery
+reserves exactly those kg from those lots. Skip it and the warehouse chooses at delivery as before.
+
+**Where a lot came from, in the chatter.** When the seller chooses lots (Quick Quotation or the lot button on the order
+line), when the warehouse answers *Which lot goes out*, and when a delivery is done, the quotation and the delivery
+get a table, product first: product, lot, quantity (kg and form, e.g. 2 Piece), Letter of Credit, purchase order,
+shipping list and shipment. Administrators also have smart buttons on the sales order and the delivery: **Lots**,
+**Letters of Credit**, **Shipments**, **Shipping Lists**, **Purchases**.
 

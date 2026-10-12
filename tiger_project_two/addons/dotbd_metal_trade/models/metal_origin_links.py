@@ -2,12 +2,12 @@ from odoo import fields, models
 
 
 class MetalLotOrigin(models.AbstractModel):
-    """Administrators' smart buttons on a sales order or a delivery: the coils (lots) it holds and where they came
+    """Administrators' smart buttons on a sales order or a delivery: the lots of its products and where they came
     from — their Letters of Credit, shipments, shipping lists and purchase orders (client 2026-10-12)."""
     _name = 'metal.lot.origin'
-    _description = 'Coils and their Origin'
+    _description = 'Product Lots and their Origin'
 
-    mt_origin_lot_count = fields.Integer('Origin Coil Count', compute='_compute_mt_origin')
+    mt_origin_lot_count = fields.Integer('Origin Lot Count', compute='_compute_mt_origin')
     mt_origin_lc_count = fields.Integer('Origin LC Count', compute='_compute_mt_origin')
     mt_origin_shipment_count = fields.Integer('Origin Shipment Count', compute='_compute_mt_origin')
     mt_origin_packing_count = fields.Integer('Origin Shipping List Count', compute='_compute_mt_origin')
@@ -56,7 +56,7 @@ class SaleOrder(models.Model):
     _inherit = ['sale.order', 'metal.lot.origin']
 
     def _mt_origin_lots(self):
-        """The coils promised on the lines and the coils that really went out."""
+        """The lots promised on the lines and the lots that really went out."""
         return self.order_line.mt_lot_ids | self.picking_ids.move_line_ids.lot_id
 
 

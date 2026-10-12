@@ -308,7 +308,7 @@ class MetalQuickQuote(models.AbstractModel):
                     chosen[lot_row['lot'].id] = chosen.get(lot_row['lot'].id, 0.0) + lot_row['qty']
             if chosen:
                 order.message_post(body=self.env['stock.lot'].browse(list(chosen))._mt_origin_note(
-                    self.env._('Coils chosen by the seller'), chosen))
+                    self.env._('Products and lots chosen by the seller'), chosen))
 
         Shortage = self.env['metal.demand.shortage']
         for row in rows:

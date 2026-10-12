@@ -3,13 +3,14 @@ from odoo.tools import SQL
 
 
 class MetalLotSalesReport(models.Model):
-    """Which coils (lots) were sold, to whom, at what cost and for how much: one row per coil that left for a
-    customer, a return to stock counting back. Each row carries the coil's LC, purchase order, shipping list and
-    shipment, so sales and margin can be read per import (client 2026-10-12)."""
+    """Which products were sold from which lot, to whom, at what cost and for how much: one row per lot that left
+    for a customer, in whatever form it was sold (mother coil, coil, leftover coil, piece, crate), a return to stock
+    counting back. Each row carries the lot's LC, purchase order, shipping list and shipment, so sales and margin can
+    be read per import (client 2026-10-12)."""
     _name = 'metal.lot.sales.report'
-    _description = 'Sales per Coil'
+    _description = 'Sales per Product and Lot'
     _auto = False
-    _order = 'date desc, id desc'
+    _order = 'date desc, product_id, id desc'
     _rec_name = 'lot_id'
     _depends = {
         'stock.move.line': ['lot_id', 'quantity', 'state', 'location_id', 'location_dest_id', 'date', 'move_id',
@@ -21,7 +22,7 @@ class MetalLotSalesReport(models.Model):
     }
 
     date = fields.Datetime('Date', readonly=True)
-    lot_id = fields.Many2one('stock.lot', 'Coil / Lot', readonly=True)
+    lot_id = fields.Many2one('stock.lot', 'Lot', readonly=True)
     product_id = fields.Many2one('product.product', 'Product', readonly=True)
     product_tmpl_id = fields.Many2one('product.template', 'Product Template', readonly=True)
     categ_id = fields.Many2one('product.category', 'Product Category', readonly=True)
@@ -36,7 +37,8 @@ class MetalLotSalesReport(models.Model):
     company_id = fields.Many2one('res.company', readonly=True)
     currency_id = fields.Many2one(related='company_id.currency_id', string='Currency')
     count_uom_id = fields.Many2one('uom.uom', 'Form', readonly=True)
-    count_qty = fields.Float('Coils / Pieces', digits='Product Unit', readonly=True, aggregator='sum')
+    count_qty = fields.Float('Count', digits='Product Unit', readonly=True, aggregator='sum',
+                             help="How many of the form went out: 2 Piece, 1 Mother Coil, 1 Crate...")
     qty = fields.Float('Sold Weight', digits='Product Unit', readonly=True, aggregator='sum')
     cost = fields.Monetary('Cost', currency_field='currency_id', readonly=True, aggregator='sum')
     revenue = fields.Monetary('Sales', currency_field='currency_id', readonly=True, aggregator='sum',
@@ -44,12 +46,12 @@ class MetalLotSalesReport(models.Model):
     margin = fields.Monetary('Margin', currency_field='currency_id', readonly=True, aggregator='sum')
 
     def _mt_report_groups(self):
-        """[(label, rows)] per Letter of Credit, coils without an LC last: the groups of the PDF."""
+        """[(label, rows)] per Letter of Credit, lots without an LC last; rows by product: the groups of the PDF."""
         groups = [(lc.name, self.filtered(lambda r, lc=lc: r.lc_id == lc)) for lc in self.lc_id.sorted('name')]
         loose = self.filtered(lambda r: not r.lc_id)
         if loose:
             groups.append((self.env._('No LC'), loose))
-        return [(label, rows.sorted('date')) for label, rows in groups]
+        return [(label, rows.sorted(lambda r: (r.product_id.display_name, r.date))) for label, rows in groups]
 
     def init(self):
         tools.drop_view_if_exists(self.env.cr, self._table)

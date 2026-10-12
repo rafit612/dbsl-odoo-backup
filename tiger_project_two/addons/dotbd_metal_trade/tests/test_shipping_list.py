@@ -564,15 +564,18 @@ class TestShippingListPayments(MetalTradeCommon):
         html = self.env['ir.actions.report']._render_qweb_html(
             'dotbd_metal_trade.action_report_metal_lot_sales', rows.ids)[0].decode()
         text = ' '.join(re.sub(r'<[^>]+>', ' ', html).split())
-        for word in ('SALES PER COIL', 'LETTER OF CREDIT: LC-PAY-001', coil.name, 'SUBTOTAL LC-PAY-001', 'MARGIN'):
+        for word in ('SALES PER PRODUCT AND LOT', 'LETTER OF CREDIT: LC-PAY-001', coil.name, 'SUBTOTAL LC-PAY-001', 'MARGIN'):
             self.assertIn(word, text)
         self.assertEqual(self.lc.with_context(discard_logo_check=True).action_mt_print_sold()['context']['active_ids'],
                          rows.ids)
         # the order and the delivery say where the coil came from, and administrators open it from there
-        note = order.picking_ids.message_ids.filtered(lambda m: 'Coils delivered' in (m.body or ''))[:1].body or ''
+        note = order.picking_ids.message_ids.filtered(lambda m: 'Products delivered' in (m.body or ''))[:1].body or ''
         for word in (coil.name, 'LC-PAY-001', purchase.name, packing.name, packing.shipment_id.name):
             self.assertIn(word, note)
-        self.assertTrue(order.message_ids.filtered(lambda m: 'Coils delivered' in (m.body or '')))
+        # product first, then the lot
+        self.assertLess(note.index('Product'), note.index('Lot'))
+        self.assertLess(note.index(self.coil.display_name), note.index(coil.name))
+        self.assertTrue(order.message_ids.filtered(lambda m: 'Products delivered' in (m.body or '')))
         for document in (order, order.picking_ids):
             document.invalidate_recordset()
             self.assertEqual((document.mt_origin_lot_count, document.mt_origin_lc_count, document.mt_origin_shipment_count,

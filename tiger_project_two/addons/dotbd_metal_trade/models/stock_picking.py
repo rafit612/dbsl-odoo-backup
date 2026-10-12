@@ -107,7 +107,7 @@ class StockPicking(models.Model):
         return super().button_validate()
 
     def _mt_moves_without_chosen_lot(self):
-        """Lot-tracked moves of a sales order where nobody said yet which coil goes out.
+        """Lot-tracked moves of a sales order where nobody said yet which lot goes out.
 
         Only sales deliveries ask: an internal transfer or a receipt has nothing to choose.
         """
@@ -123,10 +123,14 @@ class StockPicking(models.Model):
         for picking in self.filtered(lambda p: p.state == 'done' and p.picking_type_code == 'outgoing'):
             done = picking.move_line_ids.filtered(lambda ml: ml.lot_id and ml.state == 'done')
             if done:
-                qty = {}
+                qty, counts = {}, {}
                 for ml in done:
                     qty[ml.lot_id.id] = qty.get(ml.lot_id.id, 0.0) + ml.quantity
-                note = done.lot_id._mt_origin_note(self.env._('Coils delivered (%s)', picking.name), qty)
+                    if ml.mt_count_uom_id and ml.mt_count_qty:
+                        count, _form = counts.get(ml.lot_id.id, (0.0, ml.mt_count_uom_id))
+                        counts[ml.lot_id.id] = (count + ml.mt_count_qty, ml.mt_count_uom_id)
+                note = done.lot_id._mt_origin_note(
+                    self.env._('Products delivered (%s): lots and where they came from', picking.name), qty, counts)
                 picking.message_post(body=note)
                 if picking.sale_id:
                     picking.sale_id.message_post(body=note)

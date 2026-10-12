@@ -154,7 +154,7 @@
                                                 </t>
                                                 <t t-else="">No location · warehouse will decide</t>
                                                 <span t-if="line.lots and line.lots.length" class="o_qq_line_lots">
-                                                    Coils:
+                                                    Lots:
                                                     <t t-foreach="line.lots" t-as="choice" t-key="choice.lot.id + '-' + choice_index">
                                                         <t t-if="choice_index"> · </t><t t-esc="choice.lot.name"/> <t t-esc="formatNumber(choice.qty)"/> kg
                                                     </t>
@@ -178,7 +178,7 @@
                                                 <button type="button" class="o_qq_location_button" t-on-click="showLocations">
                                                     <strong t-esc="lotChoiceLabel"/><small t-esc="lotChoicePlaceLabel"/>
                                                 </button>
-                                                <button type="button" class="o_qq_clear_lots" title="Clear chosen coils" aria-label="Clear chosen coils"
+                                                <button type="button" class="o_qq_clear_lots" title="Clear chosen lots" aria-label="Clear chosen lots"
                                                         t-on-click="clearLotChoice">×</button>
                                             </div>
                                             <button t-elif="state.edit.product" type="button" class="o_qq_location_button"
@@ -288,9 +288,9 @@
                                     </button>
                                     <section t-if="state.lots.length" class="o_qq_lots">
                                         <div class="o_qq_lots_header">
-                                            <div><strong>Coils <span>(optional)</span></strong><small>Chosen: <t t-esc="formatNumber(pendingLotQty)"/> kg from <t t-esc="pendingLotCount"/> coils</small></div>
+                                            <div><strong>Lots <span>(optional)</span></strong><small>Chosen: <t t-esc="formatNumber(pendingLotQty)"/> kg from <t t-esc="pendingLotCount"/> lots</small></div>
                                             <button type="button" class="btn btn-primary btn-sm o_qq_use_lots" t-on-click="useChosenLots"
-                                                    t-att-disabled="!hasLotSelection">Use chosen coils</button>
+                                                    t-att-disabled="!hasLotSelection">Use chosen lots</button>
                                         </div>
                                         <div t-foreach="state.lots" t-as="lot" t-key="lot.id + '-' + lot.location_id" class="o_qq_lot_row"
                                              t-att-data-location-id="lot.location_id"
@@ -321,7 +321,7 @@
                                 <div><span>Free stock</span><strong><t t-esc="selectedFreeText"/> kg</strong></div>
                                 <div><span>Count</span><strong t-esc="selectedCounts"/></div>
                                 <div t-if="chosenLots.length" class="o_qq_summary_lots">
-                                    <span>Chosen coils</span>
+                                    <span>Chosen lots</span>
                                     <strong><t t-foreach="chosenLots" t-as="choice" t-key="choice.lot.id + '-' + choice.lot.location_id"><small><t t-esc="choice.lot.name"/> · <t t-esc="formatNumber(choice.qty)"/> kg</small></t></strong>
                                 </div>
                                 <div><span>Default rate</span><strong t-esc="formatMoney(state.edit.product ? state.edit.product.price : 0)"/></div>
