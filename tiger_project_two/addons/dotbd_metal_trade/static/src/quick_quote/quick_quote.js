@@ -55,6 +55,7 @@ export class QuickQuote extends Component {
             result: null,
             prompt: null, // "did the customer want more?" before saving
             newCustomer: null, // the "add new customer" form, when the customer is not in the list
+            config: null, // the variant picker of a product with several variants (grade, surface, size...)
         });
         this.timers = {};
         this.serial = {customers: 0, items: 0, locations: 0};
@@ -268,6 +269,7 @@ export class QuickQuote extends Component {
     }
 
     onItemInput(ev) {
+        this.state.config = null;
         this.state.itemTerm = ev.target.value;
         this.state.edit = EMPTY_LINE();
         this.state.panel = "items";
@@ -293,6 +295,10 @@ export class QuickQuote extends Component {
     }
 
     async chooseItem(item) {
+        if (item.variant_count > 1) {
+            return this.openConfigurator(item);
+        }
+        this.state.config = null;
         ++this.serial.items;
         clearTimeout(this.timers.items);
         this.state.edit = {...EMPTY_LINE(), product: item, rate: this.inputNumber(item.price)};
@@ -321,6 +327,99 @@ export class QuickQuote extends Component {
                 this.state.locationsLoading = false;
             }
         }
+    }
+
+    /** "Configure your product": one row per attribute, ← → change the value, ↑ ↓ change the attribute. */
+    async openConfigurator(item) {
+        ++this.serial.items;
+        clearTimeout(this.timers.items);
+        const serial = ++this.serial.locations;
+        this.state.itemTerm = item.name;
+        this.state.panel = "configure";
+        this.state.activeField = "configure";
+        this.state.config = {loading: true, name: item.name, attributes: [], fixed: [], variants: [], choice: {}, row: 0};
+        try {
+            const data = await this.rpc("item_variants", [item.template_id]);
+            if (!this.alive || serial !== this.serial.locations) {
+                return;
+            }
+            // start on the best stocked variant among those the search found
+            const start = data.variants.find((v) => v.id === item.id) || data.variants[0];
+            const choice = {};
+            for (const attribute of data.attributes) {
+                choice[attribute.id] = attribute.values.find((value) => start?.values.includes(value.id))?.id
+                    || attribute.values[0].id;
+            }
+            this.state.config = {...data, name: data.template.name, choice, row: 0, loading: false};
+        } catch (error) {
+            if (this.alive && serial === this.serial.locations) {
+                this.showError(error, _t("Unable to load the variants."));
+                this.closeConfigurator();
+            }
+        }
+    }
+
+    closeConfigurator() {
+        this.state.config = null;
+        this.state.panel = "items";
+        this.state.activeField = "item";
+        this.state.highlighted = 0;
+        this.focus("item");
+    }
+
+    variantFor(choice) {
+        const config = this.state.config;
+        return config?.variants.find((v) => config.attributes.every((a) => v.values.includes(choice[a.id]))) || null;
+    }
+
+    get configVariant() {
+        return this.state.config ? this.variantFor(this.state.config.choice) : null;
+    }
+
+    /** The variant a value would give with the other choices kept; null when no such variant is made. */
+    valueVariant(attribute, value) {
+        return this.variantFor({...this.state.config.choice, [attribute.id]: value.id});
+    }
+
+    pickValue(attribute, value, rowIndex = null) {
+        const config = this.state.config;
+        if (rowIndex !== null) {
+            config.row = rowIndex;
+        }
+        // a combination that is not made stays chosen and shows as such, like the product configurator
+        config.choice = {...config.choice, [attribute.id]: value.id};
+    }
+
+    onConfigureKey(ev) {
+        const config = this.state.config;
+        if (!config || config.loading) {
+            return;
+        }
+        const attributes = config.attributes;
+        if (ev.key === "ArrowUp" || ev.key === "ArrowDown") {
+            ev.preventDefault();
+            if (attributes.length) {
+                config.row = (config.row + (ev.key === "ArrowUp" ? -1 : 1) + attributes.length) % attributes.length;
+            }
+        } else if ((ev.key === "ArrowLeft" || ev.key === "ArrowRight") && attributes.length) {
+            ev.preventDefault();
+            const attribute = attributes[config.row];
+            const index = attribute.values.findIndex((v) => v.id === config.choice[attribute.id]);
+            const next = (index + (ev.key === "ArrowLeft" ? -1 : 1) + attribute.values.length) % attribute.values.length;
+            this.pickValue(attribute, attribute.values[next]);
+        } else if (ev.key === "Enter") {
+            ev.preventDefault();
+            this.confirmVariant();
+        }
+    }
+
+    confirmVariant() {
+        const variant = this.configVariant;
+        if (!variant) {
+            this.notification.add(_t("This combination is not made. Choose other values."), {type: "warning"});
+            return;
+        }
+        this.chooseItem(variant);
     }
 
     chooseLocation(location) {
@@ -504,6 +603,10 @@ export class QuickQuote extends Component {
             this.goBack();
             return;
         }
+        if (this.state.panel === "configure") {
+            this.onConfigureKey(ev);
+            return;
+        }
         const count = this.panelRowCount;
         if (!count || !["ArrowUp", "ArrowDown", "Enter"].includes(ev.key)) {
             return;
@@ -562,6 +665,8 @@ export class QuickQuote extends Component {
             this.state.panel = "locations";
             this.state.activeField = "location";
             this.state.highlighted = 0;
+        } else if (this.state.activeField === "configure") {
+            this.closeConfigurator();
         } else if (this.state.activeField === "location") {
             this.clearEditing();
         } else if (this.state.activeField === "item") {
@@ -686,6 +791,7 @@ export class QuickQuote extends Component {
 
     clearEditing() {
         ++this.serial.locations;
+        this.state.config = null;
         this.state.edit = EMPTY_LINE();
         this.state.itemTerm = "";
         this.state.locations = [];
@@ -1072,6 +1178,9 @@ export class QuickQuote extends Component {
     }
 
     get contextKeyboardHint() {
+        if (this.state.panel === "configure") {
+            return _t("↑ ↓ attribute · ← → value · Enter choose · Esc back");
+        }
         if (["customer", "items", "locations"].includes(this.state.panel)) {
             return _t("↑ ↓ move · Enter choose");
         }

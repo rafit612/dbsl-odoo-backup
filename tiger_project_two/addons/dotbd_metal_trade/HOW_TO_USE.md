@@ -1098,6 +1098,11 @@ Loaded with *Metal Trade → Configuration → Load Demo Data*. Delivery dates a
    customer's name, so nobody is added twice. The new customer's chatter says who added them.
 2. Type the item name or short code; the right panel **List of Stock Items** shows the free kg of every item
    (**In stock only** ticked by default). **↑/↓** move, **Enter** picks.
+   A product made in several variants (grade, surface, size, length…) is **one row** ("120 variants"). Picking it
+   opens **Configure**: one row per attribute, like Odoo's *Configure your product*. **↑/↓** change the attribute,
+   **←/→** change the value (the mouse works too); each value shows the kg free with the other choices kept, and a
+   combination that is not made is dimmed. **Enter** takes the chosen variant to its locations. You can also type
+   values in the item box — `Mirror 201 3F` lists only those variants.
 3. The panel shows **Locations of the item** with free kg and coils / pieces in each. **Enter** picks the location
    (or *No location* to let the warehouse decide).
 4. Choose the **Form** (Mother Coil, Coil, Piece, a leftover form...) next to the count; type the count, **Enter**

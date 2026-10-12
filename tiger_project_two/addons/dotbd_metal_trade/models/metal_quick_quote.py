@@ -93,27 +93,80 @@ class MetalQuickQuote(models.AbstractModel):
     @api.model
     def search_items(self, term='', in_stock_only=False, limit=40):
         """The stock item list: every saleable product sold by weight with its free kg, like the item list of
-        an accounting package's sales voucher."""
+        an accounting package's sales voucher. A product with several variants (grade, surface, size...) is one
+        row; choosing it opens the variant picker (``item_variants``). A word may also be an attribute value,
+        so "Mirror 201 3F" narrows to those variants."""
         self._check()
         domain = [('is_storable', '=', True), ('sale_ok', '=', True),
                   ('company_id', 'in', [False, self.env.company.id])]
         for word in str(term or '').split()[:6]:
-            domain += ['|', ('name', 'ilike', word), ('default_code', 'ilike', word)]
+            domain += ['|', '|', ('name', 'ilike', word), ('default_code', 'ilike', word),
+                       ('product_template_attribute_value_ids.name', '=ilike', word)]
         limit = min(int(limit or 40), 100)
         if in_stock_only:
             in_stock = self.env['stock.quant'].sudo()._read_group([
                 ('company_id', '=', self.env.company.id), ('location_id.usage', '=', 'internal'),
                 ('quantity', '>', 0)], ['product_id'])
             domain.append(('id', 'in', [product.id for (product,) in in_stock]))
-        products = self.env['product.product'].search(domain, limit=limit + 1, order='default_code, name')
-        has_more = len(products) > limit
-        products = products[:limit]
+        products = self.env['product.product'].search(domain, limit=2000, order='default_code, name, id')
+        by_template = defaultdict(lambda: self.env['product.product'])
+        for product in products:
+            by_template[product.product_tmpl_id] |= product
         free = self._free_by_product(products)
-        return {'has_more': has_more, 'items': [{
-            'id': p.id, 'code': p.default_code or '', 'name': p.with_context(display_default_code=False).display_name,
-            'uom': p.uom_id.name, 'free': free.get(p.id, 0.0), 'free_text': _fmt(free.get(p.id, 0.0)),
-            'price': p.lst_price,
-        } for p in products]}
+        rows = []
+        for template, variants in by_template.items():
+            if len(rows) > limit:
+                break
+            if len(variants) == 1:
+                p = variants
+                rows.append({
+                    'id': p.id, 'key': 'p%d' % p.id, 'code': p.default_code or '',
+                    'name': p.with_context(display_default_code=False).display_name,
+                    'uom': p.uom_id.name, 'free': free.get(p.id, 0.0), 'free_text': _fmt(free.get(p.id, 0.0)),
+                    'price': p.lst_price, 'variant_count': 1,
+                })
+                continue
+            total = sum(free.get(p.id, 0.0) for p in variants)
+            best = max(variants, key=lambda p: free.get(p.id, 0.0))
+            rows.append({
+                'id': best.id, 'key': 't%d' % template.id, 'template_id': template.id, 'code': template.default_code or '',
+                'name': template.name, 'uom': template.uom_id.name, 'free': total, 'free_text': _fmt(total),
+                'price': best.lst_price, 'variant_count': len(variants), 'variant_ids': variants.ids,
+            })
+        return {'has_more': len(rows) > limit, 'items': rows[:limit]}
+
+    @api.model
+    def item_variants(self, template_id):
+        """The variant picker of a product: its attributes with their values, and every saleable variant with
+        the values it is made of, its free kg and price (the "Configure your product" dialog, on the keyboard)."""
+        self._check()
+        template = self.env['product.template'].browse(int(template_id or 0)).exists()
+        if not template:
+            raise UserError(self.env._('This product no longer exists.'))
+        variants = self.env['product.product'].search([
+            ('product_tmpl_id', '=', template.id), ('sale_ok', '=', True), ('is_storable', '=', True),
+            ('company_id', 'in', [False, self.env.company.id])], order='id')
+        free = self._free_by_product(variants)
+        lines = template.valid_product_template_attribute_line_ids._without_no_variant_attributes()
+        attributes, fixed = [], []
+        for line in lines:
+            values = line.product_template_value_ids._only_active()
+            if len(values) > 1:
+                attributes.append({'id': line.id, 'name': line.attribute_id.name,
+                                   'values': [{'id': ptav.id, 'name': ptav.name} for ptav in values]})
+            elif values:
+                fixed.append({'name': line.attribute_id.name, 'value': values.name})
+        return {
+            'template': {'id': template.id, 'name': template.name},
+            'attributes': attributes,
+            'fixed': fixed,
+            'variants': [{
+                'id': p.id, 'code': p.default_code or '', 'variant_count': 1,
+                'name': p.with_context(display_default_code=False).display_name,
+                'uom': p.uom_id.name, 'free': free.get(p.id, 0.0), 'free_text': _fmt(free.get(p.id, 0.0)),
+                'price': p.lst_price, 'values': p.product_template_attribute_value_ids.ids,
+            } for p in variants],
+        }
 
     @api.model
     def item_locations(self, product_id):

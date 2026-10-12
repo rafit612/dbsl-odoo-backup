@@ -7,6 +7,27 @@ from .common import MetalTradeCommon
 from .test_ui_flow import PRELUDE
 
 
+def _variant_product(env, name='QQ Grid Mirror', code_prefix='QGM'):
+    """A product made in Grade 201 / 304 x Size 03 / 05 / 10 (one combination, 304-10, not made)."""
+    grade = env['product.attribute'].create({'name': 'QQ Grade', 'value_ids': [
+        Command.create({'name': '201'}), Command.create({'name': '304'})]})
+    size = env['product.attribute'].create({'name': 'QQ Size', 'value_ids': [
+        Command.create({'name': '03'}), Command.create({'name': '05'}), Command.create({'name': '10'})]})
+    template = env['product.template'].create({
+        'name': name, 'type': 'consu', 'is_storable': True, 'sale_ok': True, 'list_price': 370.0,
+        'uom_id': env.ref('uom.product_uom_kgm').id,
+        'mt_form_ids': [Command.create({'count_uom_id': env.ref('dotbd_metal_trade.uom_piece').id, 'weight': 5.0})],
+        'attribute_line_ids': [Command.create({'attribute_id': grade.id, 'value_ids': [Command.set(grade.value_ids.ids)]}),
+                               Command.create({'attribute_id': size.id, 'value_ids': [Command.set(size.value_ids.ids)]})]})
+    variants = {}
+    for variant in template.product_variant_ids:
+        key = '-'.join(variant.product_template_attribute_value_ids.sorted('attribute_id').mapped('name'))
+        variant.default_code = '%s-%s' % (code_prefix, key)
+        variants[key] = variant
+    variants.pop('304-10').action_archive()
+    return template, variants
+
+
 @tagged('post_install', '-at_install')
 class TestQuickQuote(MetalTradeCommon):
     """The quick quotation screen: item list with stock, stock per location, and a quotation that delivers from there."""
@@ -154,6 +175,27 @@ class TestQuickQuote(MetalTradeCommon):
         self.assertEqual((order.state, order.order_line.price_unit), ('draft', self.sheet.lst_price))
 
 
+    def test_a_product_with_variants_is_one_row_and_its_variants_are_picked(self):
+        template, variants = _variant_product(self.env)
+        self._add_stock(variants['201-05'], 300.0, self.store, lot_name='QGM-A')
+        self._add_stock(variants['304-03'], 120.0, self.store, lot_name='QGM-B')
+        rows = [row for row in self.Quote.search_items('Grid Mirror', False)['items'] if row.get('template_id') == template.id]
+        self.assertEqual(len(rows), 1)
+        self.assertEqual((rows[0]['variant_count'], rows[0]['free'], rows[0]['id']), (5, 420.0, variants['201-05'].id))
+        # an attribute value narrows the search; in stock only drops the empty variants
+        narrowed = self.Quote.search_items('Grid 304', False)['items']
+        self.assertEqual(next(r for r in narrowed if r.get('template_id') == template.id)['variant_count'], 2)
+        single = self.Quote.search_items('Grid 304', True)['items']
+        self.assertEqual([(r['id'], r['variant_count']) for r in single], [(variants['304-03'].id, 1)])
+        picker = self.Quote.item_variants(template.id)
+        self.assertEqual([(a['name'], [v['name'] for v in a['values']]) for a in picker['attributes']],
+                         [('QQ Grade', ['201', '304']), ('QQ Size', ['03', '05', '10'])])
+        by_id = {v['id']: v for v in picker['variants']}
+        self.assertEqual(len(by_id), 5)  # the archived 304-10 is not offered
+        self.assertEqual(by_id[variants['201-05'].id]['free'], 300.0)
+        self.assertEqual(set(by_id[variants['201-05'].id]['values']),
+                         set(variants['201-05'].product_template_attribute_value_ids.ids))
+
     def test_a_customer_not_in_the_list_is_added_from_the_screen(self):
         user = new_test_user(self.env, login='qq_new_customer', groups='base.group_user')
         user.group_ids = [Command.set((self.env.ref('base.group_user')
@@ -200,7 +242,7 @@ class TestQuickQuoteScreen(HttpCase):
             const active = async (label) => { await sleep(250); return document.activeElement; };
             const customer = await wait('customer box', () => document.querySelector('#qq_customer'));
             setValue(customer, 'Abbas Steel QQ');
-            await wait('customer in the list', () => document.body.innerText.includes('01700000000'));
+            await wait('customer in the list', () => !document.querySelector('.o_qq_panel_empty') && (document.querySelector('.o_qq_panel_row.is-highlighted') || {innerText: ''}).innerText.includes('01700000000'));
             await sleep(300); key('Enter');
             await wait('customer chosen', () => document.querySelector('.o_qq_customer_chip'));
             const item = await wait('item box', () => document.querySelector('.o_qq_edit_line input[aria-label="Item name"]'));
@@ -260,6 +302,44 @@ class TestQuickQuoteScreen(HttpCase):
                         ready="!!document.querySelector('#qq_customer')", login='admin')
         partner = self.env['res.partner'].search([('name', '=', 'Nobody By This Name QQ')])
         self.assertEqual(partner.phone, '01922 000 111')
+
+    def test_a_salesman_picks_grade_and_size_with_the_arrow_keys(self):
+        template, variants = _variant_product(self.env, 'QQ Arrow Mirror', 'QAM')
+        warehouse = self.env['stock.warehouse'].search([('company_id', '=', self.env.company.id)], limit=1)
+        for key in ('201-03', '304-05'):
+            self.env['stock.quant']._update_available_quantity(variants[key], warehouse.lot_stock_id, 100.0)
+        self.env['res.partner'].create({'name': 'Arrow Buyer QQ', 'phone': '01700000099'})
+        code = """
+            const key = (k, extra = {}) => document.activeElement.dispatchEvent(
+                new KeyboardEvent('keydown', Object.assign({key: k, bubbles: true, cancelable: true}, extra)));
+            const customer = await wait('customer box', () => document.querySelector('#qq_customer'));
+            setValue(customer, 'Arrow Buyer QQ');
+            await wait('customer in the list', () => !document.querySelector('.o_qq_panel_empty') && (document.querySelector('.o_qq_panel_row.is-highlighted') || {innerText: ''}).innerText.includes('01700000099'));
+            await sleep(300); key('Enter');
+            const item = await wait('item box', () => document.querySelector('.o_qq_edit_line input[aria-label="Item name"]'));
+            setValue(item, 'QQ Arrow Mirror');
+            await wait('one row with its variants', () => document.body.innerText.includes('variants · choose'));
+            await sleep(300); item.focus(); key('Enter');
+            await wait('the picker', () => document.querySelectorAll('.o_qq_attribute').length === 2);
+            const chosen = () => [...document.querySelectorAll('.o_qq_value.is-chosen')].map((b) => b.innerText.split('\\n')[0].trim()).join('-');
+            await wait('starts on the best stocked variant', () => chosen() === '201-03');
+            key('ArrowRight');                       // grade 304: 304-03 is made, kept
+            await wait('grade 304', () => chosen() === '304-03');
+            key('ArrowDown'); key('ArrowRight');      // size 05
+            await wait('size 05', () => chosen() === '304-05');
+            if (!document.querySelector('.o_qq_configure_footer').innerText.includes('QAM-304-05')) throw new Error('the footer does not show the chosen variant');
+            key('ArrowRight');                       // size 10: 304-10 is not made
+            await wait('not made shown', () => document.querySelector('.o_qq_configure_footer').innerText.includes('not made'));
+            key('ArrowLeft');
+            await wait('back on 05', () => chosen() === '304-05');
+            key('Enter');
+            await wait('its locations', () => document.querySelector('.o_qq_location_row'));
+            const name = document.querySelector('.o_qq_edit_line input[aria-label="Item name"]').value;
+            if (!name.includes('304') || !name.includes('05')) throw new Error('the item box shows ' + name);
+        """
+        self.browser_js('/odoo/action-dotbd_metal_trade.action_metal_quick_quote',
+                        "(async () => { %s })();" % (PRELUDE + "await run(async () => {" + code + "});"),
+                        ready="!!document.querySelector('#qq_customer')", login='admin')
 
     def test_a_salesman_adds_and_deletes_lines_with_the_mouse(self):
         env = self.env

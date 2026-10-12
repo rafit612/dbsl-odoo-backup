@@ -588,6 +588,112 @@
         }
     }
 
+    .o_qq_variant_count {
+        color: var(--qq-accent) !important;
+    }
+
+    .o_qq_configure {
+        padding: .4rem 0;
+        background: var(--qq-surface);
+    }
+
+    .o_qq_attribute {
+        padding: .55rem .9rem .65rem;
+        border-left: 4px solid transparent;
+
+        &.is-current {
+            border-left-color: #f5b301;
+            background: var(--qq-info-bg);
+        }
+    }
+
+    .o_qq_attribute_name {
+        margin-bottom: .35rem;
+        color: var(--qq-muted);
+        font-size: .75rem;
+        font-weight: 700;
+        letter-spacing: .04em;
+        text-transform: uppercase;
+    }
+
+    .o_qq_values {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .35rem;
+    }
+
+    .o_qq_value {
+        display: inline-flex;
+        flex-direction: column;
+        align-items: center;
+        min-width: 3.2rem;
+        min-height: 2.6rem;
+        justify-content: center;
+        padding: .3rem .6rem;
+        border: 1px solid var(--qq-border);
+        border-radius: .45rem;
+        background: var(--qq-surface);
+        color: var(--qq-text);
+        font-weight: 600;
+        line-height: 1.15;
+
+        small {
+            color: var(--qq-success);
+            font-size: .68rem;
+            font-weight: 600;
+        }
+
+        &.not-made {
+            opacity: .45;
+            border-style: dashed;
+        }
+
+        &:hover {
+            border-color: var(--qq-accent);
+        }
+
+        &.is-chosen {
+            border-color: var(--qq-accent);
+            background: var(--qq-accent);
+            color: #fff;
+            opacity: 1;
+
+            small {
+                color: #fff;
+            }
+        }
+
+        &:focus-visible {
+            outline: 2px solid transparent;
+            box-shadow: 0 0 0 3px rgba(var(--primary-rgb), .3);
+        }
+    }
+
+    .o_qq_fixed {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .4rem 1rem;
+        padding: .6rem .9rem;
+        color: var(--qq-muted);
+        font-size: .85rem;
+    }
+
+    .o_qq_configure_footer {
+        flex: 0 0 auto;
+        padding: .8rem 1rem;
+        border-top: 1px solid var(--qq-border);
+        background: var(--qq-surface);
+
+        > div:first-child {
+            display: flex;
+            flex-direction: column;
+
+            small {
+                color: var(--qq-muted);
+            }
+        }
+    }
+
     .o_qq_add_customer strong {
         color: var(--qq-accent);
     }

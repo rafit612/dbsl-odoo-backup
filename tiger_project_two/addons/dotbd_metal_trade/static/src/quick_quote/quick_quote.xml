@@ -284,15 +284,58 @@
                                 <label><input type="checkbox" t-att-checked="state.inStockOnly" t-on-change="toggleInStock"/> In stock only</label>
                             </div>
                             <div class="o_qq_panel_rows">
-                                <button t-foreach="state.items" t-as="item" t-key="item.id" type="button"
+                                <button t-foreach="state.items" t-as="item" t-key="item.key or item.id" type="button"
                                         class="o_qq_panel_row o_qq_item_row" t-att-class="item_index === state.highlighted ? 'is-highlighted' : ''"
                                         t-on-mouseenter="() => state.highlighted = item_index" t-on-click="() => this.chooseItem(item)">
-                                    <span><small t-if="item.code" class="o_qq_panel_code" t-esc="item.code"/><strong t-esc="item.name"/></span>
+                                    <span><small t-if="item.code" class="o_qq_panel_code" t-esc="item.code"/><strong t-esc="item.name"/>
+                                        <small t-if="item.variant_count > 1" class="o_qq_variant_count"><t t-esc="item.variant_count"/> variants · choose grade, size…</small></span>
                                     <span class="o_qq_stock" t-att-class="item.free > 0 ? 'has-stock' : 'no-stock'"><strong t-esc="formatNumber(item.free)"/><small>kg free</small></span>
                                 </button>
                                 <div t-if="state.searching" class="o_qq_panel_empty">Searching…</div>
                                 <div t-elif="!state.items.length" class="o_qq_panel_empty">No stock items found</div>
                                 <div t-if="state.hasMore" class="o_qq_more">More… keep typing to narrow the list</div>
+                            </div>
+                        </t>
+
+                        <t t-elif="state.panel === 'configure' and state.config">
+                            <div class="o_qq_panel_header"><h3>Configure <t t-esc="state.config.name"/></h3><span t-if="!state.config.loading"><t t-esc="state.config.variants.length"/> variants</span></div>
+                            <div class="o_qq_panel_rows o_qq_configure">
+                                <div t-if="state.config.loading" class="o_qq_panel_empty">Loading variants…</div>
+                                <t t-else="">
+                                    <div t-foreach="state.config.attributes" t-as="attribute" t-key="attribute.id"
+                                         class="o_qq_attribute" t-att-class="attribute_index === state.config.row ? 'is-current' : ''"
+                                         role="radiogroup" t-att-aria-label="attribute.name">
+                                        <div class="o_qq_attribute_name" t-esc="attribute.name"/>
+                                        <div class="o_qq_values">
+                                            <t t-foreach="attribute.values" t-as="value" t-key="value.id">
+                                                <t t-set="valueVariant" t-value="this.valueVariant(attribute, value)"/>
+                                                <button type="button" role="radio" class="o_qq_value"
+                                                        t-att-aria-checked="state.config.choice[attribute.id] === value.id ? 'true' : 'false'"
+                                                        t-att-class="{'is-chosen': state.config.choice[attribute.id] === value.id, 'not-made': !valueVariant, 'has-stock': valueVariant and valueVariant.free > 0}"
+                                                        t-att-title="valueVariant ? formatNumber(valueVariant.free) + ' kg free' : 'Not made with the other choices'"
+                                                        t-on-click="() => this.pickValue(attribute, value, attribute_index)">
+                                                    <span t-esc="value.name"/>
+                                                    <small t-if="valueVariant and valueVariant.free > 0"><t t-esc="formatNumber(valueVariant.free)"/> kg</small>
+                                                </button>
+                                            </t>
+                                        </div>
+                                    </div>
+                                    <div t-if="state.config.fixed.length" class="o_qq_fixed">
+                                        <span t-foreach="state.config.fixed" t-as="fixed" t-key="fixed_index"><t t-esc="fixed.name"/>: <strong t-esc="fixed.value"/></span>
+                                    </div>
+                                </t>
+                            </div>
+                            <div t-if="!state.config.loading" class="o_qq_configure_footer">
+                                <t t-set="chosen" t-value="configVariant"/>
+                                <div t-if="chosen">
+                                    <strong t-esc="chosen.name"/>
+                                    <small><t t-if="chosen.code"><t t-esc="chosen.code"/> · </t><t t-esc="formatNumber(chosen.free)"/> kg free · <t t-esc="formatMoney(chosen.price)"/> / kg</small>
+                                </div>
+                                <div t-else="" class="o_qq_error">This combination is not made</div>
+                                <div class="o_qq_new_customer_actions">
+                                    <button type="button" class="btn btn-secondary" t-on-click="closeConfigurator">Back <kbd>Esc</kbd></button>
+                                    <button type="button" class="btn btn-primary" t-att-disabled="!chosen" t-on-click="confirmVariant">Choose <kbd>Enter</kbd></button>
+                                </div>
                             </div>
                         </t>
 
