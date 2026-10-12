@@ -30,3 +30,4 @@ from . import test_landed_bills
 from . import test_ui_flow
 from . import test_quick_quote
 from . import test_quick_invoice
+from . import test_quick_delivery

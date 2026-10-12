@@ -34,3 +34,4 @@ from . import metal_quick_quote
 from . import metal_lot_sales_report
 from . import metal_origin_links
 from . import metal_quick_invoice
+from . import metal_quick_delivery

@@ -1,0 +1,207 @@
+// Quick Inventory Delivery wears the Quick Invoice look (.o_metal_quick_invoice classes); only its own parts are here.
+.o_metal_quick_delivery {
+    .o_qi_body.o_qd_single { grid-template-columns: minmax(0, 1fr); }
+
+    .o_qd_tabs {
+        display: inline-flex;
+        padding: .2rem;
+        border: 1px solid var(--qi-border);
+        border-radius: .6rem;
+        background: var(--qi-bg);
+
+        button {
+            min-width: 7rem;
+            min-height: 2.6rem;
+            padding: .35rem 1rem;
+            border: 0;
+            border-radius: .45rem;
+            background: transparent;
+            color: var(--qi-text);
+            font-weight: 650;
+
+            &.is-active {
+                background: var(--qi-accent);
+                color: #fff;
+            }
+        }
+    }
+
+    .o_qd_find_row {
+        display: flex;
+        gap: .6rem;
+
+        input { flex: 1 1 auto; min-width: 0; }
+        .o_qd_warehouse { flex: 0 0 13rem; min-height: 3rem; }
+    }
+
+    .o_qd_row {
+        cursor: pointer;
+
+        &.is-highlighted td { background: var(--qi-highlight); }
+    }
+
+    .o_qd_state {
+        display: inline-block;
+        padding: .12rem .5rem;
+        border-radius: 999px;
+        background: var(--qi-info-bg);
+        color: var(--qi-emphasis);
+        font-size: .75rem;
+        font-weight: 650;
+        white-space: nowrap;
+    }
+    .o_qd_state_assigned { background: var(--qi-success-bg); }
+    .o_qd_state_confirmed,
+    .o_qd_state_waiting { background: rgba(var(--warning-rgb), .2); }
+
+    .o_qd_head {
+        h3 { margin: .1rem 0; font-size: 1.25rem; font-weight: 700; color: var(--qi-emphasis); }
+        .o_qd_back { padding: 0; font-weight: 600; small { opacity: .6; } }
+        .o_qd_head_meta { color: var(--qi-muted); font-size: .85rem; }
+    }
+
+    .o_qd_line_table {
+        td { vertical-align: top; }
+        .o_qd_from { min-width: 15rem; min-height: 2.6rem; }
+        .o_qd_qty { width: 7.5rem; min-height: 2.6rem; text-align: right; }
+        td[data-label="Count"] input { width: 7.5rem; min-height: 2.6rem; }
+        .o_qd_qty.is-short { border-color: var(--warning); box-shadow: 0 0 0 2px rgba(var(--warning-rgb), .25); }
+    }
+
+    .o_qd_count {
+        display: flex;
+        gap: .35rem;
+        select { flex: 1 1 55%; min-width: 5.5rem; min-height: 2.6rem; }
+        input { flex: 1 1 45%; min-width: 4.5rem; min-height: 2.6rem; }
+    }
+
+    .o_qd_code {
+        padding: .1rem .35rem;
+        border-radius: .2rem;
+        background: var(--qi-info-bg);
+        font-weight: 700;
+    }
+    .o_qd_size { color: var(--qi-emphasis); font-weight: 600; }
+    .o_qd_warning { color: var(--warning-text-emphasis, #9a5b00); font-weight: 600; }
+
+    .o_qd_panel {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .o_qd_customer {
+        display: flex;
+        flex: 1 1 auto;
+        flex-direction: column;
+        gap: .25rem;
+        padding: 1rem;
+        overflow: auto;
+
+        .o_qd_customer_name { font-size: 1.15rem; color: var(--qi-emphasis); }
+        a { font-weight: 650; }
+        dl { display: grid; gap: .45rem; margin: .8rem 0 0; }
+        dl > div { display: flex; justify-content: space-between; gap: .75rem; border-bottom: 1px dashed var(--qi-border); padding-bottom: .3rem; }
+        dt { color: var(--qi-muted); font-weight: 500; }
+        dd { margin: 0; font-weight: 650; text-align: right; }
+        .o_qd_due { color: var(--qi-danger); }
+        .o_qd_note { margin: .8rem 0 0; padding: .6rem .7rem; border-radius: .5rem; background: var(--qi-bg); font-size: .85rem; white-space: pre-line; }
+    }
+
+    .o_qd_validate_bar {
+        display: flex;
+        flex: 0 0 auto;
+        align-items: center;
+        justify-content: space-between;
+        gap: .75rem;
+        padding: .9rem 1rem;
+        border-top: 1px solid var(--qi-border);
+        background: var(--qi-surface);
+
+        > div { display: flex; flex-direction: column; }
+        > div span { color: var(--qi-muted); font-size: .78rem; }
+        > div strong { font-size: 1.2rem; color: var(--qi-emphasis); }
+        .o_qd_validate {
+            display: flex;
+            flex-direction: column;
+            min-width: 9rem;
+            min-height: 3.2rem;
+            font-size: 1.05rem;
+            font-weight: 700;
+            small { font-size: .68rem; font-weight: 500; opacity: .75; }
+        }
+    }
+
+    .o_qd_confirm {
+        .o_qd_choice {
+            display: grid;
+            gap: .4rem;
+            margin: .9rem 0 0;
+            padding: .7rem .8rem;
+            border: 1px solid rgba(var(--warning-rgb), .6);
+            border-radius: .6rem;
+            background: rgba(var(--warning-rgb), .1);
+
+            legend { float: none; width: auto; margin: 0 0 .2rem; font-size: .9rem; font-weight: 700; }
+            label { display: flex !important; flex-direction: row !important; align-items: center; gap: .6rem;
+                    margin: 0; padding: .2rem 0; cursor: pointer; text-align: left; }
+            label > span { margin: 0; padding: 0; line-height: 1.35; }
+            input { flex: 0 0 auto; margin: 0; }
+        }
+        .o_qd_invoice_toggle {
+            display: flex !important;
+            flex-direction: row !important;
+            align-items: center;
+            gap: .5rem;
+            margin: .9rem 0 0;
+            cursor: pointer;
+            > span { margin: 0; padding: 0; line-height: 1.35; }
+            input { flex: 0 0 auto; margin: 0; }
+        }
+    }
+
+    .o_qd_loading {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        z-index: 10;
+        padding: .8rem 1.2rem;
+        transform: translate(-50%, -50%);
+        border-radius: .6rem;
+        background: var(--qi-surface);
+        box-shadow: 0 6px 24px rgba(0, 0, 0, .18);
+    }
+
+    // phones: the Quick Invoice phone rules give one column and cards; here the tabs stay visible,
+    // the lines come before the customer card, and Validate sits at the bottom of the screen
+    @media (max-width: 767.98px) {
+        .o_qi_top_actions { display: flex; }
+        .o_qd_tabs { width: 100%; button { flex: 1 1 50%; min-width: 0; } }
+        .o_qd_find_row { flex-direction: column; .o_qd_warehouse { flex: 0 0 auto; } }
+        .o_qd_row.is-highlighted td { background: transparent; }
+        .o_qd_head { order: 2; }
+        .o_qd_lines { order: 3; }
+        .o_qd_panel { order: 4; }
+        .o_qi_body.o_qd_has_detail { padding-bottom: 6rem; }
+        .o_qd_line_table {
+            .o_qd_from, .o_qd_qty { width: 100%; min-width: 0; min-height: 2.9rem; }
+            td[data-label="Give (kg)"], td[data-label="Form & count"] { grid-column: auto; }
+        }
+        .o_qd_validate_bar {
+            position: fixed;
+            right: 0;
+            bottom: 0;
+            left: 0;
+            z-index: 15;
+            padding: .5rem .75rem calc(.5rem + env(safe-area-inset-bottom));
+            box-shadow: 0 -4px 16px rgba(0, 0, 0, .08);
+            .o_qd_validate small { display: none; }
+        }
+        .o_qd_confirm .o_qi_alloc_table {
+            thead { display: none; }
+            tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .2rem .5rem; padding: .5rem 0;
+                 border-bottom: 1px solid var(--qi-border); }
+            td { padding: 0; border: 0; text-align: left; }
+            td:first-child { grid-column: 1 / -1; }
+        }
+    }
+}

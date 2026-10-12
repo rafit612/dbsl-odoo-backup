@@ -1,0 +1,146 @@
+from odoo import Command
+from odoo.exceptions import AccessError, UserError
+from odoo.tests import HttpCase, tagged
+from odoo.tests.common import new_test_user
+
+from .common import MetalTradeCommon
+from .test_ui_flow import PRELUDE
+
+
+@tagged('post_install', '-at_install')
+class TestQuickDelivery(MetalTradeCommon):
+    """Quick Inventory Delivery: the store finds the delivery, chooses where it leaves from, validates with or
+    without a backorder, and the invoice of what left is posted; returns are taken back the same way."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.Quick = cls.env['metal.quick.delivery']
+        cls.customer.phone = '+8801766000222'
+        cls.shelf = cls.env['stock.location'].create({'name': 'QD Shelf', 'location_id': cls.stock.id})
+
+    def _order(self, qty=200.0, count=0, price=50.0):
+        order = self._sale([(self.coil, qty, count, price)])
+        return order, order.picking_ids
+
+    def test_the_store_finds_the_delivery_and_sees_who_it_is_for(self):
+        self._add_stock(self.coil, 300.0, self.shelf, count=4, lot_name='QD-1')
+        order, delivery = self._order()
+        order.order_line.mt_size = '4 x 8 ft'
+        for term in (order.name, delivery.name, '766000', 'Test Steel'):
+            self.assertIn(delivery.id, [c['id'] for c in self.Quick.search_deliveries(term)], term)
+        detail = self.Quick.delivery_detail(delivery.id)
+        self.assertEqual((detail['customer']['name'], detail['customer']['order'], detail['customer']['phone']),
+                         (self.customer.display_name, order.name, '+8801766000222'))
+        line = detail['lines'][0]
+        self.assertEqual((line['ordered'], line['size']), (200.0, '4 x 8 ft'))
+        shelf = next(loc for loc in line['locations'] if loc['id'] == self.shelf.id)
+        # what this delivery already holds there counts as free for it
+        self.assertEqual((shelf['free'], shelf['other']), (300.0, False))
+
+    def test_everything_leaves_and_the_invoice_is_posted(self):
+        self._add_stock(self.coil, 300.0, self.shelf, count=4, lot_name='QD-1')
+        order, delivery = self._order(200.0, 2)
+        result = self.Quick.validate_delivery(delivery.id, [{
+            'move_id': delivery.move_ids.id, 'location_id': self.shelf.id, 'qty': 200.0, 'count_qty': 2}], True, True)
+        self.assertEqual(delivery.state, 'done')
+        self.assertEqual((delivery.move_ids.quantity, delivery.move_ids.mt_count_qty), (200.0, 2.0))
+        self.assertEqual(delivery.move_ids.move_line_ids.location_id, self.shelf)
+        invoice = self.env['account.move'].browse(result['invoice']['id'])
+        self.assertEqual((invoice.state, invoice.amount_untaxed), ('posted', 10000.0))
+        self.assertIn('Quick Inventory Delivery', invoice.message_ids[:1].body)
+        self.assertEqual(result['backorders'], [])
+
+    def test_less_leaves_with_or_without_a_backorder(self):
+        self._add_stock(self.coil, 500.0, self.shelf, lot_name='QD-1')
+        order, delivery = self._order(200.0)
+        result = self.Quick.validate_delivery(delivery.id, [{
+            'move_id': delivery.move_ids.id, 'qty': 120.0}], True, True)
+        backorder = self.env['stock.picking'].browse(result['backorders'][0]['id'])
+        self.assertEqual((delivery.state, backorder.move_ids.product_uom_qty), ('done', 80.0))
+        self.assertEqual(self.env['account.move'].browse(result['invoice']['id']).amount_untaxed, 6000.0)
+        # the rest: the customer will not take it
+        result = self.Quick.validate_delivery(backorder.id, [{'move_id': backorder.move_ids.id, 'qty': 30.0}], False, False)
+        self.assertEqual((backorder.state, result['backorders'], result['invoice']), ('done', [], False))
+        self.assertFalse(order.picking_ids.filtered(lambda p: p.state not in ('done', 'cancel')))
+
+    def test_a_line_can_leave_from_another_warehouse(self):
+        self._add_stock(self.coil, 50.0, self.stock, lot_name='QD-1')
+        self._add_stock(self.coil, 300.0, self.stock2, lot_name='QD-2')
+        order, delivery = self._order(200.0)
+        line = self.Quick.delivery_detail(delivery.id)['lines'][0]
+        other = next(loc for loc in line['locations'] if loc['id'] == self.stock2.id)
+        self.assertTrue(other['other'])
+        result = self.Quick.validate_delivery(delivery.id, [{
+            'move_id': delivery.move_ids.id, 'location_id': self.stock2.id, 'qty': 200.0}], False, True)
+        split = self.env['stock.picking'].browse(result['pickings'][0]['id'])
+        self.assertEqual((split.state, split.picking_type_id.warehouse_id), ('done', self.wh2))
+        self.assertEqual(split.move_ids.sale_line_id, order.order_line)
+        self.assertEqual(order.order_line.qty_delivered, 200.0)
+        self.assertEqual(delivery.state, 'cancel')
+        self.assertEqual(self.env['account.move'].browse(result['invoice']['id']).amount_untaxed, 10000.0)
+
+    def test_a_store_user_without_accounting_rights_delivers_and_invoices(self):
+        self._add_stock(self.coil, 300.0, self.shelf, lot_name='QD-1')
+        order, delivery = self._order(100.0)
+        user = new_test_user(self.env, login='qd_store', groups='base.group_user,stock.group_stock_user')
+        user.group_ids = [Command.set((self.env.ref('base.group_user') | self.env.ref('stock.group_stock_user')
+                                       | self.env.ref('dotbd_metal_trade.group_quick_delivery')).ids)]
+        quick = self.Quick.with_user(user)
+        self.assertIn(delivery.id, [c['id'] for c in quick.search_deliveries(order.name)])
+        result = quick.validate_delivery(delivery.id, [{'move_id': delivery.move_ids.id, 'qty': 100.0}], True, True)
+        self.assertEqual(delivery.state, 'done')
+        self.assertTrue(result['invoice'])
+        action = quick.with_context(discard_logo_check=True).document_action('print_invoice', result['invoice']['id'])
+        self.assertTrue(action['url'].startswith('/web/content/'))
+        self.assertEqual(quick.document_action('print_delivery', delivery.id)['report_name'], 'stock.report_deliveryslip')
+        user.group_ids = [Command.set((self.env.ref('base.group_user') | self.env.ref('stock.group_stock_user')).ids)]
+        with self.assertRaises(AccessError):
+            self.Quick.with_user(user).search_deliveries('')
+
+    def test_returned_goods_come_back_in_one_step(self):
+        self._add_stock(self.coil, 300.0, self.shelf, count=3, lot_name='QD-1')
+        order, delivery = self._order(200.0, 2)
+        self.Quick.validate_delivery(delivery.id, [{'move_id': delivery.move_ids.id, 'qty': 200.0, 'count_qty': 2}], True, False)
+        self.assertIn(delivery.id, [c['id'] for c in self.Quick.search_deliveries(order.name, 'return')])
+        detail = self.Quick.return_detail(delivery.id)
+        self.assertEqual(detail['lines'][0]['returnable'], 200.0)
+        with self.assertRaises(UserError):
+            self.Quick.validate_return(delivery.id, [{'move_id': delivery.move_ids.id, 'qty': 250.0}])
+        result = self.Quick.validate_return(delivery.id, [{'move_id': delivery.move_ids.id, 'qty': 60.0, 'count_qty': 1}])
+        returned = self.env['stock.picking'].browse(result['id'])
+        self.assertEqual((returned.state, returned.move_ids.quantity, returned.move_ids.mt_count_qty), ('done', 60.0, 1.0))
+        self.assertEqual(returned.mt_adjust_state, 'pending')  # the seller decides: credit or exchange
+        self.assertEqual(self.Quick.return_detail(delivery.id)['lines'][0]['returnable'], 140.0)
+        self.assertEqual(order.order_line.qty_delivered, 140.0)
+
+
+@tagged('post_install', '-at_install')
+class TestQuickDeliveryScreen(HttpCase, MetalTradeCommon):
+    """The screen: find by order number, give less, choose no backorder, invoice posted."""
+
+    def test_the_store_delivers_with_the_screen(self):
+        self._add_stock(self.coil, 300.0, self.stock, lot_name='QDS-1')
+        order = self._sale([(self.coil, 200.0, 0, 50.0)])
+        code = """
+            const search = await wait('search box', () => document.querySelector('#qd_search'));
+            setValue(search, '%s');
+            const row = await wait('the delivery', () => document.querySelectorAll('.o_qd_row').length === 1 && document.querySelector('.o_qd_row'));
+            row.click();
+            const qty = await wait('the line', () => document.querySelector('.o_qd_line .o_qd_qty'));
+            if (qty.value !== '200') throw new Error('the ordered kg should be filled, got ' + qty.value);
+            if (!document.querySelector('.o_qd_customer').innerText.includes('%s')) throw new Error('no sales order on the customer card');
+            setValue(qty, '150');
+            document.querySelector('.o_qd_validate').click();
+            await wait('the question', () => document.querySelector('.o_qd_choice'));
+            document.querySelectorAll('.o_qd_choice input')[1].click();
+            document.querySelector('.o_qd_do_validate').click();
+            await wait('done', () => document.querySelector('.o_qd_result') && document.querySelector('.o_qd_result').innerText.includes('Invoice'));
+        """ % (order.name, order.name)
+        self.browser_js('/odoo/action-dotbd_metal_trade.action_metal_quick_delivery',
+                        "(async () => { %s })();" % (PRELUDE + "await run(async () => {" + code + "});"),
+                        ready="!!document.querySelector('#qd_search')", login='admin')
+        delivery = order.picking_ids.filtered(lambda p: p.picking_type_code == 'outgoing')
+        self.assertEqual((delivery.state, delivery.move_ids.quantity), ('done', 150.0))
+        self.assertFalse(delivery.backorder_ids)
+        self.assertEqual(order.invoice_ids.filtered(lambda i: i.state == 'posted').amount_untaxed, 7500.0)

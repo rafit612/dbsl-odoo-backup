@@ -16,4 +16,8 @@
         <field name="name">Quick Invoice</field>
         <field name="tag">metal_quick_invoice</field>
     </record>
+    <record id="action_metal_quick_delivery" model="ir.actions.client">
+        <field name="name">Quick Inventory Delivery</field>
+        <field name="tag">metal_quick_delivery</field>
+    </record>
 </odoo>

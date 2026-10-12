@@ -188,6 +188,11 @@ class MetalQuickInvoice(models.AbstractModel):
         order = self.env['sale.order'].sudo().browse(int(order_id or 0)).exists()
         if not order or order.company_id != self._company() or order.state != 'sale':
             raise UserError(self.env._('Only a confirmed order of this company can be invoiced.'))
+        invoice = self._invoice_order(order, basis, self.env._('Quick Invoice'))
+        return {'id': invoice.id, 'name': invoice.name, 'amount_text': invoice.currency_id.format(invoice.amount_total)}
+
+    def _invoice_order(self, order, basis, screen):
+        """Post an invoice for what was delivered (or ordered) and not invoiced yet; shared with Quick Delivery."""
         lines = order.order_line.filtered(lambda l: not l.display_type and l.product_id)
         quantities = {}
         for line in lines:
@@ -209,10 +214,10 @@ class MetalQuickInvoice(models.AbstractModel):
             invoice.unlink()
             raise UserError(self.env._('Nothing to invoice on %s.', order.name))
         invoice.action_post()
-        invoice.message_post(body=self.env._('Invoiced on the Quick Invoice screen by %(user)s, on the %(basis)s quantity.',
-                                             user=self.env.user.name,
+        invoice.message_post(body=self.env._('Invoiced on the %(screen)s screen by %(user)s, on the %(basis)s quantity.',
+                                             screen=screen, user=self.env.user.name,
                                              basis=self.env._('delivered') if basis == 'delivered' else self.env._('ordered')))
-        return {'id': invoice.id, 'name': invoice.name, 'amount_text': invoice.currency_id.format(invoice.amount_total)}
+        return invoice
 
     # ------------------------------------------------------------------ take a payment
 

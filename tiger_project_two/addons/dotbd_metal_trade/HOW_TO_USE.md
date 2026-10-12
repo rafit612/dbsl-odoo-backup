@@ -1189,3 +1189,32 @@ Quick Quotation. Access: **Settings → Users → Metal Trade → Quick Invoice*
    Example: four invoices of 5,000 (20,000 due), the customer pays 15,000 → 5,000 / 5,000 / 5,000 / 0, or any split.
 5. After paying: **Print Receipt**, **Print Due Statement** (open invoices, totals and last payments, as a PDF).
 
+## Part 31 — Quick Inventory Delivery (the store delivers, the invoice follows)
+
+After the salesperson's quotation is confirmed, the store person does the rest on one screen:
+**Metal Trade → Inventory & Operations → Quick Inventory Delivery** (also **Inventory → Operations → Transfers →
+Quick Inventory Delivery**). It is a menu entry; nothing opens it by itself. Access: **Settings → Users → Metal Trade →
+Quick Inventory Delivery**. The store person needs normal Inventory rights; accounting rights are not needed.
+
+1. **Deliver** tab: every delivery waiting to leave, oldest first, with order, customer and mobile, salesperson,
+   warehouse, kg and coils / pieces, and **Ready** or **Waiting for stock**. Type a customer name, mobile, sales order
+   or delivery number to find one; choose a warehouse to see only its deliveries. **↑/↓** and **Enter**, or click.
+2. The delivery opens with **Customer & order** on the right: customer, contact, mobile (tap to call on a phone),
+   address, sales order, salesperson, customer reference, customer due and the order note.
+3. Each product line shows the ordered kg (and coils / pieces) and the size asked. **From**: the store it leaves from —
+   every store of this warehouse with its free kg, then stores of **other warehouses**. A line from another warehouse
+   leaves on its own delivery of that warehouse (the rest of the order stays on this one). **Give (kg)** is filled with
+   the ordered kg: change it if less or more leaves; orange means more than is free in that store. Type the
+   coils / pieces next to it.
+4. **Validate** (**Ctrl+Enter**). The question **How much is going out?** lists ordered, going out and the rest.
+   When less than ordered leaves, choose **Backorder** (deliver the rest later on a new delivery) or **No backorder**
+   (the customer will not take it). **Make the invoice** is ticked: the invoice of everything delivered and not
+   invoiced yet on that order is posted for the salesperson. **Validate** (**Enter**).
+5. The green strip says what left, where the rest went and the invoice number, with **Delivery Slip** and
+   **Invoice** to print for the customer.
+
+**Returns.** The **Return** tab lists done deliveries, newest first. Open the one the goods came back from, type the kg
+(and coils / pieces) under **Back now**, **Receive Return**. The goods are back in stock at once; then
+**Credit or Exchange** opens the usual return decision (send the goods again, or reduce the order and give credit),
+or press **Later** and the salesperson decides from the order.
+

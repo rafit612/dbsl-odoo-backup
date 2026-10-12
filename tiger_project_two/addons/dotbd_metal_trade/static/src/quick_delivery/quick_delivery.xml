@@ -1,0 +1,285 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="dotbd_metal_trade.QuickDelivery">
+        <div class="o_action o_metal_quick_invoice o_metal_quick_delivery" t-on-keydown="onRootKeydown">
+            <t t-if="state.loading">
+                <div class="o_qi_loading">Loading Quick Inventory Delivery…</div>
+            </t>
+            <t t-elif="state.boot">
+                <header class="o_qi_topbar">
+                    <div class="o_qi_heading">
+                        <h2>Quick Inventory Delivery</h2>
+                        <div class="o_qi_meta">
+                            <span t-esc="state.boot.company"/>
+                            <span aria-hidden="true">·</span>
+                            <span t-esc="state.boot.today"/>
+                        </div>
+                        <ol class="o_qi_steps" aria-label="Delivery steps">
+                            <li t-att-class="currentStep === 1 ? 'is-current' : 'is-done'"><span>1</span> Find the delivery</li>
+                            <li t-att-class="currentStep === 2 ? 'is-current' : (currentStep > 2 ? 'is-done' : '')"><span>2</span> Store &amp; quantity</li>
+                            <li t-att-class="currentStep === 3 ? 'is-current' : (currentStep > 3 ? 'is-done' : '')"><span>3</span> Validate</li>
+                            <li t-att-class="currentStep === 4 ? 'is-current' : ''"><span>4</span> Done</li>
+                        </ol>
+                    </div>
+                    <div class="o_qi_top_actions">
+                        <div class="o_qd_tabs" role="tablist" aria-label="Deliver or take back">
+                            <button type="button" role="tab" t-att-aria-selected="state.mode === 'deliver' ? 'true' : 'false'"
+                                    t-att-class="state.mode === 'deliver' ? 'is-active' : ''" t-on-click="() => this.setMode('deliver')">Deliver</button>
+                            <button type="button" role="tab" t-att-aria-selected="state.mode === 'return' ? 'true' : 'false'"
+                                    t-att-class="state.mode === 'return' ? 'is-active' : ''" t-on-click="() => this.setMode('return')">Return</button>
+                        </div>
+                    </div>
+                </header>
+
+                <!-- what just happened -->
+                <div t-if="state.result and state.result.kind === 'deliver'" class="o_qi_success o_qd_result" role="status">
+                    <div>
+                        <strong>
+                            Delivered for <t t-esc="state.result.customer"/>:
+                            <t t-foreach="state.result.pickings" t-as="p" t-key="p.id"><t t-if="p_index">, </t><t t-esc="p.name"/></t>.
+                        </strong>
+                        <span t-if="state.result.backorders.length"> Rest kept on <t t-foreach="state.result.backorders" t-as="b" t-key="b.id"><t t-if="b_index">, </t><t t-esc="b.name"/></t>.</span>
+                        <span t-if="state.result.invoice"> Invoice <strong t-esc="state.result.invoice.name"/> posted for <strong t-esc="state.result.invoice.amount_text"/>.</span>
+                        <span t-elif="state.result.invoice_error" class="o_qd_warning"> No invoice: <t t-esc="state.result.invoice_error"/></span>
+                    </div>
+                    <div class="o_qi_success_actions">
+                        <button t-foreach="state.result.pickings" t-as="p" t-key="p.id" type="button" class="btn btn-sm btn-outline-success"
+                                t-on-click="() => this.documentAction('print_delivery', p.id)"><i class="fa fa-print"/> Delivery Slip <t t-if="state.result.pickings.length > 1" t-esc="p.name"/></button>
+                        <button t-if="state.result.invoice" type="button" class="btn btn-sm btn-success o_qd_print_invoice"
+                                t-on-click="() => this.documentAction('print_invoice', state.result.invoice.id)"><i class="fa fa-print"/> Invoice</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" t-on-click="() => state.result = null">Dismiss</button>
+                    </div>
+                </div>
+                <div t-if="state.result and state.result.kind === 'return'" class="o_qi_success o_qd_result" role="status">
+                    <div>
+                        <strong>Return <t t-esc="state.result.name"/> received</strong> from <t t-esc="state.result.from"/>.
+                        <span t-if="state.result.order"> Decide for <t t-esc="state.result.order"/>: send the goods again or give credit.</span>
+                    </div>
+                    <div class="o_qi_success_actions">
+                        <button t-if="state.result.can_adjust" type="button" class="btn btn-sm btn-success"
+                                t-on-click="() => this.documentAction('adjust_return', state.result.order_id)">Credit or Exchange</button>
+                        <button type="button" class="btn btn-sm btn-outline-success" t-on-click="() => this.documentAction('open_picking', state.result.id)">Open return</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" t-on-click="() => state.result = null">Later</button>
+                    </div>
+                </div>
+
+                <!-- the validate question -->
+                <div t-if="state.confirm" class="o_qi_alloc_backdrop">
+                    <div class="o_qi_alloc o_qd_confirm" role="dialog" aria-modal="true" aria-label="Validate">
+                        <h3 t-if="state.mode === 'return'">Take these goods back?</h3>
+                        <h3 t-else="">How much is going out?</h3>
+                        <p><t t-esc="state.picking.card.name"/> · <t t-esc="state.picking.customer.name"/><t t-if="state.picking.customer.order"> · <t t-esc="state.picking.customer.order"/></t></p>
+                        <div class="o_qi_alloc_table_wrap">
+                            <table class="o_qi_alloc_table">
+                                <thead><tr>
+                                    <th>Product</th>
+                                    <th class="o_qi_numeric"><t t-if="state.mode === 'return'">Delivered</t><t t-else="">Ordered</t></th>
+                                    <th class="o_qi_numeric"><t t-if="state.mode === 'return'">Coming back</t><t t-else="">Going out</t></th>
+                                    <th t-if="state.mode !== 'return'" class="o_qi_numeric">Rest</th>
+                                </tr></thead>
+                                <tbody>
+                                    <tr t-foreach="state.confirm.rows" t-as="row" t-key="row.key">
+                                        <td><strong t-esc="row.product"/><small t-if="row.size" class="d-block">Size: <t t-esc="row.size"/></small><small t-if="row.other" class="d-block o_qd_warning">from another warehouse</small></td>
+                                        <td class="o_qi_numeric"><t t-esc="row.limitText"/> kg</td>
+                                        <td class="o_qi_numeric"><strong><t t-esc="formatNumber(row.qty)"/> kg</strong><small t-if="row.count" class="d-block"><t t-esc="formatNumber(row.count)"/> <t t-esc="row.form"/></small></td>
+                                        <td t-if="state.mode !== 'return'" class="o_qi_numeric" t-att-class="row.rest > 0 ? 'o_qd_warning' : ''"><t t-esc="formatNumber(row.rest)"/> kg</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <fieldset t-if="state.confirm.short" class="o_qd_choice">
+                            <legend>Less than ordered. The rest:</legend>
+                            <label><input type="radio" name="qd_backorder" t-att-checked="state.confirm.backorder" t-on-change="() => state.confirm.backorder = true"/>
+                                <span><strong>Backorder</strong> — deliver it later on a new delivery</span></label>
+                            <label><input type="radio" name="qd_backorder" t-att-checked="!state.confirm.backorder" t-on-change="() => state.confirm.backorder = false"/>
+                                <span><strong>No backorder</strong> — the customer will not take it</span></label>
+                        </fieldset>
+                        <label t-if="state.mode !== 'return' and state.picking.invoiceable" class="o_qd_invoice_toggle">
+                            <input type="checkbox" t-att-checked="state.confirm.invoice" t-on-change="(ev) => state.confirm.invoice = ev.target.checked"/>
+                            <span><strong>Make the invoice</strong> for what goes out and post it for the salesperson</span>
+                        </label>
+                        <div class="o_qi_alloc_actions">
+                            <button type="button" class="btn btn-light" t-on-click="closeConfirm" t-att-disabled="state.working">Back <small>Esc</small></button>
+                            <button type="button" class="btn btn-primary o_qi_confirm o_qd_do_validate" t-on-click="confirmValidate" t-att-disabled="state.working">
+                                <t t-if="state.working">Validating…</t><t t-elif="state.mode === 'return'">Receive Return</t><t t-else="">Validate</t> <small>Enter</small>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="o_qi_body" t-att-class="state.picking ? 'o_qd_has_detail' : 'o_qd_single'">
+                    <main class="o_qi_main">
+                        <t t-if="!state.picking">
+                            <section class="o_qi_customer o_qd_find">
+                                <label class="o_qi_label" for="qd_search">
+                                    <t t-if="state.mode === 'return'">Find the delivery the goods came back from</t>
+                                    <t t-else="">Find the delivery</t>
+                                </label>
+                                <div class="o_qd_find_row">
+                                    <input id="qd_search" t-ref="search" class="form-control o_qi_large_input" type="text" autocomplete="off"
+                                           placeholder="Customer, mobile, sales order or delivery number"
+                                           t-att-value="state.term" t-on-input="onSearchInput"/>
+                                    <select t-if="state.boot.warehouses.length > 1" class="form-select o_qd_warehouse" aria-label="Warehouse"
+                                            t-on-change="onWarehouseChange">
+                                        <option value="">All warehouses</option>
+                                        <option t-foreach="state.boot.warehouses" t-as="wh" t-key="wh.id" t-att-value="wh.id"
+                                                t-att-selected="isWarehouse(wh)" t-esc="wh.name"/>
+                                    </select>
+                                </div>
+                            </section>
+                            <section class="o_qi_section o_qd_list">
+                                <div class="o_qi_section_head">
+                                    <div>
+                                        <h3 t-if="state.mode === 'return'">Delivered</h3>
+                                        <h3 t-else="">To deliver</h3>
+                                        <span t-if="state.mode === 'return'">Done deliveries, newest first. Choose the one the goods came back from.</span>
+                                        <span t-else="">Confirmed orders waiting to leave, oldest first. Click one to deliver it.</span>
+                                    </div>
+                                    <strong t-esc="state.list.length"/>
+                                </div>
+                                <div class="o_qi_table_wrap">
+                                    <table class="o_qi_table">
+                                        <thead><tr><th>Delivery</th><th>Order</th><th>Customer</th><th>Salesperson</th><th>Warehouse</th><th>Date</th><th class="o_qi_numeric">Kg</th><th>Status</th></tr></thead>
+                                        <tbody>
+                                            <tr t-foreach="state.list" t-as="card" t-key="card.id" class="o_qi_pending_row o_qd_row"
+                                                t-att-class="card_index === state.highlighted ? 'is-highlighted' : ''"
+                                                tabindex="0" role="button" t-att-aria-label="'Open ' + card.name"
+                                                t-on-mouseenter="() => state.highlighted = card_index" t-on-click="() => this.open(card)"
+                                                t-on-keydown="(ev) => ev.key === 'Enter' and !ev.ctrlKey and this.open(card)">
+                                                <td class="o_qi_cell_title"><strong t-esc="card.name"/><small t-if="card.backorder" class="o_qi_badge">backorder</small></td>
+                                                <td data-label="Order" t-esc="card.order or '—'"/>
+                                                <td data-label="Customer" class="o_qi_cell_wide"><t t-esc="card.partner"/><small t-if="card.phone" class="d-block text-muted" t-esc="card.phone"/></td>
+                                                <td data-label="Salesperson" t-esc="card.salesperson or '—'"/>
+                                                <td data-label="Warehouse" t-esc="card.warehouse"/>
+                                                <td data-label="Date" t-esc="card.date"/>
+                                                <td data-label="Kg" class="o_qi_numeric"><t t-esc="card.kg"/><small t-if="card.items" class="d-block text-muted" t-esc="card.items"/></td>
+                                                <td data-label="Status"><span class="o_qd_state" t-att-class="'o_qd_state_' + card.state" t-esc="card.state_label"/></td>
+                                            </tr>
+                                            <tr t-if="state.searching and !state.list.length" class="o_qi_empty"><td colspan="8">Searching…</td></tr>
+                                            <tr t-elif="!state.list.length" class="o_qi_empty"><td colspan="8">
+                                                <t t-if="state.mode === 'return'">No delivery found.</t><t t-else="">Nothing waiting to be delivered.</t>
+                                            </td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </section>
+                        </t>
+
+                        <t t-else="">
+                            <section class="o_qi_account_summary o_qd_head">
+                                <div>
+                                    <button type="button" class="btn btn-link o_qd_back" t-on-click="backToList">← All deliveries <small>Esc</small></button>
+                                    <h3><t t-esc="state.picking.card.name"/> <span class="o_qd_state" t-att-class="'o_qd_state_' + state.picking.card.state" t-esc="state.picking.card.state_label"/></h3>
+                                    <span class="o_qd_head_meta"><t t-esc="state.picking.card.warehouse"/> · <t t-esc="state.picking.card.date"/></span>
+                                </div>
+                            </section>
+
+                            <section class="o_qi_section o_qd_lines">
+                                <div class="o_qi_section_head">
+                                    <div>
+                                        <h3 t-if="state.mode === 'return'">What came back</h3>
+                                        <h3 t-else="">What goes out, and from where</h3>
+                                        <span t-if="state.mode === 'return'">Type the kg (and coils / pieces) the customer brought back.</span>
+                                        <span t-else="">The ordered kg is filled in. Change it if less (or more) leaves, and choose the store each product leaves from.</span>
+                                    </div>
+                                </div>
+                                <div class="o_qi_table_wrap">
+                                    <table class="o_qi_table o_qd_line_table">
+                                        <thead t-if="state.mode === 'return'"><tr><th>Product</th><th class="o_qi_numeric">Delivered</th><th class="o_qi_numeric">Already back</th><th class="o_qi_numeric">Back now (kg)</th><th>Count</th></tr></thead>
+                                        <thead t-else=""><tr><th>Product</th><th class="o_qi_numeric">Ordered</th><th>From</th><th class="o_qi_numeric">Give (kg)</th><th>Form &amp; count</th></tr></thead>
+                                        <tbody>
+                                            <t t-foreach="state.picking.lines" t-as="line" t-key="line.move_id">
+                                                <tr t-if="state.mode === 'return'" class="o_qd_line">
+                                                    <td class="o_qi_cell_title">
+                                                        <small t-if="line.code" class="o_qd_code" t-esc="line.code"/> <strong t-esc="line.product"/>
+                                                        <small t-if="line.size" class="d-block">Size: <t t-esc="line.size"/></small>
+                                                        <small t-if="line.lots" class="d-block text-muted">Lots: <t t-esc="line.lots"/></small>
+                                                    </td>
+                                                    <td data-label="Delivered" class="o_qi_numeric"><t t-esc="line.delivered_text"/> kg<small t-if="line.count" class="d-block"><t t-esc="formatNumber(line.count)"/> <t t-esc="line.form"/></small></td>
+                                                    <td data-label="Already back" class="o_qi_numeric"><t t-esc="line.returned_text"/> kg</td>
+                                                    <td data-label="Back now (kg)"><input type="number" min="0" step="any" inputmode="decimal" class="form-control o_qd_qty"
+                                                               t-att-max="line.returnable" t-att-aria-label="'Kg back of ' + line.product" placeholder="0"
+                                                               t-att-value="lineInput(line_index).qty" t-on-input="(ev) => this.onLineInput(line_index, 'qty', ev)"/></td>
+                                                    <td data-label="Count"><input type="number" min="0" step="any" inputmode="decimal" class="form-control"
+                                                               t-att-aria-label="'Count back of ' + line.product" t-att-placeholder="line.form or 'count'"
+                                                               t-att-value="lineInput(line_index).count" t-on-input="(ev) => this.onLineInput(line_index, 'count', ev)"/></td>
+                                                </tr>
+                                                <tr t-else="" class="o_qd_line">
+                                                    <td class="o_qi_cell_title">
+                                                        <small t-if="line.code" class="o_qd_code" t-esc="line.code"/> <strong t-esc="line.product"/>
+                                                        <small t-if="line.size" class="d-block o_qd_size">Size: <t t-esc="line.size"/></small>
+                                                        <small t-if="line.lots" class="d-block text-muted">Lots: <t t-esc="line.lots"/></small>
+                                                    </td>
+                                                    <td data-label="Ordered" class="o_qi_numeric"><t t-esc="line.ordered_text"/> kg<small t-if="line.count" class="d-block"><t t-esc="formatNumber(line.count)"/> <t t-esc="line.form"/></small></td>
+                                                    <td data-label="From" class="o_qi_cell_wide">
+                                                        <select class="form-select o_qd_from" t-att-aria-label="'From where ' + line.product"
+                                                                t-on-change="(ev) => this.onLineInput(line_index, 'location_id', ev)">
+                                                            <option value="" t-att-selected="!lineInput(line_index).location_id">Any store of this warehouse</option>
+                                                            <t t-foreach="line.locations" t-as="loc" t-key="loc.id">
+                                                                <option t-att-value="loc.id" t-att-selected="isLocation(line_index, loc)">
+                                                                    <t t-if="loc.other">Other warehouse · </t><t t-esc="loc.name"/> — <t t-esc="loc.free_text"/> kg free<t t-if="loc.counts"> (<t t-esc="loc.counts"/>)</t>
+                                                                </option>
+                                                            </t>
+                                                        </select>
+                                                        <small t-if="chosenLocation(line, line_index) and chosenLocation(line, line_index).other" class="d-block o_qd_warning">
+                                                            Leaves on its own delivery from <t t-esc="chosenLocation(line, line_index).warehouse"/>
+                                                        </small>
+                                                        <small t-if="!line.locations.length" class="d-block o_qd_warning">No free stock anywhere</small>
+                                                    </td>
+                                                    <td data-label="Give (kg)">
+                                                        <input type="number" min="0" step="any" inputmode="decimal" class="form-control o_qd_qty"
+                                                               t-att-class="isShort(line, line_index) ? 'is-short' : ''"
+                                                               t-att-aria-label="'Kg going out of ' + line.product"
+                                                               t-att-value="lineInput(line_index).qty" t-on-input="(ev) => this.onLineInput(line_index, 'qty', ev)"/>
+                                                        <small t-if="isShort(line, line_index)" class="d-block o_qd_warning">only <t t-esc="chosenLocation(line, line_index).free_text"/> kg free there</small>
+                                                    </td>
+                                                    <td data-label="Form &amp; count">
+                                                        <div class="o_qd_count">
+                                                            <select t-if="line.forms.length" class="form-select" t-att-aria-label="'Form of ' + line.product"
+                                                                    t-on-change="(ev) => this.onFormChange(line_index, ev)">
+                                                                <option t-foreach="line.forms" t-as="form" t-key="form.id" t-att-value="form.id"
+                                                                        t-att-selected="form.id === lineInput(line_index).form_id" t-esc="form.name"/>
+                                                            </select>
+                                                            <input type="number" min="0" step="any" inputmode="decimal" class="form-control"
+                                                                   t-att-aria-label="'Count of ' + line.product" placeholder="count"
+                                                                   t-att-value="lineInput(line_index).count" t-on-input="(ev) => this.onLineInput(line_index, 'count', ev)"/>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            </t>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </section>
+                        </t>
+                    </main>
+
+                    <aside t-if="state.picking" class="o_qi_panel o_qd_panel">
+                        <div class="o_qi_panel_header"><h3>Customer &amp; order</h3><span t-esc="state.picking.customer.order"/></div>
+                        <div class="o_qd_customer">
+                            <strong class="o_qd_customer_name" t-esc="state.picking.customer.name"/>
+                            <span t-if="state.picking.customer.contact and state.picking.customer.contact !== state.picking.customer.name" t-esc="state.picking.customer.contact"/>
+                            <a t-if="state.picking.customer.phone" t-att-href="'tel:' + state.picking.customer.phone" t-esc="state.picking.customer.phone"/>
+                            <span t-if="state.picking.customer.address" class="text-muted" t-esc="state.picking.customer.address"/>
+                            <dl>
+                                <div><dt>Sales order</dt><dd t-esc="state.picking.customer.order or '—'"/></div>
+                                <div><dt>Salesperson</dt><dd t-esc="state.picking.customer.salesperson or '—'"/></div>
+                                <div t-if="state.picking.customer.customer_ref"><dt>Customer ref.</dt><dd t-esc="state.picking.customer.customer_ref"/></div>
+                                <div t-if="state.picking.customer.due_text"><dt>Customer due</dt><dd class="o_qd_due" t-esc="state.picking.customer.due_text"/></div>
+                            </dl>
+                            <p t-if="state.picking.customer.order_note" class="o_qd_note" t-esc="state.picking.customer.order_note"/>
+                        </div>
+                        <div class="o_qd_validate_bar">
+                            <div t-if="state.mode !== 'return'"><span>Going out</span><strong><t t-esc="formatNumber(totalGiving)"/> kg</strong></div>
+                            <div t-else=""><span>Coming back</span><strong><t t-esc="formatNumber(totalGiving)"/> kg</strong></div>
+                            <button type="button" class="btn btn-primary o_qd_validate" t-on-click="askValidate" t-att-disabled="state.working">
+                                <span t-if="state.mode === 'return'">Receive Return</span><span t-else="">Validate</span><small>Ctrl+Enter</small>
+                            </button>
+                        </div>
+                    </aside>
+                </div>
+                <div t-if="state.detailLoading" class="o_qi_section_loading o_qd_loading">Opening the delivery…</div>
+            </t>
+        </div>
+    </t>
+</templates>
