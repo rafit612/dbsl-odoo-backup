@@ -27,6 +27,9 @@ export class QuickQuote extends Component {
         this.qtyRef = useRef("qty");
         this.rateRef = useRef("rate");
         this.promptRef = useRef("prompt");
+        this.newNameRef = useRef("newName");
+        this.newPhoneRef = useRef("newPhone");
+        this.newStreetRef = useRef("newStreet");
         this.state = useState({
             boot: null,
             loading: true,
@@ -51,6 +54,7 @@ export class QuickQuote extends Component {
             saving: false,
             result: null,
             prompt: null, // "did the customer want more?" before saving
+            newCustomer: null, // the "add new customer" form, when the customer is not in the list
         });
         this.timers = {};
         this.serial = {customers: 0, items: 0, locations: 0};
@@ -95,9 +99,21 @@ export class QuickQuote extends Component {
                 count: this.countRef,
                 qty: this.qtyRef,
                 rate: this.rateRef,
+                newName: this.newNameRef,
+                newPhone: this.newPhoneRef,
+                newStreet: this.newStreetRef,
             };
-            refs[name]?.el?.focus();
-            refs[name]?.el?.select?.();
+            // a box that has just been asked for (the new customer form) may not be drawn yet: try again shortly
+            const tryFocus = (left) => {
+                const el = refs[name]?.el;
+                if (el) {
+                    el.focus();
+                    el.select?.();
+                } else if (left) {
+                    this.timers.focus = setTimeout(() => tryFocus(left - 1), 30);
+                }
+            };
+            tryFocus(10);
         });
     }
 
@@ -127,6 +143,7 @@ export class QuickQuote extends Component {
     }
 
     onCustomerInput(ev) {
+        this.state.newCustomer = null;
         this.state.customerTerm = ev.target.value;
         this.state.customer = null;
         this.state.result = null;
@@ -147,6 +164,7 @@ export class QuickQuote extends Component {
     }
 
     chooseCustomer(customer) {
+        this.state.newCustomer = null;
         ++this.serial.customers;
         clearTimeout(this.timers.customers);
         this.state.customer = customer;
@@ -165,6 +183,67 @@ export class QuickQuote extends Component {
         this.state.panel = "customer";
         this.searchCustomers();
         this.focus("customer");
+    }
+
+    /** The customer is not in the list: what was typed becomes the name, or the mobile when it is a number. */
+    openNewCustomer() {
+        const term = this.state.customerTerm.trim();
+        const isPhone = /^[+\d][\d\s-]{4,}$/.test(term);
+        this.state.newCustomer = {name: isPhone ? "" : term, phone: isPhone ? term : "", street: "", error: "", saving: false};
+        this.state.panel = "customer";
+        this.state.activeField = "newCustomer";
+        this.focus(isPhone ? "newName" : (term ? "newPhone" : "newName"));
+    }
+
+    closeNewCustomer() {
+        this.state.newCustomer = null;
+        this.state.activeField = "customer";
+        this.focus("customer");
+    }
+
+    onNewCustomerKeydown(field, ev) {
+        if (ev.key === "Escape") {
+            ev.preventDefault();
+            ev.stopPropagation();
+            this.closeNewCustomer();
+        } else if (ev.key === "Enter") {
+            ev.preventDefault();
+            ev.stopPropagation(); // the panel list must not take the same Enter
+            const next = {newName: "newPhone", newPhone: "newStreet"}[field];
+            if (next && !ev.ctrlKey) {
+                this.focus(next);
+            } else {
+                this.saveNewCustomer();
+            }
+        }
+    }
+
+    async saveNewCustomer() {
+        const form = this.state.newCustomer;
+        if (!form || form.saving) {
+            return;
+        }
+        if (!form.name.trim()) {
+            form.error = _t("Type the customer's name.");
+            this.focus("newName");
+            return;
+        }
+        form.saving = true;
+        form.error = "";
+        try {
+            const customer = await this.rpc("create_customer", [form.name, form.phone, form.street]);
+            if (!this.alive) {
+                return;
+            }
+            this.notification.add(_t("Customer %s added.", customer.name), {type: "success"});
+            this.chooseCustomer(customer);
+        } catch (error) {
+            if (this.alive && this.state.newCustomer === form) {
+                form.error = error.data?.message || error.message || _t("Unable to add the customer.");
+            }
+        } finally {
+            form.saving = false;
+        }
     }
 
     async searchItems() {
@@ -441,7 +520,8 @@ export class QuickQuote extends Component {
 
     get panelRowCount() {
         if (this.state.panel === "customer") {
-            return this.state.customers.length;
+            // the last row is "Add new customer"
+            return this.state.newCustomer || this.state.searching ? 0 : this.state.customers.length + 1;
         }
         if (this.state.panel === "items") {
             return this.state.items.length;
@@ -458,6 +538,8 @@ export class QuickQuote extends Component {
             const customer = this.state.customers[index];
             if (customer) {
                 this.chooseCustomer(customer);
+            } else {
+                this.openNewCustomer();
             }
         } else if (this.state.panel === "items") {
             const item = this.state.items[index];

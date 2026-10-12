@@ -1,5 +1,7 @@
-from odoo.exceptions import UserError
+from odoo import Command
+from odoo.exceptions import AccessError, UserError
 from odoo.tests import HttpCase, tagged
+from odoo.tests.common import new_test_user
 
 from .common import MetalTradeCommon
 from .test_ui_flow import PRELUDE
@@ -152,6 +154,31 @@ class TestQuickQuote(MetalTradeCommon):
         self.assertEqual((order.state, order.order_line.price_unit), ('draft', self.sheet.lst_price))
 
 
+    def test_a_customer_not_in_the_list_is_added_from_the_screen(self):
+        user = new_test_user(self.env, login='qq_new_customer', groups='base.group_user')
+        user.group_ids = [Command.set((self.env.ref('base.group_user')
+                                       | self.env.ref('dotbd_metal_trade.group_quick_quote')).ids)]
+        quote = self.Quote.with_user(user)
+        found = quote.create_customer('  Walk-in Rahim  ', '01811-222 333', 'Market Road')
+        partner = self.env['res.partner'].browse(found['id'])
+        self.assertEqual((partner.name, partner.phone, partner.street, partner.customer_rank),
+                         ('Walk-in Rahim', '01811-222 333', 'Market Road', 1))
+        self.assertIn('Added on the Quick Quotation screen', partner.message_ids[:1].body)
+        self.assertIn(partner.id, [c['id'] for c in quote.search_customers('01811')])
+        # the same mobile written another way is the same customer
+        with self.assertRaisesRegex(UserError, 'Walk-in Rahim'):
+            quote.create_customer('Rahim Again', '01811222333')
+        with self.assertRaises(UserError):
+            quote.create_customer('   ', '01900000000')
+        with self.assertRaises(UserError):
+            quote.create_customer('Short Number', '123')
+        # a name alone is enough; without the Quick Quotation right nothing is made
+        self.assertTrue(quote.create_customer('No Phone Buyer')['id'])
+        user.group_ids = [Command.set(self.env.ref('base.group_user').ids)]
+        with self.assertRaises(AccessError):
+            self.Quote.with_user(user).create_customer('Not Allowed')
+
+
 @tagged('post_install', '-at_install')
 class TestQuickQuoteScreen(HttpCase):
     """The screen driven with the keyboard only, like the salesmen do."""
@@ -210,6 +237,29 @@ class TestQuickQuoteScreen(HttpCase):
         self.assertEqual((order.order_line.mt_count_qty, order.order_line.mt_count_uom_id), (20.0, piece))
         shortage = env['metal.demand.shortage'].search([('sale_order_id', '=', order.id)])
         self.assertEqual((shortage.asked_qty, shortage.served_qty, shortage.source), (600.0, 400.0, 'quote_available'))
+
+    def test_a_customer_not_in_the_list_is_added_with_the_keyboard(self):
+        code = """
+            const key = (k, extra = {}) => document.activeElement.dispatchEvent(
+                new KeyboardEvent('keydown', Object.assign({key: k, bubbles: true, cancelable: true}, extra)));
+            const customer = await wait('customer box', () => document.querySelector('#qq_customer'));
+            setValue(customer, 'Nobody By This Name QQ');
+            await wait('nothing found', () => document.body.innerText.includes('No customers found'));
+            await sleep(300); customer.focus(); key('Enter');
+            const phone = await wait('mobile box focused', () => document.activeElement && document.activeElement.id === 'qq_new_phone' && document.activeElement);
+            if (document.querySelector('#qq_new_name').value !== 'Nobody By This Name QQ') throw new Error('the typed name was not carried over');
+            setValue(phone, '01922 000 111'); key('Enter');
+            await wait('address box focused', () => document.activeElement && document.activeElement.id === 'qq_new_street');
+            key('Enter');
+            await wait('customer chosen', () => document.querySelector('.o_qq_customer_chip'));
+            if (!document.querySelector('.o_qq_customer_chip').innerText.includes('Nobody By This Name QQ')) throw new Error('the new customer is not chosen');
+            await wait('item box focused', () => document.activeElement && document.activeElement.getAttribute('aria-label') === 'Item name');
+        """
+        self.browser_js('/odoo/action-dotbd_metal_trade.action_metal_quick_quote',
+                        "(async () => { %s })();" % (PRELUDE + "await run(async () => {" + code + "});"),
+                        ready="!!document.querySelector('#qq_customer')", login='admin')
+        partner = self.env['res.partner'].search([('name', '=', 'Nobody By This Name QQ')])
+        self.assertEqual(partner.phone, '01922 000 111')
 
     def test_a_salesman_adds_and_deletes_lines_with_the_mouse(self):
         env = self.env

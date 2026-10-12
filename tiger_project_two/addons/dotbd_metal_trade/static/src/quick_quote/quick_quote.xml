@@ -236,7 +236,28 @@
                     </main>
 
                     <aside class="o_qq_panel">
-                        <t t-if="state.panel === 'customer'">
+                        <t t-if="state.panel === 'customer' and state.newCustomer">
+                            <div class="o_qq_panel_header"><h3>Add new customer</h3></div>
+                            <form class="o_qq_new_customer" t-on-submit.prevent="saveNewCustomer">
+                                <label for="qq_new_name">Name</label>
+                                <input id="qq_new_name" t-ref="newName" class="form-control" type="text" maxlength="128" autocomplete="off"
+                                       t-model="state.newCustomer.name" t-on-keydown="(ev) => this.onNewCustomerKeydown('newName', ev)"/>
+                                <label for="qq_new_phone">Mobile</label>
+                                <input id="qq_new_phone" t-ref="newPhone" class="form-control" type="tel" maxlength="32" autocomplete="off"
+                                       t-model="state.newCustomer.phone" t-on-keydown="(ev) => this.onNewCustomerKeydown('newPhone', ev)"/>
+                                <label for="qq_new_street">Address <small>(optional)</small></label>
+                                <input id="qq_new_street" t-ref="newStreet" class="form-control" type="text" maxlength="200" autocomplete="off"
+                                       t-model="state.newCustomer.street" t-on-keydown="(ev) => this.onNewCustomerKeydown('newStreet', ev)"/>
+                                <div t-if="state.newCustomer.error" class="o_qq_error" role="alert" t-esc="state.newCustomer.error"/>
+                                <div class="o_qq_new_customer_actions">
+                                    <button type="button" class="btn btn-secondary" t-on-click="closeNewCustomer">Back <kbd>Esc</kbd></button>
+                                    <button type="submit" class="btn btn-primary" t-att-disabled="state.newCustomer.saving">
+                                        <t t-if="state.newCustomer.saving">Adding…</t><t t-else="">Add and choose</t>
+                                    </button>
+                                </div>
+                            </form>
+                        </t>
+                        <t t-elif="state.panel === 'customer'">
                             <div class="o_qq_panel_header"><h3>Customers</h3><span t-esc="state.customers.length"/></div>
                             <div class="o_qq_panel_rows">
                                 <button t-foreach="state.customers" t-as="customer" t-key="customer.id" type="button"
@@ -247,6 +268,13 @@
                                 </button>
                                 <div t-if="state.searching" class="o_qq_panel_empty">Searching…</div>
                                 <div t-elif="!state.customers.length" class="o_qq_panel_empty">No customers found</div>
+                                <button t-if="!state.searching" type="button" class="o_qq_panel_row o_qq_add_customer"
+                                        t-att-class="state.customers.length === state.highlighted ? 'is-highlighted' : ''"
+                                        t-on-mouseenter="() => state.highlighted = state.customers.length" t-on-click="openNewCustomer">
+                                    <span><strong>+ Add new customer</strong>
+                                        <small t-if="state.customerTerm.trim()">“<t t-esc="state.customerTerm.trim()"/>” is not in the list?</small>
+                                        <small t-else="">Not in the list?</small></span>
+                                </button>
                             </div>
                         </t>
 

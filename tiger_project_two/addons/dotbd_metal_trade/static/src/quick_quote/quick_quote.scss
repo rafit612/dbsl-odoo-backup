@@ -588,6 +588,41 @@
         }
     }
 
+    .o_qq_add_customer strong {
+        color: var(--qq-accent);
+    }
+
+    .o_qq_new_customer {
+        display: flex;
+        flex-direction: column;
+        gap: .35rem;
+        padding: 1rem;
+        background: var(--qq-surface);
+
+        label {
+            margin-top: .4rem;
+            font-weight: 650;
+
+            small {
+                color: var(--qq-muted);
+                font-weight: 400;
+            }
+        }
+
+        .form-control {
+            min-height: 2.75rem;
+            font-size: 1.05rem;
+        }
+    }
+
+    .o_qq_new_customer_actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: .5rem;
+        margin-top: .8rem;
+    }
+
     .o_qq_stock {
         flex: 0 0 auto;
         align-items: flex-end;

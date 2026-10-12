@@ -1,8 +1,10 @@
+import re
 from collections import defaultdict
 
 from markupsafe import Markup, escape
 
 from odoo import Command, api, fields, models
+from odoo.tools import SQL
 from odoo.exceptions import UserError
 
 from .metal_access import require_feature
@@ -46,6 +48,38 @@ class MetalQuickQuote(models.AbstractModel):
             result.append({'id': partner.id, 'name': partner.display_name, 'phone': partner.phone or '',
                            'due': due, 'due_text': self.env.company.currency_id.format(due) if due else ''})
         return result
+
+    @api.model
+    def create_customer(self, name, phone='', street=''):
+        """A walk-in customer who is not in the list yet: name and mobile are enough to quote.
+
+        Made behind the Quick Quotation right, so a salesperson without Contact Creation can still add one;
+        a mobile that already belongs to someone is refused, so the same customer is not made twice."""
+        self._check()
+        name, phone, street = (str(value or '').strip() for value in (name, phone, street))
+        if not name:
+            raise UserError(self.env._("Type the customer's name."))
+        Partner = self.env['res.partner'].sudo()
+        digits = re.sub(r'\D', '', phone)
+        if phone and len(digits) < 6:
+            raise UserError(self.env._("The mobile number looks too short."))
+        if digits:
+            # stored numbers carry spaces, dashes and country codes: compare the last ten digits only
+            Partner.flush_model(['phone', 'parent_id', 'company_id', 'active'])
+            self.env.cr.execute(SQL(
+                """SELECT id FROM res_partner
+                    WHERE active AND parent_id IS NULL AND (company_id IS NULL OR company_id = %s)
+                      AND right(regexp_replace(phone, '\\D', '', 'g'), 10) = %s
+                    ORDER BY id LIMIT 1""", self.env.company.id, digits[-10:]))
+            same = Partner.browse([row[0] for row in self.env.cr.fetchall()])
+            if same:
+                raise UserError(self.env._("This mobile already belongs to %(name)s. Search for that customer instead.",
+                                           name=same.display_name))
+        partner = Partner.create({'name': name, 'phone': phone or False, 'street': street or False,
+                                  'customer_rank': 1, 'company_id': False})
+        partner.message_post(body=self.env._('Added on the Quick Quotation screen by %s.', self.env.user.name))
+        return {'id': partner.id, 'name': partner.display_name, 'phone': partner.phone or '',
+                'due': 0.0, 'due_text': ''}
 
     def _free_by_product(self, products):
         """{product id: free kg} over the company's internal locations, in one query."""

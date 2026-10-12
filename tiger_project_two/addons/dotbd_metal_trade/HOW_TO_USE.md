@@ -1092,6 +1092,10 @@ Loaded with *Metal Trade → Configuration → Load Demo Data*. Delivery dates a
 **Sales → Orders → Quick Quotation** (also **Metal Trade → Sales → Quick Quotation**). One screen, keyboard first:
 
 1. Type the customer's name or phone; the right panel lists customers with their previous due. **Enter** picks.
+   Customer not in the list? The last row is **+ Add new customer** (or press **Enter** when nothing is found):
+   type the name, mobile and, if you like, the address, and press **Enter** — the customer is added and chosen.
+   What you had typed is carried over. A mobile that already belongs to a customer is refused with that
+   customer's name, so nobody is added twice. The new customer's chatter says who added them.
 2. Type the item name or short code; the right panel **List of Stock Items** shows the free kg of every item
    (**In stock only** ticked by default). **↑/↓** move, **Enter** picks.
 3. The panel shows **Locations of the item** with free kg and coils / pieces in each. **Enter** picks the location
