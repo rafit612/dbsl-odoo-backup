@@ -187,13 +187,16 @@ class MetalDashboard(models.AbstractModel):
     OPS_ORIGINS = [('stock_lc', 'lc_id', 'Letter of Credit'), ('stock_purchase', 'purchase_id', 'Purchase Order'),
                    ('stock_packing', 'packing_id', 'Shipping List'), ('stock_shipment', 'shipment_id', 'Shipment')]
 
+    OPS_SOLD = [('sold_lc', 'lc_id', 'Letter of Credit'), ('sold_purchase', 'purchase_id', 'Purchase Order'),
+                ('sold_packing', 'packing_id', 'Shipping List'), ('sold_shipment', 'shipment_id', 'Shipment')]
+
     def _ops_company_domain(self, kind):
         if kind in ('lc', 'shipment'):
             return [('company_id', 'parent_of', self.env.company.id)]
         return [('company_id', '=', self.env.company.id)]
 
     def _operations(self, f, can):
-        ops = {'links': [], 'status': [], 'forms': [], 'origins': [], 'desk': []}
+        ops = {'links': [], 'status': [], 'forms': [], 'origins': [], 'sold': [], 'desk': []}
         rights = {'lc': can['lc'], 'packing': can['lc'], 'shipment': can['lc'],
                   'purchase': self.env['purchase.order'].has_access('read')}
         _ = self.env._
@@ -228,6 +231,18 @@ class MetalDashboard(models.AbstractModel):
                         for rec, kg in Count._read_group(domain + [(fname, '!=', False)], [fname], ['weight_qty:sum'],
                                                          order='weight_qty:sum desc', limit=8) if round(kg or 0.0, 3)]
                 ops['origins'].append({'target': target, 'title': _(title), 'rows': rows})
+        if can['lc'] or self.env.user.has_group('sales_team.group_sale_manager'):
+            Sold = self.env['metal.lot.sales.report']
+            sdomain = self._common(f, partner='partner_id', warehouse='warehouse_id') + self._period(f, 'date')
+            currency = self.env.company.currency_id
+            ops['sold'] = []
+            for target, fname, title in self.OPS_SOLD:
+                rows = [{'id': rec.id, 'label': rec.display_name, 'kg': kg or 0.0, 'margin': margin or 0.0,
+                         'margin_text': currency.format(margin or 0.0)}
+                        for rec, kg, margin in Sold._read_group(sdomain + [(fname, '!=', False)], [fname],
+                                                                 ['qty:sum', 'margin:sum'], order='qty:sum desc', limit=8)
+                        if round(kg or 0.0, 3)]
+                ops['sold'].append({'target': target, 'title': _(title), 'rows': rows})
         if can['order_query']:
             Query = self.env['metal.order.query']
             qdomain = [('company_id', '=', self.env.company.id)] + self._period(f, 'create_date')
@@ -278,6 +293,11 @@ class MetalDashboard(models.AbstractModel):
             if target == key:
                 simple[key] = ('dotbd_metal_trade.action_metal_stock_count_report',
                                stock + ([(fname, '=', int(record_id))] if record_id else [(fname, '!=', False)]))
+        for key, fname, _title in self.OPS_SOLD:
+            if target == key:
+                simple[key] = ('dotbd_metal_trade.action_metal_lot_sales_report',
+                               self._common(f) + self._period(f, 'date') + (
+                                   [(fname, '=', int(record_id))] if record_id else [(fname, '!=', False)]))
         if target not in simple:
             raise UserError(self.env._('Nothing to open here.'))
         xmlid, domain = simple[target]

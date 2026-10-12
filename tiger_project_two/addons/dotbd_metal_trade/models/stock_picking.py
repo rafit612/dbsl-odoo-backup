@@ -120,6 +120,16 @@ class StockPicking(models.Model):
 
     def _action_done(self):
         res = super()._action_done()
+        for picking in self.filtered(lambda p: p.state == 'done' and p.picking_type_code == 'outgoing'):
+            done = picking.move_line_ids.filtered(lambda ml: ml.lot_id and ml.state == 'done')
+            if done:
+                qty = {}
+                for ml in done:
+                    qty[ml.lot_id.id] = qty.get(ml.lot_id.id, 0.0) + ml.quantity
+                note = done.lot_id._mt_origin_note(self.env._('Coils delivered (%s)', picking.name), qty)
+                picking.message_post(body=note)
+                if picking.sale_id:
+                    picking.sale_id.message_post(body=note)
         for picking in self.filtered(lambda p: p.state == 'done'):
             if (picking.return_id and picking.picking_type_code == 'incoming' and picking.sale_id
                     and picking.mt_adjust_state == 'none'):

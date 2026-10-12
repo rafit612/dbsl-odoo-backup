@@ -1,8 +1,10 @@
 from collections import defaultdict
 
+from markupsafe import Markup, escape
+
 from odoo import api, fields, models
 
-from .product import counts_text
+from .product import _fmt, counts_text
 
 
 class StockLot(models.Model):
@@ -17,6 +19,22 @@ class StockLot(models.Model):
                                     help="The shipping list this coil came with. Coils cut from it keep it.")
     mt_purchase_id = fields.Many2one('purchase.order', 'Purchase Order', index='btree_not_null',
                                      help="The purchase order this coil was bought on. Coils cut from it keep it.")
+
+    def _mt_origin_note(self, title, qty_by_lot=None):
+        """A chatter table: each coil with its kg, LC, purchase order, shipping list and shipment."""
+        _ = self.env._
+        lots = self.sudo()
+        head = Markup('').join(Markup('<th style="padding:2px 8px;text-align:left;">%s</th>') % label for label in (
+            _('Coil'), _('Weight'), _('Letter of Credit'), _('Purchase Order'), _('Shipping List'), _('Shipment')))
+        body = Markup('')
+        for lot in lots:
+            qty = (qty_by_lot or {}).get(lot.id)
+            cells = (lot.name, '%s %s' % (_fmt(qty), lot.product_id.uom_id.name) if qty else '', lot.mt_lc_id.name or '',
+                     lot.mt_purchase_id.name or '', lot.mt_packing_id.name or '', lot.mt_shipment_id.name or '')
+            body += Markup('<tr>%s</tr>') % Markup('').join(
+                Markup('<td style="padding:2px 8px;">%s</td>') % escape(cell) for cell in cells)
+        return Markup('<p><b>%s</b></p><table style="border-collapse:collapse;"><tr>%s</tr>%s</table>') % (
+            title, head, body)
 
     def _compute_mt_count_text(self):
         data = self.env['metal.stock.count.report'].sudo()._read_group(

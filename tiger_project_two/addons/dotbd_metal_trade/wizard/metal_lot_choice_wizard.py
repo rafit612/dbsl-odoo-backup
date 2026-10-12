@@ -52,13 +52,14 @@ class MetalLotChoiceWizard(models.TransientModel):
                 line.sale_line_id.mt_lot_ids = [Command.set(line.lot_ids.ids)]
             elif line.move_id:
                 line.move_id._mt_reserve_lots(line.lot_ids)
+        lots = self.line_ids.lot_ids
         if self.sale_order_id:
             self.sale_order_id._mt_reserve_chosen_coils()
-            self.sale_order_id.message_post(body=self.env._(
-                "Coils chosen for this order: %s", ', '.join(self.line_ids.lot_ids.mapped('name')) or self.env._('none')))
+            self.sale_order_id.message_post(body=lots._mt_origin_note(self.env._('Coils chosen for this order'))
+                                            if lots else self.env._('Coils chosen for this order: none'))
         if self.picking_id:
-            self.picking_id.message_post(body=self.env._(
-                "Coils going out: %s", ', '.join(self.line_ids.lot_ids.mapped('name')) or self.env._('none')))
+            self.picking_id.message_post(body=lots._mt_origin_note(self.env._('Coils going out'))
+                                         if lots else self.env._('Coils going out: none'))
             return self.picking_id.with_context(mt_lot_asked=True).button_validate()
         return {'type': 'ir.actions.act_window_close'}
 

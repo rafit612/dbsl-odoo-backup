@@ -293,11 +293,11 @@ export class MetalDashboard extends Component {
     }
     has(section) { return this.state.data?.can?.[section]; }
     get operations() {
-        return this.state.data?.ops || {links: [], status: [], forms: [], origins: [], desk: []};
+        return this.state.data?.ops || {links: [], status: [], forms: [], origins: [], sold: [], desk: []};
     }
     get hasOperations() {
         const ops = this.operations;
-        return [ops.links, ops.status, ops.forms, ops.origins, ops.desk].some((items) => items?.length);
+        return [ops.links, ops.status, ops.forms, ops.origins, ops.sold, ops.desk].some((items) => items?.length);
     }
     operationProgress(value, total) {
         return total ? Math.min(100, Math.max(0, Number(value || 0) / Number(total) * 100)) : 0;

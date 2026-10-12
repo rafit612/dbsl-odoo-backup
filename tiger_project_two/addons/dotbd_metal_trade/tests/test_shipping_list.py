@@ -534,6 +534,60 @@ class TestShippingListPayments(MetalTradeCommon):
         action = self.coil.product_tmpl_id.action_mt_cost_history()
         self.assertEqual(action['res_model'], 'metal.cost.history')
 
+    def test_the_sold_coils_show_cost_sales_and_margin_per_lc_order_list_and_shipment(self):
+        packing = self._billed()
+        self._pay(packing, 'lc', 3000000.0, rate=1.25)  # cost 375 a kg
+        coil = packing.line_ids.lot_id[:1]
+        order = self._sale([(self.coil, 5000.0, 0, 420.0)])
+        order.order_line.mt_lot_ids = coil  # this coil goes out
+        order._mt_reserve_chosen_coils()
+        self._validate(order.picking_ids)
+        Report = self.env['metal.lot.sales.report']
+        rows = Report.search([('sale_order_id', '=', order.id)])
+        self.assertEqual(rows.lot_id, coil)
+        self.assertEqual((rows.lc_id, rows.purchase_id, rows.packing_id, rows.shipment_id, rows.partner_id),
+                         (self.lc, packing.goods_ids.purchase_id, packing, packing.shipment_id, self.customer))
+        self.assertAlmostEqual(rows.qty, 5000.0)
+        self.assertAlmostEqual(rows.cost, 5000.0 * 375.0, places=0)
+        self.assertAlmostEqual(rows.revenue, 5000.0 * 420.0, places=0)
+        self.assertAlmostEqual(rows.margin, 5000.0 * 45.0, places=0)
+        # the LC, the shipment, the list and the order open them
+        for record in (self.lc, packing.shipment_id, packing):
+            record.invalidate_recordset()
+            self.assertAlmostEqual(record.mt_link_sold_kg, 5000.0)
+            action = record.action_mt_link_sold()
+            self.assertEqual(Report.search(action['domain']), rows)
+        purchase = packing.goods_ids.purchase_id
+        self.assertAlmostEqual(purchase.mt_sold_kg, 5000.0)
+        self.assertEqual(Report.search(purchase.action_mt_view_sold()['domain']), rows)
+        # the PDF, grouped by LC
+        html = self.env['ir.actions.report']._render_qweb_html(
+            'dotbd_metal_trade.action_report_metal_lot_sales', rows.ids)[0].decode()
+        text = ' '.join(re.sub(r'<[^>]+>', ' ', html).split())
+        for word in ('SALES PER COIL', 'LETTER OF CREDIT: LC-PAY-001', coil.name, 'SUBTOTAL LC-PAY-001', 'MARGIN'):
+            self.assertIn(word, text)
+        self.assertEqual(self.lc.with_context(discard_logo_check=True).action_mt_print_sold()['context']['active_ids'],
+                         rows.ids)
+        # the order and the delivery say where the coil came from, and administrators open it from there
+        note = order.picking_ids.message_ids.filtered(lambda m: 'Coils delivered' in (m.body or ''))[:1].body or ''
+        for word in (coil.name, 'LC-PAY-001', purchase.name, packing.name, packing.shipment_id.name):
+            self.assertIn(word, note)
+        self.assertTrue(order.message_ids.filtered(lambda m: 'Coils delivered' in (m.body or '')))
+        for document in (order, order.picking_ids):
+            document.invalidate_recordset()
+            self.assertEqual((document.mt_origin_lot_count, document.mt_origin_lc_count, document.mt_origin_shipment_count,
+                              document.mt_origin_packing_count, document.mt_origin_purchase_count), (1, 1, 1, 1, 1))
+            self.assertEqual(document.action_mt_origin_lcs()['res_id'], self.lc.id)
+            self.assertEqual(document.action_mt_origin_packings()['res_id'], packing.id)
+        form = self.env['sale.order'].get_view(self.env.ref('sale.view_order_form').id)['arch']
+        self.assertIn('action_mt_origin_lcs', form)
+        # the dashboard counts it and opens it
+        sold = {o['target']: o for o in self.env['metal.dashboard'].get_data({})['ops']['sold']}
+        row = next(r for r in sold['sold_lc']['rows'] if r['id'] == self.lc.id)
+        self.assertAlmostEqual(row['margin'], 5000.0 * 45.0, places=0)
+        action = self.env['metal.dashboard'].open_operation('sold_lc', {}, self.lc.id)
+        self.assertEqual(Report.search(action['domain']), rows)
+
     def test_the_bill_follows_the_goods_sent_and_not_the_receipt(self):
         packing = self._received()
         packing.invoice_no = 'INV-1'

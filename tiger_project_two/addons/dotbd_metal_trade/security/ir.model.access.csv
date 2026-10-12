@@ -68,3 +68,7 @@ access_metal_lc_amendment_manager,metal.lc.amendment manager,model_metal_lc_amen
 access_metal_lc_cash_payment_user,metal.lc.cash.payment user,model_metal_lc_cash_payment,group_lc_user,1,1,1,1
 access_metal_cost_history,metal.cost.history,model_metal_cost_history,stock.group_stock_manager,1,1,1,1
 access_metal_cost_history_line,metal.cost.history.line,model_metal_cost_history_line,stock.group_stock_manager,1,1,1,1
+access_metal_lot_sales_report_lc,metal.lot.sales.report lc,model_metal_lot_sales_report,group_lc_user,1,0,0,0
+access_metal_lot_sales_report_sales,metal.lot.sales.report sales manager,model_metal_lot_sales_report,sales_team.group_sale_manager,1,0,0,0
+access_metal_sale_line_lot_user,metal.sale.line.lot user,model_metal_sale_line_lot,sales_team.group_sale_salesman,1,1,1,1
+access_metal_sale_line_lot_stock,metal.sale.line.lot stock,model_metal_sale_line_lot,stock.group_stock_user,1,0,0,0

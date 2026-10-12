@@ -301,3 +301,7 @@ html[data-bs-theme="dark"] .o_metal_dashboard.mtd, .o_dark .o_metal_dashboard.mt
     .o_metal_dashboard.mtd .mtd-rail, .o_metal_dashboard.mtd .mtd-actions, .o_metal_dashboard.mtd .mtd-filter-details { display: none !important; }
     .o_metal_dashboard.mtd .mtd-card, .o_metal_dashboard.mtd .mtd-kpi { break-inside: avoid; box-shadow: none; }
 }
+
+// sold coils: the margin under each row
+.mtd .o_md_ops_margin { display: block; margin-top: 2px; color: var(--success); font-size: 11px; text-align: left; }
+.mtd .o_md_ops_margin.o_md_ops_loss { color: var(--danger); }

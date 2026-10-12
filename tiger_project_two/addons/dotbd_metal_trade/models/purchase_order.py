@@ -39,6 +39,22 @@ class PurchaseOrder(models.Model):
             action.update({'view_mode': 'form', 'views': [(False, 'form')], 'res_id': self.mt_lc_ids.id})
         return action
 
+    mt_sold_kg = fields.Float('Sold Weight', digits='Product Unit', compute='_compute_mt_sold_kg')
+
+    def _compute_mt_sold_kg(self):
+        Report = self.env['metal.lot.sales.report'].sudo()
+        sold = dict(Report._read_group([('purchase_id', 'in', self.ids)], ['purchase_id'], ['qty:sum'])) if self.ids else {}
+        for order in self:
+            order.mt_sold_kg = sold.get(order, 0.0)
+
+    def action_mt_view_sold(self):
+        """Which coils bought on this order were sold: kg, cost, sales and margin."""
+        self.ensure_one()
+        action = self.env['ir.actions.act_window']._for_xml_id('dotbd_metal_trade.action_metal_lot_sales_report')
+        action.update({'domain': [('purchase_id', '=', self.id)], 'context': {'search_default_group_lot': 1},
+                       'name': self.env._('Sold Coils of %s', self.name)})
+        return action
+
     def action_mt_view_shipments(self):
         self.ensure_one()
         action = self.env['ir.actions.act_window']._for_xml_id('dotbd_metal_trade.action_metal_lc_shipment')

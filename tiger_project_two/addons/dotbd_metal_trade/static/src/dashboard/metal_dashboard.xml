@@ -159,6 +159,24 @@
             </div>
         </div>
 
+        <div t-if="operations.sold and operations.sold.length" class="o_md_ops_block">
+            <div class="o_md_ops_subheading"><h3>Sold coils by origin</h3></div>
+            <div class="o_md_ops_origins">
+                <article t-foreach="operations.sold" t-as="origin" t-key="origin.target" class="mtd-card o_md_ops_origin">
+                    <div class="o_md_ops_origin_head"><h3 t-esc="origin.title"/><button type="button" class="mtd-link" t-on-click="() => this.openOperation(origin.target, false)">See all</button></div>
+                    <div t-if="origin.rows.length" class="o_md_ops_origin_rows">
+                        <button t-foreach="origin.rows" t-as="row" t-key="row.id" type="button" class="o_md_ops_origin_row"
+                                t-on-click="() => this.openOperation(origin.target, row.id)">
+                            <span><b t-esc="row.label"/><strong><t t-esc="fmt(row.kg)"/> kg</strong></span>
+                            <small t-att-class="row.margin &lt; 0 ? 'o_md_ops_margin o_md_ops_loss' : 'o_md_ops_margin'">margin <t t-esc="row.margin_text"/></small>
+                            <i class="o_md_ops_origin_track" aria-hidden="true"><i t-att-style="'width:' + originProgress(origin, row) + '%'"/></i>
+                        </button>
+                    </div>
+                    <p t-else="" class="o_md_ops_empty">Nothing sold yet</p>
+                </article>
+            </div>
+        </div>
+
         <div t-if="operations.desk.length" class="o_md_ops_block">
             <div class="o_md_ops_subheading"><h3>Order desk</h3></div>
             <div class="o_md_ops_desk">

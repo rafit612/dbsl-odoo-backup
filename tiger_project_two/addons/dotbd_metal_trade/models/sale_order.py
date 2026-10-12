@@ -228,13 +228,15 @@ class SaleOrder(models.Model):
                 move = moves[0]
                 move.move_line_ids.filtered(lambda ml: ml.state not in ('done', 'cancel')).unlink()
                 remaining = move.product_qty
+                wanted = {row.lot_id: row.qty for row in line.mt_lot_qty_ids}  # kg per coil, when the seller said
                 for lot in line.mt_lot_ids:
+                    left_of_lot = wanted.get(lot, remaining)
                     quants = self.env['stock.quant'].sudo().search([
                         ('product_id', '=', move.product_id.id), ('lot_id', '=', lot.id),
                         ('location_id', 'child_of', move.location_id.id), ('quantity', '>', 0)])
                     for quant in quants:
                         free = quant.quantity - quant.reserved_quantity
-                        take = min(free, remaining)
+                        take = min(free, remaining, left_of_lot)
                         if move.product_id.uom_id.compare(take, 0) <= 0:
                             continue
                         MoveLine.create({
@@ -245,13 +247,15 @@ class SaleOrder(models.Model):
                             'mt_count_qty': 1 if len(line.mt_lot_ids) == int(line.mt_count_qty or 0) else 0,
                         })
                         remaining -= take
-                        if move.product_id.uom_id.compare(remaining, 0) <= 0:
+                        left_of_lot -= take
+                        if move.product_id.uom_id.compare(remaining, 0) <= 0 or \
+                                move.product_id.uom_id.compare(left_of_lot, 0) <= 0:
                             break
                     if move.product_id.uom_id.compare(remaining, 0) <= 0:
                         break
                 if move.picking_id:
                     move.picking_id.message_post(body=self.env._(
-                        "Reserved the coils chosen on the order: %s", ', '.join(line.mt_lot_ids.mapped('name'))))
+                        "Reserved the coils chosen on the order: %s", line.mt_lot_text or ''))
 
     def action_mt_match_delivered(self):
         """Short delivery without backorder: set ordered = delivered before invoicing (03 AD-7)."""
@@ -392,6 +396,8 @@ class SaleOrderLine(models.Model):
     mt_lot_ids = fields.Many2many('stock.lot', 'metal_sale_line_lot_rel', 'line_id', 'lot_id', 'Chosen Coils',
                                   copy=False, help="The exact coils promised to the customer; the delivery reserves "
                                                    "these lots instead of picking any coil.")
+    mt_lot_qty_ids = fields.One2many('metal.sale.line.lot', 'sale_line_id', 'Coils and Weight', copy=False,
+                                     help="How many kg go out of each chosen coil.")
     mt_lot_text = fields.Char('Coils', compute='_compute_mt_lot_text')
     mt_weight_range = fields.Char('Allowed Weight', compute='_compute_mt_weight_range',
                                   help="Weight these pieces may have: count x min ... count x max per piece.")
@@ -471,9 +477,13 @@ class SaleOrderLine(models.Model):
             line.mt_count_invoiced = total
 
     @api.depends('mt_lot_ids')
+    @api.depends('mt_lot_qty_ids.qty', 'mt_lot_qty_ids.lot_id')
     def _compute_mt_lot_text(self):
         for line in self:
-            line.mt_lot_text = ', '.join(line.mt_lot_ids.mapped('name')) or False
+            if line.mt_lot_qty_ids:
+                line.mt_lot_text = ', '.join('%s: %s kg' % (row.lot_id.name, _fmt(row.qty)) for row in line.mt_lot_qty_ids)
+            else:
+                line.mt_lot_text = ', '.join(line.mt_lot_ids.mapped('name')) or False
 
     def action_mt_choose_coils(self):
         """Open the coil picker for this line (client 2026-09-21)."""
@@ -534,3 +544,18 @@ class SaleOrderLine(models.Model):
             planned = sum(m.mt_count_qty for m in outgoing) - sum(m.mt_count_qty for m in incoming)
             values['mt_count_qty'] = max(self.mt_count_qty - planned, 0.0)
         return values
+
+
+class MetalSaleLineLot(models.Model):
+    """One chosen coil of an order line and the kg that go out of it (50 kg of lot A, 60 kg of lot B...)."""
+    _name = 'metal.sale.line.lot'
+    _description = 'Chosen Coil of an Order Line'
+    _order = 'sale_line_id, id'
+    _check_company_auto = True
+
+    sale_line_id = fields.Many2one('sale.order.line', required=True, ondelete='cascade', index=True)
+    company_id = fields.Many2one(related='sale_line_id.company_id', store=True)
+    lot_id = fields.Many2one('stock.lot', 'Coil / Lot', required=True, check_company=True)
+    location_id = fields.Many2one('stock.location', 'From', check_company=True)
+    qty = fields.Float('Weight', digits='Product Unit', required=True)
+    lc_id = fields.Many2one(related='lot_id.mt_lc_id', string='LC')

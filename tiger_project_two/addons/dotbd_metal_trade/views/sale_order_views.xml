@@ -122,4 +122,35 @@
             </xpath>
         </field>
     </record>
+
+    <!-- administrators: the coils of this document and where they came from -->
+    <record id="view_order_form_metal_origin" model="ir.ui.view">
+        <field name="name">sale.order.form.metal.origin</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_mt_origin_lots" type="object" class="oe_stat_button" icon="fa-barcode"
+                        invisible="not mt_origin_lot_count" groups="base.group_system">
+                    <field name="mt_origin_lot_count" widget="statinfo" string="Coils"/>
+                </button>
+                <button name="action_mt_origin_lcs" type="object" class="oe_stat_button" icon="fa-university"
+                        invisible="not mt_origin_lc_count" groups="base.group_system">
+                    <field name="mt_origin_lc_count" widget="statinfo" string="Letters of Credit"/>
+                </button>
+                <button name="action_mt_origin_shipments" type="object" class="oe_stat_button" icon="fa-ship"
+                        invisible="not mt_origin_shipment_count" groups="base.group_system">
+                    <field name="mt_origin_shipment_count" widget="statinfo" string="Shipments"/>
+                </button>
+                <button name="action_mt_origin_packings" type="object" class="oe_stat_button" icon="fa-list-alt"
+                        invisible="not mt_origin_packing_count" groups="base.group_system">
+                    <field name="mt_origin_packing_count" widget="statinfo" string="Shipping Lists"/>
+                </button>
+                <button name="action_mt_origin_purchases" type="object" class="oe_stat_button" icon="fa-shopping-cart"
+                        invisible="not mt_origin_purchase_count" groups="base.group_system">
+                    <field name="mt_origin_purchase_count" widget="statinfo" string="Purchases"/>
+                </button>
+            </xpath>
+        </field>
+    </record>
 </odoo>

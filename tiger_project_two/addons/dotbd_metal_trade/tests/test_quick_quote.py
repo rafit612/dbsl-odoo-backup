@@ -112,6 +112,36 @@ class TestQuickQuote(MetalTradeCommon):
             self.assertEqual((sms['res_model'], sms['context']['default_res_id']), ('sms.composer', order_id))
             self.assertIn(order.name, sms['context']['default_body'])
 
+    def test_the_seller_picks_kg_from_several_coils_in_several_places(self):
+        lot_a = self._add_stock(self.sheet, 50.0, self.store, lot_name='QQ-A')
+        lot_b = self._add_stock(self.sheet, 60.0, self.store, lot_name='QQ-B')
+        lot_c = self._add_stock(self.sheet, 70.0, self.wh2.lot_stock_id, lot_name='QQ-C')
+        lots = {row['name']: row for row in self.Quote.item_locations(self.sheet.id)['lots']}
+        self.assertEqual({n: (r['free'], r['location_id']) for n, r in lots.items() if n.startswith('QQ-')},
+                         {'QQ-A': (50.0, self.store.id), 'QQ-B': (60.0, self.store.id),
+                          'QQ-C': (70.0, self.wh2.lot_stock_id.id)})
+        result = self.Quote.create_quotation(self.customer.id, [
+            {'product_id': self.sheet.id, 'location_id': self.store.id, 'qty': 110.0, 'price': 380.0,
+             'lots': [{'lot_id': lot_a.id, 'qty': 50.0}, {'lot_id': lot_b.id, 'qty': 60.0}]},
+            {'product_id': self.sheet.id, 'location_id': self.wh2.lot_stock_id.id, 'qty': 70.0, 'price': 380.0,
+             'lots': [{'lot_id': lot_c.id, 'qty': 70.0}]},
+        ], '', True)
+        order = self.env['sale.order'].browse(result['id'])
+        first, second = order.order_line.sorted('id')
+        self.assertEqual(first.mt_lot_text, 'QQ-A: 50 kg, QQ-B: 60 kg')
+        note = order.message_ids.filtered(lambda m: 'Coils chosen by the seller' in (m.body or ''))[:1].body or ''
+        self.assertTrue(all(name in note for name in ('QQ-A', 'QQ-B', 'QQ-C', 'Letter of Credit', 'Shipping List')))
+        reserved = {(ml.lot_id.name, ml.location_id, ml.quantity) for ml in order.picking_ids.move_line_ids}
+        self.assertEqual(reserved, {('QQ-A', self.store, 50.0), ('QQ-B', self.store, 60.0),
+                                    ('QQ-C', self.wh2.lot_stock_id, 70.0)})
+        self.assertEqual(len(order.picking_ids), 2)  # one delivery from each warehouse
+        # the lots chosen go out without the "which coil?" question
+        for picking in order.picking_ids:
+            self._validate(picking)
+        self.assertEqual(set(order.picking_ids.mapped('state')), {'done'})
+        sold = self.env['metal.lot.sales.report'].search([('sale_order_id', '=', order.id)])
+        self.assertEqual(dict((r.lot_id.name, r.qty) for r in sold), {'QQ-A': 50.0, 'QQ-B': 60.0, 'QQ-C': 70.0})
+
     def test_a_quotation_needs_a_customer_and_a_line(self):
         with self.assertRaises(UserError):
             self.Quote.create_quotation(False, [{'product_id': self.sheet.id, 'qty': 5.0}])
@@ -239,3 +269,49 @@ class TestQuickQuoteScreen(HttpCase):
         order = env['sale.order'].search([('partner_id.name', '=', 'Mouse Customer QQ')])
         self.assertEqual((order.state, order.order_line.product_uom_qty), ('sale', 80.0))
         self.assertEqual(order.picking_ids.move_ids.product_uom_qty, 80.0)  # the delivery is made
+
+    def test_a_salesman_takes_kg_from_three_coils_in_two_places(self):
+        env = self.env
+        product = env['product.product'].create({
+            'name': 'QQ Lot Sheet', 'default_code': 'QQLOT', 'type': 'consu', 'is_storable': True, 'tracking': 'lot',
+            'uom_id': env.ref('uom.product_uom_kgm').id, 'list_price': 300.0})
+        warehouse = env['stock.warehouse'].search([('company_id', '=', env.company.id)], limit=1)
+        store = env['stock.location'].create({'name': 'QQ Lot Store', 'location_id': warehouse.lot_stock_id.id})
+        other = env['stock.warehouse'].create({'name': 'QQ Lot Field', 'code': 'QQLF'})
+        for name, qty, location in (('LOT-A', 50.0, store), ('LOT-B', 60.0, store), ('LOT-C', 70.0, other.lot_stock_id)):
+            lot = env['stock.lot'].create({'name': name, 'product_id': product.id, 'company_id': env.company.id})
+            env['stock.quant']._update_available_quantity(product, location, qty, lot_id=lot)
+        env['res.partner'].create({'name': 'Lot Customer QQ'})
+        code = """
+            const row = (selector, text) => [...document.querySelectorAll(selector)].find((el) => el.innerText.includes(text));
+            setValue(await wait('customer box', () => document.querySelector('#qq_customer')), 'Lot Customer QQ');
+            click(await wait('customer row', () => row('.o_qq_panel_row', 'Lot Customer QQ')));
+            await wait('customer chosen', () => document.querySelector('.o_qq_customer_chip'));
+            setValue(document.querySelector('.o_qq_edit_line input[aria-label="Item name"]'), 'QQLOT');
+            click(await wait('item row', () => row('.o_qq_item_row', 'QQ Lot Sheet')));
+            await wait('the coils', () => document.querySelectorAll('.o_qq_lot_row').length === 3);
+            for (const [name, kg] of [['LOT-A', '50'], ['LOT-B', '60'], ['LOT-C', '70']]) {
+                setValue(row('.o_qq_lot_row', name).querySelector('input.o_qq_lot_qty'), kg);
+            }
+            await sleep(200);
+            click(document.querySelector('.o_qq_use_lots'));
+            const qty = await wait('qty filled with 180', () => {
+                const input = document.querySelector('.o_qq_edit_line input[aria-label="Quantity in kg"]');
+                return input && input.value === '180' && input;
+            });
+            click(document.querySelector('.o_qq_add_line_button'));
+            await wait('split into two lines', () => document.querySelectorAll('.o_qq_saved_line').length === 2);
+            const notes = document.querySelector('.o_qq_grid').innerText;
+            if (!notes.includes('LOT-A') || !notes.includes('LOT-C')) throw new Error('the coils are not shown under the lines');
+            click(row('.o_qq_top_actions button', 'Save Quotation'));
+            click(await wait('the question', () => document.querySelector('.o_qq_prompt .o_qq_prompt_skip')));
+            await wait('saved', () => document.querySelector('.o_qq_success'));
+        """
+        self.browser_js('/odoo/action-dotbd_metal_trade.action_metal_quick_quote',
+                        "(async () => { %s })();" % (PRELUDE + "await run(async () => {" + code + "});"),
+                        ready="!!document.querySelector('#qq_customer')", login='admin')
+        order = env['sale.order'].search([('partner_id.name', '=', 'Lot Customer QQ')])
+        lines = {line.mt_source_location_id: line for line in order.order_line}
+        self.assertEqual((lines[store].product_uom_qty, lines[store].mt_lot_text), (110.0, 'LOT-A: 50 kg, LOT-B: 60 kg'))
+        self.assertEqual((lines[other.lot_stock_id].product_uom_qty, lines[other.lot_stock_id].mt_lot_text),
+                         (70.0, 'LOT-C: 70 kg'))

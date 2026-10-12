@@ -111,6 +111,7 @@ class MetalQuickQuote(models.AbstractModel):
                         'name': product.with_context(display_default_code=False).display_name,
                         'uom': product.uom_id.name, 'price': product.lst_price},
             'locations': locations,
+            'lots': self._lots_of(product),
             'forms': [{'id': uom.id, 'name': uom.name,
                        'weight': forms.filtered(lambda f: f.count_uom_id == uom)[:1].weight or 0.0}
                       for uom in form_uoms],
@@ -147,6 +148,24 @@ class MetalQuickQuote(models.AbstractModel):
                 },
             }
         raise UserError(self.env._('Unknown action.'))
+
+    def _lots_of(self, product):
+        """Every coil (lot) of the product with free stock, wherever it is: the seller may pick some, optionally."""
+        rows = self.env['stock.quant'].sudo()._read_group(
+            [('product_id', '=', product.id), ('company_id', '=', self.env.company.id),
+             ('location_id.usage', '=', 'internal'), ('lot_id', '!=', False)],
+            ['lot_id', 'location_id'], ['quantity:sum', 'reserved_quantity:sum'])
+        lots = []
+        for lot, location, quantity, reserved in rows:
+            free = (quantity or 0.0) - (reserved or 0.0)
+            if product.uom_id.compare(free, 0) <= 0:
+                continue
+            lots.append({
+                'id': lot.id, 'name': lot.name, 'location_id': location.id, 'location': location.complete_name,
+                'warehouse': location.warehouse_id.name or '', 'free': free, 'free_text': _fmt(free),
+                'lc': lot.mt_lc_id.name or '', 'count': lot.mt_count_text or '',
+            })
+        return sorted(lots, key=lambda r: (r['location'], r['name']))
 
     def _free_at(self, product, location):
         """Free kg of the product at the location (and below it), or in the whole company without one."""
@@ -227,11 +246,18 @@ class MetalQuickQuote(models.AbstractModel):
                 quoted, served = qty, 0.0
             else:
                 quoted = served = 0.0
+            lot_rows = []
+            for chosen in line.get('lots') or []:
+                lot = self.env['stock.lot'].browse(int(chosen.get('lot_id') or 0)).exists()
+                lot_qty = float(chosen.get('qty') or 0.0)
+                if not lot or lot.product_id != product or lot_qty <= 0:
+                    continue
+                lot_rows.append({'lot': lot, 'qty': lot_qty})
             count_qty = float(line.get('count_qty') or 0.0)
             count_uom = self.env['uom.uom'].browse(int(line.get('count_uom_id') or 0)).exists()
             rows.append({'product': product, 'location': location, 'qty': qty, 'asked': asked, 'served': served,
                          'free': free,
-                         'quoted': quoted, 'price': line.get('price'),
+                         'quoted': quoted, 'price': line.get('price'), 'lots': lot_rows,
                          # the customer wanted more than was quoted: only the available part was quoted
                          'source': 'quote_available' if decision == 'full_demand' and asked > qty else decision,
                          'count_qty': count_qty if count_uom else 0.0, 'count_uom': count_uom})
@@ -257,6 +283,11 @@ class MetalQuickQuote(models.AbstractModel):
                     'mt_source_location_id': row['location'].id or False}
             if row['price'] not in (None, '', False):
                 vals['price_unit'] = float(row['price'])
+            if row['lots']:
+                vals['mt_lot_ids'] = [Command.set([r['lot'].id for r in row['lots']])]
+                vals['mt_lot_qty_ids'] = [Command.create({
+                    'lot_id': r['lot'].id, 'qty': r['qty'], 'location_id': row['location'].id or False})
+                    for r in row['lots']]
             if row['count_uom']:
                 share = row['quoted'] / row['qty'] if row['qty'] else 1.0
                 vals.update(mt_count_uom_id=row['count_uom'].id, mt_count_qty=round(row['count_qty'] * share, 4))
@@ -271,6 +302,13 @@ class MetalQuickQuote(models.AbstractModel):
             if confirm and decision != 'pre_order':
                 order.action_confirm()
             order.message_post(body=self._demand_note(rows, query, order))
+            chosen = {}
+            for row in rows:
+                for lot_row in row['lots']:
+                    chosen[lot_row['lot'].id] = chosen.get(lot_row['lot'].id, 0.0) + lot_row['qty']
+            if chosen:
+                order.message_post(body=self.env['stock.lot'].browse(list(chosen))._mt_origin_note(
+                    self.env._('Coils chosen by the seller'), chosen))
 
         Shortage = self.env['metal.demand.shortage']
         for row in rows:

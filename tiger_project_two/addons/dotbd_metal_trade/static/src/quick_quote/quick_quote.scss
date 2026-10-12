@@ -805,3 +805,199 @@
         .o_qq_form_select { padding-right: 1.3rem; }
     }
 }
+
+// Optional coil allocation in the location panel and quotation grid.
+.o_metal_quick_quote {
+    .o_qq_line_lots {
+        display: block;
+        margin-top: .2rem;
+        color: var(--qq-emphasis);
+        font-weight: 600;
+    }
+
+    .o_qq_lot_chip {
+        position: relative;
+        display: flex;
+        align-items: stretch;
+        border: 1px solid rgba(var(--primary-rgb), .35);
+        border-radius: .5rem;
+        background: var(--qq-info-bg);
+
+        .o_qq_location_button {
+            display: flex;
+            min-width: 0;
+            flex: 1 1 auto;
+            flex-direction: column;
+            justify-content: center;
+            border: 0;
+            background: transparent;
+
+            strong,
+            small {
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+
+            strong { color: var(--qq-emphasis); font-size: .78rem; }
+            small { color: var(--qq-muted); font-size: .65rem; }
+        }
+    }
+
+    .o_qq_clear_lots {
+        flex: 0 0 1.8rem;
+        border: 0;
+        border-left: 1px solid rgba(var(--primary-rgb), .25);
+        border-radius: 0 .5rem .5rem 0;
+        background: transparent;
+        color: var(--qq-muted);
+        font-size: 1.15rem;
+
+        &:hover,
+        &:focus-visible {
+            background: rgba(var(--warning-rgb), .18);
+            color: var(--qq-emphasis);
+        }
+    }
+
+    .o_qq_lot_mismatch td {
+        padding: .35rem .65rem;
+        border-bottom: 1px solid var(--qq-border);
+        background: rgba(var(--warning-rgb), .16);
+        color: var(--qq-warning);
+        font-size: .78rem;
+        font-weight: 650;
+    }
+
+    .o_qq_lots {
+        display: block;
+        border-top: 3px solid var(--qq-border);
+        background: var(--qq-surface);
+    }
+
+    .o_qq_lots_header {
+        position: sticky;
+        z-index: 2;
+        top: 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: .75rem;
+        padding: .75rem .9rem;
+        border-bottom: 1px solid var(--qq-border);
+        background: var(--qq-head-bg);
+
+        > div {
+            display: flex;
+            min-width: 0;
+            flex-direction: column;
+        }
+
+        strong { color: var(--qq-emphasis); }
+        strong span { color: var(--qq-muted); font-size: .72rem; font-weight: 500; }
+        small { color: var(--qq-muted); font-size: .72rem; }
+        .o_qq_use_lots { flex: 0 0 auto; font-weight: 650; }
+    }
+
+    .o_qq_lot_row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 5.2rem 8.6rem;
+        align-items: center;
+        gap: .65rem;
+        padding: .65rem .9rem;
+        border-bottom: 1px solid var(--qq-border);
+        background: var(--qq-surface);
+
+        &.is-location { box-shadow: inset 3px 0 var(--qq-accent); }
+    }
+
+    .o_qq_lot_identity {
+        display: flex;
+        min-width: 0;
+        flex-direction: column;
+
+        > strong,
+        > small {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        > strong { color: var(--qq-emphasis); }
+        > small { color: var(--qq-muted); font-size: .7rem; }
+    }
+
+    .o_qq_lot_meta {
+        display: flex;
+        align-items: center;
+        gap: .35rem;
+        min-height: 1.15rem;
+        margin-top: .2rem;
+
+        small { color: var(--qq-muted); font-size: .68rem; }
+    }
+
+    .o_qq_lc_badge {
+        padding: .08rem .35rem;
+        border: 1px solid rgba(var(--primary-rgb), .25);
+        border-radius: 999px;
+        background: var(--qq-info-bg);
+        color: var(--qq-accent-text);
+        font-size: .64rem;
+        font-weight: 750;
+        white-space: nowrap;
+    }
+
+    .o_qq_lot_free {
+        color: var(--qq-success);
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+        white-space: nowrap;
+
+        small { color: var(--qq-muted); font-size: .65rem; font-weight: 500; }
+    }
+
+    .o_qq_lot_entry {
+        display: flex;
+        align-items: center;
+        gap: .3rem;
+
+        input {
+            width: 5rem;
+            min-width: 0;
+            height: 2.35rem;
+            padding: .35rem .45rem;
+            border: 1px solid var(--qq-border);
+            border-radius: .4rem;
+            background: var(--qq-surface);
+            color: var(--qq-text);
+            font-variant-numeric: tabular-nums;
+            text-align: right;
+
+            &:focus-visible {
+                border-color: var(--qq-accent);
+                outline: 2px solid transparent;
+                box-shadow: 0 0 0 3px rgba(var(--primary-rgb), .2);
+            }
+        }
+
+        .btn { min-width: 2.7rem; height: 2.35rem; padding: .25rem .45rem; }
+    }
+
+    .o_qq_summary_lots {
+        align-items: flex-start;
+
+        strong {
+            display: flex;
+            flex-direction: column;
+            gap: .2rem;
+        }
+
+        small { color: var(--qq-emphasis); font-size: .75rem; }
+    }
+
+    @media (max-width: 430px) {
+        .o_qq_lot_row { grid-template-columns: minmax(0, 1fr) 7.8rem; }
+        .o_qq_lot_free { display: none; }
+    }
+}

@@ -31,3 +31,5 @@ from . import metal_landed_cost_report
 from . import metal_shipping_print
 from . import metal_trade_links
 from . import metal_quick_quote
+from . import metal_lot_sales_report
+from . import metal_origin_links

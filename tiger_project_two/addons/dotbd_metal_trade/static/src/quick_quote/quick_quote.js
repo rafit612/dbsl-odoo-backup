@@ -6,6 +6,7 @@ import { _t } from "@web/core/l10n/translation";
 const EMPTY_LINE = () => ({
     product: null,
     location: null,
+    lotChoice: [],
     countQty: "",
     formId: false,
     qty: "",
@@ -35,6 +36,7 @@ export class QuickQuote extends Component {
             items: [],
             itemTerm: "",
             locations: [],
+            lots: [],
             hasMore: false,
             inStockOnly: true,
             panel: "customer",
@@ -227,6 +229,7 @@ export class QuickQuote extends Component {
             if (this.alive && serial === this.serial.locations) {
                 this.state.edit.product = {...item, ...data.product, forms: data.forms || []};
                 this.state.locations = data.locations;
+                this.state.lots = (data.lots || []).map((lot) => ({...lot, qty: ""}));
                 this.state.edit.formId = data.forms?.length ? data.forms[0].id : false;
             }
         } catch (error) {
@@ -242,6 +245,9 @@ export class QuickQuote extends Component {
     }
 
     chooseLocation(location) {
+        if (this.chosenLots.length) {
+            this.clearLotChoice();
+        }
         this.state.edit.location = location || null;
         // the form most stocked at that location, else the product's first form
         if (location?.count_uom_id) {
@@ -256,7 +262,101 @@ export class QuickQuote extends Component {
     showLocations() {
         this.state.panel = "locations";
         this.state.activeField = "location";
-        this.state.highlighted = 0;
+        const selected = this.state.locations.findIndex((location) => location.id === this.state.edit.location?.id);
+        this.state.highlighted = selected >= 0 ? selected : 0;
+    }
+
+    onLotInput(lot, ev) {
+        lot.qty = ev.target.value;
+        this.state.errors.editing = "";
+    }
+
+    setLotAll(lot, ev) {
+        lot.qty = this.inputNumber(lot.free);
+        ev.currentTarget.previousElementSibling?.focus();
+    }
+
+    onLotKeydown(ev) {
+        if (ev.key === "Enter") {
+            ev.preventDefault();
+            ev.stopPropagation();
+            if (this.hasLotSelection) {
+                this.useChosenLots();
+            }
+        } else if (ev.key === "Tab") {
+            const inputs = [...ev.currentTarget.closest(".o_qq_lots").querySelectorAll(".o_qq_lot_qty")];
+            if (inputs.length < 2) {
+                return;
+            }
+            const index = inputs.indexOf(ev.currentTarget);
+            const next = (index + (ev.shiftKey ? -1 : 1) + inputs.length) % inputs.length;
+            ev.preventDefault();
+            inputs[next]?.focus();
+            inputs[next]?.select();
+        } else if (ev.key === "Escape") {
+            ev.preventDefault();
+            ev.stopPropagation();
+            const locationIndex = this.state.locations.findIndex(
+                (location) => location.id === ev.currentTarget.closest(".o_qq_lot_row")?.dataset.locationId * 1
+            );
+            this.state.highlighted = locationIndex >= 0 ? locationIndex : 0;
+            this.state.activeField = "location";
+            const rows = ev.currentTarget.closest(".o_qq_panel_rows").querySelectorAll(".o_qq_location_row");
+            (rows[this.state.highlighted] || ev.currentTarget.closest(".o_qq_panel_rows").querySelector(".o_qq_no_location"))?.focus();
+        } else if (ev.key === "ArrowUp" || ev.key === "ArrowDown") {
+            ev.stopPropagation();
+        }
+    }
+
+    useChosenLots() {
+        const lotChoice = this.state.lots
+            .map((lot) => {
+                const {qty, ...lotData} = lot;
+                return {lot: lotData, qty: this.number(qty)};
+            })
+            .filter((choice) => Number.isFinite(choice.qty) && choice.qty > 0);
+        if (!lotChoice.length) {
+            return;
+        }
+        const locationIds = new Set(lotChoice.map((choice) => choice.lot.location_id));
+        this.state.edit.lotChoice = lotChoice;
+        this.state.edit.qty = this.inputNumber(lotChoice.reduce((sum, choice) => sum + choice.qty, 0));
+        if (locationIds.size === 1) {
+            const locationId = lotChoice[0].lot.location_id;
+            this.state.edit.location = this.locationForLots(locationId, lotChoice);
+            if (this.state.edit.location.count_uom_id) {
+                this.state.edit.formId = this.state.edit.location.count_uom_id;
+            }
+        } else {
+            this.state.edit.location = null;
+        }
+        this.state.panel = "summary";
+        this.state.activeField = "count";
+        this.state.errors.editing = "";
+        this.focus("count");
+    }
+
+    clearLotChoice() {
+        this.state.edit.lotChoice = [];
+        for (const lot of this.state.lots) {
+            lot.qty = "";
+        }
+    }
+
+    locationForLots(locationId, choices) {
+        const known = this.state.locations.find((location) => location.id === locationId);
+        if (known) {
+            return {...known};
+        }
+        const first = choices[0].lot;
+        const free = choices.reduce((sum, choice) => sum + choice.lot.free, 0);
+        return {
+            id: locationId,
+            name: first.location,
+            warehouse: first.warehouse,
+            free,
+            free_text: this.formatNumber(free),
+        };
     }
 
     onEditInput(field, ev) {
@@ -411,20 +511,50 @@ export class QuickQuote extends Component {
             this.focus("count");
             return;
         }
-        const location = this.state.edit.location;
-        this.state.lines.push({
-            key: `${Date.now()}-${this.state.lines.length}`,
-            product: {...this.state.edit.product},
-            location: location ? {...location} : null,
-            countQty,
-            formId: countQty !== null ? this.state.edit.formId : false,
-            formName: countQty !== null ? this.formName(this.state.edit.formId) : "",
+        const lotChoice = this.state.edit.lotChoice || [];
+        const groups = lotChoice.length ? this.groupLotsByLocation(lotChoice) : [{
+            location: this.state.edit.location ? {...this.state.edit.location} : null,
+            lots: null,
             qty,
-            rate,
-            amount: qty * rate,
-        });
+        }];
+        const lotTotal = lotChoice.reduce((sum, choice) => sum + choice.qty, 0);
+        const baseKey = `${Date.now()}-${this.state.lines.length}`;
+        for (const [index, group] of groups.entries()) {
+            const lineQty = groups.length === 1 ? qty : group.qty;
+            const lineCount = countQty === null || !lotChoice.length
+                ? null
+                : Math.round(countQty * (group.qty / lotTotal) * 100) / 100;
+            this.state.lines.push({
+                key: `${baseKey}-${index}`,
+                product: {...this.state.edit.product},
+                location: group.location,
+                lots: group.lots,
+                countQty: lotChoice.length ? lineCount : countQty,
+                formId: countQty !== null ? this.state.edit.formId : false,
+                formName: countQty !== null ? this.formName(this.state.edit.formId) : "",
+                qty: lineQty,
+                rate,
+                amount: lineQty * rate,
+            });
+        }
         this.state.errors.lines = "";
         this.clearEditing();
+    }
+
+    groupLotsByLocation(lotChoice) {
+        const grouped = new Map();
+        for (const choice of lotChoice) {
+            const locationId = choice.lot.location_id;
+            if (!grouped.has(locationId)) {
+                grouped.set(locationId, []);
+            }
+            grouped.get(locationId).push({lot: {...choice.lot}, qty: choice.qty});
+        }
+        return [...grouped.entries()].map(([locationId, lots]) => ({
+            location: this.locationForLots(locationId, lots),
+            lots,
+            qty: lots.reduce((sum, choice) => sum + choice.qty, 0),
+        }));
     }
 
     async editPreviousLine() {
@@ -435,6 +565,7 @@ export class QuickQuote extends Component {
         this.state.edit = {
             product: {...line.product},
             location: line.location ? {...line.location} : null,
+            lotChoice: line.lots ? line.lots.map((choice) => ({lot: {...choice.lot}, qty: choice.qty})) : [],
             countQty: line.countQty === null ? "" : this.inputNumber(line.countQty),
             formId: line.formId || false,
             qty: this.inputNumber(line.qty),
@@ -448,6 +579,16 @@ export class QuickQuote extends Component {
             const data = await this.rpc("item_locations", [line.product.id]);
             if (this.alive && serial === this.serial.locations) {
                 this.state.locations = data.locations;
+                const chosen = new Map((line.lots || []).map((choice) => [
+                    `${choice.lot.id}-${choice.lot.location_id}`,
+                    choice.qty,
+                ]));
+                this.state.lots = (data.lots || []).map((lot) => ({
+                    ...lot,
+                    qty: chosen.has(`${lot.id}-${lot.location_id}`)
+                        ? this.inputNumber(chosen.get(`${lot.id}-${lot.location_id}`))
+                        : "",
+                }));
             }
         } catch (error) {
             this.showError(error, _t("Unable to refresh item locations."));
@@ -466,6 +607,7 @@ export class QuickQuote extends Component {
         this.state.edit = EMPTY_LINE();
         this.state.itemTerm = "";
         this.state.locations = [];
+        this.state.lots = [];
         this.state.panel = "items";
         this.state.activeField = "item";
         this.state.highlighted = 0;
@@ -485,6 +627,7 @@ export class QuickQuote extends Component {
         this.state.customers = [];
         this.state.items = [];
         this.state.locations = [];
+        this.state.lots = [];
         this.state.itemTerm = "";
         this.state.edit = EMPTY_LINE();
         this.state.lines = [];
@@ -587,6 +730,7 @@ export class QuickQuote extends Component {
                 price: line.rate,
                 count_qty: line.countQty === null ? false : line.countQty,
                 count_uom_id: line.countQty === null ? false : line.formId || false,
+                lots: line.lots ? line.lots.map((choice) => ({lot_id: choice.lot.id, qty: choice.qty})) : [],
             }));
             const result = await this.rpc("create_quotation", [
                 this.state.customer.id,
@@ -722,8 +866,73 @@ export class QuickQuote extends Component {
         return line.location?.name || _t("Warehouse decides");
     }
 
+    lotQtyLabel(lot) {
+        return _t("kg from %s", lot.name);
+    }
+
+    isLotLocationActive(lot) {
+        return this.state.locations[this.state.highlighted]?.id === lot.location_id;
+    }
+
+    get chosenLots() {
+        return this.state.edit.lotChoice || [];
+    }
+
+    get hasLotSelection() {
+        return this.state.lots.some((lot) => {
+            const qty = this.number(lot.qty);
+            return Number.isFinite(qty) && qty > 0;
+        });
+    }
+
+    get pendingLotQty() {
+        return this.state.lots.reduce((sum, lot) => {
+            const qty = this.number(lot.qty);
+            return sum + (Number.isFinite(qty) && qty > 0 ? qty : 0);
+        }, 0);
+    }
+
+    get pendingLotCount() {
+        return this.state.lots.filter((lot) => {
+            const qty = this.number(lot.qty);
+            return Number.isFinite(qty) && qty > 0;
+        }).length;
+    }
+
+    get lotChoiceTotal() {
+        return this.chosenLots.reduce((sum, choice) => sum + choice.qty, 0);
+    }
+
+    get lotChoiceLocationCount() {
+        return new Set(this.chosenLots.map((choice) => choice.lot.location_id)).size;
+    }
+
+    get lotChoiceLabel() {
+        return _t("%s coils · %s kg", this.chosenLots.length, this.formatNumber(this.lotChoiceTotal));
+    }
+
+    get lotChoicePlaceLabel() {
+        return this.lotChoiceLocationCount > 1
+            ? _t("%s coils in %s places", this.chosenLots.length, this.lotChoiceLocationCount)
+            : this.state.edit.location?.name || _t("Warehouse decides");
+    }
+
+    get lotQtyMismatch() {
+        const qty = this.number(this.state.edit.qty);
+        return Boolean(this.chosenLots.length && Number.isFinite(qty) && qty > 0 &&
+            Math.abs(qty - this.lotChoiceTotal) > 0.000001);
+    }
+
+    get lotCoverageText() {
+        return _t(
+            "Coils cover %s of %s kg",
+            this.formatNumber(this.lotChoiceTotal),
+            this.formatNumber(this.number(this.state.edit.qty))
+        );
+    }
+
     get selectedLocationLabel() {
-        return this.state.edit.location?.name || _t("Warehouse decides");
+        return this.chosenLots.length ? this.lotChoicePlaceLabel : this.state.edit.location?.name || _t("Warehouse decides");
     }
 
     get selectedFreeText() {

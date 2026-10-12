@@ -15,6 +15,7 @@ class MetalTradeLinks(models.AbstractModel):
     mt_link_move_count = fields.Integer('Linked Stock Moves', compute='_compute_mt_links')
     mt_link_valuation_count = fields.Integer('Linked Valuations', compute='_compute_mt_links')
     mt_link_sale_count = fields.Integer('Linked Sales', compute='_compute_mt_links')
+    mt_link_sold_kg = fields.Float('Linked Sold Weight', digits='Product Unit', compute='_compute_mt_links')
     mt_link_purchase_count = fields.Integer('Linked Purchases', compute='_compute_mt_links')
     mt_link_bill_count = fields.Integer('Linked Bills', compute='_compute_mt_links')
     mt_link_landed_count = fields.Integer('Linked Landed Costs', compute='_compute_mt_links')
@@ -79,6 +80,9 @@ class MetalTradeLinks(models.AbstractModel):
             record.mt_link_move_count = len(record._mt_link_move_lines() | moves.move_line_ids)
             record.mt_link_valuation_count = len(moves.filtered(lambda m: m.is_in or m.is_out))
             record.mt_link_sale_count = len(record._mt_link_sales())
+            [(sold,)] = self.env['metal.lot.sales.report'].sudo()._read_group(
+                record._mt_link_sold_domain(), [], ['qty:sum']) if record.id else [(0.0,)]
+            record.mt_link_sold_kg = sold or 0.0
             record.mt_link_purchase_count = len(record._mt_link_purchases())
             record.mt_link_bill_count = len(record._mt_link_bills())
             record.mt_link_landed_count = len(record._mt_link_landed())
@@ -138,6 +142,26 @@ class MetalTradeLinks(models.AbstractModel):
         action.update({'domain': [('product_id', 'in', products.ids)], 'context': {'create': False},
                        'name': self.env._('Unit Cost History')})
         return action
+
+    def _mt_link_sold_domain(self):
+        """The rows of Sales per Coil that belong to this record (its own lot field on the report)."""
+        field = {'metal.lc': 'lc_id', 'metal.lc.shipment': 'shipment_id', 'metal.packing.list': 'packing_id'}[self._name]
+        return [(field, 'in', self.ids)]
+
+    def action_mt_link_sold(self):
+        """Which coils of this record were sold: kg, cost, sales and margin."""
+        self.ensure_one()
+        action = self.env['ir.actions.act_window']._for_xml_id('dotbd_metal_trade.action_metal_lot_sales_report')
+        action.update({'domain': self._mt_link_sold_domain(), 'context': {'search_default_group_lot': 1},
+                       'name': self.env._('Sold Coils of %s', self.display_name)})
+        return action
+
+    def action_mt_print_sold(self):
+        self.ensure_one()
+        rows = self.env['metal.lot.sales.report'].search(self._mt_link_sold_domain())
+        if not rows:
+            raise UserError(self.env._('No coil of %s has been sold yet.', self.display_name))
+        return self.env.ref('dotbd_metal_trade.action_report_metal_lot_sales').report_action(rows)
 
     def action_mt_link_sales(self):
         return self._mt_link_window('sale.action_orders', self._mt_link_sales())
