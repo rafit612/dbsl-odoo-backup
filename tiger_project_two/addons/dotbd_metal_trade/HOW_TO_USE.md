@@ -1157,3 +1157,20 @@ get a table, product first: product, lot, quantity (kg and form, e.g. 2 Piece), 
 shipping list and shipment. Administrators also have smart buttons on the sales order and the delivery: **Lots**,
 **Letters of Credit**, **Shipments**, **Shipping Lists**, **Purchases**.
 
+## Part 30 — Quick Invoice (salespeople take payments)
+
+**Metal Trade → Sales → Quick Invoice** (also **Sales → Orders → Quick Invoice**), the same keyboard-friendly look as
+Quick Quotation. Access: **Settings → Users → Metal Trade → Quick Invoice**.
+
+1. **Find the customer** by name, mobile, a sales order number or an invoice number. With nothing typed, the customers
+   with the biggest due are listed.
+2. The screen shows **Total Due**, **Overdue** and **Advance**, the **open invoices** (with their sales orders and
+   products, overdue in red, a print button each) and the **orders delivered but not invoiced**.
+3. **Invoice on: Delivered** (default) or **Ordered**, then **Invoice** on an order: the invoice for what was delivered
+   and not invoiced yet is made and posted. **New Invoice** opens Odoo's own invoice form for a manual one.
+4. **Take a payment**: type the amount received, choose where the money goes (cash or bank), press **Take Payment**
+   (**Ctrl+Enter**). The window **How is this payment shared?** fills the open invoices oldest first; change any amount
+   if the customer says so; what is not shared stays as the customer's **advance**. **Confirm Payment**.
+   Example: four invoices of 5,000 (20,000 due), the customer pays 15,000 → 5,000 / 5,000 / 5,000 / 0, or any split.
+5. After paying: **Print Receipt**, **Print Due Statement** (open invoices, totals and last payments, as a PDF).
+

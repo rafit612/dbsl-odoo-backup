@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_metal_due_statement" model="ir.actions.report">
+        <field name="name">Customer Due Statement</field>
+        <field name="model">res.partner</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dotbd_metal_trade.report_metal_due_statement</field>
+        <field name="report_file">dotbd_metal_trade.report_metal_due_statement</field>
+        <field name="print_report_name">'Due Statement - %s' % object.name</field>
+        <field name="binding_model_id" ref="base.model_res_partner"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_metal_due_statement">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="partner">
+                <t t-call="web.external_layout">
+                    <t t-set="data" t-value="partner.env['metal.quick.invoice'].sudo()._statement_data(partner)"/>
+                    <div class="page" style="font-size:11px;">
+                        <h2 class="text-center" style="font-size:19px; font-weight:bold;">CUSTOMER DUE STATEMENT</h2>
+                        <table class="table table-sm table-borderless mb-2">
+                            <tr>
+                                <td style="width:60%;"><strong>CUSTOMER:</strong> <span t-out="data['partner']['name']"/><br/>
+                                    <span t-if="data['partner']['phone']"><strong>PHONE:</strong> <span t-out="data['partner']['phone']"/></span></td>
+                                <td class="text-end"><strong>DATE:</strong> <span t-out="data['today']"/></td>
+                            </tr>
+                        </table>
+                        <table class="table table-sm table-bordered mb-3" style="width:60%;">
+                            <tr><td><strong>TOTAL DUE</strong></td><td class="text-end"><strong t-out="data['due_text']"/></td></tr>
+                            <tr><td>OVERDUE</td><td class="text-end" style="color:#c00;"><span t-out="data['overdue_text']"/></td></tr>
+                            <tr><td>ADVANCE (UNUSED PAYMENTS)</td><td class="text-end"><span t-out="data['advance_text']"/></td></tr>
+                        </table>
+                        <h4 style="font-size:13px; font-weight:bold;">OPEN INVOICES</h4>
+                        <table class="table table-sm table-bordered">
+                            <thead style="background-color:#eeeeee; font-weight:bold;">
+                                <tr><th>INVOICE</th><th>DATE</th><th>DUE DATE</th><th>SALES ORDER</th><th>PRODUCTS</th>
+                                    <th class="text-end">TOTAL</th><th class="text-end">STILL DUE</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="data['invoices']" t-as="inv" t-att-style="'color:#c00;' if inv['overdue'] else None">
+                                    <td><span t-out="inv['name']"/></td>
+                                    <td><span t-out="inv['date']"/></td>
+                                    <td><span t-out="inv['due_date']"/></td>
+                                    <td><span t-out="inv['orders']"/></td>
+                                    <td><span t-out="inv['products']"/></td>
+                                    <td class="text-end"><span t-out="inv['total_text']"/></td>
+                                    <td class="text-end"><strong t-out="inv['residual_text']"/></td>
+                                </tr>
+                                <tr t-if="not data['invoices']"><td colspan="7" class="text-center">Nothing due.</td></tr>
+                            </tbody>
+                        </table>
+                        <t t-if="data['payments']">
+                            <h4 style="font-size:13px; font-weight:bold;">LAST PAYMENTS</h4>
+                            <table class="table table-sm table-bordered" style="width:70%;">
+                                <thead style="background-color:#eeeeee; font-weight:bold;">
+                                    <tr><th>PAYMENT</th><th>DATE</th><th>PAID TO</th><th class="text-end">AMOUNT</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="data['payments']" t-as="pay">
+                                        <td><span t-out="pay['name']"/></td><td><span t-out="pay['date']"/></td>
+                                        <td><span t-out="pay['journal']"/></td><td class="text-end"><span t-out="pay['amount_text']"/></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </t>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

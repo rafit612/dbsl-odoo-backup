@@ -1,0 +1,241 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="dotbd_metal_trade.QuickInvoice">
+        <div class="o_action o_metal_quick_invoice" t-on-keydown="onRootKeydown">
+            <t t-if="state.loading">
+                <div class="o_qi_loading">Loading Quick Invoice…</div>
+            </t>
+            <t t-elif="state.boot">
+                <header class="o_qi_topbar">
+                    <div class="o_qi_heading">
+                        <h2>Quick Invoice</h2>
+                        <div class="o_qi_meta">
+                            <span t-esc="state.boot.company"/>
+                            <span aria-hidden="true">·</span>
+                            <span t-esc="state.boot.today"/>
+                        </div>
+                        <ol class="o_qi_steps" aria-label="Invoice steps">
+                            <li t-att-class="!state.customer ? 'is-current' : 'is-done'"><span>1</span> Customer</li>
+                            <li t-att-class="state.customer and !state.allocation and !state.paymentResult ? 'is-current' : (state.allocation or state.paymentResult ? 'is-done' : '')"><span>2</span> Invoice or payment</li>
+                            <li t-att-class="state.allocation ? 'is-current' : (state.paymentResult ? 'is-done' : '')"><span>3</span> Share payment</li>
+                            <li t-att-class="state.paymentResult ? 'is-current' : ''"><span>4</span> Done</li>
+                        </ol>
+                    </div>
+                    <div class="o_qi_top_actions">
+                        <button t-if="state.customer" type="button" class="btn btn-outline-secondary" t-on-click="changeCustomer">
+                            <span>Change Customer</span><small>Esc</small>
+                        </button>
+                        <button t-if="state.customer" type="button" class="btn btn-outline-secondary"
+                                t-on-click="() => this.documentAction('print_statement', state.customer.id)">
+                            <span>Print Statement</span><small>Current due</small>
+                        </button>
+                        <button t-if="state.customer" type="button" class="btn btn-primary"
+                                t-on-click="() => this.documentAction('new_invoice', state.customer.id)">
+                            <span>New Invoice</span><small>Manual entry</small>
+                        </button>
+                    </div>
+                </header>
+
+                <div t-if="state.invoiceResult" class="o_qi_success" role="status">
+                    <div><strong>Invoice <t t-esc="state.invoiceResult.name"/> posted for <t t-esc="state.invoiceResult.amount_text"/>.</strong></div>
+                    <div class="o_qi_success_actions">
+                        <button type="button" class="btn btn-sm btn-outline-success"
+                                t-on-click="() => this.documentAction('print_invoice', state.invoiceResult.id)">
+                            <i class="fa fa-print"/> Print
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" t-on-click="() => state.invoiceResult = null">Dismiss</button>
+                    </div>
+                </div>
+
+                <div t-if="state.paymentResult" class="o_qi_success" role="status">
+                    <div>
+                        <strong>Payment of <t t-esc="state.paymentResult.paid_text"/> taken:</strong>
+                        <span><t t-esc="state.paymentResult.allocated_text"/> on invoices, <t t-esc="state.paymentResult.advance_text"/> as advance. Still due: <strong t-esc="state.paymentResult.due_text"/></span>
+                    </div>
+                    <div class="o_qi_success_actions">
+                        <button type="button" class="btn btn-sm btn-outline-success"
+                                t-on-click="() => this.documentAction('print_receipt', state.paymentResult.payment_ids)">
+                            <i class="fa fa-print"/> Print Receipt
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary"
+                                t-on-click="() => this.documentAction('print_statement', state.customer.id)">Print Due Statement</button>
+                        <button type="button" class="btn btn-sm btn-success" t-on-click="newPayment">New payment</button>
+                    </div>
+                </div>
+
+                <div t-if="state.allocation" class="o_qi_alloc_backdrop">
+                    <div class="o_qi_alloc" t-ref="allocation" role="dialog" aria-modal="true" aria-label="How is this payment shared?">
+                        <h3>How is this payment shared?</h3>
+                        <p>Check the amount applied to each invoice. Anything left stays as customer advance.</p>
+                        <div class="o_qi_alloc_table_wrap">
+                            <table class="o_qi_alloc_table">
+                                <thead><tr><th>Invoice</th><th class="o_qi_numeric">Still due</th><th class="o_qi_numeric">Pay now</th></tr></thead>
+                                <tbody>
+                                    <tr t-foreach="state.allocation.rows" t-as="row" t-key="row.invoice_id">
+                                        <td><strong t-esc="row.name"/></td>
+                                        <td class="o_qi_numeric" t-esc="formatMoney(row.residual)"/>
+                                        <td class="o_qi_numeric">
+                                            <input type="number" min="0" step="any" t-att-max="row.residual"
+                                                   t-att-aria-label="allocationAria(row)" t-att-value="row.amountInput"
+                                                   t-on-input="(ev) => this.onAllocationInput(row, ev)"/>
+                                        </td>
+                                    </tr>
+                                    <tr t-if="!state.allocation.rows.length" class="o_qi_alloc_empty"><td colspan="3">No open invoices. The full payment will stay as advance.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="o_qi_alloc_total" t-att-class="allocationOver ? 'is-over' : ''">
+                            Shared <strong t-esc="formatMoney(allocationShared)"/> of <strong t-esc="formatMoney(state.allocation.amount)"/>
+                            — <strong t-esc="formatMoney(allocationAdvance)"/> stays as advance
+                            <small t-if="allocationOver">Shared amount cannot be more than the payment.</small>
+                        </div>
+                        <div class="o_qi_alloc_actions">
+                            <button type="button" class="btn btn-light" t-on-click="closeAllocation" t-att-disabled="state.paying">Back <small>Esc</small></button>
+                            <button type="button" class="btn btn-outline-secondary" t-on-click="oldestFirst" t-att-disabled="state.proposing or state.paying">Oldest first</button>
+                            <button type="button" class="btn btn-primary o_qi_confirm" t-on-click="confirmPayment"
+                                    t-att-disabled="allocationOver or state.paying">
+                                <t t-if="state.paying">Taking payment…</t><t t-else="">Confirm Payment</t> <small>Enter</small>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="o_qi_body">
+                    <main class="o_qi_main">
+                        <section class="o_qi_customer">
+                            <label class="o_qi_label" for="qi_customer">Customer</label>
+                            <div t-if="state.customer" class="o_qi_customer_chip">
+                                <div><strong t-esc="state.customer.name"/><span t-if="state.customer.phone" t-esc="state.customer.phone"/></div>
+                                <button type="button" title="Change customer" aria-label="Change customer" t-on-click="changeCustomer">×</button>
+                            </div>
+                            <input t-else="" id="qi_customer" t-ref="customer" class="form-control o_qi_large_input" type="text"
+                                   autocomplete="off" autofocus="autofocus" placeholder="Customer name, mobile, order or invoice number"
+                                   t-att-value="state.customerTerm" t-on-input="onCustomerInput" t-on-focus="onCustomerFocus"/>
+                        </section>
+
+                        <t t-if="state.customer">
+                            <section t-if="state.overview" class="o_qi_account_summary">
+                                <div class="o_qi_kpis">
+                                    <article class="o_qi_kpi o_qi_kpi_due"><span>Total Due</span><strong t-esc="state.overview.due_text"/></article>
+                                    <article class="o_qi_kpi o_qi_kpi_overdue"><span>Overdue</span><strong t-esc="state.overview.overdue_text"/></article>
+                                    <article class="o_qi_kpi o_qi_kpi_advance"><span>Advance</span><strong t-esc="state.overview.advance_text"/></article>
+                                </div>
+                                <div class="o_qi_customer_actions">
+                                    <button type="button" class="btn btn-outline-secondary"
+                                            t-on-click="() => this.documentAction('print_statement', state.customer.id)"><i class="fa fa-print"/> Print Due Statement</button>
+                                    <button type="button" class="btn btn-primary"
+                                            t-on-click="() => this.documentAction('new_invoice', state.customer.id)"><i class="fa fa-file-text-o"/> New Invoice</button>
+                                </div>
+                            </section>
+
+                            <div t-if="state.overviewLoading" class="o_qi_section_loading">Loading customer account…</div>
+                            <t t-elif="state.overview">
+                                <section class="o_qi_section">
+                                    <div class="o_qi_section_head"><div><h3>Open invoices</h3><span>What the customer still owes</span></div><strong t-esc="state.overview.invoices.length"/></div>
+                                    <div class="o_qi_table_wrap">
+                                        <table class="o_qi_table o_qi_invoice_table">
+                                            <thead><tr><th>Invoice no.</th><th>Date</th><th>Due date</th><th>Sales order(s)</th><th>Products</th><th class="o_qi_numeric">Total</th><th class="o_qi_numeric">Still due</th><th><span class="visually-hidden">Print</span></th></tr></thead>
+                                            <tbody>
+                                                <tr t-foreach="state.overview.invoices" t-as="invoice" t-key="invoice.id" class="o_qi_invoice_row">
+                                                    <td><button type="button" class="o_qi_link" t-on-click="() => this.documentAction('open_invoice', invoice.id)" t-esc="invoice.name"/></td>
+                                                    <td t-esc="invoice.date"/>
+                                                    <td t-att-class="invoice.overdue ? 'o_qi_overdue' : ''"><span t-esc="invoice.due_date"/><small t-if="invoice.overdue" class="o_qi_badge">overdue</small></td>
+                                                    <td t-esc="invoice.orders or '—'"/>
+                                                    <td class="o_qi_products" t-att-title="invoice.products" t-esc="invoice.products or '—'"/>
+                                                    <td class="o_qi_numeric" t-esc="invoice.total_text"/>
+                                                    <td class="o_qi_numeric o_qi_still_due" t-esc="invoice.residual_text"/>
+                                                    <td><button type="button" class="o_qi_icon_btn" title="Print invoice" aria-label="Print invoice" t-on-click="() => this.documentAction('print_invoice', invoice.id)"><i class="fa fa-print"/></button></td>
+                                                </tr>
+                                                <tr t-if="!state.overview.invoices.length" class="o_qi_empty"><td colspan="8">No open invoices for this customer.</td></tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </section>
+
+                                <section class="o_qi_section o_qi_orders">
+                                    <div class="o_qi_section_head">
+                                        <div><h3>Delivered, not invoiced</h3><span>Confirmed sales orders ready to invoice</span></div>
+                                        <div class="o_qi_basis_toggle" role="group" aria-label="Invoice on">
+                                            <span>Invoice on:</span>
+                                            <button type="button" t-att-class="state.basis === 'delivered' ? 'is-active' : ''" t-on-click="() => this.setBasis('delivered')">Delivered</button>
+                                            <button type="button" t-att-class="state.basis === 'ordered' ? 'is-active' : ''" t-on-click="() => this.setBasis('ordered')">Ordered</button>
+                                        </div>
+                                    </div>
+                                    <div class="o_qi_table_wrap">
+                                        <table class="o_qi_table o_qi_order_table">
+                                            <thead><tr><th>Order</th><th>Date</th><th>Products</th><th class="o_qi_numeric">Amount</th><th></th></tr></thead>
+                                            <tbody>
+                                                <tr t-foreach="state.overview.to_invoice" t-as="order" t-key="order.id" class="o_qi_order_row">
+                                                    <td><button type="button" class="o_qi_link" t-on-click="() => this.documentAction('open_order', order.id)" t-esc="order.name"/></td>
+                                                    <td t-esc="order.date"/>
+                                                    <td class="o_qi_products" t-att-title="order.products" t-esc="order.products"/>
+                                                    <td class="o_qi_numeric o_qi_order_amount" t-esc="orderAmount(order)"/>
+                                                    <td><button t-if="canInvoice(order)" type="button" class="btn btn-sm btn-primary o_qi_invoice_btn" t-on-click="() => this.createInvoice(order)" t-att-disabled="state.creatingInvoice">
+                                                        <t t-if="state.creatingInvoice === order.id">Posting…</t><t t-else="">Invoice</t>
+                                                    </button>
+                                                    <span t-else="" class="o_qi_nothing">Nothing delivered yet</span></td>
+                                                </tr>
+                                                <tr t-if="!state.overview.to_invoice.length" class="o_qi_empty"><td colspan="5">Nothing is waiting to be invoiced.</td></tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </section>
+                            </t>
+                        </t>
+                        <div t-else="" class="o_qi_welcome">
+                            <i class="fa fa-user-circle-o"/>
+                            <h3>Choose a customer to begin</h3>
+                            <p>Search by customer, mobile, sales order, or invoice number. Customers with the biggest dues appear first.</p>
+                        </div>
+                    </main>
+
+                    <aside class="o_qi_panel">
+                        <t t-if="!state.customer">
+                            <div class="o_qi_panel_header"><h3>Customers</h3><span t-esc="state.customers.length"/></div>
+                            <div class="o_qi_panel_rows">
+                                <button t-foreach="state.customers" t-as="customer" t-key="customer.id" type="button"
+                                        class="o_qi_customer_row" t-att-class="customer_index === state.highlighted ? 'is-highlighted' : ''"
+                                        t-on-mouseenter="() => state.highlighted = customer_index" t-on-click="() => this.chooseCustomer(customer)">
+                                    <span><strong t-esc="customer.name"/><small t-if="customer.phone" t-esc="customer.phone"/></span>
+                                    <span class="o_qi_customer_due" t-att-class="customer.overdue > 0 ? 'is-overdue' : ''"><small>Due</small><strong t-esc="customer.due_text or '—'"/></span>
+                                </button>
+                                <div t-if="state.searching" class="o_qi_panel_empty">Searching…</div>
+                                <div t-elif="!state.customers.length" class="o_qi_panel_empty">No customers found</div>
+                            </div>
+                            <div class="o_qi_keyboard_help"><span class="o_qi_hint_chip">↑ ↓ move</span><span class="o_qi_hint_chip">Enter choose</span></div>
+                        </t>
+                        <t t-else="">
+                            <div class="o_qi_panel_header"><h3>Take a payment</h3><span t-esc="state.customer.name"/></div>
+                            <div class="o_qi_payment_form">
+                                <label class="o_qi_amount_label"><span>Amount received</span>
+                                    <input t-ref="amount" type="number" min="0" step="any" aria-label="Amount received" placeholder="0.00"
+                                           t-att-value="state.payment.amount" t-on-input="(ev) => this.onPaymentField('amount', ev)"/>
+                                </label>
+                                <label><span>Paid to</span>
+                                    <select class="form-select" aria-label="Paid to" t-on-change="onJournalChange">
+                                        <option t-if="!state.boot.journals.length" value="">No cash or bank journal</option>
+                                        <option t-foreach="state.boot.journals" t-as="journal" t-key="journal.id" t-att-value="journal.id"
+                                                t-att-selected="journal.id === state.payment.journalId" t-esc="journal.name"/>
+                                    </select>
+                                </label>
+                                <label><span>Date</span><input type="date" t-att-value="state.payment.date" t-on-input="(ev) => this.onPaymentField('date', ev)"/></label>
+                                <label><span>Memo</span><input type="text" maxlength="200" placeholder="Optional reference" t-att-value="state.payment.memo" t-on-input="(ev) => this.onPaymentField('memo', ev)"/></label>
+                                <button type="button" class="btn btn-primary o_qi_pay_btn" t-on-click="takePayment" t-att-disabled="state.proposing or state.paying or !state.boot.journals.length">
+                                    <span><t t-if="state.proposing">Preparing…</t><t t-else="">Take Payment</t></span><small>Ctrl+Enter</small>
+                                </button>
+                            </div>
+                            <div t-if="state.overview" class="o_qi_recent">
+                                <h4>Recent payments</h4>
+                                <div t-foreach="state.overview.payments" t-as="payment" t-key="payment.id" class="o_qi_recent_row">
+                                    <span><strong t-esc="payment.amount_text"/><small><t t-esc="payment.date"/> · <t t-esc="payment.journal"/></small></span><small t-esc="payment.name"/>
+                                </div>
+                                <div t-if="!state.overview.payments.length" class="o_qi_panel_empty">No recent payments</div>
+                            </div>
+                            <div class="o_qi_keyboard_help"><span class="o_qi_hint_chip">Ctrl+Enter take payment</span><span class="o_qi_hint_chip">Esc change customer</span></div>
+                        </t>
+                    </aside>
+                </div>
+            </t>
+        </div>
+    </t>
+</templates>
