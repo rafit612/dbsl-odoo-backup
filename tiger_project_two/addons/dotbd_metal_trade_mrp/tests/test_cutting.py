@@ -12,7 +12,8 @@ class TestCuttingOnManufacturing(MetalTradeCommon):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        cls.setup = cls.env['metal.mrp.setup'].create({'hourly_cost': 600.0, 'install_shop_floor': False})
+        cls.setup = cls.env['metal.mrp.setup'].create({
+            'cost_machine': 400.0, 'cost_labour': 120.0, 'cost_electricity': 80.0, 'install_shop_floor': False})
         cls.setup.action_setup()
         cls.kind = cls.env['metal.cut.kind'].search([('name', '=', 'Mother Coil → Coils')])
         cls.leftover = cls.env['uom.uom'].search([('name', '=', 'Leftover Coil')])
@@ -47,12 +48,22 @@ class TestCuttingOnManufacturing(MetalTradeCommon):
         base = self.env.ref('base.group_user')
         for xmlid in ('mrp.group_mrp_routings', 'mrp.group_mrp_byproducts', 'mrp.group_unlocked_by_default'):
             self.assertIn(self.env.ref(xmlid), base.implied_ids, xmlid)
-        self.assertEqual(self.env['mrp.workcenter'].search_count([('code', 'in', ('SLIT', 'CTL', 'PACK'))]), 3)
-        self.assertEqual(self.env['mrp.workcenter'].search([('code', '=', 'SLIT')]).costs_hour, 600.0)
+        self.assertEqual(self.env['mrp.workcenter'].search_count([('code', 'in', ('WEIGH', 'SLIT', 'CTL', 'PACK'))]), 4)
+        slitting = self.env['mrp.workcenter'].search([('code', '=', 'SLIT')])
+        # the seven running costs are there, and their per-hour total is Odoo's own cost per hour
+        self.assertEqual(slitting.mt_cost_ids.mapped('name'),
+                         ['Labour', 'Machine', 'Electricity', 'Generator', 'Fuel', 'Water', 'Gas'])
+        self.assertEqual(slitting.costs_hour, 600.0)
         kinds = self.env['metal.cut.kind'].search([])
         self.assertEqual(len(kinds), 4)
+        self.assertEqual(self.kind.step_ids.mapped('name'),
+                         ['Weigh the mother coil', 'Slit into coils', 'Weigh the coils and the leftover'])
+        self.assertEqual(self.kind.step_ids.workcenter_id.mapped('code'), ['WEIGH', 'SLIT'])
+        crate = self.env['metal.cut.kind'].search([('name', '=', 'Pieces → Crate')])
+        self.assertEqual(crate.pieces_per_output, 12.0)
+        self.assertTrue(self.env['metal.cut.kind'].search([('name', '=', 'Mother Coil → Pieces')]).size_ids)
         self.assertEqual((self.kind.input_form_id, self.kind.output_form_id), (self.uom_mother, self.uom_coil))
-        for name in ('Leftover Coil', 'Length-wise Piece'):
+        for name in ('Leftover Coil', 'Crate'):
             self.assertTrue(self.env['uom.uom'].search([('name', '=', name)]), name)
         again = self.env['metal.mrp.setup'].create({'install_shop_floor': False})
         again.action_setup()
@@ -81,8 +92,8 @@ class TestCuttingOnManufacturing(MetalTradeCommon):
         self.assertAlmostEqual(abs(consumed.value), 570000.0, places=2)
         self.assertAlmostEqual(order.mt_unit_cost, 570000.0 / 1880.0, places=4)
         self.assertAlmostEqual(sum(order.move_finished_ids.mapped('value')), 570000.0, places=1)
-        self.assertEqual(order.workorder_ids.workcenter_id.code, 'SLIT')
-        self.assertEqual(order.workorder_ids.state, 'done')
+        self.assertEqual([w.workcenter_id.code for w in order.workorder_ids], ['WEIGH', 'SLIT', 'WEIGH'])
+        self.assertEqual(set(order.workorder_ids.mapped('state')), {'done'})
         self.assertTrue(order.message_ids.filtered(lambda m: 'Cutting recorded' in (m.body or '')))
 
     def test_the_floor_works_first_and_the_real_weights_come_after(self):
@@ -93,8 +104,8 @@ class TestCuttingOnManufacturing(MetalTradeCommon):
         self.assertEqual(order.state, 'confirmed')
         self.assertEqual(order.move_raw_ids.move_line_ids.lot_id, self.lot)
         self.assertEqual(order.mt_available_qty, 2000.0)  # its own reservation still counts as free for it
-        workorder = order.workorder_ids
-        self.assertEqual((workorder.workcenter_id.code, workorder.name), ('SLIT', 'Mother Coil → Coils'))
+        workorder = order.workorder_ids.filtered(lambda w: w.workcenter_id.code == 'SLIT')
+        self.assertEqual(workorder.name, 'Slit into coils')
         workorder.duration = 30.0
         order.mt_output_ids.write({'weight_qty': 1600.0, 'count_qty': 19})
         order.mt_output_ids = [Command.create({'product_id': self.piece.id, 'count_uom_id': self.uom_piece.id,
@@ -103,9 +114,12 @@ class TestCuttingOnManufacturing(MetalTradeCommon):
         self.assertEqual(order.state, 'done')
         self.assertEqual((self._kg(self.alu), self._kg(self.piece)), (2000.0 - 1650.0 + 1600.0, 50.0))
         self.assertEqual(self._counts().get('Coil'), 19.0)
-        # half an hour at 600 an hour joins the cost of the coil
+        # half an hour of the slitting line (600 an hour: machine 400, labour 120, electricity 80) joins the cost
         self.assertAlmostEqual(order.mt_time_value, 300.0, places=2)
         self.assertAlmostEqual(order.mt_unit_cost, (1650.0 * 300.0 + 300.0) / 1650.0, places=4)
+        for text in ('Machine', 'Labour', 'Electricity', 'Cost per kg'):
+            self.assertIn(text, order.mt_cost_breakdown)
+        self.assertNotIn('Generator', order.mt_cost_breakdown)  # nothing is charged for it
 
     def test_wastage_scrapped_or_kept_as_a_scrap_product(self):
         self._coil()
@@ -138,6 +152,50 @@ class TestCuttingOnManufacturing(MetalTradeCommon):
         self.assertEqual((order.mt_wastage_qty, order.mt_input_count), (10.0, 1.0))
         self.assertEqual(self._kg(self.alu), 990.0)
         self.assertEqual(self._counts(), {'Coil': 12.0})
+
+    def test_a_cost_per_kg_and_the_scale_weight(self):
+        """Gas counted per kg cut; the coil weight read on the crane scale is kept with the order."""
+        self._coil()
+        slitting = self.env['mrp.workcenter'].search([('code', '=', 'SLIT')])
+        slitting.mt_cost_ids.filtered(lambda c: c.name == 'Gas').write({'basis': 'kg', 'amount': 2.0})
+        self.assertEqual(slitting.costs_hour, 600.0)  # a per-kg line does not join the hourly cost
+        order = self._order([(self.alu, self.uom_coil, 10, 1000.0)], mt_input_scale_qty=1996.0)
+        self.assertEqual(order.mt_scale_difference, -4.0)
+        order.action_mt_cut_done()
+        self.assertAlmostEqual(order.mt_weight_value, 2000.0, places=2)
+        self.assertAlmostEqual(order.mt_unit_cost, (1000.0 * 300.0 + 2000.0) / 1000.0, places=4)
+        self.assertIn('Gas (per kg)', order.mt_cost_breakdown)
+        self.assertTrue(order.message_ids.filtered(lambda m: '1,996' in (m.body or '') or '1996' in (m.body or '')))
+
+    def test_pieces_go_into_crates_of_twelve_and_every_crate_is_weighed(self):
+        crate_kind = self.env['metal.cut.kind'].search([('name', '=', 'Pieces → Crate')])
+        crate = self.env.ref('dotbd_metal_trade.uom_crate')
+        self.lot = self._add_stock(self.alu, 500.0, self.stock, count=100, lot_name='LC-CUT-1', uom=self.uom_piece)
+        order = self.env['mrp.production'].create({
+            'mt_is_cutting': True, 'mt_cut_kind_id': crate_kind.id, 'mt_input_product_id': self.alu.id,
+            'mt_input_lot_id': self.lot.id, 'mt_input_location_id': self.stock.id,
+            # three crates, each with its own weight from the scale
+            'mt_output_ids': [Command.create({'product_id': self.alu.id, 'count_uom_id': crate.id, 'count_qty': 1,
+                                              'weight_qty': kg}) for kg in (60.5, 59.8, 60.1)]})
+        self.assertEqual(order.mt_input_form_id, self.uom_piece)
+        order.action_mt_cut_done()
+        self.assertEqual(order.mt_input_count, 36.0)  # 3 crates x 12 pieces
+        self.assertEqual(order.workorder_ids.mapped('name'), ['Pack the crates', 'Weigh the crates'])
+        counts = self._counts()
+        self.assertEqual((counts.get('Crate'), counts.get('Piece')), (3.0, 64.0))
+        self.assertAlmostEqual(self._kg(self.alu), 500.0, places=2)  # the same kilos, now partly in crates
+
+    def test_pieces_are_cut_to_a_standard_size(self):
+        pieces = self.env['metal.cut.kind'].search([('name', '=', 'Mother Coil → Pieces')])
+        self._coil()
+        size = pieces.size_ids[0]
+        order = self._order([(self.alu, self.uom_piece, 40, 800.0)])
+        order.mt_cut_kind_id = pieces
+        order.mt_output_ids.size_id = size
+        self.assertEqual(order.mt_output_ids.allowed_size_ids, pieces.size_ids)
+        order.action_mt_cut_done()
+        self.assertEqual(order.workorder_ids.mapped('name'), ['Weigh the mother coil', 'Cut the pieces'])
+        self.assertEqual((order.state, order.mt_output_ids.size_id), ('done', size))
 
     def test_the_form_is_filled_like_a_user_does(self):
         """Kind of cut, then the lot: the product, the forms and the store come by themselves."""

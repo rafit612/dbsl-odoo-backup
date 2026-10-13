@@ -10,18 +10,34 @@
                     <ul>
                         <li><b>Settings:</b> Work Orders, By-Products, Unlock Manufacturing Orders</li>
                         <li><b>Forms:</b> Mother Coil, Leftover Coil, Coil, Piece, Length-wise Piece, Crate</li>
-                        <li><b>Work centres:</b> Slitting Line, Cut-to-Length Line, Packing / Crating</li>
-                        <li><b>Kinds of cut:</b> Mother Coil → Coils · Coil → Pieces · Coil → Length-wise Pieces · Pieces → Crate</li>
+                        <li><b>Work centres:</b> Crane &amp; Weighing Scale, Slitting Line, Piece Cutting Machine, Packing / Crating —
+                            each with its running costs: labour, machine, electricity, generator, fuel, water, gas</li>
+                        <li><b>Kinds of cut, with their steps:</b>
+                            <ul>
+                                <li>Mother Coil → Pieces: weigh the coil · cut the pieces (standard sizes)</li>
+                                <li>Mother Coil → Coils: weigh the coil · slit · weigh the coils and the leftover</li>
+                                <li>Coil → Pieces: cut the pieces</li>
+                                <li>Pieces → Crate: pack 12 pieces per crate · weigh the crates</li>
+                            </ul></li>
+                        <li><b>Standard sizes</b> for the pieces (change them afterwards)</li>
                         <li><b>Access:</b> Manufacturing for the people who cut coils today</li>
                     </ul>
                     <group>
                         <group>
                             <field name="company_id" groups="base.group_multi_company"/>
-                            <field name="hourly_cost"/>
                             <field name="hide_factory"/>
                             <field name="shop_floor_available" invisible="1"/>
                             <field name="shop_floor_installed" invisible="1"/>
                             <field name="install_shop_floor" invisible="not shop_floor_available or shop_floor_installed"/>
+                        </group>
+                        <group string="What an hour costs (optional, change per work centre later)">
+                            <field name="cost_labour"/>
+                            <field name="cost_machine"/>
+                            <field name="cost_electricity"/>
+                            <field name="cost_generator"/>
+                            <field name="cost_fuel"/>
+                            <field name="cost_water"/>
+                            <field name="cost_gas"/>
                         </group>
                     </group>
                 </div>

@@ -1,6 +1,6 @@
 {
     'name': 'Metal Trade: Coil Cutting in Shop Floor',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.1.0',
     'summary': 'Cutting orders on the Shop Floor cards: the coil and its lot, what comes out, '
                'and one button to type the real coils, pieces and weights before closing the production',
     'description': """

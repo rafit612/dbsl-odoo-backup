@@ -19,6 +19,43 @@ class MetalCutKind(models.Model):
     output_form_id = fields.Many2one('uom.uom', 'Output Form', help="What comes out: offered on new output lines.")
     duration = fields.Float('Usual Duration (minutes)', help="Expected time of the work order.")
     note = fields.Char('What it is')
+    step_ids = fields.One2many('metal.cut.kind.step', 'kind_id', 'Steps', copy=True,
+                               help="The work orders of this cut, in order: weigh the coil on the crane scale, cut, "
+                                    "weigh what came out... Empty: one work order at the work centre above.")
+    size_ids = fields.Many2many('metal.cut.size', string='Standard Sizes',
+                                help="The lengths / sizes this cut is made in; offered on the output lines.")
+    pieces_per_output = fields.Float(
+        'Input Items per Output', digits='Product Unit',
+        help="How many input items go into one output, e.g. 12 pieces in a crate. "
+             "The number of input items used is then worked out from the outputs.")
+    weigh_input = fields.Boolean('The Coil is Weighed First',
+                                 help="The order asks for the weight read on the scale before the cut.")
+
+
+class MetalCutKindStep(models.Model):
+    """One step of a kind of cut: it becomes a work order at its work centre."""
+    _name = 'metal.cut.kind.step'
+    _description = 'Step of a Kind of Cut'
+    _order = 'sequence, id'
+
+    kind_id = fields.Many2one('metal.cut.kind', required=True, ondelete='cascade', index=True)
+    sequence = fields.Integer(default=10)
+    name = fields.Char('Step', required=True, translate=True)
+    workcenter_id = fields.Many2one('mrp.workcenter', 'Work Centre', required=True)
+    duration = fields.Float('Usual Duration (minutes)')
+
+
+class MetalCutSize(models.Model):
+    """A standard size pieces are cut to (2440 x 1220...)."""
+    _name = 'metal.cut.size'
+    _description = 'Standard Cutting Size'
+    _order = 'sequence, name'
+
+    name = fields.Char(required=True)
+    sequence = fields.Integer(default=10)
+    active = fields.Boolean(default=True)
+
+    _name_uniq = models.Constraint('unique(name)', 'This size already exists.')
 
 
 class MetalCutOutput(models.Model):
@@ -38,11 +75,20 @@ class MetalCutOutput(models.Model):
                                    precompute=True)
     uom_id = fields.Many2one(related='product_id.uom_id', string='Unit')
     count_qty = fields.Float('Coil/Piece Qty', digits='Product Unit')
-    weight_qty = fields.Float('Weight', digits='Product Unit')
+    size_id = fields.Many2one('metal.cut.size', 'Size', help="The standard length / size these pieces are cut to.")
+    allowed_size_ids = fields.Many2many('metal.cut.size', compute='_compute_allowed_size_ids', string='Sizes of this Cut')
+    weight_qty = fields.Float('Weight', digits='Product Unit', help="As read on the scale.")
     location_dest_id = fields.Many2one('stock.location', 'Put In', check_company=True,
                                        domain="[('usage', '=', 'internal')]",
                                        help="Empty: the store the input coil is in.")
     lot_id = fields.Many2one('stock.lot', 'Lot', readonly=True, copy=False)
+
+    @api.depends('production_id.mt_cut_kind_id')
+    def _compute_allowed_size_ids(self):
+        """The sizes of the kind of cut; every size when the kind names none."""
+        every = self.env['metal.cut.size'].search([])
+        for output in self:
+            output.allowed_size_ids = output.production_id.mt_cut_kind_id.size_ids or every
 
     @api.depends('product_id')
     def _compute_mt_allowed_count_uom_ids(self):

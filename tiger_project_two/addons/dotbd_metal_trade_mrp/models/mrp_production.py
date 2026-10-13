@@ -57,7 +57,16 @@ class MrpProduction(models.Model):
     mt_available_text = fields.Char('Coils / Pieces of this Lot', compute='_compute_mt_available')
     mt_remaining_qty = fields.Float('Left on the Coil', compute='_compute_mt_available', digits='Product Unit')
     mt_input_value = fields.Monetary('Input Cost', readonly=True, copy=False, currency_field='mt_currency_id')
-    mt_time_value = fields.Monetary('Machine Time Cost', readonly=True, copy=False, currency_field='mt_currency_id')
+    mt_time_value = fields.Monetary('Running Cost by Time', readonly=True, copy=False, currency_field='mt_currency_id',
+                                    help="Labour, machine, electricity, fuel... per hour the work orders ran.")
+    mt_weight_value = fields.Monetary('Running Cost by Weight', readonly=True, copy=False,
+                                      currency_field='mt_currency_id', help="Costs counted per kg cut.")
+    mt_cost_breakdown = fields.Html('Where the Cost Comes From', readonly=True, copy=False)
+    mt_weigh_input = fields.Boolean(related='mt_cut_kind_id.weigh_input')
+    mt_input_scale_qty = fields.Float('Coil Weight on the Scale', digits='Product Unit', copy=False,
+                                      help="What the crane scale showed before the cut.")
+    mt_scale_difference = fields.Float('Scale − Stock', compute='_compute_mt_scale_difference', digits='Product Unit',
+                                       help="Difference between the scale and what the stock says this lot weighs.")
     mt_scrap_value = fields.Monetary('Wastage Value', readonly=True, copy=False, currency_field='mt_currency_id')
     mt_unit_cost = fields.Float('Output Cost per Unit', digits=0, readonly=True, copy=False)
     mt_currency_id = fields.Many2one(related='company_id.currency_id', string='Company Currency')
@@ -169,6 +178,19 @@ class MrpProduction(models.Model):
             else:
                 used = order.mt_consumed_qty + (order.mt_wastage_qty if order.mt_wastage_mode == 'scrap' else 0.0)
                 order.mt_remaining_qty = 0.0 if order.mt_finish_input else order.mt_available_qty - used
+
+    @api.depends('mt_input_scale_qty', 'mt_available_qty')
+    def _compute_mt_scale_difference(self):
+        for order in self:
+            order.mt_scale_difference = order.mt_input_scale_qty - order.mt_available_qty \
+                if order.mt_input_scale_qty and order.state not in ('done', 'cancel') else 0.0
+
+    @api.onchange('mt_output_ids', 'mt_cut_kind_id')
+    def _onchange_mt_pieces_per_output(self):
+        """12 pieces in a crate: 5 crates use up 60 pieces."""
+        per_output = self.mt_cut_kind_id.pieces_per_output
+        if per_output:
+            self.mt_input_count = sum(self.mt_output_ids.mapped('count_qty')) * per_output
 
     @api.onchange('mt_input_lot_id')
     def _onchange_mt_input_lot_id(self):
@@ -318,10 +340,14 @@ class MrpProduction(models.Model):
             self.mt_input_product_id, self._mt_consume_qty(), self.mt_input_product_id.uom_id))
         self._mt_sync_output_moves()
         kind = self.mt_cut_kind_id
-        if kind.workcenter_id and not self.workorder_ids:
-            self.env['mrp.workorder'].create({
-                'name': kind.name, 'workcenter_id': kind.workcenter_id.id, 'production_id': self.id,
-                'product_uom_id': self.product_uom_id.id, 'duration_expected': kind.duration or 0.0})
+        if not self.workorder_ids:
+            # one work order per step of the cut (weigh, cut, weigh again...), else one at the kind's work centre
+            steps = [(step.name, step.workcenter_id, step.duration, step.sequence) for step in kind.step_ids] or (
+                [(kind.name, kind.workcenter_id, kind.duration, 10)] if kind.workcenter_id else [])
+            self.env['mrp.workorder'].create([{
+                'name': name, 'workcenter_id': centre.id, 'production_id': self.id, 'sequence': sequence,
+                'product_uom_id': self.product_uom_id.id, 'duration_expected': duration or 0.0,
+            } for name, centre, duration, sequence in steps])
 
     def _mt_consume_qty(self):
         """What the consume move takes: scrapped wastage leaves by its own scrap, not by this move."""
@@ -395,6 +421,9 @@ class MrpProduction(models.Model):
             if not self.mt_input_count:
                 in_stock = self._mt_forms_in_stock()
                 self.mt_input_count = in_stock.get(self.mt_input_form_id, {}).get('count', 0.0)
+        per_output = self.mt_cut_kind_id.pieces_per_output
+        if per_output and not self.mt_input_count:
+            self.mt_input_count = sum(self.mt_output_ids.mapped('count_qty')) * per_output
         self._mt_cut_check()
         main = self._mt_main_product()
         finished = self.move_finished_ids.filtered(lambda m: m.product_id == self.product_id and m.state != 'cancel')
@@ -456,9 +485,9 @@ class MrpProduction(models.Model):
         if not self.mt_is_cutting:
             return super()._cal_price(consumed_moves)
         self.ensure_one()
-        time_cost = sum(workorder._cal_cost() for workorder in self.workorder_ids)
         input_value = sum(abs(move.value) for move in consumed_moves)
-        total = input_value + time_cost
+        time_cost, weight_cost, rows = self._mt_running_costs()
+        total = input_value + time_cost + weight_cost
         outputs = self.move_finished_ids.filtered(lambda m: m.state not in ('done', 'cancel') and m.quantity > 0)
         scrap_move = outputs.filtered(
             lambda m: self.mt_wastage_mode == 'product' and m.product_id == self.mt_wastage_product_id)
@@ -472,9 +501,56 @@ class MrpProduction(models.Model):
         good_qty = sum(good.mapped('quantity'))
         unit = (total - scrap_cost) / good_qty if good_qty else 0.0
         good.write({'price_unit': unit, 'mt_process_unit_cost': unit})
-        self.write({'mt_input_value': input_value, 'mt_time_value': time_cost, 'mt_unit_cost': unit,
-                    'mt_scrap_value': scrap_cost})
+        self.write({'mt_input_value': input_value, 'mt_time_value': time_cost, 'mt_weight_value': weight_cost,
+                    'mt_unit_cost': unit, 'mt_scrap_value': scrap_cost,
+                    'mt_cost_breakdown': self._mt_breakdown_html(input_value, rows, scrap_cost, total, good_qty, unit)})
         return True
+
+    def _mt_running_costs(self):
+        """(cost by time, cost by weight, [(label, amount)]) of the work orders: each work centre's lines per hour
+        it ran, its per-kg lines over the kg cut, and what the operators' own time cost on the time clock."""
+        self.ensure_one()
+        rows = defaultdict(float)
+        time_cost = weight_cost = 0.0
+        kg = self._mt_consume_qty()
+        for workorder in self.workorder_ids.filtered(lambda w: w.state != 'cancel'):
+            centre = workorder.workcenter_id
+            cost = workorder._cal_cost()
+            time_cost += cost
+            hours = workorder.duration / 60.0
+            lines = centre.mt_cost_ids.filtered(lambda c: c.basis == 'hour')
+            machine = hours * centre.costs_hour
+            if lines:
+                for line in lines:
+                    rows[line.name] += hours * line.amount
+            elif machine:
+                rows[self.env._('%s (time)', centre.name)] += machine
+            if cost - machine > 0.005:
+                rows[self.env._('Operators (time clock)')] += cost - machine
+        for centre in self.workorder_ids.filtered(lambda w: w.state != 'cancel').workcenter_id:
+            for line in centre.mt_cost_ids.filtered(lambda c: c.basis == 'kg'):
+                amount = kg * line.amount
+                weight_cost += amount
+                rows[self.env._('%s (per kg)', line.name)] += amount
+        return time_cost, weight_cost, [(label, amount) for label, amount in rows.items() if amount]
+
+    def _mt_breakdown_html(self, input_value, rows, scrap_cost, total, good_qty, unit):
+        currency = self.mt_currency_id
+        uom = self.mt_input_product_id.uom_id.name
+        lines = [(self.env._('The coil (%(kg)s %(unit)s consumed)', kg=_fmt(self._mt_consume_qty()), unit=uom), input_value)]
+        lines += rows
+        if scrap_cost:
+            lines.append((self.env._('Kept by the scrap product'), -scrap_cost))
+        body = Markup('').join(
+            Markup('<tr><td>%s</td><td class="text-end">%s</td></tr>') % (label, currency.format(amount))
+            for label, amount in lines)
+        return Markup(
+            '<table class="table table-sm o_mt_cost_breakdown"><tbody>%s'
+            '<tr class="fw-bold"><td>%s</td><td class="text-end">%s</td></tr>'
+            '<tr class="fw-bold"><td>%s</td><td class="text-end">%s</td></tr></tbody></table>') % (
+            body, self.env._('Cost of %(kg)s %(unit)s of good output', kg=_fmt(good_qty), unit=uom),
+            currency.format(total - scrap_cost),
+            self.env._('Cost per %s', uom), currency.format(unit))
 
     def _mt_cut_after_done(self):
         """Scrapped wastage, the leftover of the coil and the note of what happened."""
@@ -506,10 +582,13 @@ class MrpProduction(models.Model):
             self.env._('Outputs: %(summary)s (%(qty)s %(unit)s), wastage %(waste)s %(unit)s %(where)s',
                        summary=self.mt_output_summary or '-', qty=_fmt(self.mt_output_qty),
                        waste=_fmt(self.mt_wastage_qty), unit=uom.name, where=where if self.mt_wastage_qty else ''),
-            self.env._('Cost carried: %(value)s coil + %(time)s machine time = %(cost)s per %(unit)s',
+            self.env._('Cost carried: %(value)s coil + %(time)s running costs = %(cost)s per %(unit)s',
                        value=self.mt_currency_id.format(self.mt_input_value),
-                       time=self.mt_currency_id.format(self.mt_time_value),
+                       time=self.mt_currency_id.format(self.mt_time_value + self.mt_weight_value),
                        cost=self.mt_currency_id.format(self.mt_unit_cost), unit=uom.name)))
+        if self.mt_input_scale_qty:
+            self.message_post(body=self.env._('Coil weight on the scale before the cut: %(kg)s %(unit)s.',
+                                              kg=_fmt(self.mt_input_scale_qty), unit=uom.name))
 
     def _mt_mark_leftover(self):
         """The rest of the coil is no longer a full coil: one leaves the input form, one joins the leftover form."""

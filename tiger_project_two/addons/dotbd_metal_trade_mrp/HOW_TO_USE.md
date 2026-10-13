@@ -12,11 +12,20 @@ Optionally type the machine cost per hour, then **Set Up**. It prepares:
 |---|---|
 | Settings | Work Orders, By-Products, Unlock Manufacturing Orders |
 | Forms | Mother Coil, Leftover Coil, Coil, Piece, Length-wise Piece, Crate (missing ones are created) |
-| Work centres | Slitting Line, Cut-to-Length Line, Packing / Crating |
-| Kinds of cut | Mother Coil → Coils · Coil → Pieces · Coil → Length-wise Pieces · Pieces → Crate |
+| Work centres | Crane & Weighing Scale, Slitting Line, Piece Cutting Machine, Packing / Crating |
+| Running costs | on every work centre: Labour, Machine, Electricity, Generator, Fuel, Water, Gas (type the per-hour amounts in the setup, or later) |
+| Kinds of cut | see the table below — each with its steps |
+| Standard sizes | three example sizes for the pieces; change them under **Configuration → Standard Sizes** |
 | Access | Manufacturing user for the people who cut coils in the old Factory |
 | Menus | the old Factory menus are hidden (untick to keep them) |
 | Shop Floor | installed when the database has Enterprise (untick to skip) |
+
+| Kind of cut | Steps (each is a work order at its work centre) | Special |
+|---|---|---|
+| Mother Coil → Pieces | Weigh the mother coil (crane scale) · Cut the pieces (piece cutting machine) | asks the scale weight; standard sizes |
+| Mother Coil → Coils | Weigh the mother coil · Slit into coils (slitting line) · Weigh the coils and the leftover | asks the scale weight; the rest becomes a Leftover Coil |
+| Coil → Pieces | Cut the pieces | standard sizes |
+| Pieces → Crate | Pack the crates · Weigh the crates | 12 pieces per crate |
 
 Pressing it again only adds what is missing. Work centres (name, cost per hour) and kinds of cut
 (**Configuration → Kinds of Cut**) can be changed afterwards.
@@ -31,6 +40,11 @@ Pressing it again only adds what is missing. Work centres (name, cost per hour) 
 3. **What comes out** — one line per output: product (the same product is offered), form, number, weight.
    Typing the number offers the weight from the form's usual weight; type the real weight over it.
    Coils and pieces of the same product go on separate lines. Another product (a sheet size) is just another line.
+   **Size**: the standard length the pieces are cut to (the list comes from the kind of cut).
+   **Crates**: one line per crate with the weight read on the scale; the pieces used are worked out
+   (crates × 12, the number is on the kind of cut).
+   **Coil Weight on the Scale**: what the crane scale showed before the cut; the order shows the difference with
+   what the stock says and keeps the figure in its history.
 4. **Wastage** — the kg lost, and where it goes: into the cost of the output, scrapped, or kept as a scrap product.
    **The whole coil is cut** makes everything the outputs do not weigh wastage.
 5. **Cut Done.** Stock, lots, counts and cost are posted.
@@ -57,6 +71,20 @@ The **Cost** tab and the chatter show the figures.
 
 Without Enterprise the same order is worked from **Manufacturing → Operations → Work Orders**, and the numbers are
 typed on the cutting order. **Work Orders & Time** on the cutting order opens the standard Manufacturing Order.
+
+## 3b. What cutting costs
+
+Every work centre has **Running Costs** (its form → *Running Costs* tab): one line per cost — Labour, Machine,
+Electricity, Generator, Fuel, Water, Gas, or any other you add — counted **per hour** or **per kg cut**.
+
+- The per-hour lines add up to the work centre's standard **Cost per hour**, so Odoo's own costing uses them:
+  a work order that ran 45 minutes takes three quarters of each line.
+- The per-kg lines are counted on the kg the order consumed.
+- The cost of the coil plus all of these is shared over the good kilos. The **Cost** tab of the cutting order shows
+  the table: the coil, each cost, the total and the cost per kg.
+
+On Enterprise, operators who clock in with a costed employee add their own time as *Operators (time clock)*; then
+leave the *Labour* line at 0 so labour is not counted twice.
 
 ## 4. Which Manufacturing settings to use
 

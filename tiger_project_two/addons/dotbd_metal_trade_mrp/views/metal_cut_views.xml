@@ -4,13 +4,16 @@
         <field name="name">metal.cut.kind.list</field>
         <field name="model">metal.cut.kind</field>
         <field name="arch" type="xml">
-            <list editable="bottom">
+            <list>
                 <field name="sequence" widget="handle"/>
                 <field name="name"/>
                 <field name="workcenter_id"/>
                 <field name="input_form_id" options="{'no_create': True}"/>
                 <field name="output_form_id" options="{'no_create': True}"/>
-                <field name="duration" optional="show"/>
+                <field name="duration" optional="hide"/>
+                <field name="pieces_per_output" optional="show"/>
+                <field name="weigh_input" optional="show"/>
+                <field name="size_ids" widget="many2many_tags" optional="show"/>
                 <field name="note" optional="show"/>
                 <field name="company_id" groups="base.group_multi_company" optional="hide"/>
                 <field name="active" widget="boolean_toggle" optional="show"/>
@@ -18,10 +21,90 @@
         </field>
     </record>
 
+    <record id="view_metal_cut_kind_form" model="ir.ui.view">
+        <field name="name">metal.cut.kind.form</field>
+        <field name="model">metal.cut.kind</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <div class="oe_title"><h1><field name="name" placeholder="e.g. Mother Coil → Coils"/></h1></div>
+                    <field name="note" placeholder="What it is, in one line"/>
+                    <group>
+                        <group string="What is cut into what">
+                            <field name="input_form_id" options="{'no_create': True}"/>
+                            <field name="output_form_id" options="{'no_create': True}"/>
+                            <field name="pieces_per_output"/>
+                            <field name="size_ids" widget="many2many_tags"/>
+                        </group>
+                        <group string="How">
+                            <field name="workcenter_id"/>
+                            <field name="weigh_input"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="active" invisible="1"/>
+                        </group>
+                    </group>
+                    <separator string="Steps (each becomes a work order at its work centre)"/>
+                    <field name="step_ids">
+                        <list editable="bottom">
+                            <field name="sequence" widget="handle"/>
+                            <field name="name"/>
+                            <field name="workcenter_id"/>
+                            <field name="duration"/>
+                        </list>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_metal_cut_size_list" model="ir.ui.view">
+        <field name="name">metal.cut.size.list</field>
+        <field name="model">metal.cut.size</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_metal_cut_size" model="ir.actions.act_window">
+        <field name="name">Standard Sizes</field>
+        <field name="res_model">metal.cut.size</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'active_test': False}</field>
+    </record>
+
+    <!-- running costs on the work centre -->
+    <record id="view_mrp_workcenter_form_metal" model="ir.ui.view">
+        <field name="name">mrp.workcenter.form.metal.trade.mrp</field>
+        <field name="model">mrp.workcenter</field>
+        <field name="inherit_id" ref="mrp.mrp_workcenter_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="Running Costs" name="mt_costs">
+                    <p class="text-muted">What this work centre costs while it works. The per-hour lines add up to its
+                        <b>Cost per hour</b>; per-kg lines are counted on the weight cut. Both go into the cost per kg
+                        of what is cut.</p>
+                    <field name="mt_cost_ids">
+                        <list editable="bottom">
+                            <field name="sequence" widget="handle"/>
+                            <field name="name"/>
+                            <field name="basis"/>
+                            <field name="amount"/>
+                            <field name="currency_id" column_invisible="True"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
     <record id="action_metal_cut_kind" model="ir.actions.act_window">
         <field name="name">Kinds of Cut</field>
         <field name="res_model">metal.cut.kind</field>
-        <field name="view_mode">list</field>
+        <field name="view_mode">list,form</field>
         <field name="context">{'active_test': False}</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">No kind of cut yet</p>

@@ -431,4 +431,8 @@ module stays free of MRP). Details and evidence: `04_MRP_SHOP_FLOOR_PLAN.md`.
   (`action_mt_shop_floor_outputs`). *Close Production* calls `button_mark_done` with no helping context
   (`mrp_display_record.js:351`) — covered by a test; the lot to produce is set at *Send to Machine* so the card
   never asks for one.
+- **Steps and running costs (2026-10-13).** A kind of cut has `step_ids`; each becomes an `mrp.workorder`
+  (weighing is a work centre, so the crane scale shows in Shop Floor). Running costs are `metal.workcenter.cost`
+  lines; per-hour lines are summed into the standard `costs_hour` (so `workorder._cal_cost()` and Odoo's reports
+  agree), per-kg lines are added in `_cal_price` over the kg consumed. The breakdown is stored as HTML on the order.
 

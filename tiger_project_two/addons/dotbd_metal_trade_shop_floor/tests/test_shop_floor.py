@@ -34,10 +34,12 @@ class TestCuttingInShopFloor(HttpCase, MetalTradeCommon):
     def test_the_work_order_is_finished_and_the_production_closed_as_shop_floor_does(self):
         order = self._order()
         self.assertTrue(order.lot_producing_ids, "Shop Floor must not ask the worker for a lot")
-        workorder = order.workorder_ids
-        workorder.button_start()
-        workorder.with_context(no_start_next=True, mrp_display=True).do_finish()
-        self.assertEqual(workorder.state, 'done')
+        # weigh the coil, slit it, weigh the coils: each step is finished at its own work centre
+        self.assertEqual([w.workcenter_id.code for w in order.workorder_ids], ['WEIGH', 'SLIT', 'WEIGH'])
+        for workorder in order.workorder_ids:
+            workorder.button_start()
+            workorder.with_context(no_start_next=True, mrp_display=True).do_finish()
+        self.assertEqual(set(order.workorder_ids.mapped('state')), {'done'})
         order.mt_output_ids.write({'count_qty': 19, 'weight_qty': 1600.0})  # typed on the card after the cut
         order.button_mark_done()  # exactly what "Close Production" calls: no helping context
         self.assertEqual(order.state, 'done')

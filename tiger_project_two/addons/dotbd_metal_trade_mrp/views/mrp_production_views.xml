@@ -44,6 +44,11 @@
                             <label for="mt_available_qty"/>
                             <div><field name="mt_available_qty" class="oe_inline"/> <field name="mt_input_uom_id" class="oe_inline" readonly="1"/></div>
                             <field name="mt_available_text" invisible="not mt_available_text"/>
+                            <field name="mt_weigh_input" invisible="1"/>
+                            <field name="mt_input_scale_qty" invisible="not mt_weigh_input and not mt_input_scale_qty"
+                                   readonly="state in ('done', 'cancel')"/>
+                            <field name="mt_scale_difference" invisible="not mt_scale_difference"
+                                   decoration-danger="mt_scale_difference &lt; 0" decoration-warning="mt_scale_difference &gt; 0"/>
                             <field name="mt_finish_input" readonly="state in ('done', 'cancel')"/>
                             <field name="mt_input_count" readonly="state in ('done', 'cancel')" invisible="not mt_input_form_id"/>
                             <field name="mt_remaining_qty" invisible="mt_finish_input"
@@ -63,6 +68,9 @@
                                     <field name="mt_allowed_count_uom_ids" column_invisible="True"/>
                                     <field name="count_uom_id" options="{'no_create': True}"/>
                                     <field name="count_qty" sum="Items"/>
+                                    <field name="allowed_size_ids" column_invisible="True"/>
+                                    <field name="size_id" optional="show" options="{'no_create': True}"
+                                           domain="[('id', 'in', allowed_size_ids)]"/>
                                     <field name="weight_qty" sum="Weight"/>
                                     <field name="uom_id" optional="show"/>
                                     <field name="location_dest_id" options="{'no_create': True}" optional="show"
@@ -91,8 +99,12 @@
                                     <field name="mt_currency_id" invisible="1"/>
                                     <field name="mt_input_value"/>
                                     <field name="mt_time_value"/>
+                                    <field name="mt_weight_value" invisible="not mt_weight_value"/>
                                     <field name="mt_scrap_value" invisible="not mt_scrap_value"/>
                                     <field name="mt_unit_cost"/>
+                                </group>
+                                <group string="Where the cost comes from">
+                                    <field name="mt_cost_breakdown" nolabel="1" colspan="2"/>
                                 </group>
                             </group>
                         </page>

@@ -17,6 +17,9 @@
                         <label for="mt_available_qty"/>
                         <div><field name="mt_available_qty" class="oe_inline"/> <field name="mt_input_uom_id" class="oe_inline" readonly="1"/></div>
                         <field name="mt_available_text" invisible="not mt_available_text"/>
+                        <field name="mt_weigh_input" invisible="1"/>
+                        <field name="mt_input_scale_qty" invisible="not mt_weigh_input and not mt_input_scale_qty"
+                               readonly="state in ('done', 'cancel')"/>
                         <field name="mt_remaining_qty" invisible="mt_finish_input" decoration-danger="mt_remaining_qty &lt; 0"/>
                     </group>
                 </group>
@@ -27,6 +30,9 @@
                         <field name="mt_allowed_count_uom_ids" column_invisible="True"/>
                         <field name="count_uom_id" options="{'no_create': True}"/>
                         <field name="count_qty" sum="Items"/>
+                        <field name="allowed_size_ids" column_invisible="True"/>
+                        <field name="size_id" optional="show" options="{'no_create': True}"
+                               domain="[('id', 'in', allowed_size_ids)]"/>
                         <field name="weight_qty" sum="Weight"/>
                         <field name="uom_id"/>
                     </list>

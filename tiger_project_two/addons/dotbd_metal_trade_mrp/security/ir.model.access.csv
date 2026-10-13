@@ -3,3 +3,9 @@ access_metal_cut_kind_user,metal.cut.kind user,model_metal_cut_kind,mrp.group_mr
 access_metal_cut_kind_manager,metal.cut.kind manager,model_metal_cut_kind,mrp.group_mrp_manager,1,1,1,1
 access_metal_cut_output_user,metal.cut.output user,model_metal_cut_output,mrp.group_mrp_user,1,1,1,1
 access_metal_mrp_setup_manager,metal.mrp.setup manager,model_metal_mrp_setup,mrp.group_mrp_manager,1,1,1,1
+access_metal_cut_kind_step_user,metal.cut.kind.step user,model_metal_cut_kind_step,mrp.group_mrp_user,1,0,0,0
+access_metal_cut_kind_step_manager,metal.cut.kind.step manager,model_metal_cut_kind_step,mrp.group_mrp_manager,1,1,1,1
+access_metal_cut_size_user,metal.cut.size user,model_metal_cut_size,mrp.group_mrp_user,1,0,0,0
+access_metal_cut_size_manager,metal.cut.size manager,model_metal_cut_size,mrp.group_mrp_manager,1,1,1,1
+access_metal_workcenter_cost_user,metal.workcenter.cost user,model_metal_workcenter_cost,mrp.group_mrp_user,1,0,0,0
+access_metal_workcenter_cost_manager,metal.workcenter.cost manager,model_metal_workcenter_cost,mrp.group_mrp_manager,1,1,1,1

@@ -12,17 +12,31 @@ FORMS = [
     ('crate', 'Crate', ('crate',)),
 ]
 WORKCENTERS = [
+    ('weigh', 'Crane & Weighing Scale', 'WEIGH'),
     ('slitting', 'Slitting Line', 'SLIT'),
-    ('ctl', 'Cut-to-Length Line', 'CTL'),
+    ('ctl', 'Piece Cutting Machine', 'CTL'),
     ('packing', 'Packing / Crating', 'PACK'),
 ]
-# (name, work centre, input form, output form, what it is)
-KINDS = [
-    ('Mother Coil → Coils', 'slitting', 'mother', 'coil', 'A mother coil slit into smaller coils'),
-    ('Coil → Pieces', 'ctl', 'coil', 'piece', 'A coil cut into pieces'),
-    ('Coil → Length-wise Pieces', 'ctl', 'coil', 'length', 'A coil cut to a length the customer asked'),
-    ('Pieces → Crate', 'packing', 'piece', 'crate', 'Pieces packed into crates'),
+# what an hour of a work centre costs: (wizard field, label)
+COSTS = [
+    ('cost_labour', 'Labour'), ('cost_machine', 'Machine'), ('cost_electricity', 'Electricity'),
+    ('cost_generator', 'Generator'), ('cost_fuel', 'Fuel'), ('cost_water', 'Water'), ('cost_gas', 'Gas'),
 ]
+# name, main work centre, input form, output form, what it is, steps (name, work centre), options
+KINDS = [
+    ('Mother Coil → Pieces', 'ctl', 'mother', 'piece',
+     'The mother coil is weighed on the crane scale, then cut into pieces of a standard length',
+     [('Weigh the mother coil', 'weigh'), ('Cut the pieces', 'ctl')], {'weigh_input': True, 'sizes': True}),
+    ('Mother Coil → Coils', 'slitting', 'mother', 'coil',
+     'The mother coil is weighed, slit into small coils; each coil and the leftover are weighed and stored',
+     [('Weigh the mother coil', 'weigh'), ('Slit into coils', 'slitting'), ('Weigh the coils and the leftover', 'weigh')],
+     {'weigh_input': True}),
+    ('Coil → Pieces', 'ctl', 'coil', 'piece', 'A coil cut into pieces of a standard length',
+     [('Cut the pieces', 'ctl')], {'sizes': True}),
+    ('Pieces → Crate', 'packing', 'piece', 'crate', '12 pieces go into a crate; every crate is weighed',
+     [('Pack the crates', 'packing'), ('Weigh the crates', 'weigh')], {'pieces_per_output': 12.0}),
+]
+SIZES = ['2440 x 1220', '3050 x 1220', '3600 x 1240']
 
 
 class MetalMrpSetup(models.TransientModel):
@@ -33,6 +47,14 @@ class MetalMrpSetup(models.TransientModel):
     company_id = fields.Many2one('res.company', required=True, default=lambda self: self.env.company)
     hourly_cost = fields.Float('Machine Cost per Hour', help="Put on the new work centres; 0 = time is not costed. "
                                                              "Each work centre can be changed afterwards.")
+    # per hour, for the new work centres; every line can be changed (or counted per kg) on the work centre
+    cost_labour = fields.Float('Labour per Hour')
+    cost_machine = fields.Float('Machine per Hour')
+    cost_electricity = fields.Float('Electricity per Hour')
+    cost_generator = fields.Float('Generator per Hour')
+    cost_fuel = fields.Float('Fuel per Hour')
+    cost_water = fields.Float('Water per Hour')
+    cost_gas = fields.Float('Gas per Hour')
     shop_floor_available = fields.Boolean(compute='_compute_shop_floor')
     shop_floor_installed = fields.Boolean(compute='_compute_shop_floor')
     install_shop_floor = fields.Boolean('Install Shop Floor (Enterprise)', default=True)
@@ -92,21 +114,47 @@ class MetalMrpSetup(models.TransientModel):
             centre = Workcenter.search([('code', '=', code), ('company_id', '=', self.company_id.id)], limit=1) or \
                 Workcenter.search([('name', '=ilike', name), ('company_id', '=', self.company_id.id)], limit=1)
             if not centre:
-                centre = Workcenter.create({'name': name, 'code': code, 'company_id': self.company_id.id,
-                                            'costs_hour': self.hourly_cost})
+                centre = Workcenter.create({'name': name, 'code': code, 'company_id': self.company_id.id})
                 done.append(self.env._('Work centre created: %s', name))
+            if not centre.mt_cost_ids:
+                # the seven running costs, ready to be filled in; the machine line takes the old single rate
+                self.env['metal.workcenter.cost'].sudo().create([{
+                    'workcenter_id': centre.id, 'sequence': (index + 1) * 10, 'name': label, 'basis': 'hour',
+                    'amount': self[field] or (self.hourly_cost or centre.costs_hour if field == 'cost_machine' else 0.0),
+                } for index, (field, label) in enumerate(COSTS)])
+                done.append(self.env._('Running costs prepared on %s (labour, machine, electricity, generator, fuel, water, gas)',
+                                       centre.name))
             centres[key] = centre
         return centres
 
-    def _setup_kinds(self, forms, centres, done):
+    def _setup_sizes(self, done):
+        Size = self.env['metal.cut.size'].sudo()
+        if Size.with_context(active_test=False).search_count([]):
+            return Size.search([])
+        sizes = Size.create([{'name': name, 'sequence': (index + 1) * 10} for index, name in enumerate(SIZES)])
+        done.append(self.env._('Standard sizes created: %s (change them under Configuration → Standard Sizes)',
+                               ', '.join(SIZES)))
+        return sizes
+
+    def _setup_kinds(self, forms, centres, sizes, done):
         Kind = self.env['metal.cut.kind'].sudo()
-        for index, (name, centre, source, output, note) in enumerate(KINDS):
-            if Kind.with_context(active_test=False).search([
-                    ('name', '=', name), ('company_id', 'in', [False, self.company_id.id])], limit=1):
+        for index, (name, centre, source, output, note, steps, options) in enumerate(KINDS):
+            kind = Kind.with_context(active_test=False).search([
+                ('name', '=', name), ('company_id', 'in', [False, self.company_id.id])], limit=1)
+            step_vals = [Command.create({'sequence': (i + 1) * 10, 'name': step, 'workcenter_id': centres[where].id})
+                         for i, (step, where) in enumerate(steps)]
+            if kind:
+                if not kind.step_ids:  # a kind made before steps existed gets its steps
+                    kind.write({'step_ids': step_vals, 'weigh_input': options.get('weigh_input', False),
+                                'pieces_per_output': kind.pieces_per_output or options.get('pieces_per_output', 0.0)})
+                    done.append(self.env._('Steps added to the kind of cut: %s', name))
                 continue
             Kind.create({'name': name, 'sequence': (index + 1) * 10, 'company_id': self.company_id.id,
                          'workcenter_id': centres[centre].id, 'input_form_id': forms[source].id,
-                         'output_form_id': forms[output].id, 'note': note})
+                         'output_form_id': forms[output].id, 'note': note, 'step_ids': step_vals,
+                         'weigh_input': options.get('weigh_input', False),
+                         'pieces_per_output': options.get('pieces_per_output', 0.0),
+                         'size_ids': [Command.set(sizes.ids)] if options.get('sizes') else False})
             done.append(self.env._('Kind of cut created: %s', name))
 
     def _setup_access(self, done):
@@ -142,7 +190,7 @@ class MetalMrpSetup(models.TransientModel):
         self._setup_settings(done)
         forms = self._setup_forms(done)
         centres = self._setup_workcenters(done)
-        self._setup_kinds(forms, centres, done)
+        self._setup_kinds(forms, centres, self._setup_sizes(done), done)
         self._setup_access(done)
         self._setup_menus(done)
         install = self.install_shop_floor and self.shop_floor_available and not self.shop_floor_installed
