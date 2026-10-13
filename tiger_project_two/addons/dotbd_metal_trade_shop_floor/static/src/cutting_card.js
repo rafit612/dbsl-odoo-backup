@@ -11,6 +11,9 @@ const CUTTING_FIELDS = [
     "mt_output_summary",
     "mt_output_qty",
     "mt_wastage_qty",
+    "mt_sale_order_id",
+    "mt_sale_partner_id",
+    "mt_output_location_id",
 ];
 
 patch(MrpDisplayAction.prototype, {

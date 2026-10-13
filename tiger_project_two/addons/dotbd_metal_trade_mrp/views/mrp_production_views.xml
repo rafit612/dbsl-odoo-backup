@@ -40,6 +40,14 @@
                             <field name="mt_input_form_id" options="{'no_create': True}" readonly="state in ('done', 'cancel')"/>
                             <field name="mt_lc_id" invisible="not mt_lc_id"/>
                         </group>
+                        <group string="Where it goes">
+                            <field name="mt_output_location_id" options="{'no_create': True}" readonly="state in ('done', 'cancel')"
+                                   placeholder="The store the coil came from"/>
+                            <field name="mt_sale_order_id" options="{'no_create': True}" readonly="state in ('done', 'cancel')"
+                                   placeholder="Only when it is cut for one customer"/>
+                            <field name="mt_sale_partner_id" invisible="not mt_sale_order_id"/>
+                            <field name="mt_delivery_ids" widget="many2many_tags" invisible="not mt_delivery_ids"/>
+                        </group>
                         <group string="The coil">
                             <label for="mt_available_qty"/>
                             <div><field name="mt_available_qty" class="oe_inline"/> <field name="mt_input_uom_id" class="oe_inline" readonly="1"/></div>
@@ -74,7 +82,7 @@
                                     <field name="weight_qty" sum="Weight"/>
                                     <field name="uom_id" optional="show"/>
                                     <field name="location_dest_id" options="{'no_create': True}" optional="show"
-                                           groups="stock.group_stock_multi_locations"/>
+                                           placeholder="as the order"/>
                                     <field name="lot_id" optional="show" column_invisible="parent.state != 'done'"/>
                                 </list>
                             </field>
@@ -133,6 +141,9 @@
                 <field name="mt_input_product_id"/>
                 <field name="mt_input_lot_id"/>
                 <field name="mt_lc_id" optional="show"/>
+                <field name="mt_sale_order_id" optional="show"/>
+                <field name="mt_sale_partner_id" optional="show"/>
+                <field name="mt_output_location_id" optional="hide"/>
                 <field name="mt_output_summary"/>
                 <field name="mt_output_qty" sum="Output"/>
                 <field name="mt_wastage_qty" sum="Wastage" optional="show"/>
@@ -159,6 +170,9 @@
                         </div>
                         <field name="mt_input_product_id"/>
                         <div class="text-muted">Lot <field name="mt_input_lot_id"/></div>
+                        <div t-if="record.mt_sale_order_id.raw_value" class="text-info">
+                            For <field name="mt_sale_order_id"/> · <field name="mt_sale_partner_id"/>
+                        </div>
                         <div><field name="mt_output_summary"/> · <field name="mt_output_qty"/> <field name="mt_input_uom_id"/></div>
                         <footer>
                             <field name="mt_workcenter_id" class="text-muted"/>
@@ -181,6 +195,8 @@
                 <field name="mt_input_lot_id"/>
                 <field name="mt_lc_id"/>
                 <field name="mt_cut_kind_id"/>
+                <field name="mt_sale_order_id"/>
+                <field name="mt_sale_partner_id"/>
                 <filter name="to_do" string="To Cut" domain="[('state', 'in', ('draft', 'confirmed', 'progress', 'to_close'))]"/>
                 <filter name="done" string="Done" domain="[('state', '=', 'done')]"/>
                 <group>

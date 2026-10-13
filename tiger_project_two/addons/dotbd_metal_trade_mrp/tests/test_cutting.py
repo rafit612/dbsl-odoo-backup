@@ -197,6 +197,60 @@ class TestCuttingOnManufacturing(MetalTradeCommon):
         self.assertEqual(order.workorder_ids.mapped('name'), ['Weigh the mother coil', 'Cut the pieces'])
         self.assertEqual((order.state, order.mt_output_ids.size_id), ('done', size))
 
+    def _kg_at(self, product, location):
+        quants = self.env['stock.quant'].search([('product_id', '=', product.id), ('location_id', '=', location.id)])
+        return sum(quants.mapped('quantity'))
+
+    def test_the_outputs_go_to_the_store_that_is_chosen(self):
+        """Cut in the factory warehouse; the coils go to the store warehouse, the pieces to a shelf of the factory."""
+        self._coil()
+        shelf = self.env['stock.location'].create({'name': 'Cut Shelf', 'location_id': self.stock.id})
+        order = self._order([(self.alu, self.uom_coil, 10, 800.0), (self.piece, self.uom_piece, 20, 100.0)],
+                            mt_output_location_id=self.stock2.id)
+        order.mt_output_ids.filtered(lambda o: o.product_id == self.piece).location_dest_id = shelf
+        order.action_mt_cut_done()
+        self.assertEqual((self._kg_at(self.alu, self.stock2), self._kg_at(self.piece, shelf)), (800.0, 100.0))
+        self.assertEqual(self._kg_at(self.alu, self.stock), 2000.0 - 900.0)
+        rows = self.env['metal.stock.count.report']._read_group(
+            [('product_id', '=', self.alu.id), ('location_id', '=', self.stock2.id),
+             ('count_uom_id', '=', self.uom_coil.id)], [], ['count_qty:sum'])
+        self.assertEqual(rows[0][0], 10.0)
+
+    def test_cut_for_a_customer_order_of_the_same_warehouse(self):
+        self._coil()
+        sale = self._sale([(self.piece, 80.0, 16, 340.0)])
+        delivery = sale.picking_ids
+        self.assertNotEqual(delivery.state, 'assigned')  # nothing to deliver before the cut
+        form = Form(self.env['mrp.production'].with_context(default_mt_is_cutting=True),
+                    view='dotbd_metal_trade_mrp.view_metal_cutting_order_form')
+        form.mt_cut_kind_id = self.env['metal.cut.kind'].search([('name', '=', 'Mother Coil → Pieces')])
+        form.mt_input_lot_id = self.lot
+        form.mt_sale_order_id = sale
+        order = form.save()
+        # the customer's line became the output
+        self.assertEqual([(o.product_id, o.count_qty, o.weight_qty) for o in order.mt_output_ids],
+                         [(self.piece, 16.0, 80.0)])
+        order.action_mt_cut_done()
+        self.assertEqual(order.mt_delivery_ids, delivery)
+        self.assertEqual((delivery.state, delivery.move_ids.move_line_ids.lot_id.name), ('assigned', 'LC-CUT-1'))
+        self.assertTrue(sale.message_ids.filtered(lambda m: 'Cut for this order' in (m.body or '')))
+
+    def test_cut_in_the_factory_for_an_order_of_the_store_goes_straight_to_the_customer(self):
+        self._coil()
+        sale = self._sale([(self.piece, 80.0, 16, 340.0)], warehouse=self.wh2)
+        store_delivery = sale.picking_ids
+        self.assertEqual(store_delivery.picking_type_id.warehouse_id, self.wh2)
+        order = self._order([(self.piece, self.uom_piece, 16, 80.0)], mt_sale_order_id=sale.id)
+        order.action_mt_cut_done()
+        direct = order.mt_delivery_ids
+        self.assertEqual((direct.picking_type_id.warehouse_id, direct.partner_id), (self.wh, sale.partner_shipping_id))
+        self.assertEqual((direct.state, direct.move_ids.product_uom_qty, direct.move_ids.sale_line_id),
+                         ('assigned', 80.0, sale.order_line))
+        self.assertEqual(direct.move_ids.move_line_ids.lot_id.name, 'LC-CUT-1')
+        self.assertEqual(store_delivery.state, 'cancel')  # nothing is left to send from the store
+        self._validate(direct)
+        self.assertEqual(sale.order_line.qty_delivered, 80.0)
+
     def test_the_form_is_filled_like_a_user_does(self):
         """Kind of cut, then the lot: the product, the forms and the store come by themselves."""
         self._coil()

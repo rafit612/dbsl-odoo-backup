@@ -11,6 +11,13 @@
                     </span>
                 </div>
                 <div class="text-truncate" t-esc="cuttingProduction.data.mt_input_product_id.display_name"/>
+                <div t-if="cuttingProduction.data.mt_sale_order_id" class="o_mt_cut_for text-info text-truncate">
+                    For <b t-esc="cuttingProduction.data.mt_sale_order_id.display_name"/>
+                    · <t t-esc="cuttingProduction.data.mt_sale_partner_id.display_name"/>
+                </div>
+                <div t-if="cuttingProduction.data.mt_output_location_id" class="text-muted text-truncate">
+                    Put in <b t-esc="cuttingProduction.data.mt_output_location_id.display_name"/>
+                </div>
                 <div class="d-flex justify-content-between align-items-center gap-2">
                     <span class="o_mt_cut_out">
                         Out: <b t-esc="cuttingProduction.data.mt_output_summary or '—'"/>

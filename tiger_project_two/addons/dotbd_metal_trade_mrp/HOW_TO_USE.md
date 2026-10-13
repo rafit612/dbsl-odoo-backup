@@ -53,6 +53,28 @@ What you get: every output carries the **lot (Letter of Credit)** of the input c
 machine time is shared **by weight**; the rest of the coil stays in stock and is counted as a **Leftover Coil**.
 The **Cost** tab and the chatter show the figures.
 
+## 2b. Where the coils and pieces go
+
+On the cutting order, **Where it goes**:
+
+| Case | What to fill | What happens at Cut Done |
+|---|---|---|
+| Into the factory's stock | nothing (or **Put Outputs In** = a shelf of the factory) | the outputs are in that store |
+| Into the store warehouse | **Put Outputs In** = the store warehouse's stock | the outputs are there at once, with their lot and counts; no transfer to make |
+| Different places per output | the **Put In** column of the line | each line goes to its own place |
+| For one customer, from the factory | **Cut for Customer Order** = the sales order | see below |
+
+**Cut for Customer Order.** Choosing the order fills the outputs with what the customer still waits for (product, form,
+number, kg). At *Cut Done* the cut goods are kept for that order:
+
+- the order's delivery is in the same warehouse → that delivery reserves the cut lot and is **Ready**;
+- the order belongs to another warehouse (sold by the store, cut in the factory) → a delivery is made **from the factory
+  to the customer** for these goods, reserved and Ready; what the store no longer has to send is taken off its own
+  delivery.
+
+The sales order and the cutting order both say so in their chatter, with a link to the delivery. The store then
+validates it as usual (Quick Inventory Delivery shows it) and the invoice follows.
+
 ## 3. Working from Shop Floor (Enterprise)
 
 `dotbd_metal_trade_shop_floor` installs by itself when Shop Floor is installed.

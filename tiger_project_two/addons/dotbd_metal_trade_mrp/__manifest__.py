@@ -1,6 +1,6 @@
 {
     'name': 'Metal Trade: Coil Cutting on Manufacturing and Shop Floor',
-    'version': '19.0.1.1.0',
+    'version': '19.0.1.2.0',
     'summary': 'Cut mother coils into coils, pieces and crates with Manufacturing Orders and work centres: '
                'several forms out of one coil, the lot / Letter of Credit kept, cost shared by weight, one-click setup',
     'description': """

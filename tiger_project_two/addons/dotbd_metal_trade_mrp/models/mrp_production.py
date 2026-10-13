@@ -42,6 +42,18 @@ class MrpProduction(models.Model):
         'uom.uom', 'Leftover Counted As', compute='_compute_mt_leftover_form_id', store=True, readonly=False,
         precompute=True, help="When part of the coil stays, it is no longer a full coil: it is counted in this form.")
     mt_output_ids = fields.One2many('metal.cut.output', 'production_id', 'Outputs', copy=True)
+    mt_output_location_id = fields.Many2one(
+        'stock.location', 'Put Outputs In', check_company=True, domain="[('usage', '=', 'internal')]",
+        help="Where the coils and pieces go after the cut: a store of the factory or of another warehouse. "
+             "Empty: the store the coil came from. A line can name its own place.")
+    mt_sale_order_id = fields.Many2one(
+        'sale.order', 'Cut for Customer Order', check_company=True, copy=False,
+        domain="[('state', '=', 'sale')]",
+        help="The cut is made for this order: its lines fill the outputs, and when the cut is done the goods are "
+             "kept for its delivery — shipped from here even when the order belongs to another warehouse.")
+    mt_sale_partner_id = fields.Many2one(related='mt_sale_order_id.partner_id', string='Customer')
+    mt_delivery_ids = fields.Many2many('stock.picking', 'metal_cut_delivery_rel', 'production_id', 'picking_id',
+                                       'Deliveries Served', readonly=True, copy=False)
     mt_output_qty = fields.Float('Output Weight', compute='_compute_mt_totals', store=True, digits='Product Unit')
     mt_output_summary = fields.Char('Output Items', compute='_compute_mt_totals', store=True)
     mt_wastage_qty = fields.Float('Wastage', digits='Product Unit', help="Weight lost in cutting (edges, scrap).")
@@ -205,6 +217,23 @@ class MrpProduction(models.Model):
         if self.mt_is_cutting and self.mt_input_product_id and self.state == 'draft':
             self.product_id = self.mt_input_product_id
 
+    @api.onchange('mt_sale_order_id')
+    def _onchange_mt_sale_order_id(self):
+        """What the customer still waits for becomes the outputs, when none is typed yet."""
+        order = self.mt_sale_order_id
+        if not order or self.mt_output_ids:
+            return
+        lines = []
+        for line in order.sudo().order_line.filtered(lambda l: not l.display_type and l.product_id.is_storable):
+            left = line.product_uom_qty - line.qty_delivered
+            if line.product_uom_id.compare(left, 0) <= 0:
+                continue
+            share = left / line.product_uom_qty if line.product_uom_qty else 1.0
+            lines.append(Command.create({
+                'product_id': line.product_id.id, 'count_uom_id': line.mt_count_uom_id.id or False,
+                'count_qty': round(line.mt_count_qty * share, 2), 'weight_qty': left}))
+        self.mt_output_ids = lines
+
     @api.onchange('mt_finish_input')
     def _onchange_mt_finish_input(self):
         if self.mt_finish_input:
@@ -330,7 +359,8 @@ class MrpProduction(models.Model):
         values = {'product_id': main.id, 'product_uom_id': main.uom_id.id, 'product_qty': main_qty,
                   'bom_id': False, 'location_src_id': self.mt_input_location_id.id,
                   'location_dest_id': (self.mt_output_ids.filtered(lambda o: o.product_id == main)[:1]
-                                       .location_dest_id or self.mt_input_location_id).id}
+                                       .location_dest_id or self.mt_output_location_id
+                                       or self.mt_input_location_id).id}
         if warehouse and warehouse.manu_type_id and self.picking_type_id != warehouse.manu_type_id:
             values['picking_type_id'] = warehouse.manu_type_id.id
         self.write(values)
@@ -461,7 +491,8 @@ class MrpProduction(models.Model):
         """The move lines of an output move, one per row of the outputs table (form, count, lot, where it goes)."""
         self.ensure_one()
         product, source = move.product_id, move.location_id
-        default_dest = move.location_dest_id
+        # the line's own place, else the order's, else where Manufacturing would put it
+        default_dest = self.mt_output_location_id or move.location_dest_id
         lot = self._mt_output_lot(product)
         rows = []
         for output in self.mt_output_ids.filtered(lambda o: o.product_id == product):
@@ -567,6 +598,7 @@ class MrpProduction(models.Model):
             scrap.do_scrap()
             self.mt_scrap_value = abs(sum(scrap.move_ids.mapped('value')))
         self._mt_mark_leftover()
+        self._mt_serve_sale_order()
         if self.mt_wastage_mode == 'scrap':
             where = self.env._('(scrapped, %s written off)', self.mt_currency_id.format(self.mt_scrap_value))
         elif self.mt_wastage_mode == 'product':
@@ -589,6 +621,59 @@ class MrpProduction(models.Model):
         if self.mt_input_scale_qty:
             self.message_post(body=self.env._('Coil weight on the scale before the cut: %(kg)s %(unit)s.',
                                               kg=_fmt(self.mt_input_scale_qty), unit=uom.name))
+
+    def _mt_serve_sale_order(self):
+        """The cut goods are kept for the customer order they were cut for.
+
+        Same warehouse as the order's delivery: that delivery reserves the cut lot. Another warehouse (cut in the
+        factory, sold by the store): the line leaves on its own delivery from here — the module's "ship directly
+        from the other warehouse" — so it goes from the factory to the customer without a transfer."""
+        self.ensure_one()
+        order = self.mt_sale_order_id.sudo()
+        if not order:
+            return
+        served = self.env['stock.picking']
+        notes = []
+        for product in self.mt_output_ids.product_id:
+            outputs = self.mt_output_ids.filtered(lambda o: o.product_id == product)
+            kg = sum(outputs.mapped('weight_qty'))
+            lot = outputs.lot_id[:1]
+            place = outputs[:1].location_dest_id or self.mt_output_location_id or self.location_dest_id
+            warehouse = place.warehouse_id
+            moves = order.picking_ids.filtered(
+                lambda p: p.picking_type_code == 'outgoing' and p.state not in ('done', 'cancel')).move_ids.filtered(
+                lambda m: m.product_id == product and m.state not in ('done', 'cancel'))
+            for move in moves:
+                if product.uom_id.compare(kg, 0) <= 0:
+                    break
+                take = min(kg, move.product_qty)
+                delivery = move.picking_id
+                if warehouse and delivery.picking_type_id.warehouse_id != warehouse:
+                    wizard = self.env['metal.source.wizard'].sudo().with_context(default_picking_id=delivery.id).create({
+                        'picking_id': delivery.id, 'mode': 'direct', 'line_ids': [Command.clear(), Command.create({
+                            'move_id': move.id, 'source_warehouse_id': warehouse.id, 'qty': take,
+                            'count_qty': sum(outputs.mapped('count_qty'))})]})
+                    delivery = wizard._create_direct(warehouse, wizard.line_ids)
+                    move = delivery.move_ids.filtered(lambda m: m.product_id == product)[:1]
+                    move.mt_count_uom_id = outputs[:1].count_uom_id
+                if lot:
+                    move.sudo()._mt_reserve_lots(lot)
+                served |= delivery
+                notes.append(self.env._('%(kg)s %(unit)s of %(product)s (lot %(lot)s) kept for %(delivery)s',
+                                        kg=_fmt(take), unit=product.uom_id.name, product=product.display_name,
+                                        lot=lot.name or '-', delivery=delivery.name))
+                kg -= take
+        if not served:
+            return
+        self.mt_delivery_ids = [Command.set(served.ids)]
+        links = Markup(', ').join(
+            Markup('<a href="#" data-oe-model="stock.picking" data-oe-id="%s">%s</a>') % (p.id, p.name) for p in served)
+        body = Markup('<p>%s %s</p><ul>%s</ul>') % (
+            self.env._('Cut for this order in %s; ready to deliver:', self.name), links,
+            Markup('').join(Markup('<li>%s</li>') % note for note in notes))
+        order.message_post(body=body)
+        self.message_post(body=Markup('<p>%s %s</p>') % (
+            self.env._('Kept for customer order %s:', order.name), links))
 
     def _mt_mark_leftover(self):
         """The rest of the coil is no longer a full coil: one leaves the input form, one joins the leftover form."""

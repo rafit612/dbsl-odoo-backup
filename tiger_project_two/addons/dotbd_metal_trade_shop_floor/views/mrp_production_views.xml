@@ -12,6 +12,9 @@
                         <field name="mt_input_product_id" readonly="1" string="Coil"/>
                         <field name="mt_input_lot_id" readonly="1" string="Lot"/>
                         <field name="mt_input_form_id" options="{'no_create': True}" readonly="state in ('done', 'cancel')"/>
+                        <field name="mt_output_location_id" options="{'no_create': True}" readonly="state in ('done', 'cancel')"
+                               placeholder="The store the coil came from"/>
+                        <field name="mt_sale_order_id" readonly="1" invisible="not mt_sale_order_id"/>
                     </group>
                     <group>
                         <label for="mt_available_qty"/>
