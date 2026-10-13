@@ -1226,6 +1226,10 @@ this warehouse's stores are offered.
    typed or corrected. Every change of kg, form, count or size is written in the chatter of the delivery **and** of
    the sales order ("Changed at delivery… kg 200 → 190, form Coil → Piece, size "4 x 8 ft" → "5 x 10 ft""), and the
    new size and form go on the order line, so the invoice prints what really left.
+   **Lot** (products tracked by lot): the lot Odoo reserved is shown, and the salesperson's choice when there is one.
+   Another lot with free kg can be chosen, or **Type a lot number…**. When the stock in the store has **no lot at all**
+   the box turns orange and the lot is required: choose it, or type the correct number (ask your administrator) —
+   that stock gets the lot and leaves; the chatter of the delivery and of the lot say who did it.
 4. **Validate** (**Ctrl+Enter**). The question **How much is going out?** lists ordered, going out and the rest.
    When less than ordered leaves, choose **Backorder** (deliver the rest later on a new delivery) or **No backorder**
    (the customer will not take it). **Make the invoice** is ticked: the invoice of everything delivered and not
@@ -1237,4 +1241,11 @@ this warehouse's stores are offered.
 (and coils / pieces) under **Back now**, **Receive Return**. The goods are back in stock at once; then
 **Credit or Exchange** opens the usual return decision (send the goods again, or reduce the order and give credit),
 or press **Later** and the salesperson decides from the order.
+
+**Stock without a lot (the normal Validate button too).** A product tracked by lot whose stock was put in without
+one used to stop at Odoo's *You need to supply a Lot/Serial Number*. Now **Which Coil / LC Goes Out** opens instead,
+shows the kg lying **without a lot**, and takes either an existing lot (**Lots / Coils**) or a number typed in
+**Or Type the Lot Number**. On **Use these lots** only the kg that leave get the lot — label only: quantity, place
+and value do not change — and the delivery is validated. **Skip** explains what is missing instead of failing.
+Products valued per lot are not relabelled this way: correct them with an inventory adjustment.
 

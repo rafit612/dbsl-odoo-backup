@@ -1,4 +1,7 @@
 from odoo import api, fields, models
+from odoo.exceptions import UserError
+
+from .product import _fmt
 
 
 def round_count(count, like):
@@ -67,6 +70,72 @@ class StockMove(models.Model):
                 remaining -= take
                 if self.product_id.uom_id.compare(remaining, 0) <= 0:
                     return
+
+    def _mt_lines_without_lot(self):
+        """Lines of a lot-tracked product that are about to leave without a lot: Odoo refuses them at validation."""
+        return self.filtered(lambda m: m.product_id.tracking != 'none' and m.state not in ('done', 'cancel')) \
+            .move_line_ids.filtered(lambda l: not l.lot_id and not l.lot_name and not l.product_uom_id.is_zero(l.quantity))
+
+    def _mt_unlabelled_stock(self):
+        """Free kg of this product lying in the move's store without any lot (received before lots were used,
+        or put in by an adjustment without one)."""
+        self.ensure_one()
+        quants = self.env['stock.quant'].sudo().search([
+            ('product_id', '=', self.product_id.id), ('lot_id', '=', False), ('quantity', '>', 0),
+            ('location_id', 'child_of', self.location_id.id), ('location_id.usage', '=', 'internal'),
+            ('company_id', '=', self.company_id.id)])
+        mine = sum(self.move_line_ids.filtered(lambda l: not l.lot_id).mapped('quantity_product_uom'))
+        return max(sum(q.quantity - q.reserved_quantity for q in quants) + mine, 0.0)
+
+    def _mt_supply_lots(self, lots):
+        """Reserve these lots; what they cannot cover is taken from stock without a lot, which gets the first
+        lot (client 2026-10-13: the store types the right lot instead of meeting Odoo's "supply a lot" error).
+        Returns the kg that were given the lot."""
+        self.ensure_one()
+        self._mt_reserve_lots(lots)
+        uom = self.product_id.uom_id
+        short = self.product_qty - sum(self.move_line_ids.mapped('quantity_product_uom'))
+        if uom.compare(short, 0) <= 0:
+            return 0.0
+        given = self._mt_give_lot_to_unlabelled_stock(lots[:1], short)
+        if given:
+            self._mt_reserve_lots(lots)
+        return given
+
+    def _mt_give_lot_to_unlabelled_stock(self, lot, qty):
+        """Put the lot on up to ``qty`` kg of free stock that has none, store by store. Only the label moves:
+        quantity, place and value stay. Told in the chatter of the transfer and of the lot."""
+        self.ensure_one()
+        product, uom = self.product_id, self.product_id.uom_id
+        if product.lot_valuated:
+            raise UserError(self.env._(
+                "%s is valued per lot: correct its stock without a lot with an inventory adjustment.", product.display_name))
+        Quant = self.env['stock.quant'].sudo()
+        quants = Quant.search([
+            ('product_id', '=', product.id), ('lot_id', '=', False), ('quantity', '>', 0),
+            ('location_id', 'child_of', self.location_id.id), ('location_id.usage', '=', 'internal'),
+            ('company_id', '=', self.company_id.id)])
+        done, places = 0.0, []
+        for quant in quants:
+            take = min(quant.quantity - quant.reserved_quantity, qty - done)
+            if uom.compare(take, 0) <= 0:
+                continue
+            location, package, owner, in_date = quant.location_id, quant.package_id, quant.owner_id, quant.in_date
+            Quant._update_available_quantity(product, location, -take, package_id=package, owner_id=owner)
+            Quant._update_available_quantity(product, location, take, lot_id=lot, package_id=package, owner_id=owner,
+                                             in_date=in_date)
+            done += take
+            places.append('%s: %s %s' % (location.complete_name, _fmt(take), uom.name))
+            if uom.compare(done, qty) >= 0:
+                break
+        if done:
+            body = self.env._(
+                'Lot %(lot)s given to stock of %(product)s that had no lot (%(places)s) by %(user)s.',
+                lot=lot.name, product=product.display_name, places='; '.join(places), user=self.env.user.name)
+            if self.picking_id:
+                self.picking_id.message_post(body=body)
+            lot.sudo().message_post(body=body)
+        return done
 
     def _prepare_merge_moves_distinct_fields(self):
         # a coil line and a piece line of the same product must stay separate moves

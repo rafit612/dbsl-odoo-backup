@@ -41,17 +41,25 @@ class MetalLotChoiceWizard(models.TransientModel):
                     'quantity': move.product_uom_qty, 'count_qty': move.mt_count_qty,
                     'count_uom_id': move.mt_count_uom_id.id,
                     'lot_ids': [Command.set(move.move_line_ids.lot_id.ids)],
+                    'no_lot_qty': move._mt_unlabelled_stock(),
                 }))
         values['line_ids'] = lines
         return values
 
     def action_apply(self):
         self.ensure_one()
-        for line in self.line_ids.filtered('lot_ids'):
+        for line in self.line_ids:
+            lots = line.lot_ids
+            if line.move_id and not lots and (line.lot_name or '').strip():
+                lots = self.env['stock.lot']._mt_find_or_create(line.lot_name, line.product_id, self.company_id)
+                line.lot_ids = [Command.set(lots.ids)]
+            if not lots:
+                continue
             if line.sale_line_id:
-                line.sale_line_id.mt_lot_ids = [Command.set(line.lot_ids.ids)]
+                line.sale_line_id.mt_lot_ids = [Command.set(lots.ids)]
             elif line.move_id:
-                line.move_id._mt_reserve_lots(line.lot_ids)
+                # what the lots do not hold is taken from stock without a lot, which gets the lot
+                line.move_id._mt_supply_lots(lots)
         lots = self.line_ids.lot_ids
         if self.sale_order_id:
             self.sale_order_id._mt_reserve_chosen_coils()
@@ -60,12 +68,14 @@ class MetalLotChoiceWizard(models.TransientModel):
         if self.picking_id:
             self.picking_id.message_post(body=lots._mt_origin_note(self.env._('Lots going out'))
                                          if lots else self.env._('Lots going out: none'))
+            self.picking_id._mt_missing_lot_error()
             return self.picking_id.with_context(mt_lot_asked=True).button_validate()
         return {'type': 'ir.actions.act_window_close'}
 
     def action_skip(self):
         """The user does not know the lot yet: Odoo reserves as usual and asks again at the delivery."""
         if self.picking_id:
+            self.picking_id._mt_missing_lot_error()
             return self.picking_id.with_context(mt_lot_asked=True).button_validate()
         return {'type': 'ir.actions.act_window_close'}
 
@@ -83,6 +93,10 @@ class MetalLotChoiceLine(models.TransientModel):
     count_uom_id = fields.Many2one('uom.uom', 'Form', readonly=True)
     lot_ids = fields.Many2many('stock.lot', string='Lots / Coils',
                                domain="[('product_id', '=', product_id)]")
+    lot_name = fields.Char('Or Type the Lot Number',
+                           help="For stock that has no lot: type the correct lot number (new or existing). "
+                                "That stock gets this lot and is delivered.")
+    no_lot_qty = fields.Float('Stock without a Lot', digits='Product Unit', readonly=True)
     stock_text = fields.Char('Where it is', compute='_compute_stock_text')
 
     @api.depends('product_id')

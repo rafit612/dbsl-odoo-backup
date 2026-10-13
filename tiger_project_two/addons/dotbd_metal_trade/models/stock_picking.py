@@ -99,12 +99,25 @@ class StockPicking(models.Model):
             picking._mt_check_weight_ranges()
         self._mt_fill_lc_lots()
         # ask once which coil / LC leaves, unless the sale order already said so (client 2026-09-21)
+        # ...and whenever the stock reserved has no lot at all: the store gives the right one there instead of
+        # meeting Odoo's "You need to supply a Lot/Serial Number" (client 2026-10-13)
         if (len(self) == 1 and self.picking_type_code == 'outgoing' and not self.env.context.get('mt_lot_asked')
-                and self._mt_moves_without_chosen_lot()):
+                and (self._mt_moves_without_chosen_lot() or self.move_ids._mt_lines_without_lot())):
             action = self.env['ir.actions.act_window']._for_xml_id('dotbd_metal_trade.action_metal_lot_choice')
             action['context'] = {'default_picking_id': self.id}
             return action
         return super().button_validate()
+
+    def _mt_missing_lot_error(self):
+        """A clear way out when lot-tracked goods would leave without a lot."""
+        lines = self.move_ids.filtered('picked')._mt_lines_without_lot() if any(self.move_ids.mapped('picked')) \
+            else self.move_ids._mt_lines_without_lot()
+        if lines:
+            raise UserError(self.env._(
+                "%(products)s: tracked by lot, but the stock taken for it has no lot number.\n"
+                "Choose the lot it comes from, or type the correct lot number (ask your administrator if you do not "
+                "know it). That stock then gets the lot and the delivery can be validated.",
+                products=', '.join(lines.product_id.mapped('display_name'))))
 
     def _mt_moves_without_chosen_lot(self):
         """Lot-tracked moves of a sales order where nobody said yet which lot goes out.

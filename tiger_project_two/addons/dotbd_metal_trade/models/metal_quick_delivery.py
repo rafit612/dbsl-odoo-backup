@@ -174,6 +174,29 @@ class MetalQuickDelivery(models.AbstractModel):
         return [{'id': uom.id, 'name': uom.name,
                  'weight': own.filtered(lambda f, u=uom: f.count_uom_id == u)[:1].weight or 0.0} for uom in uoms]
 
+    def _lot_options(self, move):
+        """Lots of the product with free kg (what this move holds counts), per store, most stock first."""
+        held = defaultdict(float)
+        for line in move.move_line_ids.filtered('lot_id'):
+            held[(line.lot_id.id, line.location_id.id)] += line.quantity_product_uom
+        rows = self.env['stock.quant'].sudo()._read_group(
+            [('product_id', '=', move.product_id.id), ('company_id', '=', move.company_id.id),
+             ('location_id.usage', '=', 'internal'), ('lot_id', '!=', False)],
+            ['lot_id', 'location_id'], ['quantity:sum', 'reserved_quantity:sum'])
+        options = {}
+        for lot, location, quantity, reserved in rows:
+            free = (quantity or 0.0) - (reserved or 0.0) + held.get((lot.id, location.id), 0.0)
+            if move.product_id.uom_id.compare(free, 0) <= 0:
+                continue
+            option = options.setdefault(lot.id, {'id': lot.id, 'name': lot.name, 'free': 0.0, 'places': []})
+            option['free'] += free
+            option['places'].append(location.complete_name)
+        result = sorted(options.values(), key=lambda o: -o['free'])[:60]
+        for option in result:
+            option['free_text'] = _fmt(option['free'])
+            option['places'] = ', '.join(option['places'][:3])
+        return result
+
     def _counts_text(self, row):
         counts = row.get('free_counts') or row.get('counts') or {}
         return ', '.join('%s %s' % (_fmt(qty), uom.name) for uom, qty in counts.items() if uom and qty)
@@ -195,6 +218,13 @@ class MetalQuickDelivery(models.AbstractModel):
                 'form_id': move.mt_count_uom_id.id or False, 'form': move.mt_count_uom_id.name or '',
                 'forms': self._forms(move),
                 'lots': ', '.join(move.move_line_ids.lot_id.mapped('name')),
+                # the lot: asked here when the seller did not choose one; required when the stock has none
+                'tracked': move.product_id.tracking != 'none',
+                'seller_lots': ', '.join(move.sudo().sale_line_id.mt_lot_ids.mapped('name')),
+                'lot_missing': move.product_id.tracking != 'none' and bool(
+                    move._mt_lines_without_lot() or not move.move_line_ids),
+                'no_lot_kg': move._mt_unlabelled_stock() if move.product_id.tracking != 'none' else 0.0,
+                'lot_options': self._lot_options(move) if move.product_id.tracking != 'none' else [],
                 'location_id': reserved_at.id if len(reserved_at) == 1 else False,
                 'locations': self._locations(move),
             })
@@ -217,7 +247,7 @@ class MetalQuickDelivery(models.AbstractModel):
                 remaining -= share
             line.write({'mt_count_qty': share, 'mt_count_uom_id': move.mt_count_uom_id.id or line.mt_count_uom_id.id})
 
-    def _take(self, move, location, qty, count, form_id, size=None):
+    def _take(self, move, location, qty, count, form_id, size=None, lot=None):
         """Reserve this move at the chosen place and set what really leaves."""
         if form_id and form_id != move.mt_count_uom_id.id:
             move.mt_count_uom_id = form_id
@@ -229,7 +259,12 @@ class MetalQuickDelivery(models.AbstractModel):
             move.location_id = location
             move._action_assign()
         uom = move.product_id.uom_id
+        if lot:
+            # this lot goes out; stock without a lot gets it when the lot itself does not hold enough
+            move._mt_supply_lots(lot)
         move.quantity = uom._compute_quantity(qty, move.product_uom, round=False)
+        if lot:
+            move._mt_lines_without_lot().lot_id = lot
         move.picked = True
         if count:
             self._spread_count(move, count)
@@ -252,6 +287,19 @@ class MetalQuickDelivery(models.AbstractModel):
             else:
                 raise UserError(self.env._('Odoo asks something this screen cannot answer (%s). '
                                            'Open the delivery and validate it there.', result.get('name') or model))
+
+    def _line_lot(self, move, line):
+        """The lot chosen or typed for this line on the screen (none: Odoo's own reservation stays)."""
+        if move.product_id.tracking == 'none':
+            return None
+        lot = self.env['stock.lot'].browse(int(line.get('lot_id') or 0)).exists()
+        if lot and lot.product_id != move.product_id:
+            raise UserError(self.env._('Lot %(lot)s is not a lot of %(product)s.', lot=lot.name,
+                                       product=move.product_id.display_name))
+        name = str(line.get('lot_name') or '').strip()[:64]
+        if not lot and name:
+            lot = self.env['stock.lot']._mt_find_or_create(name, move.product_id, move.company_id)
+        return lot or None
 
     def _changes(self, wanted):
         """What the store changed against the order: kg, form, count, size — one row per product. The size and
@@ -276,6 +324,9 @@ class MetalQuickDelivery(models.AbstractModel):
                     sale_line.mt_size = w['size'] or False
             if w['form_id'] and form != move.mt_count_uom_id and sale_line:
                 sale_line.mt_count_uom_id = form
+            if w.get('lot') and move.move_line_ids.lot_id != w['lot']:
+                parts.append(self.env._('lot %(old)s → %(new)s',
+                                        old=', '.join(move.move_line_ids.lot_id.mapped('name')) or '—', new=w['lot'].name))
             if parts:
                 rows.append((move.product_id.display_name, parts))
         return rows
@@ -309,7 +360,8 @@ class MetalQuickDelivery(models.AbstractModel):
                 raise UserError(self.env._('%s is not a store of this company.', location.display_name))
             wanted[move] = {'qty': qty, 'location': location, 'count': max(float(line.get('count_qty') or 0.0), 0.0),
                             'form_id': int(line.get('form_id') or 0) or False,
-                            'size': str(line.get('size') or '').strip()[:60] if 'size' in line else None}
+                            'size': str(line.get('size') or '').strip()[:60] if 'size' in line else None,
+                            'lot': self._line_lot(move, line)}
         if not any(move.product_id.uom_id.compare(w['qty'], 0) > 0 for move, w in wanted.items()):
             raise UserError(self.env._('Type how much leaves on at least one line.'))
 
@@ -332,7 +384,8 @@ class MetalQuickDelivery(models.AbstractModel):
             split = wizard._create_direct(warehouse, wizard.line_ids)
             for new_move in split.move_ids:
                 w = wanted[next(m for m in moves if m.sale_line_id == new_move.sale_line_id and m.product_id == new_move.product_id)]
-                self._take(new_move, w['location'], w['qty'], w['count'], w['form_id'], w['size'])
+                self._take(new_move, w['location'], w['qty'], w['count'], w['form_id'], w['size'], w['lot'])
+            split._mt_missing_lot_error()
             self._press_validate(split, backorder=False)
             split.message_post(body=self.env._('Delivered from %(warehouse)s on the Quick Inventory Delivery screen by %(user)s.',
                                                warehouse=warehouse.name, user=self.env.user.name))
@@ -348,10 +401,11 @@ class MetalQuickDelivery(models.AbstractModel):
             for move in remaining:
                 w = wanted.get(move)
                 if w and move.product_id.uom_id.compare(w['qty'], 0) > 0:
-                    self._take(move, w['location'], w['qty'], w['count'], w['form_id'], w['size'])
+                    self._take(move, w['location'], w['qty'], w['count'], w['form_id'], w['size'], w['lot'])
                 else:
                     move.quantity = 0.0
                     move.picked = False
+            picking._mt_missing_lot_error()
             self._press_validate(picking, backorder)
             picking.message_post(body=self.env._('Validated on the Quick Inventory Delivery screen by %(user)s (%(choice)s).',
                                                  user=self.env.user.name,

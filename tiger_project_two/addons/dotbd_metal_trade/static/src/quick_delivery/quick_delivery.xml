@@ -83,6 +83,7 @@
                                             <small t-if="row.size" class="d-block" t-att-class="row.sizeChanged ? 'o_qd_warning' : ''">Size: <t t-esc="row.size"/><t t-if="row.sizeChanged"> (changed)</t></small>
                                             <small t-elif="row.sizeChanged" class="d-block o_qd_warning">Size removed</small>
                                             <small t-if="row.formChanged" class="d-block o_qd_warning">Form changed to <t t-esc="row.form"/></small>
+                                            <small t-if="row.lot" class="d-block">Lot: <t t-esc="row.lot"/></small>
                                             <small t-if="row.other" class="d-block o_qd_warning">from another warehouse</small></td>
                                         <td class="o_qi_numeric"><t t-esc="row.limitText"/> kg</td>
                                         <td class="o_qi_numeric"><strong><t t-esc="formatNumber(row.qty)"/> kg</strong><small t-if="row.count" class="d-block"><t t-esc="formatNumber(row.count)"/> <t t-esc="row.form"/></small></td>
@@ -233,6 +234,34 @@
                                                             Leaves on its own delivery from <t t-esc="chosenLocation(line, line_index).warehouse"/>
                                                         </small>
                                                         <small t-if="!line.locations.length" class="d-block o_qd_warning">No free stock anywhere</small>
+                                                        <div t-if="line.tracked" class="o_qd_lot" t-att-class="needsLot(line, line_index) ? 'is-needed' : ''">
+                                                            <span class="o_qd_lot_label">Lot</span>
+                                                            <select class="form-select o_qd_lot_select" t-att-aria-label="'Lot of ' + line.product"
+                                                                    t-on-change="(ev) => this.onLineInput(line_index, 'lot', ev)">
+                                                                <option value="" t-att-selected="!lineInput(line_index).lot">
+                                                                    <t t-if="line.lots">As reserved: <t t-esc="line.lots"/></t>
+                                                                    <t t-elif="line.lot_missing">— choose the lot —</t>
+                                                                    <t t-else="">Odoo decides</t>
+                                                                </option>
+                                                                <option t-foreach="line.lot_options" t-as="lot" t-key="lot.id" t-att-value="lot.id"
+                                                                        t-att-selected="isLot(line_index, lot)">
+                                                                    <t t-esc="lot.name"/> — <t t-esc="lot.free_text"/> kg free (<t t-esc="lot.places"/>)
+                                                                </option>
+                                                                <option value="new" t-att-selected="lineInput(line_index).lot === 'new'">Type a lot number…</option>
+                                                            </select>
+                                                            <input t-if="lineInput(line_index).lot === 'new'" type="text" maxlength="64" autocomplete="off"
+                                                                   class="form-control o_qd_lot_name" placeholder="correct lot number"
+                                                                   t-att-aria-label="'Lot number of ' + line.product"
+                                                                   t-att-value="lineInput(line_index).lotName" t-on-input="(ev) => this.onLineInput(line_index, 'lotName', ev)"/>
+                                                        </div>
+                                                        <small t-if="line.tracked and line.seller_lots" class="d-block text-muted">Salesperson chose: <t t-esc="line.seller_lots"/></small>
+                                                        <small t-if="needsLot(line, line_index)" class="d-block o_qd_warning">
+                                                            The stock has no lot<t t-if="line.no_lot_kg"> (<t t-esc="formatNumber(line.no_lot_kg)"/> kg without a lot here)</t>:
+                                                            choose the lot or type the correct number — ask your administrator.
+                                                        </small>
+                                                        <small t-elif="line.tracked and lineInput(line_index).lot === 'new' and line.no_lot_kg" class="d-block text-muted">
+                                                            Stock without a lot here gets this lot.
+                                                        </small>
                                                     </td>
                                                     <td data-label="Give (kg)">
                                                         <input type="number" min="0" step="any" inputmode="decimal" class="form-control o_qd_qty"

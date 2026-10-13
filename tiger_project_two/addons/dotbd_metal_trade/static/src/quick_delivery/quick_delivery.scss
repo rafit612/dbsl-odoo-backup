@@ -61,12 +61,27 @@
     }
 
     .o_qd_line_table {
+        table-layout: auto;
         td { vertical-align: top; }
-        .o_qd_from { min-width: 15rem; min-height: 2.6rem; }
+        td[data-label="From"] { width: 34%; min-width: 16rem; }
+        .o_qd_from { width: 100%; min-width: 0; min-height: 2.6rem; }
         .o_qd_qty { width: 7.5rem; min-height: 2.6rem; text-align: right; }
         td[data-label="Count"] input { width: 7.5rem; min-height: 2.6rem; }
         .o_qd_size_input { min-width: 8rem; min-height: 2.6rem; }
         .o_qd_qty.is-short { border-color: var(--warning); box-shadow: 0 0 0 2px rgba(var(--warning-rgb), .25); }
+    }
+
+    .o_qd_lot {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: .35rem;
+        margin-top: .35rem;
+
+        .o_qd_lot_label { flex: 0 0 auto; color: var(--qi-muted); font-size: .72rem; font-weight: 700; text-transform: uppercase; }
+        .o_qd_lot_select { flex: 1 1 9rem; min-width: 0; min-height: 2.4rem; }
+        .o_qd_lot_name { flex: 1 1 100%; min-height: 2.4rem; }
+        &.is-needed .o_qd_lot_select { border-color: var(--warning); box-shadow: 0 0 0 2px rgba(var(--warning-rgb), .25); }
     }
 
     .o_qd_count {

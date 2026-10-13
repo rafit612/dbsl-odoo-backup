@@ -132,6 +132,8 @@ export class QuickDelivery extends Component {
                     count: line.count ? this.inputNumber(line.count) : "",
                     form_id: line.form_id || (line.forms[0]?.id ?? false),
                     size: line.size || "",
+                    lot: "", // "" = as reserved, a lot id, or "new" with lotName typed
+                    lotName: "",
                 });
         } catch (error) {
             this.showError(error, _t("Unable to open the delivery."));
@@ -159,6 +161,25 @@ export class QuickDelivery extends Component {
 
     onLineInput(index, field, ev) {
         this.state.lines[index][field] = ev.target.value;
+    }
+
+    /** The lot this line will leave with, when the store chose or typed one. */
+    lotLabel(line, index) {
+        const input = this.state.lines[index];
+        if (input.lot === "new") {
+            return (input.lotName || "").trim();
+        }
+        return line.lot_options.find((lot) => String(lot.id) === String(input.lot))?.name || "";
+    }
+
+    /** Lot-tracked, nothing with a lot reserved, and no lot chosen or typed: Odoo would refuse it. */
+    needsLot(line, index) {
+        const qty = this.number(this.state.lines[index].qty) || 0;
+        return line.tracked && line.lot_missing && qty > 0 && !this.lotLabel(line, index);
+    }
+
+    isLot(index, lot) {
+        return String(lot.id) === String(this.state.lines[index].lot);
     }
 
     onFormChange(index, ev) {
@@ -206,8 +227,15 @@ export class QuickDelivery extends Component {
                 form: returning ? line.form : (line.forms.find((f) => f.id === input.form_id)?.name || line.form),
                 rest: Math.max(limit - qty, 0),
                 other: !returning && this.chosenLocation(line, index)?.other,
+                lot: returning ? "" : this.lotLabel(line, index),
             };
         });
+        const noLot = returning ? null : this.state.picking.lines.find((line, index) => this.needsLot(line, index));
+        if (noLot) {
+            this.notification.add(_t("%s: choose the lot, or type the correct lot number (ask your administrator).", noLot.product),
+                { type: "warning" });
+            return;
+        }
         if (!rows.some((row) => row.qty > 0)) {
             this.notification.add(returning ? _t("Type the kg that came back on at least one line.")
                 : _t("Type how much leaves on at least one line."), { type: "warning" });
@@ -246,6 +274,8 @@ export class QuickDelivery extends Component {
                 const lines = this.state.lines.map((l) => ({
                     move_id: l.move_id, location_id: Number(l.location_id) || false, qty: this.number(l.qty) || 0,
                     count_qty: this.number(l.count) || 0, form_id: l.form_id || false, size: (l.size || "").trim(),
+                    lot_id: l.lot && l.lot !== "new" ? Number(l.lot) : false,
+                    lot_name: l.lot === "new" ? (l.lotName || "").trim() : "",
                 }));
                 const done = await this.rpc("validate_delivery", [picking.card.id, lines, confirm.backorder, confirm.invoice]);
                 this.state.result = { kind: "deliver", customer: picking.customer.name, ...done };

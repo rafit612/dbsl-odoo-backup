@@ -68,6 +68,14 @@ class StockLot(models.Model):
         return names
 
     @api.model
+    @api.model
+    def _mt_find_or_create(self, name, product, company):
+        """The lot with this number for the product, made when it does not exist yet."""
+        name = (name or '').strip()
+        lot = self.search([('name', '=', name), ('product_id', '=', product.id),
+                           '|', ('company_id', '=', False), ('company_id', '=', company.id)], limit=1)
+        return lot or self.create({'name': name, 'product_id': product.id, 'company_id': company.id})
+
     def _mt_find_lc_lot(self, lc, product, company, name=None):
         return self.search([
             ('name', '=', name or lc.name), ('product_id', '=', product.id),

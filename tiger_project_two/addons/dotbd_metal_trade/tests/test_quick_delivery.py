@@ -155,6 +155,73 @@ class TestQuickDelivery(MetalTradeCommon):
         seller.group_ids = [Command.set((base | self.env.ref('sales_team.group_sale_salesman')).ids)]
         self.assertTrue(self.Quick.with_user(seller).delivery_detail(delivery.id)['customer']['due_text'])
 
+    def _stock_without_lot(self, qty=100.0):
+        """Lot-tracked stock lying in the store with no lot on it (put in before lots were used)."""
+        self.env['stock.quant']._update_available_quantity(self.coil, self.shelf, qty)
+
+    def _free(self, lot=None):
+        quants = self.env['stock.quant'].search([('product_id', '=', self.coil.id), ('location_id', '=', self.shelf.id),
+                                                 ('lot_id', '=', lot.id if lot else False)])
+        return sum(quants.mapped('quantity'))
+
+    def test_stock_without_a_lot_gets_the_lot_typed_at_validation(self):
+        """The normal Validate button: no dead end, the store types the lot the administrator gives."""
+        self._stock_without_lot(100.0)
+        _order, delivery = self._order(60.0)
+        self.assertTrue(delivery.move_ids._mt_lines_without_lot())
+        delivery.move_ids.picked = True
+        action = delivery.button_validate()
+        self.assertEqual(action['res_model'], 'metal.lot.choice')
+        wizard = self.env['metal.lot.choice'].with_context(action['context']).create({})
+        self.assertEqual(wizard.line_ids.no_lot_qty, 100.0)
+        with self.assertRaisesRegex(UserError, 'no lot number'):
+            wizard.action_skip()
+        with self.assertRaisesRegex(UserError, 'no lot number'):
+            wizard.action_apply()
+        wizard.line_ids.lot_name = 'ADMIN-LOT-7'
+        wizard.action_apply()
+        lot = self.env['stock.lot'].search([('name', '=', 'ADMIN-LOT-7'), ('product_id', '=', self.coil.id)])
+        self.assertEqual((delivery.state, delivery.move_ids.move_line_ids.lot_id), ('done', lot))
+        self.assertEqual((self._free(), self._free(lot)), (40.0, 0.0))  # only what left got the lot
+        self.assertTrue(delivery.message_ids.filtered(lambda m: 'that had no lot' in (m.body or '')))
+        self.assertTrue(lot.message_ids.filtered(lambda m: 'that had no lot' in (m.body or '')))
+
+    def test_an_existing_lot_can_be_given_to_stock_without_a_lot(self):
+        self._stock_without_lot(100.0)
+        lot = self.env['stock.lot'].create({'name': 'RIGHT-LOT', 'product_id': self.coil.id, 'company_id': self.company.id})
+        _order, delivery = self._order(60.0)
+        delivery.move_ids.picked = True
+        wizard = self.env['metal.lot.choice'].with_context(delivery.button_validate()['context']).create({})
+        wizard.line_ids.lot_ids = [Command.set(lot.ids)]
+        wizard.action_apply()
+        self.assertEqual((delivery.state, delivery.move_ids.move_line_ids.lot_id), ('done', lot))
+
+    def test_the_quick_screen_asks_the_lot_when_the_stock_has_none(self):
+        self._stock_without_lot(100.0)
+        _order, delivery = self._order(60.0)
+        line = self.Quick.delivery_detail(delivery.id)['lines'][0]
+        self.assertEqual((line['tracked'], line['lot_missing'], line['no_lot_kg'], line['seller_lots']),
+                         (True, True, 100.0, ''))
+        with self.assertRaisesRegex(UserError, 'no lot number'):
+            self.Quick.validate_delivery(delivery.id, [{'move_id': delivery.move_ids.id, 'qty': 60.0}], True, False)
+        self.assertEqual(delivery.state, 'assigned')
+        self.Quick.validate_delivery(delivery.id, [{'move_id': delivery.move_ids.id, 'qty': 60.0,
+                                                    'lot_name': 'ADMIN-LOT-9'}], True, False)
+        lot = self.env['stock.lot'].search([('name', '=', 'ADMIN-LOT-9'), ('product_id', '=', self.coil.id)])
+        self.assertEqual((delivery.state, delivery.move_ids.move_line_ids.lot_id, self._free()), ('done', lot, 40.0))
+        self.assertTrue(delivery.message_ids.filtered(lambda m: 'lot — → ADMIN-LOT-9' in (m.body or '')))
+
+    def test_the_store_chooses_another_lot_than_the_one_reserved(self):
+        self._add_stock(self.coil, 200.0, self.shelf, lot_name='QD-A')
+        other = self._add_stock(self.coil, 200.0, self.shelf, lot_name='QD-B')
+        _order, delivery = self._order(100.0)
+        line = self.Quick.delivery_detail(delivery.id)['lines'][0]
+        self.assertFalse(line['lot_missing'])
+        self.assertEqual({o['name'] for o in line['lot_options']}, {'QD-A', 'QD-B'})
+        self.Quick.validate_delivery(delivery.id, [{'move_id': delivery.move_ids.id, 'qty': 100.0,
+                                                    'lot_id': other.id}], True, False)
+        self.assertEqual((delivery.state, delivery.move_ids.move_line_ids.lot_id), ('done', other))
+
     def test_returned_goods_come_back_in_one_step(self):
         self._add_stock(self.coil, 300.0, self.shelf, count=3, lot_name='QD-1')
         order, delivery = self._order(200.0, 2)
