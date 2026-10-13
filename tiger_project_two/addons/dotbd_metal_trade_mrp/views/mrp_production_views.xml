@@ -1,0 +1,216 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ======================================================== the cutting order: its own simple form -->
+    <record id="view_metal_cutting_order_form" model="ir.ui.view">
+        <field name="name">mrp.production.form.metal.cutting</field>
+        <field name="model">mrp.production</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <form string="Cutting Order">
+                <header>
+                    <button name="action_mt_cut_done" type="object" string="Cut Done" class="btn-primary"
+                            invisible="state in ('done', 'cancel')" data-hotkey="v"
+                            help="Posts the stock, lots, counts and cost from what is typed here."/>
+                    <button name="action_mt_cut_confirm" type="object" string="Send to Machine"
+                            invisible="state != 'draft'"
+                            help="Reserves the coil and puts the work order at its work centre. The weights can still be corrected."/>
+                    <button name="action_mt_open_manufacturing_order" type="object" string="Work Orders &amp; Time"
+                            invisible="state == 'draft'"/>
+                    <button name="action_cancel" type="object" string="Cancel" invisible="state in ('done', 'cancel')"
+                            confirm="Cancel this cutting order?"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,confirmed,progress,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <div class="alert alert-info" role="alert" invisible="state != 'draft'">
+                        1. Choose the coil. 2. Type what comes out. 3. <b>Cut Done</b> — or <b>Send to Machine</b> first
+                        when the floor works from Shop Floor or Work Orders and the weights come after the cut.
+                    </div>
+                    <group>
+                        <group string="What is cut">
+                            <field name="mt_cut_kind_id" options="{'no_create': True}" readonly="state != 'draft'"/>
+                            <field name="mt_input_lot_id" options="{'no_create': True}" readonly="state != 'draft'"
+                                   placeholder="Scan or choose the coil's lot"/>
+                            <field name="mt_input_product_id" options="{'no_create': True}" readonly="state != 'draft'"/>
+                            <field name="mt_input_location_id" options="{'no_create': True}" readonly="state != 'draft'"
+                                   groups="stock.group_stock_multi_locations"/>
+                            <field name="mt_input_allowed_form_ids" invisible="1"/>
+                            <field name="mt_input_form_id" options="{'no_create': True}" readonly="state in ('done', 'cancel')"/>
+                            <field name="mt_lc_id" invisible="not mt_lc_id"/>
+                        </group>
+                        <group string="The coil">
+                            <label for="mt_available_qty"/>
+                            <div><field name="mt_available_qty" class="oe_inline"/> <field name="mt_input_uom_id" class="oe_inline" readonly="1"/></div>
+                            <field name="mt_available_text" invisible="not mt_available_text"/>
+                            <field name="mt_finish_input" readonly="state in ('done', 'cancel')"/>
+                            <field name="mt_input_count" readonly="state in ('done', 'cancel')" invisible="not mt_input_form_id"/>
+                            <field name="mt_remaining_qty" invisible="mt_finish_input"
+                                   decoration-danger="mt_remaining_qty &lt; 0"/>
+                            <field name="mt_leftover_form_id" options="{'no_create': True}"
+                                   invisible="mt_finish_input" readonly="state in ('done', 'cancel')"/>
+                            <field name="mt_workcenter_id" invisible="not mt_workcenter_id"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="What comes out" name="outputs">
+                            <field name="mt_output_ids" readonly="state in ('done', 'cancel')"
+                                   context="{'default_product_id': mt_input_product_id}">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="product_id" options="{'no_create': True}"/>
+                                    <field name="mt_allowed_count_uom_ids" column_invisible="True"/>
+                                    <field name="count_uom_id" options="{'no_create': True}"/>
+                                    <field name="count_qty" sum="Items"/>
+                                    <field name="weight_qty" sum="Weight"/>
+                                    <field name="uom_id" optional="show"/>
+                                    <field name="location_dest_id" options="{'no_create': True}" optional="show"
+                                           groups="stock.group_stock_multi_locations"/>
+                                    <field name="lot_id" optional="show" column_invisible="parent.state != 'done'"/>
+                                </list>
+                            </field>
+                            <group>
+                                <group string="Wastage">
+                                    <field name="mt_wastage_qty" readonly="state in ('done', 'cancel') or mt_finish_input"/>
+                                    <field name="mt_wastage_mode" readonly="state in ('done', 'cancel')"/>
+                                    <field name="mt_wastage_product_id" options="{'no_create': True}"
+                                           invisible="mt_wastage_mode != 'product'" required="mt_wastage_mode == 'product' and mt_wastage_qty"
+                                           readonly="state in ('done', 'cancel')"/>
+                                </group>
+                                <group string="Totals">
+                                    <field name="mt_output_summary"/>
+                                    <field name="mt_output_qty"/>
+                                    <field name="mt_consumed_qty"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Cost" name="cost" invisible="state != 'done'">
+                            <group>
+                                <group>
+                                    <field name="mt_currency_id" invisible="1"/>
+                                    <field name="mt_input_value"/>
+                                    <field name="mt_time_value"/>
+                                    <field name="mt_scrap_value" invisible="not mt_scrap_value"/>
+                                    <field name="mt_unit_cost"/>
+                                </group>
+                            </group>
+                        </page>
+                    </notebook>
+                    <field name="mt_is_cutting" invisible="1"/>
+                    <field name="company_id" invisible="1"/>
+                    <field name="product_id" invisible="1"/>
+                    <field name="product_uom_id" invisible="1"/>
+                    <field name="product_qty" invisible="1"/>
+                    <field name="mt_input_tracking" invisible="1"/>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_metal_cutting_order_list" model="ir.ui.view">
+        <field name="name">mrp.production.list.metal.cutting</field>
+        <field name="model">mrp.production</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <list decoration-muted="state == 'cancel'" decoration-info="state == 'draft'">
+                <field name="name"/>
+                <field name="date_start" string="Date" widget="date"/>
+                <field name="mt_cut_kind_id"/>
+                <field name="mt_input_product_id"/>
+                <field name="mt_input_lot_id"/>
+                <field name="mt_lc_id" optional="show"/>
+                <field name="mt_output_summary"/>
+                <field name="mt_output_qty" sum="Output"/>
+                <field name="mt_wastage_qty" sum="Wastage" optional="show"/>
+                <field name="mt_workcenter_id" optional="show"/>
+                <field name="user_id" widget="many2one_avatar_user" optional="show"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+                <field name="state" widget="badge" decoration-success="state == 'done'" decoration-info="state == 'draft'"
+                       decoration-warning="state in ('confirmed', 'progress', 'to_close')"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_metal_cutting_order_kanban" model="ir.ui.view">
+        <field name="name">mrp.production.kanban.metal.cutting</field>
+        <field name="model">mrp.production</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state" group_create="false" group_delete="false" records_draggable="false">
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex justify-content-between">
+                            <field name="name" class="fw-bold"/>
+                            <field name="mt_cut_kind_id" class="text-muted"/>
+                        </div>
+                        <field name="mt_input_product_id"/>
+                        <div class="text-muted">Lot <field name="mt_input_lot_id"/></div>
+                        <div><field name="mt_output_summary"/> · <field name="mt_output_qty"/> <field name="mt_input_uom_id"/></div>
+                        <footer>
+                            <field name="mt_workcenter_id" class="text-muted"/>
+                            <field name="user_id" widget="many2one_avatar_user" class="ms-auto"/>
+                        </footer>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_metal_cutting_order_search" model="ir.ui.view">
+        <field name="name">mrp.production.search.metal.cutting</field>
+        <field name="model">mrp.production</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" string="Order, coil or lot"
+                       filter_domain="['|', '|', ('name', 'ilike', self), ('mt_input_product_id', 'ilike', self), ('mt_input_lot_id', 'ilike', self)]"/>
+                <field name="mt_input_lot_id"/>
+                <field name="mt_lc_id"/>
+                <field name="mt_cut_kind_id"/>
+                <filter name="to_do" string="To Cut" domain="[('state', 'in', ('draft', 'confirmed', 'progress', 'to_close'))]"/>
+                <filter name="done" string="Done" domain="[('state', '=', 'done')]"/>
+                <group>
+                    <filter name="group_kind" string="Kind of Cut" context="{'group_by': 'mt_cut_kind_id'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="group_lc" string="Letter of Credit" context="{'group_by': 'mt_lc_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_metal_cutting_order" model="ir.actions.act_window">
+        <field name="name">Cutting Orders</field>
+        <field name="res_model">mrp.production</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="domain">[('mt_is_cutting', '=', True)]</field>
+        <field name="context">{'default_mt_is_cutting': True, 'search_default_to_do': 1}</field>
+        <field name="search_view_id" ref="view_metal_cutting_order_search"/>
+        <field name="view_ids" eval="[Command.clear(),
+            Command.create({'view_mode': 'kanban', 'view_id': ref('view_metal_cutting_order_kanban')}),
+            Command.create({'view_mode': 'list', 'view_id': ref('view_metal_cutting_order_list')}),
+            Command.create({'view_mode': 'form', 'view_id': ref('view_metal_cutting_order_form')})]"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Cut the first coil</p>
+            <p>Choose the coil, type the coils and pieces that come out, press <b>Cut Done</b>.<br/>
+               First time here? <b>Configuration → Set Up Manufacturing for Cutting</b> prepares everything in one click.</p>
+        </field>
+    </record>
+
+    <!-- the standard Manufacturing Order form says what it is and leads back -->
+    <record id="view_mrp_production_form_metal" model="ir.ui.view">
+        <field name="name">mrp.production.form.metal.trade.mrp</field>
+        <field name="model">mrp.production</field>
+        <field name="inherit_id" ref="mrp.mrp_production_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="before">
+                <field name="mt_is_cutting" invisible="1"/>
+                <div class="alert alert-info mb-0 d-flex align-items-center gap-2" role="alert" invisible="not mt_is_cutting">
+                    <span>This is a <b>cutting order</b>: the coil, the outputs and the weights are typed on its own screen.</span>
+                    <button name="action_mt_open_cutting_order" type="object" string="Open the Cutting Order" class="btn btn-sm btn-primary"/>
+                </div>
+            </xpath>
+        </field>
+    </record>
+</odoo>

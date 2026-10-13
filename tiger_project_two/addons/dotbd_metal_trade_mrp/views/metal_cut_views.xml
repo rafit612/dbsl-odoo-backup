@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_metal_cut_kind_list" model="ir.ui.view">
+        <field name="name">metal.cut.kind.list</field>
+        <field name="model">metal.cut.kind</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="workcenter_id"/>
+                <field name="input_form_id" options="{'no_create': True}"/>
+                <field name="output_form_id" options="{'no_create': True}"/>
+                <field name="duration" optional="show"/>
+                <field name="note" optional="show"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+                <field name="active" widget="boolean_toggle" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_metal_cut_kind" model="ir.actions.act_window">
+        <field name="name">Kinds of Cut</field>
+        <field name="res_model">metal.cut.kind</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'active_test': False}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No kind of cut yet</p>
+            <p>A kind of cut says which work centre does it and what usually comes out.
+               <b>Configuration → Set Up Manufacturing for Cutting</b> creates the usual ones in one click.</p>
+        </field>
+    </record>
+</odoo>

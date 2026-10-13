@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_metal_mrp_setup_form" model="ir.ui.view">
+        <field name="name">metal.mrp.setup.form</field>
+        <field name="model">metal.mrp.setup</field>
+        <field name="arch" type="xml">
+            <form string="Set Up Manufacturing for Cutting">
+                <div invisible="result">
+                    <p>One click prepares Manufacturing for coil cutting. Pressing it again only adds what is missing.</p>
+                    <ul>
+                        <li><b>Settings:</b> Work Orders, By-Products, Unlock Manufacturing Orders</li>
+                        <li><b>Forms:</b> Mother Coil, Leftover Coil, Coil, Piece, Length-wise Piece, Crate</li>
+                        <li><b>Work centres:</b> Slitting Line, Cut-to-Length Line, Packing / Crating</li>
+                        <li><b>Kinds of cut:</b> Mother Coil → Coils · Coil → Pieces · Coil → Length-wise Pieces · Pieces → Crate</li>
+                        <li><b>Access:</b> Manufacturing for the people who cut coils today</li>
+                    </ul>
+                    <group>
+                        <group>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="hourly_cost"/>
+                            <field name="hide_factory"/>
+                            <field name="shop_floor_available" invisible="1"/>
+                            <field name="shop_floor_installed" invisible="1"/>
+                            <field name="install_shop_floor" invisible="not shop_floor_available or shop_floor_installed"/>
+                        </group>
+                    </group>
+                </div>
+                <field name="result" nolabel="1" invisible="not result"/>
+                <footer>
+                    <button name="action_setup" type="object" string="Set Up" class="btn-primary" invisible="result"/>
+                    <button string="Close" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_metal_mrp_setup" model="ir.actions.act_window">
+        <field name="name">Set Up Manufacturing for Cutting</field>
+        <field name="res_model">metal.mrp.setup</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

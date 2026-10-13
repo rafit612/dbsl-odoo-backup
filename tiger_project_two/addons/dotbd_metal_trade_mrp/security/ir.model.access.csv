@@ -1,0 +1,5 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_metal_cut_kind_user,metal.cut.kind user,model_metal_cut_kind,mrp.group_mrp_user,1,0,0,0
+access_metal_cut_kind_manager,metal.cut.kind manager,model_metal_cut_kind,mrp.group_mrp_manager,1,1,1,1
+access_metal_cut_output_user,metal.cut.output user,model_metal_cut_output,mrp.group_mrp_user,1,1,1,1
+access_metal_mrp_setup_manager,metal.mrp.setup manager,model_metal_mrp_setup,mrp.group_mrp_manager,1,1,1,1

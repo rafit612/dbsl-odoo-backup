@@ -14,6 +14,7 @@ tax or Bangla text in code or module docs. Mention Tiger only in this project fo
 4. [PLANNING.md](PLANNING.md) · [TODO.md](TODO.md)
 5. Skill: [.claude/skills/odoo19-metal-trade/SKILL.md](.claude/skills/odoo19-metal-trade/SKILL.md)
 6. Module: `addons/dotbd_metal_trade/` — user guide `HOW_TO_USE.md`
+7. Bridge: `addons/dotbd_metal_trade_mrp/` — coil cutting on Manufacturing / Shop Floor (03 AD-33, `04_MRP_SHOP_FLOOR_PLAN.md`); test with `-i ...,mrp,mrp_account,dotbd_metal_trade_mrp --test-tags /dotbd_metal_trade_mrp`
 
 ## Non-negotiables
 1. **kg is the only UoM**; coils / pieces are **forms** (`metal.product.form`, `mt_count_uom_id` + `mt_count_qty` on every line). One product can have several forms. Never store on-hand counts on quants — use the ledger views (AD-2). Read the SQL views with `_read_group`, not repeated `search()`.

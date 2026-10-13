@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_mrp_metal_cutting" name="Cutting Orders" parent="mrp.menu_mrp_manufacturing" sequence="0"
+              action="action_metal_cutting_order" groups="mrp.group_mrp_user"/>
+    <menuitem id="menu_metal_trade_cutting" name="Cutting Orders" parent="dotbd_metal_trade.menu_metal_inventory" sequence="2"
+              action="action_metal_cutting_order" groups="mrp.group_mrp_user"/>
+    <menuitem id="menu_mrp_metal_cut_kind" name="Kinds of Cut" parent="mrp.menu_mrp_configuration" sequence="5"
+              action="action_metal_cut_kind" groups="mrp.group_mrp_manager"/>
+    <menuitem id="menu_mrp_metal_setup" name="Set Up Manufacturing for Cutting" parent="mrp.menu_mrp_configuration" sequence="4"
+              action="action_metal_mrp_setup" groups="mrp.group_mrp_manager"/>
+    <menuitem id="menu_metal_trade_mrp_setup" name="Set Up Manufacturing for Cutting" parent="dotbd_metal_trade.menu_metal_config" sequence="5"
+              action="action_metal_mrp_setup" groups="mrp.group_mrp_manager"/>
+</odoo>

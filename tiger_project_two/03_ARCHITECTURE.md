@@ -402,3 +402,26 @@ Source checks: Odoo `sale/report/sale_report.py:51` exposes `order_reference` wi
 ## AD-32 The LC belongs to the shipment, not to the order (2026-10-06)
 
 **Decision:** the client's later shipments of one order come under a NEW LC (or the old one). So the LC of a coil is the LC of its shipping list: `_prepare_new_lot_vals` takes it from `mt_packing_line_id.packing_id.lc_id`; `metal.lc.all_purchase_ids` (computed) = orders put on the LC by hand + orders with goods sent under it; `_mt_purchase_parts()` counts, per LC, only the goods sent under it (legacy hand-linked orders without any shipping list still count whole); receipts are those of the LC's shipments (+ legacy orders'). `purchase.order.mt_lc_ids` shows every LC of an order; `mt_lc_id` keeps the first. The old rule "one order, one LC" is gone.
+
+## AD-33 Cutting on Manufacturing: a bridge module, MO without BoM (2026-10-13)
+
+The client's management wants Odoo Manufacturing + Shop Floor instead of the module's Factory (AD-3 foresaw it).
+`dotbd_metal_trade_mrp` (depends `dotbd_metal_trade`, `mrp`, `mrp_account` — all LGPL, so AD-1 holds; the base
+module stays free of MRP). Details and evidence: `04_MRP_SHOP_FLOOR_PLAN.md`.
+
+- A cutting order is an `mrp.production` with `mt_is_cutting`, **no BoM** (a BoM cannot make a product out of itself,
+  `mrp/models/mrp_bom.py:133`; a BoM-less MO can — tried), an input coil and `metal.cut.output` rows.
+- Odoo's moves are built from the rows at *Send to Machine* (`_mt_cut_build`, draft only: `_compute_move_finished_ids`
+  rebuilds finished moves on every change while draft, `mrp_production.py:846`) and synced again at done
+  (`_mt_cut_prepare_done`), because real weights come after the cut.
+- Main product = the input product when it is among the outputs, else the first output; other products are
+  by-product moves. Several forms of the main product cannot be by-products (`_compute_move_byproduct_ids`), so
+  `stock.move._action_done` rewrites every output move's lines from the rows at the last moment — after
+  `_post_inventory` set its single line (`mrp_production.py:1919`).
+- Cost: `_cal_price` override — (consumed value + `workorder._cal_cost()`) / good kg, a scrap product keeps its own
+  cost; stored unrounded in `mt_process_unit_cost` and read by `_get_value_from_production`.
+- `button_mark_done` is overridden, so Shop Floor's *Close Production* posts a cutting order the same way.
+- Leftover, wastage modes and the output lot (name + LC + shipment of the input) are the Factory's rules, ported.
+- `metal.mrp.setup` (one click, idempotent): implied groups for Work Orders / By-Products / Unlock, forms, three work
+  centres, four `metal.cut.kind`, Manufacturing user for processors, Factory menus hidden, Shop Floor installed if present.
+
