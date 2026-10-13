@@ -1,7 +1,8 @@
 # 04 — Cutting on Odoo Manufacturing + Shop Floor (proposal, 2026-10-13)
 
-Status: **built 2026-10-13** as `addons/dotbd_metal_trade_mrp` (19.0.1.0.0, 8 tests). The optional Shop Floor add-on
-(counts typed on the Shop Floor card) is **not built**: Shop Floor works with the standard cards. Defaults taken for
+Status: **built 2026-10-13** as `addons/dotbd_metal_trade_mrp` (19.0.1.0.0, 8 tests). The Shop Floor add-on
+`addons/dotbd_metal_trade_shop_floor` (Enterprise, auto-install, 19.0.1.0.0, 2 tests incl. a browser run of the real
+Shop Floor) is **built**: the card shows kind of cut / lot / outputs and opens a short "What came out" form. Defaults taken for
 §4: length-wise pieces are separate products or a form (both work), crating is a real operation, hourly cost is set in
 the setup, old processing orders are finished in the old screen.
 

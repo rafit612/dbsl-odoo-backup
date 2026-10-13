@@ -290,6 +290,8 @@ class MrpProduction(models.Model):
             order._mt_cut_build()
             order.action_confirm()
             order._mt_reserve_input()
+            # known from the start, so Shop Floor does not ask the worker for a lot: it is the coil's own
+            order.lot_producing_ids = [Command.set(order._mt_output_lot(order.product_id).ids)]
             order.message_post(body=order.env._(
                 'Sent to %(where)s: %(kg)s %(unit)s of %(product)s (%(lot)s) to cut.',
                 where=order.mt_workcenter_id.name or order.env._('the floor'), kg=_fmt(order._mt_weight_needed()),

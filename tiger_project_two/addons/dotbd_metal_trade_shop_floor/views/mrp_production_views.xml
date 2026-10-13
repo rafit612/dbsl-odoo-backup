@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- opened from a Shop Floor card: only what the worker types after the cut -->
+    <record id="view_metal_cutting_shop_floor_form" model="ir.ui.view">
+        <field name="name">mrp.production.form.metal.cutting.shop.floor</field>
+        <field name="model">mrp.production</field>
+        <field name="priority">95</field>
+        <field name="arch" type="xml">
+            <form string="What came out" class="o_mt_cut_floor_form">
+                <group>
+                    <group>
+                        <field name="mt_input_product_id" readonly="1" string="Coil"/>
+                        <field name="mt_input_lot_id" readonly="1" string="Lot"/>
+                        <field name="mt_input_form_id" options="{'no_create': True}" readonly="state in ('done', 'cancel')"/>
+                    </group>
+                    <group>
+                        <label for="mt_available_qty"/>
+                        <div><field name="mt_available_qty" class="oe_inline"/> <field name="mt_input_uom_id" class="oe_inline" readonly="1"/></div>
+                        <field name="mt_available_text" invisible="not mt_available_text"/>
+                        <field name="mt_remaining_qty" invisible="mt_finish_input" decoration-danger="mt_remaining_qty &lt; 0"/>
+                    </group>
+                </group>
+                <field name="mt_output_ids" readonly="state in ('done', 'cancel')"
+                       context="{'default_product_id': mt_input_product_id}">
+                    <list editable="bottom">
+                        <field name="product_id" options="{'no_create': True}"/>
+                        <field name="mt_allowed_count_uom_ids" column_invisible="True"/>
+                        <field name="count_uom_id" options="{'no_create': True}"/>
+                        <field name="count_qty" sum="Items"/>
+                        <field name="weight_qty" sum="Weight"/>
+                        <field name="uom_id"/>
+                    </list>
+                </field>
+                <group>
+                    <group>
+                        <field name="mt_wastage_qty" readonly="state in ('done', 'cancel') or mt_finish_input"/>
+                        <field name="mt_finish_input" readonly="state in ('done', 'cancel')"/>
+                        <field name="mt_input_count" readonly="state in ('done', 'cancel')" invisible="not mt_finish_input"/>
+                    </group>
+                    <group>
+                        <field name="mt_output_summary"/>
+                        <field name="mt_output_qty"/>
+                    </group>
+                </group>
+                <field name="state" invisible="1"/>
+                <field name="company_id" invisible="1"/>
+                <field name="mt_input_allowed_form_ids" invisible="1"/>
+            </form>
+        </field>
+    </record>
+</odoo>

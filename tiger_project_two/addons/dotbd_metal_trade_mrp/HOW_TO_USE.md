@@ -39,14 +39,24 @@ What you get: every output carries the **lot (Letter of Credit)** of the input c
 machine time is shared **by weight**; the rest of the coil stays in stock and is counted as a **Leftover Coil**.
 The **Cost** tab and the chatter show the figures.
 
-## 3. When the floor works from Shop Floor or Work Orders
+## 3. Working from Shop Floor (Enterprise)
 
-Press **Send to Machine** instead of Cut Done. The coil is reserved and the work order waits at its work centre
-(**Shop Floor** on Enterprise, **Operations → Work Orders** otherwise). The worker starts and stops the timer there.
-After the cut, correct the weights and numbers on the cutting order and press **Cut Done** — or close the production
-from Shop Floor: the cutting order is posted from what is typed on it either way.
+`dotbd_metal_trade_shop_floor` installs by itself when Shop Floor is installed.
 
-**Work Orders & Time** on the cutting order opens the standard Manufacturing Order.
+1. The supervisor makes the cutting order (kind of cut, coil lot, what is expected to come out) and presses
+   **Send to Machine**. The coil is reserved; nobody is asked for a lot later — the outputs take the coil's own.
+2. On the tablet: **Shop Floor**. The first time a device is used, press **Activate your Work Centers** and tick
+   the machines that tablet serves (Slitting Line, Cut-to-Length Line, Packing / Crating).
+3. The cutting order's card shows the **kind of cut**, the **lot**, the coil and **Out: 4 Coil · 330 kg**.
+   The worker taps the work order to **start** the timer and taps again to pause; time is costed at the work
+   centre's hourly cost.
+4. After the cut: **What came out** on the card → a short form: number and real weight of each output (add a line for
+   pieces or another product), wastage, *The whole coil is cut*. **Save**.
+5. **Close Production.** Stock, lots, coil / piece counts and cost are posted from what was typed, exactly as
+   *Cut Done* does on the cutting order.
+
+Without Enterprise the same order is worked from **Manufacturing → Operations → Work Orders**, and the numbers are
+typed on the cutting order. **Work Orders & Time** on the cutting order opens the standard Manufacturing Order.
 
 ## 4. Which Manufacturing settings to use
 

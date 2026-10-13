@@ -424,4 +424,11 @@ module stays free of MRP). Details and evidence: `04_MRP_SHOP_FLOOR_PLAN.md`.
 - Leftover, wastage modes and the output lot (name + LC + shipment of the input) are the Factory's rules, ported.
 - `metal.mrp.setup` (one click, idempotent): implied groups for Work Orders / By-Products / Unlock, forms, three work
   centres, four `metal.cut.kind`, Manufacturing user for processors, Factory menus hidden, Shop Floor installed if present.
+- **Shop Floor (Enterprise) is its own add-on**, `dotbd_metal_trade_shop_floor` (depends the bridge + `mrp_workorder`,
+  `auto_install`), so the bridge stays Community. It patches `MrpDisplayAction.fieldsStructure`
+  (`mrp_workorder/static/src/mrp_display/mrp_display_action.js:18`) to load the cutting fields and extends the
+  `mrp_workorder.MrpDisplayRecord` template with a block + a button that opens a short form
+  (`action_mt_shop_floor_outputs`). *Close Production* calls `button_mark_done` with no helping context
+  (`mrp_display_record.js:351`) — covered by a test; the lot to produce is set at *Send to Machine* so the card
+  never asks for one.
 
