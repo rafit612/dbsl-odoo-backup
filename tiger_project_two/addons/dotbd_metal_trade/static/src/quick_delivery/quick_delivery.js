@@ -131,6 +131,7 @@ export class QuickDelivery extends Component {
                     qty: this.inputNumber(line.ordered),
                     count: line.count ? this.inputNumber(line.count) : "",
                     form_id: line.form_id || (line.forms[0]?.id ?? false),
+                    size: line.size || "",
                 });
         } catch (error) {
             this.showError(error, _t("Unable to open the delivery."));
@@ -196,7 +197,10 @@ export class QuickDelivery extends Component {
             const qty = this.number(input.qty) || 0;
             const limit = returning ? line.returnable : line.ordered;
             return {
-                key: line.move_id, product: line.product, size: line.size,
+                key: line.move_id, product: line.product,
+                size: returning ? line.size : (input.size || "").trim(),
+                sizeChanged: !returning && (input.size || "").trim() !== (line.size || ""),
+                formChanged: !returning && input.form_id && input.form_id !== line.form_id,
                 limit, limitText: returning ? line.delivered_text : line.ordered_text,
                 qty, count: this.number(input.count) || 0,
                 form: returning ? line.form : (line.forms.find((f) => f.id === input.form_id)?.name || line.form),
@@ -241,7 +245,7 @@ export class QuickDelivery extends Component {
             } else {
                 const lines = this.state.lines.map((l) => ({
                     move_id: l.move_id, location_id: Number(l.location_id) || false, qty: this.number(l.qty) || 0,
-                    count_qty: this.number(l.count) || 0, form_id: l.form_id || false,
+                    count_qty: this.number(l.count) || 0, form_id: l.form_id || false, size: (l.size || "").trim(),
                 }));
                 const done = await this.rpc("validate_delivery", [picking.card.id, lines, confirm.backorder, confirm.invoice]);
                 this.state.result = { kind: "deliver", customer: picking.customer.name, ...done };

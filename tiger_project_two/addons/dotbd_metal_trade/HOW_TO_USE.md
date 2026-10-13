@@ -1202,6 +1202,12 @@ Quick Inventory Delivery**. The store person needs normal Inventory rights. Each
 | Take a line from another warehouse | **Metal Trade → Stock from Other Warehouse** |
 | Credit or Exchange after a return | **Metal Trade → Return Adjustment** |
 
+**Customer due** on the card is for sales, not for the store: only an administrator, or a salesperson who also has
+**Metal Trade → Customer Due**, sees it.
+
+The Metal Dashboard has buttons for **Quick Quotation**, **Quick Inventory Delivery** and **Quick Invoice** (top
+shortcut row and the Operations links), each shown to who has that right.
+
 Without the invoice right the delivery is still validated; the popup says the invoice is made by the salesperson or
 accounts, and the order waits under **Quick Invoice → Delivered, not invoiced**. Without the other-warehouse right only
 this warehouse's stores are offered.
@@ -1211,11 +1217,15 @@ this warehouse's stores are offered.
    or delivery number to find one; choose a warehouse to see only its deliveries. **↑/↓** and **Enter**, or click.
 2. The delivery opens with **Customer & order** on the right: customer, contact, mobile (tap to call on a phone),
    address, sales order, salesperson, customer reference, customer due and the order note.
-3. Each product line shows the ordered kg (and coils / pieces) and the size asked. **From**: the store it leaves from —
+3. Each product line shows the ordered kg (and coils / pieces). **From**: the store it leaves from —
    every store of this warehouse with its free kg, then stores of **other warehouses**. A line from another warehouse
    leaves on its own delivery of that warehouse (the rest of the order stays on this one). **Give (kg)** is filled with
    the ordered kg: change it if less or more leaves; orange means more than is free in that store. Type the
-   coils / pieces next to it.
+   coils / pieces next to it, and change the **form** if it leaves differently (a coil sold, pieces given): the list
+   has the product's forms and every form the company uses. **Size** shows the size asked on the order and can be
+   typed or corrected. Every change of kg, form, count or size is written in the chatter of the delivery **and** of
+   the sales order ("Changed at delivery… kg 200 → 190, form Coil → Piece, size "4 x 8 ft" → "5 x 10 ft""), and the
+   new size and form go on the order line, so the invoice prints what really left.
 4. **Validate** (**Ctrl+Enter**). The question **How much is going out?** lists ordered, going out and the rest.
    When less than ordered leaves, choose **Backorder** (deliver the rest later on a new delivery) or **No backorder**
    (the customer will not take it). **Make the invoice** is ticked: the invoice of everything delivered and not

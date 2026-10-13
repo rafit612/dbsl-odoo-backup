@@ -41,6 +41,9 @@ class MetalDashboard(models.AbstractModel):
             'weighbridge': user.has_group('dotbd_metal_trade.group_weighbridge'),
             'order_query': user.has_group('dotbd_metal_trade.group_order_query'),
             'sales_kiosk': user.has_group('dotbd_metal_trade.group_sales_kiosk'),
+            'quick_quote': user.has_group('dotbd_metal_trade.group_quick_quote'),
+            'quick_invoice': user.has_group('dotbd_metal_trade.group_quick_invoice'),
+            'quick_delivery': user.has_group('dotbd_metal_trade.group_quick_delivery'),
             'stock_kiosk': user.has_group('dotbd_metal_trade.group_stock_kiosk'),
             'kpi_dashboard': user.has_group('dotbd_metal_trade.group_order_query'),
         }
@@ -204,8 +207,9 @@ class MetalDashboard(models.AbstractModel):
                  ('link_shipment', _('Shipments'), 'fa-ship', rights['shipment']),
                  ('link_purchase', _('Purchase Orders'), 'fa-shopping-cart', rights['purchase']),
                  ('link_quotation', _('Sales Quotations'), 'fa-file-text-o', can['sales']),
-                 ('link_quick_quote', _('Quick Quotation'), 'fa-bolt',
-                  self.env.user.has_group('dotbd_metal_trade.group_quick_quote'))]
+                 ('link_quick_quote', _('Quick Quotation'), 'fa-bolt', can['quick_quote']),
+                 ('link_quick_invoice', _('Quick Invoice'), 'fa-money', can['quick_invoice']),
+                 ('link_quick_delivery', _('Quick Inventory Delivery'), 'fa-truck', can['quick_delivery'])]
         ops['links'] = [{'target': t, 'label': label, 'icon': icon} for t, label, icon, ok in links if ok]
         titles = {'lc': _('Letters of Credit'), 'packing': _('Shipping Lists'), 'shipment': _('Shipments'),
                   'purchase': _('Purchase Orders')}
@@ -266,8 +270,10 @@ class MetalDashboard(models.AbstractModel):
         self._check()
         f = self._filters(filters)
         act = self.env['ir.actions.act_window']._for_xml_id
-        if target == 'link_quick_quote':
-            return self.env['ir.actions.client']._for_xml_id('dotbd_metal_trade.action_metal_quick_quote')
+        quick = {'link_quick_quote': 'quick_quote', 'link_quick_invoice': 'quick_invoice',
+                 'link_quick_delivery': 'quick_delivery'}
+        if target in quick:
+            return self.env['ir.actions.client']._for_xml_id('dotbd_metal_trade.action_metal_%s' % quick[target])
         simple = {
             'link_packing': ('dotbd_metal_trade.action_metal_packing_list', []),
             'link_shipment': ('dotbd_metal_trade.action_metal_lc_shipment', []),

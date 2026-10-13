@@ -33,6 +33,13 @@ class MetalQuickDelivery(models.AbstractModel):
         return self.env.su or user.has_group('dotbd_metal_trade.group_quick_invoice') \
             or user.has_group('account.group_account_invoice')
 
+    def _can_see_due(self):
+        """The store does not need the customer's due: only a salesperson with the Customer Due right, or an
+        administrator, sees it here (client 2026-10-13)."""
+        user = self.env.user
+        return self.env.su or user.has_group('base.group_system') or (
+            user.has_group('dotbd_metal_trade.group_customer_due') and user.has_group('sales_team.group_sale_salesman'))
+
     def _can_other_warehouse(self):
         return self.env.su or self.env.user.has_group('dotbd_metal_trade.group_source_stock')
 
@@ -62,7 +69,9 @@ class MetalQuickDelivery(models.AbstractModel):
         return self.env._('Waiting for stock')
 
     def _card(self, picking):
-        order = picking.sale_id
+        # a seller with "own documents only" opens a colleague's delivery too: the order's number and seller
+        # are shown under this screen's right
+        order = picking.sudo().sale_id
         partner = picking.partner_id.commercial_partner_id
         moves = picking.move_ids.filtered(lambda m: m.state != 'cancel')
         return {
@@ -114,9 +123,9 @@ class MetalQuickDelivery(models.AbstractModel):
         partner = picking.partner_id
         company = self._company()
         due = 0.0
-        if self.env.user.has_group('dotbd_metal_trade.group_customer_due'):
+        if self._can_see_due():
             due = partner.commercial_partner_id.sudo()._mt_receivable_amounts(company, [])['due']
-        order = picking.sale_id
+        order = picking.sudo().sale_id
         return {
             'name': partner.commercial_partner_id.display_name or '', 'contact': partner.name or '',
             'phone': partner.phone or partner.commercial_partner_id.phone or '',
@@ -155,6 +164,16 @@ class MetalQuickDelivery(models.AbstractModel):
         result.sort(key=lambda r: (r['other'], -r['free']))
         return result
 
+    def _forms(self, move):
+        """Every form the store may send it in: the product's own forms (with their weight), the form on the
+        order, then the other forms the company uses (a coil can leave as pieces)."""
+        own = move.product_id.product_tmpl_id.mt_form_ids
+        uoms = own.count_uom_id | move.mt_count_uom_id
+        for (uom,) in self.env['metal.product.form'].sudo()._read_group([], ['count_uom_id']):
+            uoms |= uom
+        return [{'id': uom.id, 'name': uom.name,
+                 'weight': own.filtered(lambda f, u=uom: f.count_uom_id == u)[:1].weight or 0.0} for uom in uoms]
+
     def _counts_text(self, row):
         counts = row.get('free_counts') or row.get('counts') or {}
         return ', '.join('%s %s' % (_fmt(qty), uom.name) for uom, qty in counts.items() if uom and qty)
@@ -170,11 +189,11 @@ class MetalQuickDelivery(models.AbstractModel):
             lines.append({
                 'move_id': move.id, 'product': move.product_id.with_context(display_default_code=False).display_name,
                 'code': move.product_id.default_code or '', 'uom': move.product_id.uom_id.name,
-                'size': move.mt_size or move.sale_line_id.mt_size or '',
+                'size': move.mt_size or move.sudo().sale_line_id.mt_size or '',
                 'ordered': move.product_qty, 'ordered_text': _fmt(move.product_qty),
                 'reserved': move.quantity, 'count': move.mt_count_qty,
                 'form_id': move.mt_count_uom_id.id or False, 'form': move.mt_count_uom_id.name or '',
-                'forms': [{'id': f.count_uom_id.id, 'name': f.count_uom_id.name, 'weight': f.weight} for f in forms],
+                'forms': self._forms(move),
                 'lots': ', '.join(move.move_line_ids.lot_id.mapped('name')),
                 'location_id': reserved_at.id if len(reserved_at) == 1 else False,
                 'locations': self._locations(move),
@@ -196,12 +215,15 @@ class MetalQuickDelivery(models.AbstractModel):
             else:
                 share = min(round_count(total * line.quantity_product_uom / done, total), max(remaining, 0.0)) if done else 0.0
                 remaining -= share
-            line.write({'mt_count_qty': share, 'mt_count_uom_id': line.mt_count_uom_id.id or move.mt_count_uom_id.id})
+            line.write({'mt_count_qty': share, 'mt_count_uom_id': move.mt_count_uom_id.id or line.mt_count_uom_id.id})
 
-    def _take(self, move, location, qty, count, form_id):
+    def _take(self, move, location, qty, count, form_id, size=None):
         """Reserve this move at the chosen place and set what really leaves."""
         if form_id and form_id != move.mt_count_uom_id.id:
             move.mt_count_uom_id = form_id
+            move.move_line_ids.mt_count_uom_id = form_id
+        if size is not None and (size or False) != (move.mt_size or False):
+            move.mt_size = size or False
         if location and set(move.move_line_ids.location_id.ids) != {location.id}:
             move._do_unreserve()
             move.location_id = location
@@ -231,6 +253,42 @@ class MetalQuickDelivery(models.AbstractModel):
                 raise UserError(self.env._('Odoo asks something this screen cannot answer (%s). '
                                            'Open the delivery and validate it there.', result.get('name') or model))
 
+    def _changes(self, wanted):
+        """What the store changed against the order: kg, form, count, size — one row per product. The size and
+        the form also go back on the order line, so the invoice carries what really left."""
+        rows = []
+        for move, w in wanted.items():
+            if move.product_id.uom_id.compare(w['qty'], 0) <= 0:
+                continue
+            parts = []
+            if move.product_id.uom_id.compare(w['qty'], move.product_qty) != 0:
+                parts.append(self.env._('kg %(old)s → %(new)s', old=_fmt(move.product_qty), new=_fmt(w['qty'])))
+            form = self.env['uom.uom'].browse(w['form_id']) if w['form_id'] else move.mt_count_uom_id
+            if w['form_id'] and form != move.mt_count_uom_id:
+                parts.append(self.env._('form %(old)s → %(new)s', old=move.mt_count_uom_id.name or '—', new=form.name))
+            if w['count'] and round(w['count'], 4) != round(move.mt_count_qty, 4):
+                parts.append(self.env._('count %(old)s → %(new)s', old=_fmt(move.mt_count_qty), new=_fmt(w['count'])))
+            sale_line = move.sudo().sale_line_id
+            old_size = move.mt_size or sale_line.mt_size or ''
+            if w['size'] is not None and (w['size'] or '') != old_size:
+                parts.append(self.env._('size "%(old)s" → "%(new)s"', old=old_size or '—', new=w['size'] or '—'))
+                if sale_line:
+                    sale_line.mt_size = w['size'] or False
+            if w['form_id'] and form != move.mt_count_uom_id and sale_line:
+                sale_line.mt_count_uom_id = form
+            if parts:
+                rows.append((move.product_id.display_name, parts))
+        return rows
+
+    def _post_changes(self, pickings, order, changes):
+        items = Markup('').join(Markup('<li><b>%s</b>: %s</li>') % (name, ', '.join(parts)) for name, parts in changes)
+        body = Markup('<p>%s</p><ul>%s</ul>') % (
+            self.env._('Changed at delivery on the Quick Inventory Delivery screen by %s:', self.env.user.name), items)
+        for picking in pickings:
+            picking.message_post(body=body)
+        if order:
+            order.sudo().message_post(body=Markup('%s %s') % (body, Markup('<p>(%s)</p>') % ', '.join(pickings.mapped('name'))))
+
     @api.model
     def validate_delivery(self, picking_id, lines, backorder=True, make_invoice=True):
         """lines: [{move_id, location_id, qty, count_qty, form_id}] — what leaves, from where.
@@ -250,10 +308,12 @@ class MetalQuickDelivery(models.AbstractModel):
             if location and (location.usage != 'internal' or location.company_id != picking.company_id):
                 raise UserError(self.env._('%s is not a store of this company.', location.display_name))
             wanted[move] = {'qty': qty, 'location': location, 'count': max(float(line.get('count_qty') or 0.0), 0.0),
-                            'form_id': int(line.get('form_id') or 0) or False}
+                            'form_id': int(line.get('form_id') or 0) or False,
+                            'size': str(line.get('size') or '').strip()[:60] if 'size' in line else None}
         if not any(move.product_id.uom_id.compare(w['qty'], 0) > 0 for move, w in wanted.items()):
             raise UserError(self.env._('Type how much leaves on at least one line.'))
 
+        changes = self._changes(wanted)
         own = picking.picking_type_id.warehouse_id
         done = self.env['stock.picking']
         # lines that leave from another warehouse: their own delivery there, validated right away
@@ -272,7 +332,7 @@ class MetalQuickDelivery(models.AbstractModel):
             split = wizard._create_direct(warehouse, wizard.line_ids)
             for new_move in split.move_ids:
                 w = wanted[next(m for m in moves if m.sale_line_id == new_move.sale_line_id and m.product_id == new_move.product_id)]
-                self._take(new_move, w['location'], w['qty'], w['count'], w['form_id'])
+                self._take(new_move, w['location'], w['qty'], w['count'], w['form_id'], w['size'])
             self._press_validate(split, backorder=False)
             split.message_post(body=self.env._('Delivered from %(warehouse)s on the Quick Inventory Delivery screen by %(user)s.',
                                                warehouse=warehouse.name, user=self.env.user.name))
@@ -288,7 +348,7 @@ class MetalQuickDelivery(models.AbstractModel):
             for move in remaining:
                 w = wanted.get(move)
                 if w and move.product_id.uom_id.compare(w['qty'], 0) > 0:
-                    self._take(move, w['location'], w['qty'], w['count'], w['form_id'])
+                    self._take(move, w['location'], w['qty'], w['count'], w['form_id'], w['size'])
                 else:
                     move.quantity = 0.0
                     move.picked = False
@@ -303,6 +363,8 @@ class MetalQuickDelivery(models.AbstractModel):
             picking.action_cancel()
             picking.message_post(body=self.env._('Rest cancelled on the Quick Inventory Delivery screen by %s.', self.env.user.name))
 
+        if changes:
+            self._post_changes(picking | done, order, changes)
         result = {'pickings': [{'id': p.id, 'name': p.name} for p in done if p.state == 'done'],
                   'backorders': [{'id': b.id, 'name': b.name} for b in done.backorder_ids], 'invoice': False,
                   'invoice_error': ''}
@@ -376,7 +438,7 @@ class MetalQuickDelivery(models.AbstractModel):
         self._press_validate(returned, backorder=False)
         returned.message_post(body=self.env._('Received on the Quick Inventory Delivery screen by %s.', self.env.user.name))
         return {'id': returned.id, 'name': returned.name, 'order_id': picking.sale_id.id or False,
-                'order': picking.sale_id.name or '',
+                'order': picking.sudo().sale_id.name or '',
                 'can_adjust': bool(picking.sale_id) and self.env.user.has_group('dotbd_metal_trade.group_return_adjust')}
 
     # ------------------------------------------------------------------ documents

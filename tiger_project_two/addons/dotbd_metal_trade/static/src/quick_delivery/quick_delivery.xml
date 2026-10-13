@@ -79,7 +79,11 @@
                                 </tr></thead>
                                 <tbody>
                                     <tr t-foreach="state.confirm.rows" t-as="row" t-key="row.key">
-                                        <td><strong t-esc="row.product"/><small t-if="row.size" class="d-block">Size: <t t-esc="row.size"/></small><small t-if="row.other" class="d-block o_qd_warning">from another warehouse</small></td>
+                                        <td><strong t-esc="row.product"/>
+                                            <small t-if="row.size" class="d-block" t-att-class="row.sizeChanged ? 'o_qd_warning' : ''">Size: <t t-esc="row.size"/><t t-if="row.sizeChanged"> (changed)</t></small>
+                                            <small t-elif="row.sizeChanged" class="d-block o_qd_warning">Size removed</small>
+                                            <small t-if="row.formChanged" class="d-block o_qd_warning">Form changed to <t t-esc="row.form"/></small>
+                                            <small t-if="row.other" class="d-block o_qd_warning">from another warehouse</small></td>
                                         <td class="o_qi_numeric"><t t-esc="row.limitText"/> kg</td>
                                         <td class="o_qi_numeric"><strong><t t-esc="formatNumber(row.qty)"/> kg</strong><small t-if="row.count" class="d-block"><t t-esc="formatNumber(row.count)"/> <t t-esc="row.form"/></small></td>
                                         <td t-if="state.mode !== 'return'" class="o_qi_numeric" t-att-class="row.rest > 0 ? 'o_qd_warning' : ''"><t t-esc="formatNumber(row.rest)"/> kg</td>
@@ -98,6 +102,7 @@
                             The invoice is made by the salesperson or accounts (you do not have the invoice right).
                             This order will wait for them under <strong>Quick Invoice → Delivered, not invoiced</strong>.
                         </p>
+                        <p t-if="state.mode !== 'return'" class="o_qd_change_note">Any change of kg, form, count or size is written in the chatter of the delivery and of the sales order.</p>
                         <label t-if="state.mode !== 'return' and state.picking.invoiceable" class="o_qd_invoice_toggle">
                             <input type="checkbox" t-att-checked="state.confirm.invoice" t-on-change="(ev) => state.confirm.invoice = ev.target.checked"/>
                             <span><strong>Make the invoice</strong> for what goes out and post it for the salesperson</span>
@@ -190,7 +195,7 @@
                                 <div class="o_qi_table_wrap">
                                     <table class="o_qi_table o_qd_line_table">
                                         <thead t-if="state.mode === 'return'"><tr><th>Product</th><th class="o_qi_numeric">Delivered</th><th class="o_qi_numeric">Already back</th><th class="o_qi_numeric">Back now (kg)</th><th>Count</th></tr></thead>
-                                        <thead t-else=""><tr><th>Product</th><th class="o_qi_numeric">Ordered</th><th>From</th><th class="o_qi_numeric">Give (kg)</th><th>Form &amp; count</th></tr></thead>
+                                        <thead t-else=""><tr><th>Product</th><th class="o_qi_numeric">Ordered</th><th>From</th><th class="o_qi_numeric">Give (kg)</th><th>Form &amp; count</th><th>Size</th></tr></thead>
                                         <tbody>
                                             <t t-foreach="state.picking.lines" t-as="line" t-key="line.move_id">
                                                 <tr t-if="state.mode === 'return'" class="o_qd_line">
@@ -211,7 +216,6 @@
                                                 <tr t-else="" class="o_qd_line">
                                                     <td class="o_qi_cell_title">
                                                         <small t-if="line.code" class="o_qd_code" t-esc="line.code"/> <strong t-esc="line.product"/>
-                                                        <small t-if="line.size" class="d-block o_qd_size">Size: <t t-esc="line.size"/></small>
                                                         <small t-if="line.lots" class="d-block text-muted">Lots: <t t-esc="line.lots"/></small>
                                                     </td>
                                                     <td data-label="Ordered" class="o_qi_numeric"><t t-esc="line.ordered_text"/> kg<small t-if="line.count" class="d-block"><t t-esc="formatNumber(line.count)"/> <t t-esc="line.form"/></small></td>
@@ -248,6 +252,17 @@
                                                                    t-att-aria-label="'Count of ' + line.product" placeholder="count"
                                                                    t-att-value="lineInput(line_index).count" t-on-input="(ev) => this.onLineInput(line_index, 'count', ev)"/>
                                                         </div>
+                                                        <small t-if="lineInput(line_index).form_id and lineInput(line_index).form_id !== line.form_id" class="d-block o_qd_warning">
+                                                            changed from <t t-esc="line.form or '—'"/>
+                                                        </small>
+                                                    </td>
+                                                    <td data-label="Size">
+                                                        <input type="text" maxlength="60" autocomplete="off" class="form-control o_qd_size_input"
+                                                               t-att-aria-label="'Size of ' + line.product" placeholder="e.g. 4 x 8 ft"
+                                                               t-att-value="lineInput(line_index).size" t-on-input="(ev) => this.onLineInput(line_index, 'size', ev)"/>
+                                                        <small t-if="(lineInput(line_index).size or '').trim() !== (line.size or '')" class="d-block o_qd_warning">
+                                                            ordered: <t t-esc="line.size or '—'"/>
+                                                        </small>
                                                     </td>
                                                 </tr>
                                             </t>

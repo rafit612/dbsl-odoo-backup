@@ -203,6 +203,9 @@
             </button>
         </div>
         <div class="mtd-quick-app-actions">
+            <button t-if="state.boot.can.quick_quote" t-on-click="() => this.openShortcut('dotbd_metal_trade.action_metal_quick_quote')"><i class="fa fa-bolt"/> Quick Quotation</button>
+            <button t-if="state.boot.can.quick_delivery" t-on-click="() => this.openShortcut('dotbd_metal_trade.action_metal_quick_delivery')"><i class="fa fa-truck"/> Quick Inventory Delivery</button>
+            <button t-if="state.boot.can.quick_invoice" t-on-click="() => this.openShortcut('dotbd_metal_trade.action_metal_quick_invoice')"><i class="fa fa-money"/> Quick Invoice</button>
             <button t-if="state.boot.can.sales_kiosk" t-on-click="() => this.openShortcut('dotbd_metal_trade.action_metal_sales_kiosk')"><i class="fa fa-shopping-cart"/> Sales Kiosk</button>
             <button t-if="state.boot.can.stock_kiosk" t-on-click="() => this.openShortcut('dotbd_metal_trade.action_metal_stock_kiosk')"><i class="fa fa-cubes"/> Inventory Kiosk</button>
             <button t-if="state.boot.can.kpi_dashboard" t-on-click="() => this.openShortcut('dotbd_metal_trade.action_metal_kpi_dashboard')"><i class="fa fa-bar-chart"/> KPI Dashboard</button>

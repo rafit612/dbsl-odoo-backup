@@ -119,6 +119,42 @@ class TestQuickDelivery(MetalTradeCommon):
         with self.assertRaises(AccessError):
             self.Quick.with_user(user).search_deliveries('')
 
+    def test_kg_form_count_and_size_can_change_and_are_written_in_the_chatter(self):
+        self._add_stock(self.sheet, 500.0, self.shelf, count=50, lot_name='QD-S', uom=self.uom_piece)
+        order = self._sale([(self.sheet, 200.0, 2, 40.0, self.uom_coil)])
+        order.order_line.mt_size = '4 x 8 ft'
+        delivery = order.picking_ids
+        line = self.Quick.delivery_detail(delivery.id)['lines'][0]
+        self.assertEqual(line['size'], '4 x 8 ft')
+        self.assertTrue({self.uom_coil.id, self.uom_piece.id, self.uom_mother.id} <= {f['id'] for f in line['forms']})
+        result = self.Quick.validate_delivery(delivery.id, [{
+            'move_id': delivery.move_ids.id, 'qty': 190.0, 'count_qty': 38, 'form_id': self.uom_piece.id,
+            'size': '5 x 10 ft'}], False, True)
+        move = delivery.move_ids
+        self.assertEqual((move.quantity, move.mt_count_qty, move.mt_count_uom_id, move.mt_size),
+                         (190.0, 38.0, self.uom_piece, '5 x 10 ft'))
+        self.assertEqual((order.order_line.mt_size, order.order_line.mt_count_uom_id), ('5 x 10 ft', self.uom_piece))
+        for record in (delivery, order):
+            note = record.message_ids.filtered(lambda m: 'Changed at delivery' in (m.body or ''))
+            self.assertTrue(note, record.display_name)
+            for text in ('kg 200 → 190', 'form Coil → Piece', 'count 2 → 38', 'size "4 x 8 ft" → "5 x 10 ft"'):
+                self.assertIn(text, str(note[:1].body), text)
+        invoice = self.env['account.move'].browse(result['invoice']['id'])
+        self.assertEqual(invoice.invoice_line_ids.filtered('product_id').mt_size, '5 x 10 ft')
+
+    def test_the_store_does_not_see_the_customer_due(self):
+        self._other_invoice(5000.0)
+        self._add_stock(self.coil, 300.0, self.shelf, lot_name='QD-1')
+        _order, delivery = self._order(100.0)
+        base = self.env.ref('base.group_user') | self.env.ref('stock.group_stock_user') \
+            | self.env.ref('dotbd_metal_trade.group_quick_delivery') | self.env.ref('dotbd_metal_trade.group_customer_due')
+        store = new_test_user(self.env, login='qd_store_due', groups='base.group_user')
+        store.group_ids = [Command.set(base.ids)]
+        self.assertEqual(self.Quick.with_user(store).delivery_detail(delivery.id)['customer']['due_text'], '')
+        seller = new_test_user(self.env, login='qd_seller_due', groups='base.group_user')
+        seller.group_ids = [Command.set((base | self.env.ref('sales_team.group_sale_salesman')).ids)]
+        self.assertTrue(self.Quick.with_user(seller).delivery_detail(delivery.id)['customer']['due_text'])
+
     def test_returned_goods_come_back_in_one_step(self):
         self._add_stock(self.coil, 300.0, self.shelf, count=3, lot_name='QD-1')
         order, delivery = self._order(200.0, 2)

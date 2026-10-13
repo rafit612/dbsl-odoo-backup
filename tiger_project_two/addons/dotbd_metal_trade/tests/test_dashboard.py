@@ -68,7 +68,8 @@ class TestDashboard(MetalTradeCommon):
         lc.action_open()
         ops = self.board.get_data({})['ops']
         self.assertEqual({link['target'] for link in ops['links']} >= {
-            'link_packing', 'link_shipment', 'link_purchase', 'link_quotation', 'link_quick_quote'}, True)
+            'link_packing', 'link_shipment', 'link_purchase', 'link_quotation', 'link_quick_quote',
+            'link_quick_invoice', 'link_quick_delivery'}, True)
         status = {entry['kind']: entry for entry in ops['status']}
         self.assertEqual(set(status), {'lc', 'packing', 'shipment', 'purchase'})
         lc_open = next(row for row in status['lc']['rows'] if row['target'] == 'lc_open')
