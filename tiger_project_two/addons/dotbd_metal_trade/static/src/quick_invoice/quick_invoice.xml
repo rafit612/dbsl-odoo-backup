@@ -246,6 +246,22 @@
                                                 t-att-selected="journal.id === state.payment.journalId" t-esc="journal.name"/>
                                     </select>
                                 </label>
+                                <t t-if="paymentKind === 'cheque'">
+                                    <label class="o_qi_detail"><span>Cheque number</span><input type="text" maxlength="40" aria-label="Cheque number"
+                                        t-att-value="state.payment.mt_cheque_number" t-on-input="(ev) => this.onPaymentField('mt_cheque_number', ev)"/></label>
+                                    <label class="o_qi_detail"><span>Cheque date</span><input type="date" aria-label="Cheque date"
+                                        t-att-value="state.payment.mt_cheque_date" t-on-input="(ev) => this.onPaymentField('mt_cheque_date', ev)"/></label>
+                                    <label class="o_qi_detail o_qi_detail_wide"><span>Bank</span><input type="text" maxlength="80" aria-label="Cheque bank"
+                                        t-att-value="state.payment.mt_cheque_bank" t-on-input="(ev) => this.onPaymentField('mt_cheque_bank', ev)"/></label>
+                                </t>
+                                <t t-if="paymentKind === 'wallet'">
+                                    <label class="o_qi_detail"><span>Sender mobile</span><input type="tel" maxlength="20" aria-label="Sender mobile"
+                                        t-att-value="state.payment.mt_wallet_mobile" t-on-input="(ev) => this.onPaymentField('mt_wallet_mobile', ev)"/></label>
+                                    <label class="o_qi_detail"><span>Sender name</span><input type="text" maxlength="80" aria-label="Sender name"
+                                        t-att-value="state.payment.mt_wallet_sender" t-on-input="(ev) => this.onPaymentField('mt_wallet_sender', ev)"/></label>
+                                    <label class="o_qi_detail o_qi_detail_wide"><span>Transaction ID</span><input type="text" maxlength="60" aria-label="Transaction ID"
+                                        t-att-value="state.payment.mt_wallet_txn" t-on-input="(ev) => this.onPaymentField('mt_wallet_txn', ev)"/></label>
+                                </t>
                                 <label><span>Date</span><input type="date" t-att-value="state.payment.date" t-on-input="(ev) => this.onPaymentField('date', ev)"/></label>
                                 <label><span>Memo</span><input type="text" maxlength="200" placeholder="Optional reference" t-att-value="state.payment.memo" t-on-input="(ev) => this.onPaymentField('memo', ev)"/></label>
                                 <button type="button" class="btn btn-primary o_qi_pay_btn" t-on-click="takePayment" t-att-disabled="state.proposing or state.paying or !state.boot.journals.length">

@@ -36,3 +36,4 @@ from . import metal_origin_links
 from . import metal_quick_invoice
 from . import metal_quick_delivery
 from . import metal_delivery_charge
+from . import metal_payment_method

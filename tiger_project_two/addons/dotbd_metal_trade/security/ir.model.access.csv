@@ -76,3 +76,4 @@ access_metal_lot_generator,metal.lot.generator,model_metal_lot_generator,dotbd_m
 access_metal_lot_generator_line,metal.lot.generator.line,model_metal_lot_generator_line,dotbd_metal_trade.group_lot_generator,1,1,1,1
 access_metal_delivery_charge_wizard,metal.delivery.charge.wizard,model_metal_delivery_charge_wizard,dotbd_metal_trade.group_delivery_charges,1,1,1,1
 access_metal_delivery_charge_wizard_line,metal.delivery.charge.wizard.line,model_metal_delivery_charge_wizard_line,dotbd_metal_trade.group_delivery_charges,1,1,1,1
+access_metal_payment_method_setup,metal.payment.method.setup,model_metal_payment_method_setup,account.group_account_manager,1,1,1,1

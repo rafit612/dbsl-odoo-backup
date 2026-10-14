@@ -1,6 +1,6 @@
 {
     'name': 'Metal Trade: Coil & Piece Stock by Weight, Slitting, LC and Delivery Kiosks',
-    'version': '19.0.1.32.0',
+    'version': '19.0.1.33.0',
     'category': 'Inventory/Inventory',
     'summary': 'Sell and stock coils and pieces by kg, cut coils, track stock and profit per Letter of Credit, '
                'show customer due, source deliveries from other warehouses, adjust returns, sales and store kiosks',
@@ -85,6 +85,7 @@ Metal trade toolkit for importers and traders of coils, sheets and pieces sold b
         'views/metal_dashboard_views.xml',
         'report/metal_workspace_report.xml',
         'views/metal_menus.xml',
+        'views/metal_payment_method_views.xml',
     ],
     'assets': {
         'web.assets_backend': [

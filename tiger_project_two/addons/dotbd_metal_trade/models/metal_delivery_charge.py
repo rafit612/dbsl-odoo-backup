@@ -39,7 +39,9 @@ class SaleOrder(models.Model):
             if amount <= 0:
                 continue
             product = self.env.ref(CHARGE_PRODUCTS[kind])
-            name = str(row.get('name') or '').strip()[:200] or product.name
+            typed = str(row.get('name') or '').strip()[:200]
+            # "Labour Charge — loading at the gate": the kind of charge first, then what it was for
+            name = product.name if not typed or typed == product.name else '%s — %s' % (product.name, typed)
             values.append({'order_id': order.id, 'product_id': product.id, 'name': name,
                            'product_uom_qty': 1.0, 'price_unit': amount})
         if not values:

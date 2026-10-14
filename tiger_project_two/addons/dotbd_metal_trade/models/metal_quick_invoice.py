@@ -2,6 +2,7 @@ from odoo import Command, api, fields, models
 from odoo.exceptions import UserError
 
 from .metal_access import require_feature
+from .metal_payment_method import DETAIL_FIELDS, check_payment_details
 from .product import _fmt
 
 
@@ -31,7 +32,8 @@ class MetalQuickInvoice(models.AbstractModel):
             'currency': {'symbol': company.currency_id.symbol, 'position': company.currency_id.position,
                          'digits': company.currency_id.decimal_places},
             'today': str(fields.Date.context_today(self)),
-            'journals': [{'id': j.id, 'name': j.name, 'type': j.type} for j in journals],
+            'journals': [{'id': j.id, 'name': j.name, 'type': j.type,
+                          'kind': j.mt_method_kind or ('cash' if j.type == 'cash' else 'bank')} for j in journals],
         }
 
     # ------------------------------------------------------------------ the customer
@@ -82,7 +84,7 @@ class MetalQuickInvoice(models.AbstractModel):
         rows = []
         for order in self.env['sale.order'].sudo().search(domain, order='date_order, id', limit=500):
             lines = order.order_line.filtered(lambda l: not l.display_type and l.product_id)
-            amount = sum(max(l.qty_delivered - l.qty_invoiced, 0.0) * l.price_unit * (1 - l.discount / 100) for l in lines)
+            amount = sum(max(self._mt_done_qty(l) - l.qty_invoiced, 0.0) * l.price_unit * (1 - l.discount / 100) for l in lines)
             if company.currency_id.is_zero(amount):
                 continue
             rows.append((order, amount))
@@ -150,7 +152,7 @@ class MetalQuickInvoice(models.AbstractModel):
             ('invoice_status', 'in', ('to invoice', 'no'))], order='date_order, id')
         for order in orders:
             lines = order.order_line.filtered(lambda l: not l.display_type and l.product_id)
-            delivered = sum(max(l.qty_delivered - l.qty_invoiced, 0.0) * l.price_unit * (1 - l.discount / 100) for l in lines)
+            delivered = sum(max(self._mt_done_qty(l) - l.qty_invoiced, 0.0) * l.price_unit * (1 - l.discount / 100) for l in lines)
             ordered = sum(max(l.product_uom_qty - l.qty_invoiced, 0.0) * l.price_unit * (1 - l.discount / 100) for l in lines)
             if not currency.is_zero(delivered) or not currency.is_zero(ordered):
                 to_invoice.append({
@@ -191,12 +193,20 @@ class MetalQuickInvoice(models.AbstractModel):
         invoice = self._invoice_order(order, basis, self.env._('Quick Invoice'))
         return {'id': invoice.id, 'name': invoice.name, 'amount_text': invoice.currency_id.format(invoice.amount_total)}
 
+    @api.model
+    def _mt_done_qty(self, line):
+        """What a line has "delivered" for invoicing: goods count what left; a line invoiced on the ordered quantity
+        (labour, transport and other charges added at delivery) counts in full, like Odoo's own invoicing."""
+        if line.product_id.invoice_policy == 'order' and line.product_id.type == 'service':
+            return line.product_uom_qty
+        return line.qty_delivered
+
     def _invoice_order(self, order, basis, screen):
         """Post an invoice for what was delivered (or ordered) and not invoiced yet; shared with Quick Delivery."""
         lines = order.order_line.filtered(lambda l: not l.display_type and l.product_id)
         quantities = {}
         for line in lines:
-            done = line.qty_delivered if basis == 'delivered' else line.product_uom_qty
+            done = self._mt_done_qty(line) if basis == 'delivered' else line.product_uom_qty
             qty = done - line.qty_invoiced
             if line.product_uom_id.compare(qty, 0) > 0:
                 quantities[line.id] = qty
@@ -236,7 +246,7 @@ class MetalQuickInvoice(models.AbstractModel):
         return {'rows': rows, 'advance': round(max(left, 0.0), self._company().currency_id.decimal_places)}
 
     @api.model
-    def register_payment(self, partner_id, amount, journal_id, allocations, date=False, memo=''):
+    def register_payment(self, partner_id, amount, journal_id, allocations, date=False, memo='', details=None):
         """One payment per invoice for the amounts given; what is left stays as the customer's advance."""
         self._check()
         partner = self._partner(partner_id)
@@ -248,6 +258,12 @@ class MetalQuickInvoice(models.AbstractModel):
         journal = self.env['account.journal'].sudo().browse(int(journal_id or 0)).exists()
         if not journal or journal.company_id != company or journal.type not in ('cash', 'bank'):
             raise UserError(self.env._('Choose the cash or bank journal the money goes to.'))
+        # cheque number, date, bank / wallet sender mobile, name, transaction ID: kept on every payment made here
+        details = {name: str((details or {}).get(name) or '').strip()[:100] for name in DETAIL_FIELDS
+                   if (details or {}).get(name)}
+        if details.get('mt_cheque_date'):
+            details['mt_cheque_date'] = fields.Date.to_date(details['mt_cheque_date'])
+        check_payment_details(self.env, journal.mt_method_kind, details)
         open_invoices = partner._mt_open_invoices(company)
         shares = []
         for row in allocations or []:
@@ -270,14 +286,14 @@ class MetalQuickInvoice(models.AbstractModel):
             register = self.env['account.payment.register'].sudo().with_context(
                 active_model='account.move', active_ids=invoice.ids, dont_redirect_to_payments=True).create({
                     'amount': share, 'journal_id': journal.id, 'payment_date': date,
-                    'communication': memo or invoice.name, 'payment_difference_handling': 'open'})
+                    'communication': memo or invoice.name, 'payment_difference_handling': 'open', **details})
             payments |= register._create_payments()
         advance = amount - allocated
         if currency.compare_amounts(advance, 0) > 0:
             payment = self.env['account.payment'].sudo().create({
                 'payment_type': 'inbound', 'partner_type': 'customer', 'partner_id': partner.id,
                 'amount': advance, 'journal_id': journal.id, 'date': date, 'memo': memo or self.env._('Advance'),
-                'company_id': company.id})
+                'company_id': company.id, **details})
             payment.action_post()
             payments |= payment
         for payment in payments:

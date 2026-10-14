@@ -107,10 +107,24 @@
             </t>
         </xpath>
         <xpath expr="//div[@id='payment_term']" position="before">
+            <div t-if="o.mt_payments_html" class="mt-3 avoid-page-break-inside" name="mt_payments_received">
+                <strong>Payments received</strong>
+                <div t-out="o.mt_payments_html"/>
+            </div>
             <t t-if="o.move_type == 'out_invoice'" t-call="dotbd_metal_trade.report_previous_due_block">
                 <t t-set="mt_doc" t-value="o"/>
                 <t t-set="mt_label">This Invoice</t>
             </t>
+        </xpath>
+    </template>
+
+    <!-- payment receipt: how it was paid (journal) and the cheque / mobile wallet details -->
+    <template id="report_payment_receipt_document_metal" inherit_id="account.report_payment_receipt_document">
+        <xpath expr="//div[@name='payment_method']" position="after">
+            <div class="col-6" name="mt_paid_by">
+                Paid By: <span t-field="o.journal_id.name"/>
+                <div t-if="o.mt_payment_details" class="small" t-out="o.mt_payment_details"/>
+            </div>
         </xpath>
     </template>
 

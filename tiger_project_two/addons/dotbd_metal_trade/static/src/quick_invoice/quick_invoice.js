@@ -33,6 +33,13 @@ export class QuickInvoice extends Component {
                 journalId: false,
                 date: "",
                 memo: "",
+                // cheque / mobile wallet details, asked when the chosen journal is one
+                mt_cheque_number: "",
+                mt_cheque_date: "",
+                mt_cheque_bank: "",
+                mt_wallet_mobile: "",
+                mt_wallet_sender: "",
+                mt_wallet_txn: "",
             },
             allocation: null,
             proposing: false,
@@ -237,6 +244,18 @@ export class QuickInvoice extends Component {
         this.state.payment[field] = ev.target.value;
     }
 
+    get paymentKind() {
+        return this.state.boot?.journals.find((j) => j.id === this.state.payment.journalId)?.kind || "cash";
+    }
+
+    /** What the chosen kind of payment asks for; sent with the payment and shown on the invoice. */
+    get paymentDetails() {
+        const p = this.state.payment;
+        const fields = this.paymentKind === "cheque" ? ["mt_cheque_number", "mt_cheque_date", "mt_cheque_bank"]
+            : this.paymentKind === "wallet" ? ["mt_wallet_mobile", "mt_wallet_sender", "mt_wallet_txn"] : [];
+        return Object.fromEntries(fields.filter((f) => p[f]).map((f) => [f, p[f]]));
+    }
+
     onJournalChange(ev) {
         this.state.payment.journalId = Number(ev.target.value) || false;
     }
@@ -318,6 +337,7 @@ export class QuickInvoice extends Component {
                 allocations,
                 this.state.payment.date,
                 this.state.payment.memo,
+                this.paymentDetails,
             ]);
             this.state.paymentResult = result;
             this.state.allocation = null;
@@ -333,6 +353,9 @@ export class QuickInvoice extends Component {
     resetPayment() {
         this.state.payment.amount = "";
         this.state.payment.memo = "";
+        for (const field of ["mt_cheque_number", "mt_cheque_date", "mt_cheque_bank", "mt_wallet_mobile", "mt_wallet_sender", "mt_wallet_txn"]) {
+            this.state.payment[field] = "";
+        }
         if (this.state.boot) {
             this.state.payment.date = this.state.boot.today;
             this.state.payment.journalId = this.state.boot.journals[0]?.id || false;

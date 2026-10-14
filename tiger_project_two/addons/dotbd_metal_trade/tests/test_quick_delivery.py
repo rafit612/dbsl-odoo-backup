@@ -254,7 +254,8 @@ class TestQuickDelivery(MetalTradeCommon):
         self.assertFalse(order.invoice_ids)
         charges = order._mt_charge_lines()
         self.assertEqual(sorted((l.name, l.price_unit) for l in charges),
-                         [('Crane hire', 700.0), ('Loading labour', 300.0), ('Truck to Gazipur', 1500.0)])
+                         [('Labour Charge — Loading labour', 300.0), ('Other Charge — Crane hire', 700.0),
+                          ('Transport Charge — Truck to Gazipur', 1500.0)])
         self.assertEqual(set(charges.mapped('product_id.type')), {'service'})
         self.assertTrue(order.message_ids.filtered(lambda m: 'Charges added' in (m.body or '')))
         self.assertEqual(len(self.Quick.delivery_detail(delivery.id)['charges_on_order']) if delivery.state != 'done' else 3, 3)

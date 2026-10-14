@@ -1275,3 +1275,29 @@ Generator**; pressing **Apply** also needs **Inventory: Administrator**.
    Reserved stock keeps no number until it is unreserved; products valued per lot are left alone.
 4. **Apply**. The list shows the numbers made. Running it again only finds what is still missing.
 
+## Part 33 — Payment methods: cash, cheque, mobile wallets
+
+**Set up once:** **Accounting → Configuration → Accounting → Set Up Payment Methods** (also **Metal Trade →
+Configuration**), accounting administrator. Type the mobile wallets customers pay with, separated by commas, and
+**Set Up**. It makes a **Cheques** journal and one journal per wallet — each a bank-type journal with its own account,
+so every method is posted and reconciled apart — and marks existing cash journals *Cash* and bank journals *Bank
+Transfer*. Pressing it again only adds what is missing. A journal's kind can also be set on the journal itself
+(**Payment Method Kind**).
+
+**Taking a payment** — **Pay** on an invoice, or **Take a payment** in Quick Invoice — choose the journal:
+
+| Kind | Asks for |
+|---|---|
+| Cash | nothing more |
+| Cheque | **cheque number** (required), cheque date, bank |
+| Mobile wallet | **sender's mobile** and **transaction ID** (required), sender's name |
+| Bank transfer | nothing more |
+
+The details stay on the payment (searchable by cheque number, transaction ID or mobile), print on the payment receipt,
+and show on the invoice: the **Payments Received** tab and the invoice PDF list every payment with its date, journal,
+details and amount.
+
+**Delivery charges on the invoice.** Labour, transport and other charges added at delivery are lines of the sales order
+(e.g. *Transport Charge — Truck to the site*). They are invoiced with the goods — from the order's **Create Invoice** or
+from **Quick Invoice**, which counts them in full even on the *Delivered* basis — and print on the invoice like any line.
+
