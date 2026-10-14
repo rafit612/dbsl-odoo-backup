@@ -1277,7 +1277,12 @@ Generator**; pressing **Apply** also needs **Inventory: Administrator**.
 
 ## Part 33 — Payment methods: cash, cheque, mobile wallets
 
-**Set up once:** **Accounting → Configuration → Accounting → Set Up Payment Methods** (also **Metal Trade →
+**Ready by itself.** When the module is installed or upgraded — or when a chart of accounts is installed later — every
+company gets, once: its cash journals marked *Cash*, bank journals *Bank Transfer*, a **Cheques** journal, and the
+mobile wallets usual in its country (for example a company in Bangladesh gets bKash, Nagad, Rocket and Upay). A
+journal removed afterwards is not made again.
+
+**Add more later:** **Accounting → Configuration → Accounting → Set Up Payment Methods** (also **Metal Trade →
 Configuration**), accounting administrator. Type the mobile wallets customers pay with, separated by commas, and
 **Set Up**. It makes a **Cheques** journal and one journal per wallet — each a bank-type journal with its own account,
 so every method is posted and reconciled apart — and marks existing cash journals *Cash* and bank journals *Bank
@@ -1300,4 +1305,24 @@ details and amount.
 **Delivery charges on the invoice.** Labour, transport and other charges added at delivery are lines of the sales order
 (e.g. *Transport Charge — Truck to the site*). They are invoiced with the goods — from the order's **Create Invoice** or
 from **Quick Invoice**, which counts them in full even on the *Delivered* basis — and print on the invoice like any line.
+
+## Part 34 — Advance and money in payment
+
+When a customer pays more than the invoices take, the rest is the customer's money. It shows in two steps:
+
+| Shown as | Means | Used on invoices |
+|---|---|---|
+| **In payment** | received, not confirmed by accounting yet (Odoo's *In Process*) | no — shown only |
+| **Advance** | confirmed | yes, when the seller says so |
+
+- Both show in **Quick Invoice** (customer list, the figures on top), the advance in **Quick Quotation**, on the
+  Quick Inventory Delivery customer card (for those who see dues), on the quotation / order and the invoice (yellow
+  strip) and on their PDFs.
+- **Recognise**: an accounting administrator confirms money in payment with one click — **Recognise** next to it in
+  Quick Invoice (*In payment — not confirmed yet*), or on the invoice's yellow strip. It then counts as advance (or pays
+  the invoice it was for). Reconciling the bank statement does the same.
+- **Using the advance**: after **Invoice** in Quick Invoice the screen asks *"This customer has an advance of …. Use it
+  to pay INV/…?"* — **Yes, use it** takes it off the new invoice; **Not now** leaves it for later. On an invoice made
+  from the order, **Use the Advance on this Invoice** on the yellow strip does the same. The invoice's chatter says
+  who used how much.
 

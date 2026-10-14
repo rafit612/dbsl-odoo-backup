@@ -16,7 +16,7 @@
     <!-- Previous unpaid invoices and total due. Expects: mt_doc (sale.order or account.move), mt_label -->
     <template id="report_previous_due_block">
         <t t-set="mt_currency" t-value="mt_doc.company_id.currency_id"/>
-        <div t-if="mt_doc.mt_show_previous_due and (mt_doc.mt_previous_due or mt_doc.mt_advance or mt_doc.mt_open_invoice_ids)"
+        <div t-if="mt_doc.mt_show_previous_due and (mt_doc.mt_previous_due or mt_doc.mt_advance or mt_doc.mt_in_payment or mt_doc.mt_open_invoice_ids)"
              class="row mt-4 avoid-page-break-inside" name="mt_previous_due">
             <div class="col-7">
                 <t t-if="mt_doc.mt_open_invoice_ids">
@@ -72,6 +72,12 @@
                         <td>Total Due</td>
                         <td class="text-end text-nowrap">
                             <span t-out="mt_doc.mt_total_due" t-options="{'widget': 'monetary', 'display_currency': mt_currency}"/>
+                        </td>
+                    </tr>
+                    <tr t-if="mt_doc.mt_in_payment" class="text-muted">
+                        <td>In payment (not confirmed yet)</td>
+                        <td class="text-end text-nowrap">
+                            <span t-out="mt_doc.mt_in_payment" t-options="{'widget': 'monetary', 'display_currency': mt_currency}"/>
                         </td>
                     </tr>
                     <t t-if="mt_doc.mt_advance">

@@ -339,6 +339,7 @@
                                 <div><dt>Salesperson</dt><dd t-esc="state.picking.customer.salesperson or '—'"/></div>
                                 <div t-if="state.picking.customer.customer_ref"><dt>Customer ref.</dt><dd t-esc="state.picking.customer.customer_ref"/></div>
                                 <div t-if="state.picking.customer.due_text"><dt>Customer due</dt><dd class="o_qd_due" t-esc="state.picking.customer.due_text"/></div>
+                                <div t-if="state.picking.customer.advance_text"><dt>Advance</dt><dd class="text-success" t-esc="state.picking.customer.advance_text"/></div>
                             </dl>
                             <p t-if="state.picking.customer.order_note" class="o_qd_note" t-esc="state.picking.customer.order_note"/>
                         </div>

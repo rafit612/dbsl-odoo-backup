@@ -962,4 +962,11 @@
 
 // cheque / mobile wallet details in the payment form
 .o_metal_quick_invoice .o_qi_payment_form .o_qi_detail_wide { grid-column: 1 / -1; }
+.o_metal_quick_invoice {
+    .o_qi_kpis:has(.o_qi_kpi_in_payment) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .o_qi_kpi_in_payment strong { color: var(--warning-text-emphasis, #9a5b00); }
+    .o_qi_customer_advance strong { color: var(--qi-success); }
+    .o_qi_customer_in_payment strong { color: var(--warning-text-emphasis, #9a5b00); }
+    .o_qi_in_process h4 { color: var(--warning-text-emphasis, #9a5b00); }
+}
 

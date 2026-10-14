@@ -2,6 +2,7 @@ import { Component, onMounted, onWillStart, onWillUnmount, useRef, useState } fr
 import { registry } from "@web/core/registry";
 import { _t } from "@web/core/l10n/translation";
 import { useService } from "@web/core/utils/hooks";
+import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
 
 export class QuickInvoice extends Component {
     static template = "dotbd_metal_trade.QuickInvoice";
@@ -11,6 +12,7 @@ export class QuickInvoice extends Component {
         this.orm = useService("orm");
         this.action = useService("action");
         this.notification = useService("notification");
+        this.dialog = useService("dialog");
         this.customerRef = useRef("customer");
         this.amountRef = useRef("amount");
         this.allocationRef = useRef("allocation");
@@ -233,10 +235,48 @@ export class QuickInvoice extends Component {
             this.state.invoiceResult = result;
             this.notification.add(_t("Invoice %s posted for %s", result.name, result.amount_text), { type: "success" });
             await this.loadOverview();
+            if (result.advance_available > 0) {
+                this.askUseAdvance(result);
+            } else if (result.in_payment_text) {
+                this.notification.add(_t("%s of this customer is in payment: it can be used once accounting recognises it.",
+                    result.in_payment_text), { type: "info" });
+            }
         } catch (error) {
             this.showError(error, _t("Unable to create the invoice."));
         } finally {
             this.state.creatingInvoice = false;
+        }
+    }
+
+    /** The customer paid in advance: use it on the invoice just made? */
+    askUseAdvance(invoice) {
+        this.dialog.add(ConfirmationDialog, {
+            title: _t("Use the advance?"),
+            body: _t("This customer has an advance of %(amount)s. Use it to pay %(invoice)s?",
+                { amount: invoice.advance_text, invoice: invoice.name }),
+            confirmLabel: _t("Yes, use it"),
+            cancelLabel: _t("Not now"),
+            confirm: async () => {
+                try {
+                    const done = await this.rpc("apply_advance", [invoice.id]);
+                    this.notification.add(_t("%s of the advance used on %s; still due on it: %s.",
+                        done.used_text, invoice.name, done.residual_text), { type: "success" });
+                    await this.loadOverview();
+                } catch (error) {
+                    this.showError(error, _t("Unable to use the advance."));
+                }
+            },
+            cancel: () => {},
+        });
+    }
+
+    async recognisePayment(payment) {
+        try {
+            await this.rpc("recognise_payment", [payment.id]);
+            this.notification.add(_t("%s recognised: it now counts.", payment.name), { type: "success" });
+            await this.loadOverview();
+        } catch (error) {
+            this.showError(error, _t("Unable to recognise the payment."));
         }
     }
 

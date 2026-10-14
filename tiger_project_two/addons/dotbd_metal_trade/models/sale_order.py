@@ -43,6 +43,9 @@ class SaleOrder(models.Model):
     mt_advance = fields.Monetary(
         'Unused Advance', compute='_compute_mt_due', currency_field='mt_company_currency_id',
         help="Payments and credit notes of the customer not yet applied to an invoice.")
+    mt_in_payment = fields.Monetary(
+        'In Payment', compute='_compute_mt_due', currency_field='mt_company_currency_id',
+        help="Money received from the customer but not confirmed by accounting yet.")
     mt_payment_state = fields.Selection([
         ('none', 'Not Invoiced'),
         ('not_paid', 'Not Paid'),
@@ -66,6 +69,7 @@ class SaleOrder(models.Model):
             partner = order.partner_id
             if not partner:
                 order.mt_previous_due = order.mt_overdue = order.mt_advance = order.mt_total_due = 0.0
+                order.mt_in_payment = 0.0
                 order.mt_open_invoice_ids = False
                 continue
             own_invoices = order._origin.invoice_ids.ids
@@ -73,6 +77,7 @@ class SaleOrder(models.Model):
             order.mt_previous_due = amounts['due']
             order.mt_overdue = amounts['overdue']
             order.mt_advance = amounts['advance']
+            order.mt_in_payment = amounts['in_payment']
             order.mt_open_invoice_ids = partner._mt_open_invoices(order.company_id, own_invoices)
             own_total = order.currency_id._convert(
                 order.amount_total, order.mt_company_currency_id, order.company_id,

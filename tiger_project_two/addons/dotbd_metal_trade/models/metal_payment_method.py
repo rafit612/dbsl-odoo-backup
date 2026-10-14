@@ -28,6 +28,47 @@ def check_payment_details(env, kind, values):
             raise UserError(env._('Type the transaction ID.'))
 
 
+# Well-known mobile wallets per country, offered when the module sets up payment methods by itself (on install,
+# upgrade or when a chart of accounts is installed). Other countries get cash, bank and cheques only; any wallet can
+# be added with "Set Up Payment Methods".
+WALLETS_BY_COUNTRY = {
+    'BD': ['bKash', 'Nagad', 'Rocket', 'Upay'],
+    'PK': ['JazzCash', 'Easypaisa'],
+    'IN': ['Paytm', 'PhonePe'],
+    'NP': ['eSewa', 'Khalti'],
+    'KE': ['M-Pesa'],
+}
+
+
+class ResCompany(models.Model):
+    _inherit = 'res.company'
+
+    mt_payment_methods_ready = fields.Boolean(
+        'Payment Methods Set Up', help="Cash, bank, cheque and mobile wallet journals were prepared once for this "
+                                       "company; journals removed afterwards are not made again.")
+
+    def _mt_setup_payment_methods(self):
+        """Once per company, as soon as it has a chart of accounts: mark cash and bank journals, make the Cheques
+        journal and the country's usual mobile wallets."""
+        for company in self.filtered(lambda c: not c.mt_payment_methods_ready):
+            if not company.sudo().chart_template:
+                continue
+            wallets = WALLETS_BY_COUNTRY.get(company.country_id.code or '', [])
+            setup = self.env['metal.payment.method.setup'].sudo().create({
+                'company_id': company.id, 'make_cheque': True, 'wallet_names': ', '.join(wallets)})
+            setup.with_company(company)._mt_run()
+            company.sudo().mt_payment_methods_ready = True
+
+
+class AccountChartTemplate(models.AbstractModel):
+    _inherit = 'account.chart.template'
+
+    def _load(self, template_code, company, install_demo, force_create=True):
+        result = super()._load(template_code, company, install_demo, force_create=force_create)
+        company._mt_setup_payment_methods()
+        return result
+
+
 class AccountJournal(models.Model):
     _inherit = 'account.journal'
 
@@ -48,6 +89,12 @@ class AccountPayment(models.Model):
     mt_wallet_sender = fields.Char('Sender Name', tracking=True, copy=False)
     mt_wallet_txn = fields.Char('Transaction ID', tracking=True, copy=False, index='btree_not_null')
     mt_payment_details = fields.Char('Payment Details', compute='_compute_mt_payment_details')
+
+    def _mt_recognise(self):
+        """Confirm payments received but still In Process (Odoo's own Validate), with a note of who did it."""
+        for payment in self.filtered(lambda p: p.state == 'in_process'):
+            payment.action_validate()
+            payment.message_post(body=self.env._('Recognised by %s.', self.env.user.name))
 
     @api.depends('journal_id', *DETAIL_FIELDS)
     def _compute_mt_payment_details(self):
@@ -137,8 +184,9 @@ class MetalPaymentMethodSetup(models.TransientModel):
 
     company_id = fields.Many2one('res.company', required=True, default=lambda self: self.env.company)
     make_cheque = fields.Boolean('A journal for cheques', default=True)
-    wallet_names = fields.Char('Mobile Wallets', help="The mobile wallets customers pay with, separated by commas. "
-                                                      "Each gets its own journal and account.")
+    wallet_names = fields.Char('Mobile Wallets', default=lambda self: ', '.join(
+        WALLETS_BY_COUNTRY.get(self.env.company.country_id.code or '', [])),
+        help="The mobile wallets customers pay with, separated by commas. Each gets its own journal and account.")
     result = fields.Html(readonly=True)
 
     def _code(self, name):
@@ -170,6 +218,13 @@ class MetalPaymentMethodSetup(models.TransientModel):
         self.ensure_one()
         if not self.env.user.has_group('account.group_account_manager'):
             raise UserError(self.env._('Only an accounting administrator can set up payment journals.'))
+        self._mt_run()
+        self.company_id.sudo().mt_payment_methods_ready = True
+        return {'type': 'ir.actions.act_window', 'res_model': self._name, 'res_id': self.id,
+                'views': [(False, 'form')], 'target': 'new'}
+
+    def _mt_run(self):
+        self.ensure_one()
         done = []
         Journal = self.env['account.journal'].sudo()
         for journal in Journal.search([('company_id', '=', self.company_id.id), ('type', '=', 'cash'),
@@ -188,5 +243,4 @@ class MetalPaymentMethodSetup(models.TransientModel):
         items = Markup('').join(Markup('<li>%s</li>') % line for line in done)
         self.result = Markup('<p><b>%s</b></p><ul>%s</ul>') % (
             self.env._('Payment methods are ready.') if done else self.env._('Everything was already set up.'), items)
-        return {'type': 'ir.actions.act_window', 'res_model': self._name, 'res_id': self.id,
-                'views': [(False, 'form')], 'target': 'new'}
+        return done

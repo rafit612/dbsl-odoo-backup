@@ -119,6 +119,10 @@
                                     <article class="o_qi_kpi o_qi_kpi_due"><span>Total Due</span><strong t-esc="state.overview.due_text"/></article>
                                     <article class="o_qi_kpi o_qi_kpi_overdue"><span>Overdue</span><strong t-esc="state.overview.overdue_text"/></article>
                                     <article class="o_qi_kpi o_qi_kpi_advance"><span>Advance</span><strong t-esc="state.overview.advance_text"/></article>
+                                    <article t-if="state.overview.in_payment" class="o_qi_kpi o_qi_kpi_in_payment"
+                                             title="Received, not confirmed by accounting yet: used once recognised">
+                                        <span>In payment</span><strong t-esc="state.overview.in_payment_text"/>
+                                    </article>
                                 </div>
                                 <div class="o_qi_customer_actions">
                                     <button type="button" class="btn btn-outline-secondary"
@@ -221,6 +225,12 @@
                                     <span><strong t-esc="customer.name"/><small t-if="customer.phone" t-esc="customer.phone"/></span>
                                     <span class="o_qi_customer_amounts">
                                         <span class="o_qi_customer_due" t-att-class="customer.overdue > 0 ? 'is-overdue' : ''"><small>Due</small><strong t-esc="customer.due_text or '—'"/></span>
+                                        <span t-if="customer.advance_text" class="o_qi_customer_due o_qi_customer_advance">
+                                            <small>Advance</small><strong t-esc="customer.advance_text"/>
+                                        </span>
+                                        <span t-if="customer.in_payment_text" class="o_qi_customer_due o_qi_customer_in_payment">
+                                            <small>In payment</small><strong t-esc="customer.in_payment_text"/>
+                                        </span>
                                         <span t-if="customer.to_invoice" class="o_qi_customer_due o_qi_customer_to_invoice"
                                               t-att-title="customer.to_invoice_count + ' delivered order(s) not invoiced yet'">
                                             <small>To invoice</small><strong t-esc="customer.to_invoice_text"/>
@@ -267,6 +277,15 @@
                                 <button type="button" class="btn btn-primary o_qi_pay_btn" t-on-click="takePayment" t-att-disabled="state.proposing or state.paying or !state.boot.journals.length">
                                     <span><t t-if="state.proposing">Preparing…</t><t t-else="">Take Payment</t></span><small>Ctrl+Enter</small>
                                 </button>
+                            </div>
+                            <div t-if="state.overview and state.overview.in_process_payments.length" class="o_qi_recent o_qi_in_process">
+                                <h4>In payment — not confirmed yet</h4>
+                                <div t-foreach="state.overview.in_process_payments" t-as="payment" t-key="payment.id" class="o_qi_recent_row">
+                                    <span><strong t-esc="payment.amount_text"/><small><t t-esc="payment.date"/> · <t t-esc="payment.journal"/><t t-if="payment.details"> · <t t-esc="payment.details"/></t></small></span>
+                                    <button t-if="state.overview.can_recognise" type="button" class="btn btn-sm btn-outline-success o_qi_recognise"
+                                            t-on-click="() => this.recognisePayment(payment)">Recognise</button>
+                                    <small t-else="" t-esc="payment.name"/>
+                                </div>
                             </div>
                             <div t-if="state.overview" class="o_qi_recent">
                                 <h4>Recent payments</h4>

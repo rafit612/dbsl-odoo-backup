@@ -69,6 +69,8 @@ class MetalQuickInvoice(models.AbstractModel):
             amounts = partner._mt_receivable_amounts(company)
             waiting = pending.get(partner.id, {'amount': 0.0, 'count': 0})
             result.append({'id': partner.id, 'name': partner.display_name, 'phone': partner.phone or '',
+                           'advance_text': currency.format(amounts['advance']) if amounts['advance'] else '',
+                           'in_payment_text': currency.format(amounts['in_payment']) if amounts['in_payment'] else '',
                            'due': amounts['due'], 'due_text': currency.format(amounts['due']) if amounts['due'] else '',
                            'overdue': amounts['overdue'],
                            'to_invoice': waiting['amount'], 'to_invoice_count': waiting['count'],
@@ -170,6 +172,13 @@ class MetalQuickInvoice(models.AbstractModel):
             'due': amounts['due'], 'overdue': amounts['overdue'], 'advance': amounts['advance'],
             'due_text': currency.format(amounts['due']), 'overdue_text': currency.format(amounts['overdue']),
             'advance_text': currency.format(amounts['advance']),
+            # received but not confirmed by accounting yet: shown, used once recognised (client 2026-10-14)
+            'in_payment': amounts['in_payment'], 'in_payment_text': currency.format(amounts['in_payment']),
+            'in_process_payments': [{
+                'id': p.id, 'name': p.name, 'date': str(p.date), 'amount_text': currency.format(p.amount),
+                'journal': p.journal_id.name, 'details': p.mt_payment_details or '',
+            } for p in partner._mt_in_process_payments(company)],
+            'can_recognise': self.env.user.has_group('account.group_account_manager'),
             'invoices': invoices, 'to_invoice': to_invoice,
             'payments': [{'id': p.id, 'name': p.name, 'date': str(p.date), 'amount_text': currency.format(p.amount),
                           'journal': p.journal_id.name} for p in payments],
@@ -191,7 +200,36 @@ class MetalQuickInvoice(models.AbstractModel):
         if not order or order.company_id != self._company() or order.state != 'sale':
             raise UserError(self.env._('Only a confirmed order of this company can be invoiced.'))
         invoice = self._invoice_order(order, basis, self.env._('Quick Invoice'))
-        return {'id': invoice.id, 'name': invoice.name, 'amount_text': invoice.currency_id.format(invoice.amount_total)}
+        amounts = invoice.partner_id._mt_receivable_amounts(self._company())
+        usable = min(amounts['advance'], invoice.amount_residual)
+        return {'id': invoice.id, 'name': invoice.name, 'amount_text': invoice.currency_id.format(invoice.amount_total),
+                # the screen asks whether to use the customer's advance on this new invoice
+                'advance_available': usable if not invoice.currency_id.is_zero(usable) else 0.0,
+                'advance_text': invoice.currency_id.format(usable),
+                'in_payment_text': invoice.currency_id.format(amounts['in_payment']) if amounts['in_payment'] else ''}
+
+    @api.model
+    def apply_advance(self, invoice_id):
+        """Use the customer's recognised advance on one of their invoices (asked after Invoice)."""
+        self._check()
+        invoice = self.env['account.move'].sudo().browse(int(invoice_id or 0)).exists()
+        if not invoice or invoice.company_id != self._company() or invoice.move_type != 'out_invoice':
+            raise UserError(self.env._('This invoice is not available.'))
+        used = invoice._mt_apply_advance()
+        return {'used_text': invoice.currency_id.format(used),
+                'residual_text': invoice.currency_id.format(invoice.amount_residual)}
+
+    @api.model
+    def recognise_payment(self, payment_id):
+        """Accounting administrator: confirm a payment that is still In Process, so it counts."""
+        self._check()
+        if not self.env.user.has_group('account.group_account_manager'):
+            raise UserError(self.env._('Only an accounting administrator can recognise payments.'))
+        payment = self.env['account.payment'].browse(int(payment_id or 0)).exists()
+        if not payment or payment.company_id != self._company():
+            raise UserError(self.env._('This payment is not available.'))
+        payment._mt_recognise()
+        return True
 
     @api.model
     def _mt_done_qty(self, line):

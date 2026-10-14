@@ -79,6 +79,11 @@ class TestQuickInvoice(MetalTradeCommon):
         result = self.Quick.register_payment(self.customer.id, 2000.0, self.cash.id, [])
         payment = self.env['account.payment'].browse(result['payment_ids'])
         self.assertEqual((payment.amount, payment.state in ('in_process', 'paid')), (2000.0, True))
+        overview = self.Quick.customer_overview(self.customer.id)
+        if overview['in_process_payments']:
+            # received but not confirmed by accounting: in payment, used only once recognised
+            self.assertEqual((overview['advance'], overview['in_payment']), (0.0, 2000.0))
+            self.env['account.payment'].browse([p['id'] for p in overview['in_process_payments']])._mt_recognise()
         self.assertAlmostEqual(self.Quick.customer_overview(self.customer.id)['advance'], 2000.0)
         # a share above what is left, or shares above the payment, are refused
         with self.assertRaises(UserError):
@@ -142,3 +147,27 @@ class TestQuickInvoiceScreen(HttpCase, MetalTradeCommon):
         invoices = orders.invoice_ids.sorted('id')
         self.assertEqual(len(invoices), 3)
         self.assertEqual(invoices.mapped('amount_residual'), [0.0, 3000.0, 0.0])
+
+    def test_the_seller_is_asked_to_use_the_advance(self):
+        self._add_stock(self.coil, 100.0, self.stock, lot_name='QIA-1')
+        order = self._sale([(self.coil, 100.0, 0, 50.0)])  # 5,000 to invoice
+        self._validate(order.picking_ids)
+        bank = self.env['account.journal'].search([('type', '=', 'bank'), ('company_id', '=', self.company.id)], limit=1)
+        advance = self.env['account.payment'].create({
+            'payment_type': 'inbound', 'partner_type': 'customer', 'partner_id': self.customer.id,
+            'amount': 1200.0, 'journal_id': bank.id})
+        advance.action_post()
+        advance._mt_recognise()
+        code = """
+            setValue(await wait('customer box', () => document.querySelector('#qi_customer')), '%(order)s');
+            click(await wait('customer row', () => document.querySelector('.o_qi_customer_row')));
+            const button = await wait('the order to invoice', () => document.querySelector('.o_qi_order_row .o_qi_invoice_btn'));
+            click(button);
+            const dialog = await wait('the question', () => [...document.querySelectorAll('.modal')].find((m) => m.innerText.includes('advance')));
+            click([...dialog.querySelectorAll('button')].find((b) => b.innerText.includes('Yes')));
+            await wait('used', () => document.querySelector('.o_notification') && document.body.innerText.includes('of the advance used'));
+        """ % {'order': order.name}
+        self.browser_js('/odoo/action-dotbd_metal_trade.action_metal_quick_invoice',
+                        "(async () => { %s })();" % (PRELUDE + "await run(async () => {" + code + "});"),
+                        ready="!!document.querySelector('#qi_customer')", login='admin')
+        self.assertEqual(order.invoice_ids.amount_residual, 3800.0)

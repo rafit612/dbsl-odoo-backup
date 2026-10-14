@@ -43,10 +43,13 @@ class MetalQuickQuote(models.AbstractModel):
         partners = self.env['res.partner'].search(domain, limit=15, order='customer_rank desc, name')
         show_due = self.env.user.has_group('dotbd_metal_trade.group_customer_due')
         result = []
+        currency = self.env.company.currency_id
         for partner in partners:
-            due = partner.sudo()._mt_receivable_amounts(self.env.company, [])['due'] if show_due else 0.0
+            amounts = partner.sudo()._mt_receivable_amounts(self.env.company, []) if show_due else {}
+            due, advance = amounts.get('due', 0.0), amounts.get('advance', 0.0)
             result.append({'id': partner.id, 'name': partner.display_name, 'phone': partner.phone or '',
-                           'due': due, 'due_text': self.env.company.currency_id.format(due) if due else ''})
+                           'due': due, 'due_text': currency.format(due) if due else '',
+                           'advance_text': currency.format(advance) if advance else ''})
         return result
 
     @api.model

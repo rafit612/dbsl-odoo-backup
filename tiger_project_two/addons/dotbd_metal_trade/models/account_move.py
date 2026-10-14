@@ -63,6 +63,9 @@ class AccountMove(models.Model):
     mt_advance = fields.Monetary(
         'Unused Advance', compute='_compute_mt_due', currency_field='company_currency_id',
         help="Payments and credit notes not applied yet. On a posted invoice use 'Outstanding credits - Add'.")
+    mt_in_payment = fields.Monetary(
+        'In Payment', compute='_compute_mt_due', currency_field='company_currency_id',
+        help="Money received from the customer but not confirmed by accounting yet. It is used once recognised.")
     mt_total_due = fields.Monetary(
         'Total Due', compute='_compute_mt_due', currency_field='company_currency_id',
         help="Previous due plus what is still open on this invoice.")
@@ -74,6 +77,7 @@ class AccountMove(models.Model):
         for move in self:
             if move.move_type not in ('out_invoice', 'out_refund') or not move.partner_id:
                 move.mt_previous_due = move.mt_overdue = move.mt_advance = move.mt_total_due = 0.0
+                move.mt_in_payment = 0.0
                 move.mt_open_invoice_ids = False
                 continue
             move.mt_open_invoice_ids = move.partner_id._mt_open_invoices(move.company_id, move._origin.ids)
@@ -81,9 +85,47 @@ class AccountMove(models.Model):
             move.mt_previous_due = amounts['due']
             move.mt_overdue = amounts['overdue']
             move.mt_advance = amounts['advance']
+            move.mt_in_payment = amounts['in_payment']
             own = move.amount_residual_signed if move.state == 'posted' else move.amount_total_signed
             move.mt_total_due = amounts['due'] + own
 
+
+    def _mt_apply_advance(self):
+        """Use the customer's recognised advance on this invoice, oldest first; returns the amount used."""
+        self.ensure_one()
+        if self.state != 'posted' or self.move_type != 'out_invoice' or self.currency_id.is_zero(self.amount_residual):
+            return 0.0
+        before = self.amount_residual
+        for line in self.partner_id._mt_advance_lines(self.company_id):
+            if self.currency_id.is_zero(self.amount_residual):
+                break
+            self.sudo().js_assign_outstanding_line(line.id)
+        used = before - self.amount_residual
+        if not self.currency_id.is_zero(used):
+            self.message_post(body=self.env._('Advance of the customer used on this invoice: %(amount)s, by %(user)s.',
+                                              amount=self.currency_id.format(used), user=self.env.user.name))
+        return used
+
+    def action_mt_apply_advance(self):
+        self.ensure_one()
+        used = self._mt_apply_advance()
+        return {'type': 'ir.actions.client', 'tag': 'display_notification', 'params': {
+            'type': 'success' if used else 'warning', 'title': self.env._('Advance'),
+            'message': self.env._('%s of the advance used on this invoice.', self.currency_id.format(used)) if used
+            else self.env._('No recognised advance to use.'),
+            'next': {'type': 'ir.actions.client', 'tag': 'soft_reload'}}}
+
+    def action_mt_recognise_payments(self):
+        """Accounting administrator: confirm the customer's payments that are still In Process."""
+        self.ensure_one()
+        if not self.env.user.has_group('account.group_account_manager'):
+            raise UserError(self.env._('Only an accounting administrator can recognise payments.'))
+        payments = self.partner_id._mt_in_process_payments(self.company_id)
+        payments._mt_recognise()
+        return {'type': 'ir.actions.client', 'tag': 'display_notification', 'params': {
+            'type': 'success', 'title': self.env._('Payments recognised'),
+            'message': self.env._('%s payment(s) confirmed; they now count as paid / advance.', len(payments)),
+            'next': {'type': 'ir.actions.client', 'tag': 'soft_reload'}}}
 
     def action_mt_pay_with_previous_dues(self):
         """One payment for this invoice and the customer's older unpaid ones (client 2026-09-21)."""

@@ -161,15 +161,17 @@ class MetalQuickDelivery(models.AbstractModel):
     def _customer(self, picking):
         partner = picking.partner_id
         company = self._company()
-        due = 0.0
+        due = advance = 0.0
         if self._can_see_due():
-            due = partner.commercial_partner_id.sudo()._mt_receivable_amounts(company, [])['due']
+            amounts = partner.commercial_partner_id.sudo()._mt_receivable_amounts(company, [])
+            due, advance = amounts['due'], amounts['advance']
         order = picking.sudo().sale_id
         return {
             'name': partner.commercial_partner_id.display_name or '', 'contact': partner.name or '',
             'phone': partner.phone or partner.commercial_partner_id.phone or '',
             'address': ', '.join(p for p in (partner.street, partner.street2, partner.city) if p),
             'due_text': company.currency_id.format(due) if due else '',
+            'advance_text': company.currency_id.format(advance) if advance else '',
             'order': order.name or picking.origin or '', 'order_id': order.id or False,
             'customer_ref': order.client_order_ref or '', 'salesperson': order.user_id.name or '',
             'order_note': html2plaintext(order.note or '')[:300] if order.note else '',

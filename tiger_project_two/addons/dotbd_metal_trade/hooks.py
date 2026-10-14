@@ -15,3 +15,5 @@ def post_init_hook(env):
         'implied_ids': [(4, env.ref('stock.group_stock_multi_warehouses').id)],
     })
     env['res.groups']._mt_grant_all_users()
+    # cash, bank, cheque and the country's mobile wallets, for every company that already has a chart of accounts
+    env['res.company'].sudo().search([])._mt_setup_payment_methods()

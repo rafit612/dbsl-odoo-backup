@@ -36,13 +36,25 @@
             </xpath>
             <xpath expr="//sheet" position="before">
                 <div class="alert alert-warning mb-0" role="alert" groups="dotbd_metal_trade.group_customer_due"
-                     invisible="move_type not in ('out_invoice', 'out_refund') or not partner_id or (not mt_previous_due and not mt_advance)">
+                     invisible="move_type not in ('out_invoice', 'out_refund') or not partner_id or (not mt_previous_due and not mt_advance and not mt_in_payment)">
                     <span invisible="not mt_previous_due">Previous due of this customer: <field name="mt_previous_due" class="oe_inline fw-bold"/></span>
                     <span invisible="not mt_overdue"> · overdue <field name="mt_overdue" class="oe_inline"/></span>
                     <span invisible="not mt_previous_due"> · total due with this invoice <field name="mt_total_due" class="oe_inline fw-bold"/></span>
                     <div invisible="not mt_advance">
-                        Unused advance / credit: <field name="mt_advance" class="oe_inline fw-bold"/>.
-                        After posting, click <b>Add</b> next to it under <i>Outstanding credits</i> to take it off this invoice.
+                        Advance of this customer: <field name="mt_advance" class="oe_inline fw-bold"/>.
+                        <span invisible="state != 'posted' or payment_state in ('paid', 'in_payment', 'reversed')">
+                            <button name="action_mt_apply_advance" type="object" string="Use the Advance on this Invoice"
+                                    class="btn btn-sm btn-primary ms-1" groups="account.group_account_invoice"
+                                    confirm="Use the customer's advance to pay this invoice?"/>
+                        </span>
+                        <span invisible="state == 'posted'">After posting, <b>Use the Advance</b> takes it off this invoice.</span>
+                    </div>
+                    <div invisible="not mt_in_payment">
+                        In payment (received, not confirmed yet): <field name="mt_in_payment" class="oe_inline fw-bold"/> —
+                        it is used once accounting recognises it.
+                        <button name="action_mt_recognise_payments" type="object" string="Recognise"
+                                class="btn btn-sm btn-secondary ms-1" groups="account.group_account_manager"
+                                confirm="Confirm this customer's payments that are still in process?"/>
                     </div>
                 </div>
             </xpath>

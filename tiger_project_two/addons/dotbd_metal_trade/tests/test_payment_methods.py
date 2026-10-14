@@ -97,3 +97,70 @@ class TestPaymentMethods(MetalTradeCommon):
         html = self.env['ir.actions.report']._render_qweb_html('account.account_invoices', invoice.ids)[0].decode()
         for text in ('Loading labour', 'Truck'):
             self.assertIn(text, html)
+
+
+@tagged('post_install', '-at_install')
+class TestAdvance(MetalTradeCommon):
+    """Money paid in advance: in payment until recognised, then offered on the next invoice."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.bank = cls.env['account.journal'].search([('type', '=', 'bank'), ('company_id', '=', cls.company.id)], limit=1)
+        cls.Quick = cls.env['metal.quick.invoice']
+
+    def _overpay(self):
+        invoice = self._other_invoice(1000.0)
+        result = self.Quick.register_payment(self.customer.id, 1500.0, self.bank.id,
+                                             [{'invoice_id': invoice.id, 'amount': 1000.0}])
+        return invoice, self.env['account.payment'].browse(result['payment_ids'])
+
+    def test_extra_money_is_in_payment_until_recognised_then_used_on_the_next_invoice(self):
+        invoice, payments = self._overpay()
+        extra = payments.filtered(lambda p: p.amount == 500.0)
+        amounts = self.customer._mt_receivable_amounts(self.company)
+        if extra.state == 'in_process':
+            self.assertEqual((amounts['advance'], amounts['in_payment']), (0.0, 500.0))
+            overview = self.Quick.customer_overview(self.customer.id)
+            self.assertIn(extra.id, [p['id'] for p in overview['in_process_payments']])
+            self.assertTrue(overview['can_recognise'])
+            self.Quick.recognise_payment(extra.id)  # the accounting administrator confirms it
+            self.assertEqual(extra.state, 'paid')
+        amounts = self.customer._mt_receivable_amounts(self.company)
+        self.assertEqual((amounts['advance'], amounts['in_payment']), (500.0, 0.0))
+        row = {c['id']: c for c in self.Quick.search_customers(self.customer.name)}[self.customer.commercial_partner_id.id]
+        self.assertTrue(row['advance_text'])
+        # a new order: invoicing it offers the advance, and using it takes 500 off
+        self._add_stock(self.coil, 100.0, self.stock, lot_name='ADV-1')
+        order = self._sale([(self.coil, 40.0, 0, 50.0)])
+        self._validate(order.picking_ids)
+        self.assertEqual(order.mt_advance, 500.0)
+        result = self.Quick.create_invoice(order.id)
+        self.assertEqual(result['advance_available'], 500.0)
+        new = self.env['account.move'].browse(result['id'])
+        self.assertEqual(new.amount_residual, 2000.0)  # nothing used before the seller says yes
+        self.Quick.apply_advance(new.id)
+        self.assertEqual(new.amount_residual, 1500.0)
+        self.assertEqual(self.customer._mt_receivable_amounts(self.company)['advance'], 0.0)
+        self.assertTrue(new.message_ids.filtered(lambda m: 'Advance of the customer used' in (m.body or '')))
+
+    def test_the_invoice_form_uses_the_advance_with_one_click(self):
+        _invoice, payments = self._overpay()
+        payments._mt_recognise()
+        new = self._other_invoice(300.0)
+        self.assertEqual((new.mt_advance, new.mt_in_payment), (500.0, 0.0))
+        new.action_mt_apply_advance()
+        self.assertEqual((new.payment_state in ('paid', 'in_payment'), new.amount_residual), (True, 0.0))
+        self.assertEqual(self.customer._mt_receivable_amounts(self.company)['advance'], 200.0)
+
+    def test_payment_methods_come_with_the_country_once(self):
+        company = self.company
+        company.write({'country_id': self.env.ref('base.bd').id, 'mt_payment_methods_ready': False})
+        company._mt_setup_payment_methods()
+        names = set(self.env['account.journal'].search([('company_id', '=', company.id),
+                                                         ('mt_method_kind', '=', 'wallet')]).mapped('name'))
+        self.assertTrue({'bKash', 'Nagad', 'Rocket', 'Upay'} <= names)
+        self.assertTrue(company.mt_payment_methods_ready)
+        self.env['account.journal'].search([('name', '=', 'Upay'), ('company_id', '=', company.id)]).action_archive()
+        company._mt_setup_payment_methods()  # done once: a journal put away is not made again
+        self.assertFalse(self.env['account.journal'].search([('name', '=', 'Upay'), ('company_id', '=', company.id)]))

@@ -99,6 +99,7 @@
                                     <strong t-esc="state.customer.name"/>
                                     <span t-if="state.customer.phone" t-esc="state.customer.phone"/>
                                     <span t-if="state.customer.due_text" class="o_qq_due">Previous due: <t t-esc="state.customer.due_text"/></span>
+                                    <span t-if="state.customer.advance_text" class="o_qq_advance">Advance: <t t-esc="state.customer.advance_text"/></span>
                                 </div>
                                 <button type="button" title="Change customer" aria-label="Change customer" t-on-click="changeCustomer">×</button>
                             </div>
@@ -271,6 +272,7 @@
                                         t-on-mouseenter="() => state.highlighted = customer_index" t-on-click="() => this.chooseCustomer(customer)">
                                     <span><strong t-esc="customer.name"/><small t-if="customer.phone" t-esc="customer.phone"/></span>
                                     <span t-if="customer.due_text" class="o_qq_due"><small>Due</small><strong t-esc="customer.due_text"/></span>
+                                    <span t-elif="customer.advance_text" class="o_qq_due o_qq_advance"><small>Advance</small><strong t-esc="customer.advance_text"/></span>
                                 </button>
                                 <div t-if="state.searching" class="o_qq_panel_empty">Searching…</div>
                                 <div t-elif="!state.customers.length" class="o_qq_panel_empty">No customers found</div>
