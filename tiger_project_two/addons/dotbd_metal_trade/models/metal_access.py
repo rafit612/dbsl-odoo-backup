@@ -8,7 +8,7 @@ FEATURE_GROUPS = [
     'group_lc_user', 'group_lc_manager', 'group_process_user', 'group_sales_kiosk', 'group_stock_kiosk',
     'group_customer_due', 'group_source_stock', 'group_return_adjust', 'group_match_delivered',
     'group_count_adjustment', 'group_order_query', 'group_weighbridge',
-    'group_stock_alert', 'group_quick_quote', 'group_quick_invoice', 'group_quick_delivery',
+    'group_stock_alert', 'group_quick_quote', 'group_quick_invoice', 'group_quick_delivery', 'group_lot_generator',
 ]
 
 

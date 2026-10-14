@@ -1249,3 +1249,23 @@ shows the kg lying **without a lot**, and takes either an existing lot (**Lots /
 and value do not change — and the delivery is validated. **Skip** explains what is missing instead of failing.
 Products valued per lot are not relabelled this way: correct them with an inventory adjustment.
 
+## Part 32 — Lot / Serial Number Generator
+
+**Inventory → Operations → Adjustments → Lot / Serial Number Generator** (also **Metal Trade → Inventory & Operations**).
+For products tracked by **lot** or **serial number**. Access: **Settings → Users → Metal Trade → Lot / Serial Number
+Generator**; pressing **Apply** also needs **Inventory: Administrator**.
+
+1. Choose what to do:
+   - **Give numbers to stock without a lot / serial** — stock put in before tracking was switched on, or by an import
+     without numbers. Each store's stock gets **one new lot**; a serial-tracked product gets **one serial number per
+     unit**. Only the label changes: quantity, place and value stay (no stock move). The lot's chatter says who did it.
+   - **Put demo stock on tracked products with no stock** — for test and demo databases: each product gets
+     *Lots per Product* lots of *Quantity per Lot* (0 = one coil of the product's first form, else 10), or
+     *Serial Numbers per Product* units, through Odoo's inventory adjustment (moves and value as usual; one coil / piece
+     counted per lot).
+2. Optionally limit to some products or a category, and set the prefixes. Numbers look like
+   `LOT-AL12-261014-0001`: prefix, product code, date, running number — never one the product already has.
+3. **Preview** lists each product and store with what will happen and how many numbers; nothing changes yet.
+   Reserved stock keeps no number until it is unreserved; products valued per lot are left alone.
+4. **Apply**. The list shows the numbers made. Running it again only finds what is still missing.
+

@@ -72,3 +72,5 @@ access_metal_lot_sales_report_lc,metal.lot.sales.report lc,model_metal_lot_sales
 access_metal_lot_sales_report_sales,metal.lot.sales.report sales manager,model_metal_lot_sales_report,sales_team.group_sale_manager,1,0,0,0
 access_metal_sale_line_lot_user,metal.sale.line.lot user,model_metal_sale_line_lot,sales_team.group_sale_salesman,1,1,1,1
 access_metal_sale_line_lot_stock,metal.sale.line.lot stock,model_metal_sale_line_lot,stock.group_stock_user,1,0,0,0
+access_metal_lot_generator,metal.lot.generator,model_metal_lot_generator,dotbd_metal_trade.group_lot_generator,1,1,1,1
+access_metal_lot_generator_line,metal.lot.generator.line,model_metal_lot_generator_line,dotbd_metal_trade.group_lot_generator,1,1,1,1

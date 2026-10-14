@@ -45,6 +45,10 @@
               action="action_metal_quick_delivery" groups="dotbd_metal_trade.group_quick_delivery"/>
     <menuitem id="menu_stock_metal_quick_delivery" name="Quick Inventory Delivery" parent="stock.menu_stock_transfers" sequence="0"
               action="action_metal_quick_delivery" groups="dotbd_metal_trade.group_quick_delivery"/>
+    <menuitem id="menu_stock_metal_lot_generator" name="Lot / Serial Number Generator" parent="stock.menu_stock_adjustments" sequence="90"
+              action="action_metal_lot_generator" groups="dotbd_metal_trade.group_lot_generator"/>
+    <menuitem id="menu_metal_lot_generator" name="Lot / Serial Number Generator" parent="menu_metal_inventory" sequence="40"
+              action="action_metal_lot_generator" groups="dotbd_metal_trade.group_lot_generator"/>
     <menuitem id="menu_metal_stock_kiosk" name="Inventory Kiosk" parent="menu_metal_inventory" sequence="1"
               action="action_metal_stock_kiosk" groups="dotbd_metal_trade.group_stock_kiosk"/>
     <menuitem id="menu_metal_form_report" name="Coil &amp; Piece Stock" parent="menu_metal_inventory" sequence="2"
