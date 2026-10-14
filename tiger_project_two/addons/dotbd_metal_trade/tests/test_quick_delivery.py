@@ -38,6 +38,25 @@ class TestQuickDelivery(MetalTradeCommon):
         # what this delivery already holds there counts as free for it
         self.assertEqual((shelf['free'], shelf['other']), (300.0, False))
 
+    def test_ready_deliveries_come_first_and_can_be_filtered(self):
+        from datetime import timedelta
+        from odoo import fields
+        waiting_old, _x = self._order(100.0)[1], None  # no stock yet: waits
+        self._add_stock(self.coil, 120.0, self.shelf, lot_name='QD-R')
+        ready = self._order(100.0)[1]
+        waiting_old.scheduled_date = fields.Datetime.now() - timedelta(days=3)
+        ready.scheduled_date = fields.Datetime.now()
+        self.assertEqual((waiting_old.state, ready.state), ('confirmed', 'assigned'))
+        ids = [c['id'] for c in self.Quick.search_deliveries('Test Steel')]
+        self.assertLess(ids.index(ready.id), ids.index(waiting_old.id))  # ready first although newer
+        self.assertEqual([c['id'] for c in self.Quick.search_deliveries('Test Steel', 'deliver', False, 'waiting')],
+                         [waiting_old.id])
+        self.assertIn(waiting_old.id, [c['id'] for c in self.Quick.search_deliveries('Test Steel', 'deliver', False, 'late')])
+        self.assertNotIn(ready.id, [c['id'] for c in self.Quick.search_deliveries('Test Steel', 'deliver', False, 'late')])
+        self.assertIn(ready.id, [c['id'] for c in self.Quick.search_deliveries('Test Steel', 'deliver', False, 'today')])
+        counts = self.Quick.delivery_counts('Test Steel')
+        self.assertEqual((counts['all'], counts['ready'], counts['waiting']), (2, 1, 1))
+
     def test_everything_leaves_and_the_invoice_is_posted(self):
         self._add_stock(self.coil, 300.0, self.shelf, count=4, lot_name='QD-1')
         order, delivery = self._order(200.0, 2)

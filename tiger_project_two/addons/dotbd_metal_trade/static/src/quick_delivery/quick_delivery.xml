@@ -153,6 +153,14 @@
                                                 t-att-selected="isWarehouse(wh)" t-esc="wh.name"/>
                                     </select>
                                 </div>
+                                <div t-if="state.mode === 'deliver'" class="o_qd_status_chips" role="group" aria-label="Show">
+                                    <button t-foreach="statusChips" t-as="chip" t-key="chip.key" type="button"
+                                            t-attf-class="o_qd_status_chip o_qd_chip_{{chip.key}} {{state.status === chip.key ? 'is-active' : ''}}"
+                                            t-att-aria-pressed="state.status === chip.key ? 'true' : 'false'"
+                                            t-on-click="() => this.setStatus(chip.key)">
+                                        <t t-esc="chip.label"/> <span class="o_qd_chip_count" t-esc="state.counts[chip.key] !== undefined ? state.counts[chip.key] : ''"/>
+                                    </button>
+                                </div>
                             </section>
                             <section class="o_qi_section o_qd_list">
                                 <div class="o_qi_section_head">
@@ -160,7 +168,7 @@
                                         <h3 t-if="state.mode === 'return'">Delivered</h3>
                                         <h3 t-else="">To deliver</h3>
                                         <span t-if="state.mode === 'return'">Done deliveries, newest first. Choose the one the goods came back from.</span>
-                                        <span t-else="">Confirmed orders waiting to leave, oldest first. Click one to deliver it.</span>
+                                        <span t-else="">Ready to go first, then those waiting for stock — oldest first. Click one to deliver it.</span>
                                     </div>
                                     <strong t-esc="state.list.length"/>
                                 </div>

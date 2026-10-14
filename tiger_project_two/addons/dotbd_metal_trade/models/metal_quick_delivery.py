@@ -1,4 +1,7 @@
 import base64
+from datetime import timedelta
+
+import pytz
 from collections import defaultdict
 
 from markupsafe import Markup
@@ -86,10 +89,33 @@ class MetalQuickDelivery(models.AbstractModel):
             'backorder': bool(picking.backorder_id),
         }
 
+    STATUS_FILTERS = ('all', 'ready', 'waiting', 'late', 'today')
+
+    def _day_start_end(self):
+        """Today in the user's time zone, as UTC datetimes."""
+        start = fields.Datetime.context_timestamp(self, fields.Datetime.now()).replace(
+            hour=0, minute=0, second=0, microsecond=0)
+        start = start.astimezone(pytz.utc).replace(tzinfo=None)
+        return start, start + timedelta(days=1)
+
+    def _status_domain(self, status):
+        start, end = self._day_start_end()
+        return {
+            'ready': [('state', '=', 'assigned')],
+            'waiting': [('state', 'in', ('confirmed', 'waiting'))],
+            'late': [('scheduled_date', '<', start)],
+            'today': [('scheduled_date', '>=', start), ('scheduled_date', '<', end)],
+        }.get(status, [])
+
     @api.model
-    def search_deliveries(self, term='', mode='deliver', warehouse_id=False):
-        """Open deliveries to make, or done deliveries to take goods back from."""
+    def delivery_counts(self, term='', warehouse_id=False):
+        """How many deliveries each filter chip holds."""
         self._check()
+        base = self._search_domain(term, 'deliver', warehouse_id)
+        Picking = self.env['stock.picking']
+        return {status: Picking.search_count(base + self._status_domain(status)) for status in self.STATUS_FILTERS}
+
+    def _search_domain(self, term, mode, warehouse_id):
         company = self._company()
         domain = [('company_id', '=', company.id), ('picking_type_code', '=', 'outgoing')]
         if mode == 'return':
@@ -103,9 +129,22 @@ class MetalQuickDelivery(models.AbstractModel):
             domain += ['|', '|', '|', '|', ('name', 'ilike', term), ('origin', 'ilike', term),
                        ('partner_id.name', 'ilike', term), ('partner_id.phone', 'ilike', term),
                        ('partner_id.commercial_partner_id.name', 'ilike', term)]
-        order = 'date_done desc, id desc' if mode == 'return' else 'scheduled_date, id'
-        pickings = self.env['stock.picking'].search(domain, order=order, limit=60)
-        return [self._card(p) for p in pickings]
+        return domain
+
+    @api.model
+    def search_deliveries(self, term='', mode='deliver', warehouse_id=False, status='all'):
+        """Open deliveries to make — ready to go first, then those waiting for stock, oldest first in each —
+        or done deliveries to take goods back from."""
+        self._check()
+        domain = self._search_domain(term, mode, warehouse_id)
+        Picking = self.env['stock.picking']
+        if mode == 'return':
+            return [self._card(p) for p in Picking.search(domain, order='date_done desc, id desc', limit=60)]
+        domain += self._status_domain(status)
+        ready = Picking.search(domain + [('state', '=', 'assigned')], order='scheduled_date, id', limit=60)
+        waiting = Picking.search(domain + [('state', '!=', 'assigned')], order='scheduled_date, id',
+                                 limit=max(60 - len(ready), 0)) if len(ready) < 60 else Picking
+        return [self._card(p) for p in ready | waiting]
 
     # ------------------------------------------------------------------ one delivery
 

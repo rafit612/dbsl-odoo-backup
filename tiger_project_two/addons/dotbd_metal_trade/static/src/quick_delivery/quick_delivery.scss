@@ -34,6 +34,42 @@
         .o_qd_warehouse { flex: 0 0 13rem; min-height: 3rem; }
     }
 
+    .o_qd_status_chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .4rem;
+        margin-top: .65rem;
+    }
+    .o_qd_status_chip {
+        display: inline-flex;
+        align-items: center;
+        gap: .4rem;
+        min-height: 2.4rem;
+        padding: .3rem .8rem;
+        border: 1px solid var(--qi-border);
+        border-radius: 999px;
+        background: var(--qi-surface);
+        color: var(--qi-text);
+        font-weight: 600;
+
+        .o_qd_chip_count {
+            min-width: 1.4rem;
+            padding: 0 .35rem;
+            border-radius: 999px;
+            background: var(--qi-bg);
+            font-size: .8rem;
+            text-align: center;
+        }
+        &.o_qd_chip_ready .o_qd_chip_count { background: var(--qi-success-bg); }
+        &.o_qd_chip_late .o_qd_chip_count { background: rgba(var(--danger-rgb), .15); }
+        &.is-active {
+            border-color: var(--qi-accent);
+            background: var(--qi-accent);
+            color: #fff;
+            .o_qd_chip_count { background: rgba(255, 255, 255, .25); }
+        }
+    }
+
     .o_qd_row {
         cursor: pointer;
 

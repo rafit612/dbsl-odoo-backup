@@ -1211,8 +1211,9 @@ shortcut row and the Operations links), each shown to who has that right.
 The invoice is not made here: the order waits under **Quick Invoice → Delivered, not invoiced** for the salesperson.
 Without the other-warehouse right only this warehouse's stores are offered.
 
-1. **Deliver** tab: every delivery waiting to leave, oldest first, with order, customer and mobile, salesperson,
-   warehouse, kg and coils / pieces, and **Ready** or **Waiting for stock**. Type a customer name, mobile, sales order
+1. **Deliver** tab: every delivery waiting to leave — **Ready** ones on top, then those **Waiting for stock**, oldest
+   first in each — with order, customer and mobile, salesperson, warehouse, kg and coils / pieces. The chips **All ·
+   Ready · Waiting for stock · Late · Today** filter the list and show how many each holds. Type a customer name, mobile, sales order
    or delivery number to find one; choose a warehouse to see only its deliveries. **↑/↓** and **Enter**, or click.
 2. The delivery opens with **Customer & order** on the right: customer, contact, mobile (tap to call on a phone),
    address, sales order, salesperson, customer reference, customer due and the order note.

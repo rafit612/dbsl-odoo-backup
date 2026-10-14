@@ -25,6 +25,8 @@ export class QuickDelivery extends Component {
             mode: "deliver", // or "return"
             term: "",
             warehouseId: "",
+            status: "all", // filter chip: all, ready, waiting, late, today
+            counts: {},
             list: [],
             searching: false,
             highlighted: 0,
@@ -77,7 +79,14 @@ export class QuickDelivery extends Component {
         const serial = ++this.listSerial;
         this.state.searching = true;
         try {
-            const rows = await this.rpc("search_deliveries", [this.state.term, this.state.mode, this.state.warehouseId || false]);
+            const warehouse = this.state.warehouseId || false;
+            const [rows, counts] = await Promise.all([
+                this.rpc("search_deliveries", [this.state.term, this.state.mode, warehouse, this.state.status]),
+                this.state.mode === "return" ? Promise.resolve({}) : this.rpc("delivery_counts", [this.state.term, warehouse]),
+            ]);
+            if (this.alive && serial === this.listSerial) {
+                this.state.counts = counts;
+            }
             if (this.alive && serial === this.listSerial) {
                 this.state.list = rows;
                 this.state.highlighted = 0;
@@ -106,6 +115,21 @@ export class QuickDelivery extends Component {
         this.state.mode = mode;
         this.backToList();
         this.search();
+    }
+
+    setStatus(status) {
+        this.state.status = status;
+        this.search();
+    }
+
+    get statusChips() {
+        return [
+            { key: "all", label: _t("All") },
+            { key: "ready", label: _t("Ready") },
+            { key: "waiting", label: _t("Waiting for stock") },
+            { key: "late", label: _t("Late") },
+            { key: "today", label: _t("Today") },
+        ];
     }
 
     onWarehouseChange(ev) {
