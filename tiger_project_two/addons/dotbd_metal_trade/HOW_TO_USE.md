@@ -1189,7 +1189,7 @@ Quick Quotation. Access: **Settings → Users → Metal Trade → Quick Invoice*
    Example: four invoices of 5,000 (20,000 due), the customer pays 15,000 → 5,000 / 5,000 / 5,000 / 0, or any split.
 5. After paying: **Print Receipt**, **Print Due Statement** (open invoices, totals and last payments, as a PDF).
 
-## Part 31 — Quick Inventory Delivery (the store delivers, the invoice follows)
+## Part 31 — Quick Inventory Delivery (the store delivers; charges go on the order)
 
 After the salesperson's quotation is confirmed, the store person does the rest on one screen:
 **Metal Trade → Inventory & Operations → Quick Inventory Delivery** (also **Inventory → Operations → Transfers →
@@ -1198,7 +1198,7 @@ Quick Inventory Delivery**. The store person needs normal Inventory rights. Each
 
 | Step | Right needed (Settings → Users) |
 |---|---|
-| Make and print the invoice | **Metal Trade → Quick Invoice** (or Odoo's **Invoicing**); accounting rights are not needed |
+| Add labour / transport / other charges | **Metal Trade → Delivery Charges** |
 | Take a line from another warehouse | **Metal Trade → Stock from Other Warehouse** |
 | Credit or Exchange after a return | **Metal Trade → Return Adjustment** |
 
@@ -1208,9 +1208,8 @@ Quick Inventory Delivery**. The store person needs normal Inventory rights. Each
 The Metal Dashboard has buttons for **Quick Quotation**, **Quick Inventory Delivery** and **Quick Invoice** (top
 shortcut row and the Operations links), each shown to who has that right.
 
-Without the invoice right the delivery is still validated; the popup says the invoice is made by the salesperson or
-accounts, and the order waits under **Quick Invoice → Delivered, not invoiced**. Without the other-warehouse right only
-this warehouse's stores are offered.
+The invoice is not made here: the order waits under **Quick Invoice → Delivered, not invoiced** for the salesperson.
+Without the other-warehouse right only this warehouse's stores are offered.
 
 1. **Deliver** tab: every delivery waiting to leave, oldest first, with order, customer and mobile, salesperson,
    warehouse, kg and coils / pieces, and **Ready** or **Waiting for stock**. Type a customer name, mobile, sales order
@@ -1232,10 +1231,16 @@ this warehouse's stores are offered.
    that stock gets the lot and leaves; the chatter of the delivery and of the lot say who did it.
 4. **Validate** (**Ctrl+Enter**). The question **How much is going out?** lists ordered, going out and the rest.
    When less than ordered leaves, choose **Backorder** (deliver the rest later on a new delivery) or **No backorder**
-   (the customer will not take it). **Make the invoice** is ticked: the invoice of everything delivered and not
-   invoiced yet on that order is posted for the salesperson. **Validate** (**Enter**).
-5. The green strip says what left, where the rest went and the invoice number, with **Delivery Slip** and
-   **Invoice** to print for the customer.
+   (the customer will not take it).
+   **Charges to the customer**: type the **Labour** and **Transport** amounts for this delivery, and **+ Add another
+   charge** for anything else (crane hire, unloading…), with what it is for. Empty lines are ignored. They are added to
+   the sales order as lines (*Labour Charge*, *Transport Charge*, *Other Charge* — service products whose taxes and
+   income account can be set) and **invoiced by the salesperson with the goods**. The store makes **no invoice**.
+   **Validate** (**Enter**).
+5. The green strip says what left, where the rest went and which charges were added, with **Delivery Slip** to print.
+
+The same charges can be added from the delivery form: **Add Charges** (outgoing deliveries of a sales order). The sales
+order's chatter lists every charge, who added it and at which delivery.
 
 **Returns.** The **Return** tab lists done deliveries, newest first. Open the one the goods came back from, type the kg
 (and coils / pieces) under **Back now**, **Receive Return**. The goods are back in stock at once; then

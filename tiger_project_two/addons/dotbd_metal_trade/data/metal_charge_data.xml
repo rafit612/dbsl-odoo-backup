@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- Charged to the customer at delivery (loading labour, transport...): added to the sales order as service
+         lines, invoiced with the order. Price, taxes and income account can be changed on the products. -->
+    <record id="product_charge_labour" model="product.product">
+        <field name="name">Labour Charge</field>
+        <field name="type">service</field>
+        <field name="invoice_policy">order</field>
+        <field name="sale_ok" eval="True"/>
+        <field name="purchase_ok" eval="False"/>
+        <field name="list_price">0.0</field>
+        <field name="default_code">CHG-LABOUR</field>
+    </record>
+    <record id="product_charge_transport" model="product.product">
+        <field name="name">Transport Charge</field>
+        <field name="type">service</field>
+        <field name="invoice_policy">order</field>
+        <field name="sale_ok" eval="True"/>
+        <field name="purchase_ok" eval="False"/>
+        <field name="list_price">0.0</field>
+        <field name="default_code">CHG-TRANSPORT</field>
+    </record>
+    <record id="product_charge_other" model="product.product">
+        <field name="name">Other Charge</field>
+        <field name="type">service</field>
+        <field name="invoice_policy">order</field>
+        <field name="sale_ok" eval="True"/>
+        <field name="purchase_ok" eval="False"/>
+        <field name="list_price">0.0</field>
+        <field name="default_code">CHG-OTHER</field>
+    </record>
+</odoo>

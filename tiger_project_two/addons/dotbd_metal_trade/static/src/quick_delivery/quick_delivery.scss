@@ -185,6 +185,23 @@
         font-size: .88rem;
     }
 
+    .o_qd_charges {
+        margin: .9rem 0 0;
+        padding: .7rem .8rem;
+        border: 1px solid var(--qi-border);
+        border-radius: .6rem;
+        background: var(--qi-bg);
+
+        .o_qd_charges_head { display: flex; flex-direction: column; margin-bottom: .45rem;
+            small { color: var(--qi-muted); } }
+        .o_qd_charges_existing { margin-bottom: .45rem; color: var(--qi-muted); font-size: .85rem; }
+        .o_qd_charge_row { display: flex; gap: .4rem; margin-bottom: .35rem; }
+        .o_qd_charge_name { flex: 1 1 auto; min-width: 0; min-height: 2.5rem; }
+        .o_qd_charge_amount { flex: 0 0 8.5rem; min-height: 2.5rem; text-align: right; }
+        .o_qd_charge_remove { flex: 0 0 2.5rem; }
+        .o_qd_charges_foot { display: flex; justify-content: space-between; align-items: center; }
+    }
+
     .o_qd_loading {
         position: absolute;
         top: 50%;

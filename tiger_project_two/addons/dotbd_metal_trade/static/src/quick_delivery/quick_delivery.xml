@@ -39,14 +39,13 @@
                             <t t-foreach="state.result.pickings" t-as="p" t-key="p.id"><t t-if="p_index">, </t><t t-esc="p.name"/></t>.
                         </strong>
                         <span t-if="state.result.backorders.length"> Rest kept on <t t-foreach="state.result.backorders" t-as="b" t-key="b.id"><t t-if="b_index">, </t><t t-esc="b.name"/></t>.</span>
-                        <span t-if="state.result.invoice"> Invoice <strong t-esc="state.result.invoice.name"/> posted for <strong t-esc="state.result.invoice.amount_text"/>.</span>
-                        <span t-elif="state.result.invoice_error" class="o_qd_warning"> No invoice: <t t-esc="state.result.invoice_error"/></span>
+                        <span t-if="state.result.charges and state.result.charges.length"> Added to the order:
+                            <t t-foreach="state.result.charges" t-as="charge" t-key="charge_index"><t t-if="charge_index">, </t><t t-esc="charge.name"/> <strong t-esc="charge.amount_text"/></t>.
+                        </span>
                     </div>
                     <div class="o_qi_success_actions">
                         <button t-foreach="state.result.pickings" t-as="p" t-key="p.id" type="button" class="btn btn-sm btn-outline-success"
                                 t-on-click="() => this.documentAction('print_delivery', p.id)"><i class="fa fa-print"/> Delivery Slip <t t-if="state.result.pickings.length > 1" t-esc="p.name"/></button>
-                        <button t-if="state.result.invoice" type="button" class="btn btn-sm btn-success o_qd_print_invoice"
-                                t-on-click="() => this.documentAction('print_invoice', state.result.invoice.id)"><i class="fa fa-print"/> Invoice</button>
                         <button type="button" class="btn btn-sm btn-outline-secondary" t-on-click="() => state.result = null">Dismiss</button>
                     </div>
                 </div>
@@ -99,15 +98,33 @@
                             <label><input type="radio" name="qd_backorder" t-att-checked="!state.confirm.backorder" t-on-change="() => state.confirm.backorder = false"/>
                                 <span><strong>No backorder</strong> — the customer will not take it</span></label>
                         </fieldset>
-                        <p t-if="state.mode !== 'return' and state.picking.invoice_by_others" class="o_qd_invoice_note">
-                            The invoice is made by the salesperson or accounts (you do not have the invoice right).
-                            This order will wait for them under <strong>Quick Invoice → Delivered, not invoiced</strong>.
-                        </p>
-                        <p t-if="state.mode !== 'return'" class="o_qd_change_note">Any change of kg, form, count or size is written in the chatter of the delivery and of the sales order.</p>
-                        <label t-if="state.mode !== 'return' and state.picking.invoiceable" class="o_qd_invoice_toggle">
-                            <input type="checkbox" t-att-checked="state.confirm.invoice" t-on-change="(ev) => state.confirm.invoice = ev.target.checked"/>
-                            <span><strong>Make the invoice</strong> for what goes out and post it for the salesperson</span>
-                        </label>
+                        <section t-if="state.mode !== 'return' and state.picking.can_charge" class="o_qd_charges">
+                            <div class="o_qd_charges_head">
+                                <strong>Charges to the customer</strong>
+                                <small>Added to <t t-esc="state.picking.customer.order"/>; the salesperson invoices them with the goods.</small>
+                            </div>
+                            <div t-if="state.picking.charges_on_order.length" class="o_qd_charges_existing">
+                                Already on the order:
+                                <t t-foreach="state.picking.charges_on_order" t-as="old" t-key="old_index">
+                                    <t t-if="old_index"> · </t><t t-esc="old.name"/> <t t-esc="old.amount_text"/>
+                                </t>
+                            </div>
+                            <div t-foreach="state.confirm.charges" t-as="charge" t-key="charge_index" class="o_qd_charge_row">
+                                <input type="text" class="form-control o_qd_charge_name" maxlength="200"
+                                       t-att-placeholder="charge.kind === 'other' ? 'Other charge (what for?)' : ''"
+                                       t-att-value="charge.name" t-on-input="(ev) => charge.name = ev.target.value"
+                                       t-att-aria-label="'Charge ' + (charge_index + 1)"/>
+                                <input type="number" min="0" step="any" inputmode="decimal" class="form-control o_qd_charge_amount"
+                                       placeholder="0.00" t-att-value="charge.amount" t-on-input="(ev) => charge.amount = ev.target.value"
+                                       t-att-aria-label="'Amount of ' + (charge.name or 'charge')"/>
+                                <button type="button" class="btn btn-light o_qd_charge_remove" t-on-click="() => this.removeCharge(charge_index)"
+                                        aria-label="Remove this charge" title="Remove">×</button>
+                            </div>
+                            <div class="o_qd_charges_foot">
+                                <button type="button" class="btn btn-link p-0 o_qd_charge_add" t-on-click="addCharge">+ Add another charge</button>
+                                <span t-if="chargesTotal">Total <strong t-esc="formatMoney(chargesTotal)"/></span>
+                            </div>
+                        </section>
                         <div class="o_qi_alloc_actions">
                             <button type="button" class="btn btn-light" t-on-click="closeConfirm" t-att-disabled="state.working">Back <small>Esc</small></button>
                             <button type="button" class="btn btn-primary o_qi_confirm o_qd_do_validate" t-on-click="confirmValidate" t-att-disabled="state.working">

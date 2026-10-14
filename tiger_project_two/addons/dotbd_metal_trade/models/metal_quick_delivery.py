@@ -228,9 +228,16 @@ class MetalQuickDelivery(models.AbstractModel):
                 'location_id': reserved_at.id if len(reserved_at) == 1 else False,
                 'locations': self._locations(move),
             })
+        order = picking.sudo().sale_id
+        can_charge = bool(order) and order.state == 'sale' and (
+            self.env.su or self.env.user.has_group('dotbd_metal_trade.group_delivery_charges'))
         return {'card': self._card(picking), 'customer': self._customer(picking), 'lines': lines,
-                'invoiceable': bool(picking.sale_id) and self._can_invoice(),
-                'invoice_by_others': bool(picking.sale_id) and not self._can_invoice()}
+                # charges (labour, transport...) go on the sales order; the invoice is the salesperson's job
+                'can_charge': can_charge,
+                'charges_on_order': [{'name': line.name, 'amount_text': order.currency_id.format(line.price_subtotal)}
+                                     for line in order._mt_charge_lines()] if order else [],
+                'currency': {'symbol': picking.company_id.currency_id.symbol,
+                             'position': picking.company_id.currency_id.position}}
 
     # ------------------------------------------------------------------ validate
 
@@ -341,7 +348,7 @@ class MetalQuickDelivery(models.AbstractModel):
             order.sudo().message_post(body=Markup('%s %s') % (body, Markup('<p>(%s)</p>') % ', '.join(pickings.mapped('name'))))
 
     @api.model
-    def validate_delivery(self, picking_id, lines, backorder=True, make_invoice=True):
+    def validate_delivery(self, picking_id, lines, backorder=True, make_invoice=False, charges=None):
         """lines: [{move_id, location_id, qty, count_qty, form_id}] — what leaves, from where.
 
         A line taken from another warehouse leaves on its own delivery of that warehouse (the module's
@@ -419,7 +426,14 @@ class MetalQuickDelivery(models.AbstractModel):
 
         if changes:
             self._post_changes(picking | done, order, changes)
-        result = {'pickings': [{'id': p.id, 'name': p.name} for p in done if p.state == 'done'],
+        result_charges = []
+        if charges and order and any(float(c.get('amount') or 0.0) > 0 for c in charges):
+            require_feature(self.env, 'group_delivery_charges', self.env._('Delivery Charges'))
+            added = order._mt_add_charges(charges, done[:1] or picking)
+            result_charges = [{'name': line.name, 'amount_text': order.currency_id.format(line.price_subtotal)}
+                              for line in added]
+        result = {'charges': result_charges,
+                  'pickings': [{'id': p.id, 'name': p.name} for p in done if p.state == 'done'],
                   'backorders': [{'id': b.id, 'name': b.name} for b in done.backorder_ids], 'invoice': False,
                   'invoice_error': ''}
         if make_invoice and order and not self._can_invoice():

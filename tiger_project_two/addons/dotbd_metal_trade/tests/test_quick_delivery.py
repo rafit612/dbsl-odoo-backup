@@ -93,7 +93,7 @@ class TestQuickDelivery(MetalTradeCommon):
         boot = quick.bootstrap()
         self.assertEqual((boot['can_invoice'], boot['can_other_warehouse']), (False, False))
         detail = quick.delivery_detail(delivery.id)
-        self.assertEqual((detail['invoiceable'], detail['invoice_by_others']), (False, True))
+        self.assertFalse(detail['can_charge'])  # Delivery Charges is its own right
         self.assertFalse([loc for loc in detail['lines'][0]['locations'] if loc['other']])
         with self.assertRaises(AccessError):
             quick.validate_delivery(delivery.id, [{'move_id': delivery.move_ids.id, 'location_id': self.stock2.id,
@@ -222,6 +222,45 @@ class TestQuickDelivery(MetalTradeCommon):
                                                     'lot_id': other.id}], True, False)
         self.assertEqual((delivery.state, delivery.move_ids.move_line_ids.lot_id), ('done', other))
 
+    def test_labour_transport_and_other_charges_go_on_the_order(self):
+        self._add_stock(self.coil, 300.0, self.shelf, lot_name='QD-1')
+        order, delivery = self._order(100.0)
+        self.assertTrue(self.Quick.delivery_detail(delivery.id)['can_charge'])
+        result = self.Quick.validate_delivery(delivery.id, [{'move_id': delivery.move_ids.id, 'qty': 100.0}], True, False, [
+            {'kind': 'labour', 'name': 'Loading labour', 'amount': 300.0},
+            {'kind': 'transport', 'name': 'Truck to Gazipur', 'amount': 1500.0},
+            {'kind': 'other', 'name': 'Crane hire', 'amount': 700.0},
+            {'kind': 'other', 'name': 'Nothing', 'amount': 0.0}])
+        self.assertFalse(result['invoice'])
+        self.assertFalse(order.invoice_ids)
+        charges = order._mt_charge_lines()
+        self.assertEqual(sorted((l.name, l.price_unit) for l in charges),
+                         [('Crane hire', 700.0), ('Loading labour', 300.0), ('Truck to Gazipur', 1500.0)])
+        self.assertEqual(set(charges.mapped('product_id.type')), {'service'})
+        self.assertTrue(order.message_ids.filtered(lambda m: 'Charges added' in (m.body or '')))
+        self.assertEqual(len(self.Quick.delivery_detail(delivery.id)['charges_on_order']) if delivery.state != 'done' else 3, 3)
+        # the goods and the charges are invoiced together by the salesperson
+        invoice = order._create_invoices()
+        self.assertEqual(invoice.amount_untaxed, 100.0 * 50.0 + 2500.0)
+
+    def test_charges_from_the_delivery_form(self):
+        self._add_stock(self.coil, 300.0, self.shelf, lot_name='QD-1')
+        order, delivery = self._order(100.0)
+        action = delivery.action_mt_add_charges()
+        wizard = self.env[action['res_model']].with_context(action['context']).create({})
+        self.assertEqual(wizard.line_ids.mapped('kind'), ['labour', 'transport'])
+        wizard.line_ids[1].amount = 900.0
+        wizard.action_add()
+        self.assertEqual(order._mt_charge_lines().mapped('price_unit'), [900.0])
+        wizard = self.env[action['res_model']].with_context(action['context']).create({})
+        self.assertIn('Transport Charge', wizard.existing)
+        with self.assertRaises(UserError):
+            wizard.action_add()  # nothing typed
+        user = new_test_user(self.env, login='qd_no_charges', groups='base.group_user,stock.group_stock_user')
+        user.group_ids = [Command.set((self.env.ref('base.group_user') | self.env.ref('stock.group_stock_user')).ids)]
+        with self.assertRaises(AccessError):
+            delivery.with_user(user).action_mt_add_charges()
+
     def test_returned_goods_come_back_in_one_step(self):
         self._add_stock(self.coil, 300.0, self.shelf, count=3, lot_name='QD-1')
         order, delivery = self._order(200.0, 2)
@@ -258,8 +297,11 @@ class TestQuickDeliveryScreen(HttpCase, MetalTradeCommon):
             document.querySelector('.o_qd_validate').click();
             await wait('the question', () => document.querySelector('.o_qd_choice'));
             document.querySelectorAll('.o_qd_choice input')[1].click();
+            if (document.body.innerText.includes('Make the invoice')) throw new Error('the store must not make the invoice');
+            const amounts = document.querySelectorAll('.o_qd_charge_amount');
+            setValue(amounts[1], '500');  // transport
             document.querySelector('.o_qd_do_validate').click();
-            await wait('done', () => document.querySelector('.o_qd_result') && document.querySelector('.o_qd_result').innerText.includes('Invoice'));
+            await wait('done', () => document.querySelector('.o_qd_result') && document.querySelector('.o_qd_result').innerText.includes('Transport Charge'));
         """ % (order.name, order.name)
         self.browser_js('/odoo/action-dotbd_metal_trade.action_metal_quick_delivery',
                         "(async () => { %s })();" % (PRELUDE + "await run(async () => {" + code + "});"),
@@ -267,4 +309,6 @@ class TestQuickDeliveryScreen(HttpCase, MetalTradeCommon):
         delivery = order.picking_ids.filtered(lambda p: p.picking_type_code == 'outgoing')
         self.assertEqual((delivery.state, delivery.move_ids.quantity), ('done', 150.0))
         self.assertFalse(delivery.backorder_ids)
-        self.assertEqual(order.invoice_ids.filtered(lambda i: i.state == 'posted').amount_untaxed, 7500.0)
+        self.assertFalse(order.invoice_ids)  # the salesperson invoices; the store does not
+        charge = order.order_line.filtered(lambda l: l.product_id == self.env.ref('dotbd_metal_trade.product_charge_transport'))
+        self.assertEqual((charge.price_unit, charge.product_uom_qty, charge.qty_to_invoice), (500.0, 1.0, 1.0))

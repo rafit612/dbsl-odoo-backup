@@ -6,7 +6,8 @@ import { useService } from "@web/core/utils/hooks";
 /**
  * Quick Inventory Delivery: the store person finds a delivery (customer, mobile, order or delivery number),
  * chooses where each product leaves from, says what really goes out, validates with or without a backorder,
- * and the invoice of what left is posted for the seller. Returns come back the same short way.
+ * adds what the customer pays for the delivery (labour, transport...) to the sales order — the salesperson
+ * invoices it, nothing is invoiced here. Returns come back the same short way.
  * It wears the Quick Invoice look (same classes) so the three quick screens feel like one tool.
  */
 export class QuickDelivery extends Component {
@@ -249,8 +250,32 @@ export class QuickDelivery extends Component {
             rows,
             short: !returning && rows.some((row) => row.rest > 1e-6),
             backorder: true,
-            invoice: !returning && this.state.picking.invoiceable,
+            charges: returning || !this.state.picking.can_charge ? [] : [
+                { kind: "labour", name: _t("Labour Charge"), amount: "" },
+                { kind: "transport", name: _t("Transport Charge"), amount: "" },
+            ],
         };
+    }
+
+    addCharge() {
+        this.state.confirm.charges.push({ kind: "other", name: "", amount: "" });
+    }
+
+    removeCharge(index) {
+        this.state.confirm.charges.splice(index, 1);
+    }
+
+    get chargesTotal() {
+        return (this.state.confirm?.charges || []).reduce((sum, c) => sum + (this.number(c.amount) || 0), 0);
+    }
+
+    formatMoney(value) {
+        const currency = this.state.picking?.currency;
+        const amount = Number(value || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        if (!currency) {
+            return amount;
+        }
+        return currency.position === "before" ? `${currency.symbol} ${amount}` : `${amount} ${currency.symbol}`;
     }
 
     closeConfirm() {
@@ -277,14 +302,16 @@ export class QuickDelivery extends Component {
                     lot_id: l.lot && l.lot !== "new" ? Number(l.lot) : false,
                     lot_name: l.lot === "new" ? (l.lotName || "").trim() : "",
                 }));
-                const done = await this.rpc("validate_delivery", [picking.card.id, lines, confirm.backorder, confirm.invoice]);
+                const charges = (confirm.charges || [])
+                    .map((c) => ({ kind: c.kind, name: (c.name || "").trim(), amount: this.number(c.amount) || 0 }))
+                    .filter((c) => c.amount > 0);
+                const done = await this.rpc("validate_delivery", [picking.card.id, lines, confirm.backorder, false, charges]);
                 this.state.result = { kind: "deliver", customer: picking.customer.name, ...done };
                 this.notification.add(_t("%s delivered.", done.pickings.map((p) => p.name).join(", ") || picking.card.name),
                     { type: "success" });
-                if (done.invoice) {
-                    this.notification.add(_t("Invoice %s posted for %s.", done.invoice.name, done.invoice.amount_text), { type: "success" });
-                } else if (done.invoice_error) {
-                    this.notification.add(_t("No invoice: %s", done.invoice_error), { type: "warning" });
+                if (done.charges.length) {
+                    this.notification.add(_t("%s charge(s) added to %s.", done.charges.length, picking.customer.order),
+                        { type: "success" });
                 }
             }
             this.backToList();
