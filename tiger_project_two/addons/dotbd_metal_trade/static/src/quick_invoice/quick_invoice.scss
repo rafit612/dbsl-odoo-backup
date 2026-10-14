@@ -974,4 +974,10 @@
     .o_qi_badge_wait { background: rgba(var(--warning-rgb), .2); color: var(--warning-text-emphasis, #9a5b00); }
     .o_qi_paid_table td { white-space: nowrap; }
 }
+.o_metal_quick_invoice {
+    .o_qi_charge_row { display: flex; gap: .4rem; margin-bottom: .4rem;
+        input:first-child { flex: 1 1 auto; min-width: 0; } .o_qi_charge_amount { flex: 0 0 9rem; text-align: right; } }
+    .o_qi_alloc_table .o_qi_discount { width: 7rem; }
+    .o_qi_discount_note { margin-top: .6rem; padding: .5rem .7rem; border-radius: .5rem; background: rgba(var(--warning-rgb), .12); }
+}
 

@@ -32,6 +32,8 @@ class MetalQuickInvoice(models.AbstractModel):
             'currency': {'symbol': company.currency_id.symbol, 'position': company.currency_id.position,
                          'digits': company.currency_id.decimal_places},
             'today': str(fields.Date.context_today(self)),
+            'can_discount': self.env.su or self.env.user.has_group('dotbd_metal_trade.group_quick_discount'),
+            'can_charge': self.env.su or self.env.user.has_group('dotbd_metal_trade.group_delivery_charges'),
             'journals': [{'id': j.id, 'name': j.name, 'type': j.type,
                           'kind': j.mt_method_kind or ('cash' if j.type == 'cash' else 'bank')} for j in journals],
         }
@@ -178,6 +180,7 @@ class MetalQuickInvoice(models.AbstractModel):
                 to_invoice.append({
                     'id': order.id, 'name': order.name, 'date': str(order.date_order.date()),
                     'delivered_amount': delivered, 'ordered_amount': ordered,
+                    'has_charges': bool(order._mt_charge_lines()),
                     'delivered_text': currency.format(delivered), 'ordered_text': currency.format(ordered),
                     'products': ', '.join('%s: %s of %s kg delivered' % (
                         l.product_id.display_name, _fmt(l.qty_delivered), _fmt(l.product_uom_qty)) for l in lines[:4]),
@@ -211,12 +214,16 @@ class MetalQuickInvoice(models.AbstractModel):
     # ------------------------------------------------------------------ invoice what was delivered
 
     @api.model
-    def create_invoice(self, order_id, basis='delivered'):
+    def create_invoice(self, order_id, basis='delivered', charges=None):
         """Invoice an order, by default only what was delivered and not invoiced yet, and post it."""
         self._check()
         order = self.env['sale.order'].sudo().browse(int(order_id or 0)).exists()
         if not order or order.company_id != self._company() or order.state != 'sale':
             raise UserError(self.env._('Only a confirmed order of this company can be invoiced.'))
+        if charges and any(float(c.get('amount') or 0.0) > 0 for c in charges):
+            # labour / transport asked before invoicing: on the order first, so the invoice carries them
+            require_feature(self.env, 'group_delivery_charges', self.env._('Delivery Charges'))
+            order._mt_add_charges(charges)
         invoice = self._invoice_order(order, basis, self.env._('Quick Invoice'))
         amounts = invoice.partner_id._mt_receivable_amounts(self._company())
         usable = min(amounts['advance'], invoice.amount_residual)
@@ -309,8 +316,23 @@ class MetalQuickInvoice(models.AbstractModel):
         company = self._company()
         currency = company.currency_id
         amount = float(amount or 0.0)
-        if currency.compare_amounts(amount, 0) <= 0:
+        # discounts given now come off the invoices first (an order line and an invoice line, or a credit note)
+        discounts = [(int(row.get('invoice_id') or 0), float(row.get('discount') or 0.0), str(row.get('discount_note') or ''))
+                     for row in allocations or [] if float(row.get('discount') or 0.0) > 0]
+        if currency.compare_amounts(amount, 0) <= 0 and not discounts:
             raise UserError(self.env._('Type the amount the customer pays.'))
+        if discounts:
+            require_feature(self.env, 'group_quick_discount', self.env._('Discount at Payment'))
+            for invoice_id, discount, note in discounts:
+                invoice = partner._mt_open_invoices(company).filtered(lambda m: m.id == invoice_id)
+                order = invoice.invoice_line_ids.sale_line_ids.order_id[:1]
+                if not invoice or not order:
+                    raise UserError(self.env._('A discount can only be given on an invoice of a sales order.'))
+                order._mt_give_discount(invoice, discount, note)
+        if currency.compare_amounts(amount, 0) <= 0:
+            amounts = partner._mt_receivable_amounts(company)
+            return {'payment_ids': [], 'paid_text': currency.format(0.0), 'allocated_text': currency.format(0.0),
+                    'advance_text': currency.format(0.0), 'due_text': currency.format(amounts['due'])}
         journal = self.env['account.journal'].sudo().browse(int(journal_id or 0)).exists()
         if not journal or journal.company_id != company or journal.type not in ('cash', 'bank'):
             raise UserError(self.env._('Choose the cash or bank journal the money goes to.'))

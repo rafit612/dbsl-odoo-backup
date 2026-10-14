@@ -44,6 +44,7 @@ export class QuickInvoice extends Component {
                 mt_wallet_txn: "",
             },
             allocation: null,
+            chargePrompt: null, // labour / transport asked before invoicing an order that has none
             proposing: false,
             paying: false,
             paymentResult: null,
@@ -225,13 +226,24 @@ export class QuickInvoice extends Component {
         return (this.state.basis === "delivered" ? order.delivered_amount : order.ordered_amount) > 0;
     }
 
-    async createInvoice(order) {
+    async createInvoice(order, charges = null) {
         if (this.state.creatingInvoice) {
+            return;
+        }
+        if (charges === null && !order.has_charges && this.state.boot.can_charge) {
+            // no labour / transport on the order yet: ask before the invoice is made
+            this.state.chargePrompt = {
+                order,
+                rows: [
+                    { kind: "labour", name: _t("Labour Charge"), amount: "" },
+                    { kind: "transport", name: _t("Transport Charge"), amount: "" },
+                ],
+            };
             return;
         }
         this.state.creatingInvoice = order.id;
         try {
-            const result = await this.rpc("create_invoice", [order.id, this.state.basis]);
+            const result = await this.rpc("create_invoice", [order.id, this.state.basis, charges || []]);
             this.state.invoiceResult = result;
             this.notification.add(_t("Invoice %s posted for %s", result.name, result.amount_text), { type: "success" });
             await this.loadOverview();
@@ -246,6 +258,15 @@ export class QuickInvoice extends Component {
         } finally {
             this.state.creatingInvoice = false;
         }
+    }
+
+    invoiceFromPrompt(withCharges) {
+        const prompt = this.state.chargePrompt;
+        const charges = withCharges ? prompt.rows
+            .map((c) => ({ kind: c.kind, name: (c.name || "").trim(), amount: this.number(c.amount) || 0 }))
+            .filter((c) => c.amount > 0) : [];
+        this.state.chargePrompt = null;
+        return this.createInvoice(prompt.order, charges);
     }
 
     /** The customer paid in advance: use it on the invoice just made? */
@@ -365,9 +386,13 @@ export class QuickInvoice extends Component {
         if (!this.state.allocation || this.allocationOver || this.state.paying) {
             return;
         }
+        const note = (this.state.allocation.discountNote || "").trim();
         const allocations = this.state.allocation.rows
-            .map((row) => ({ invoice_id: row.invoice_id, amount: this.number(row.amountInput) }))
-            .filter((row) => Number.isFinite(row.amount) && row.amount > 0);
+            .map((row) => ({
+                invoice_id: row.invoice_id, amount: this.number(row.amountInput) || 0,
+                discount: this.number(row.discountInput) || 0, discount_note: note,
+            }))
+            .filter((row) => row.amount > 0 || row.discount > 0);
         this.state.paying = true;
         try {
             const result = await this.rpc("register_payment", [
@@ -418,6 +443,13 @@ export class QuickInvoice extends Component {
     }
 
     onRootKeydown(ev) {
+        if (this.state.chargePrompt) {
+            if (ev.key === "Escape") {
+                ev.preventDefault();
+                this.state.chargePrompt = null;
+            }
+            return;
+        }
         if (this.state.allocation) {
             if (ev.key === "Escape") {
                 ev.preventDefault();
@@ -478,6 +510,13 @@ export class QuickInvoice extends Component {
         return (this.state.allocation?.rows || []).reduce((total, row) => {
             const amount = this.number(row.amountInput);
             return total + (Number.isFinite(amount) && amount > 0 ? amount : 0);
+        }, 0);
+    }
+
+    get allocationDiscount() {
+        return (this.state.allocation?.rows || []).reduce((total, row) => {
+            const discount = this.number(row.discountInput);
+            return total + (Number.isFinite(discount) && discount > 0 ? discount : 0);
         }, 0);
     }
 

@@ -1330,3 +1330,22 @@ When a customer pays more than the invoices take, the rest is the customer's mon
 due**. Under them, **Paid invoices** lists the customer's last ten invoices paid in full — total, paid, paid on, paid by
 (journal) and **Paid** or **In payment** (paid with money not confirmed yet) — each can be opened or printed.
 
+## Part 35 — Charges asked at invoicing, and discount at payment
+
+**Charges before the invoice.** In Quick Invoice, **Invoice** on an order that has no labour / transport / other
+charge yet opens **Any charges for this order?**: type the amounts (and a note, optional), **Add and Invoice** — the
+charges are added to the sales order first, then the invoice is made with them. **Invoice without charges** goes on
+without. Orders that already carry charges (typed at delivery, Part 31) are invoiced straight away. Access: **Delivery
+Charges**.
+
+**Discount when the customer pays.** In **How is this payment shared?** each invoice has a **Discount** box next to
+**Pay now**. Type the discount (and why, optional) and **Confirm Payment**:
+
+- the sales order gets a **Discount** line with the minus amount (no tax), and its chatter says who gave how much;
+- an invoice nobody paid yet is reopened, gets the same line and is posted again, so its total drops;
+- an invoice already part paid keeps its total and gets a credit note for the discount, matched to it;
+- both show on the quotation / order PDF and on the invoice PDF as the Discount line.
+
+A discount can only be given up to what is still due on the invoice. A payment of 0 with only discounts is allowed.
+Access: **Settings → Users → Metal Trade → Discount at Payment**.
+

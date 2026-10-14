@@ -63,13 +63,36 @@
                     </div>
                 </div>
 
+                <div t-if="state.chargePrompt" class="o_qi_alloc_backdrop">
+                    <div class="o_qi_alloc o_qi_charge_prompt" role="dialog" aria-modal="true" aria-label="Charges before the invoice">
+                        <h3>Any labour or transport charge?</h3>
+                        <p><t t-esc="state.chargePrompt.order.name"/> has no charge yet. Type them to put them on the order and on
+                            this invoice, or invoice without them.</p>
+                        <div t-foreach="state.chargePrompt.rows" t-as="charge" t-key="charge_index" class="o_qi_charge_row">
+                            <input type="text" class="form-control" maxlength="200" t-att-value="charge.name"
+                                   t-att-placeholder="charge.kind === 'other' ? 'Other charge (what for?)' : ''"
+                                   t-on-input="(ev) => charge.name = ev.target.value" t-att-aria-label="'Charge ' + (charge_index + 1)"/>
+                            <input type="number" min="0" step="any" inputmode="decimal" class="form-control o_qi_charge_amount" placeholder="0.00"
+                                   t-att-value="charge.amount" t-on-input="(ev) => charge.amount = ev.target.value"
+                                   t-att-aria-label="'Amount of ' + (charge.name or 'charge')"/>
+                        </div>
+                        <button type="button" class="btn btn-link p-0" t-on-click="() => state.chargePrompt.rows.push({kind: 'other', name: '', amount: ''})">+ Add another charge</button>
+                        <div class="o_qi_alloc_actions">
+                            <button type="button" class="btn btn-light" t-on-click="() => state.chargePrompt = null">Back <small>Esc</small></button>
+                            <button type="button" class="btn btn-outline-secondary o_qi_invoice_without" t-on-click="() => this.invoiceFromPrompt(false)">Invoice without charges</button>
+                            <button type="button" class="btn btn-primary o_qi_invoice_with" t-on-click="() => this.invoiceFromPrompt(true)">Add and Invoice</button>
+                        </div>
+                    </div>
+                </div>
+
                 <div t-if="state.allocation" class="o_qi_alloc_backdrop">
                     <div class="o_qi_alloc" t-ref="allocation" role="dialog" aria-modal="true" aria-label="How is this payment shared?">
                         <h3>How is this payment shared?</h3>
                         <p>Check the amount applied to each invoice. Anything left stays as customer advance.</p>
                         <div class="o_qi_alloc_table_wrap">
                             <table class="o_qi_alloc_table">
-                                <thead><tr><th>Invoice</th><th class="o_qi_numeric">Still due</th><th class="o_qi_numeric">Pay now</th></tr></thead>
+                                <thead><tr><th>Invoice</th><th class="o_qi_numeric">Still due</th><th class="o_qi_numeric">Pay now</th>
+                                    <th t-if="state.boot.can_discount" class="o_qi_numeric">Discount</th></tr></thead>
                                 <tbody>
                                     <tr t-foreach="state.allocation.rows" t-as="row" t-key="row.invoice_id">
                                         <td><strong t-esc="row.name"/></td>
@@ -79,10 +102,21 @@
                                                    t-att-aria-label="allocationAria(row)" t-att-value="row.amountInput"
                                                    t-on-input="(ev) => this.onAllocationInput(row, ev)"/>
                                         </td>
+                                        <td t-if="state.boot.can_discount" class="o_qi_numeric">
+                                            <input type="number" min="0" step="any" inputmode="decimal" class="o_qi_discount" placeholder="0"
+                                                   t-att-aria-label="'Discount on ' + row.name" t-att-value="row.discountInput"
+                                                   t-on-input="(ev) => row.discountInput = ev.target.value"/>
+                                        </td>
                                     </tr>
                                     <tr t-if="!state.allocation.rows.length" class="o_qi_alloc_empty"><td colspan="3">No open invoices. The full payment will stay as advance.</td></tr>
                                 </tbody>
                             </table>
+                        </div>
+                        <div t-if="allocationDiscount" class="o_qi_discount_note">
+                            Discount <strong t-esc="formatMoney(allocationDiscount)"/> — added to the order and the invoice as a "Discount" line.
+                            <input type="text" maxlength="120" class="form-control form-control-sm mt-1" placeholder="Why? (optional, shown on the invoice)"
+                                   aria-label="Reason for the discount" t-att-value="state.allocation.discountNote"
+                                   t-on-input="(ev) => state.allocation.discountNote = ev.target.value"/>
                         </div>
                         <div class="o_qi_alloc_total" t-att-class="allocationOver ? 'is-over' : ''">
                             Shared <strong t-esc="formatMoney(allocationShared)"/> of <strong t-esc="formatMoney(state.allocation.amount)"/>

@@ -137,11 +137,13 @@ class TestQuickInvoiceScreen(HttpCase, MetalTradeCommon):
             click(await wait('customer row', () => document.querySelector('.o_qi_customer_row')));
             await wait('overview', () => document.querySelectorAll('.o_qi_invoice_row').length === 2);
             click((await wait('the order to invoice', () => row('.o_qi_order_row', '%(order)s'))).querySelector('.o_qi_invoice_btn'));
+            // no labour / transport on the order yet: the screen asks; this time there is none
+            click(await wait('the charges question', () => document.querySelector('.o_qi_invoice_without')));
             await wait('three invoices', () => document.querySelectorAll('.o_qi_invoice_row').length === 3);
             setValue(document.querySelector('input[aria-label="Amount received"]'), '10000');
             click(document.querySelector('.o_qi_pay_btn'));
             const inputs = await wait('the split', () => {
-                const found = document.querySelectorAll('.o_qi_alloc input');
+                const found = document.querySelectorAll('.o_qi_alloc input[aria-label^="Pay on"]');
                 return found.length === 3 && found;
             });
             if (inputs[0].value !== '5000' || inputs[1].value !== '5000' || inputs[2].value !== '0') {
@@ -174,6 +176,12 @@ class TestQuickInvoiceScreen(HttpCase, MetalTradeCommon):
             click(await wait('customer row', () => document.querySelector('.o_qi_customer_row')));
             const button = await wait('the order to invoice', () => document.querySelector('.o_qi_order_row .o_qi_invoice_btn'));
             click(button);
+            const amounts = await wait('the charges question', () => {
+                const found = document.querySelectorAll('.o_qi_charge_amount');
+                return found.length === 2 && found;
+            });
+            setValue(amounts[1], '300');  // transport
+            click(document.querySelector('.o_qi_invoice_with'));
             const dialog = await wait('the question', () => [...document.querySelectorAll('.modal')].find((m) => m.innerText.includes('advance')));
             click([...dialog.querySelectorAll('button')].find((b) => b.innerText.includes('Yes')));
             await wait('used', () => document.querySelector('.o_notification') && document.body.innerText.includes('of the advance used'));
@@ -181,4 +189,65 @@ class TestQuickInvoiceScreen(HttpCase, MetalTradeCommon):
         self.browser_js('/odoo/action-dotbd_metal_trade.action_metal_quick_invoice',
                         "(async () => { %s })();" % (PRELUDE + "await run(async () => {" + code + "});"),
                         ready="!!document.querySelector('#qi_customer')", login='admin')
-        self.assertEqual(order.invoice_ids.amount_residual, 3800.0)
+        # 5,000 of goods + 300 transport asked before invoicing (with the company's sales tax, if any), less the
+        # 1,200 advance
+        transport = order.order_line.filtered(lambda l: 'Transport Charge' in l.name)
+        self.assertEqual(transport.price_unit, 300.0)
+        self.assertAlmostEqual(order.invoice_ids.amount_residual, order.invoice_ids.amount_total - 1200.0)
+        self.assertAlmostEqual(order.invoice_ids.amount_total, 5000.0 + transport.price_total)
+        self.assertIn('Transport Charge', ' '.join(order.order_line.mapped('name')))
+
+
+@tagged('post_install', '-at_install')
+class TestQuickInvoiceChargesAndDiscount(MetalTradeCommon):
+    """Charges asked when invoicing; a discount given when the customer pays, on the order and the invoice."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.Quick = cls.env['metal.quick.invoice']
+        cls.cash = cls.env['account.journal'].search(
+            [('company_id', '=', cls.company.id), ('type', 'in', ('cash', 'bank'))], limit=1)
+
+    def _invoiced(self, charges=None):
+        self._add_stock(self.coil, 100.0, self.stock, lot_name='QID-%s' % self.env['sale.order'].search_count([]))
+        order = self._sale([(self.coil, 100.0, 0, 50.0)])
+        self._validate(order.picking_ids)
+        result = self.Quick.create_invoice(order.id, 'delivered', charges or [])
+        return order, self.env['account.move'].browse(result['id'])
+
+    def test_charges_typed_at_invoicing_go_on_the_order_and_the_invoice(self):
+        order, invoice = self._invoiced([{'kind': 'labour', 'name': 'Loading', 'amount': 200.0},
+                                         {'kind': 'transport', 'name': 'Truck', 'amount': 800.0}])
+        self.assertEqual(invoice.amount_untaxed, 5000.0 + 1000.0)
+        self.assertEqual(len(order._mt_charge_lines()), 2)
+        rows = {r['id']: r for r in self.Quick.customer_overview(self.customer.id)['to_invoice']}
+        self.assertFalse(rows)  # nothing left to invoice
+
+    def test_a_discount_on_an_unpaid_invoice_is_a_line_of_the_order_and_of_the_invoice(self):
+        order, invoice = self._invoiced()
+        result = self.Quick.register_payment(self.customer.id, 4500.0, self.cash.id, [
+            {'invoice_id': invoice.id, 'amount': 4500.0, 'discount': 500.0, 'discount_note': 'Good customer'}])
+        self.assertTrue(result['payment_ids'])
+        line = order.order_line.filtered(lambda l: l.product_id == self.env.ref('dotbd_metal_trade.product_discount'))
+        self.assertEqual((line.price_unit, line.name), (-500.0, 'Discount — Good customer'))
+        self.assertEqual(invoice.amount_untaxed, 4500.0)  # the same invoice, now with the discount line
+        self.assertIn(invoice.payment_state, ('paid', 'in_payment'))
+        self.assertEqual(order.amount_untaxed, 4500.0)
+        html = self.env['ir.actions.report']._render_qweb_html('account.account_invoices', invoice.ids)[0].decode()
+        self.assertIn('Discount — Good customer', html)
+        so_html = self.env['ir.actions.report']._render_qweb_html('sale.action_report_saleorder', order.ids)[0].decode()
+        self.assertIn('Discount — Good customer', so_html)
+
+    def test_a_discount_on_a_part_paid_invoice_is_a_credit_note_set_against_it(self):
+        order, invoice = self._invoiced()
+        self.Quick.register_payment(self.customer.id, 1000.0, self.cash.id, [{'invoice_id': invoice.id, 'amount': 1000.0}])
+        self.Quick.register_payment(self.customer.id, 0.0, self.cash.id, [
+            {'invoice_id': invoice.id, 'amount': 0.0, 'discount': 300.0}])
+        refund = order.invoice_ids.filtered(lambda m: m.move_type == 'out_refund')
+        self.assertEqual((refund.state, refund.amount_untaxed), ('posted', 300.0))
+        self.assertEqual(invoice.amount_residual, 5000.0 - 1000.0 - 300.0)
+        with self.assertRaisesRegex(UserError, 'cannot be more'):
+            self.Quick.register_payment(self.customer.id, 0.0, self.cash.id, [
+                {'invoice_id': invoice.id, 'amount': 0.0, 'discount': 99999.0}])
+

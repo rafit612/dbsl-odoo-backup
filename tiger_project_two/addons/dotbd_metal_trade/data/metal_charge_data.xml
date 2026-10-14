@@ -26,4 +26,13 @@
         <field name="purchase_ok" eval="False"/>
         <field name="list_price">0.0</field>
     </record>
+    <!-- a discount given when the customer pays: a negative line on the order and on the invoice -->
+    <record id="product_discount" model="product.product">
+        <field name="name">Discount</field>
+        <field name="type">service</field>
+        <field name="invoice_policy">order</field>
+        <field name="sale_ok" eval="True"/>
+        <field name="purchase_ok" eval="False"/>
+        <field name="list_price">0.0</field>
+    </record>
 </odoo>

@@ -1,6 +1,6 @@
 from markupsafe import Markup
 
-from odoo import api, fields, models
+from odoo import Command, api, fields, models
 from odoo.exceptions import UserError
 
 from .metal_access import require_feature
@@ -60,6 +60,51 @@ class SaleOrder(models.Model):
         if picking:
             picking.message_post(body=body)
         return lines
+
+
+class SaleOrderDiscount(models.Model):
+    _inherit = 'sale.order'
+
+    def _mt_give_discount(self, invoice, amount, note=''):
+        """A discount given when the customer pays (client 2026-10-14): a negative "Discount" line on the order,
+        and on the invoice — the invoice is re-opened, given the line and posted again while nothing is paid on it;
+        once something is paid on it, a credit note of the discount is set against it instead."""
+        self.ensure_one()
+        order, invoice = self.sudo(), invoice.sudo()
+        currency = invoice.currency_id
+        amount = currency.round(float(amount or 0.0))
+        if currency.compare_amounts(amount, 0) <= 0:
+            return self.env['account.move']
+        if currency.compare_amounts(amount, invoice.amount_residual) > 0:
+            raise UserError(self.env._('%(invoice)s has only %(due)s left: the discount cannot be more.',
+                                       invoice=invoice.name, due=currency.format(invoice.amount_residual)))
+        product = self.env.ref('dotbd_metal_trade.product_discount')
+        name = '%s — %s' % (product.name, note.strip()) if note and note.strip() else product.name
+        line = self.env['sale.order.line'].sudo().create({
+            'order_id': order.id, 'product_id': product.id, 'name': name, 'product_uom_qty': 1.0,
+            'price_unit': -amount, 'tax_ids': [Command.clear()]})
+        line.write({'price_unit': -amount, 'name': name})
+        if invoice.payment_state == 'not_paid' and not invoice.line_ids.matched_debit_ids \
+                and not invoice.line_ids.matched_credit_ids:
+            invoice.button_draft()
+            invoice.write({'invoice_line_ids': [Command.create(line._prepare_invoice_line(quantity=1.0))]})
+            invoice.action_post()
+            target = invoice
+        else:
+            target = self.env['account.move'].sudo().create({
+                'move_type': 'out_refund', 'partner_id': invoice.partner_id.id, 'journal_id': invoice.journal_id.id,
+                'invoice_date': fields.Date.context_today(self), 'currency_id': invoice.currency_id.id,
+                'invoice_origin': order.name, 'ref': self.env._('Discount on %s', invoice.name),
+                'invoice_line_ids': [Command.create(line._prepare_invoice_line(quantity=-1.0))]})
+            target.action_post()
+            credit = target.line_ids.filtered(lambda l: l.account_id.account_type == 'asset_receivable')
+            invoice.js_assign_outstanding_line(credit.id)
+        body = self.env._('Discount of %(amount)s given on %(invoice)s by %(user)s%(note)s.',
+                          amount=currency.format(amount), invoice=invoice.name, user=self.env.user.name,
+                          note=(' (%s)' % note.strip()) if note and note.strip() else '')
+        order.message_post(body=body)
+        invoice.message_post(body=body)
+        return target
 
 
 class StockPicking(models.Model):
