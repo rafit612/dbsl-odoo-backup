@@ -1326,3 +1326,7 @@ When a customer pays more than the invoices take, the rest is the customer's mon
   from the order, **Use the Advance on this Invoice** on the yellow strip does the same. The invoice's chatter says
   who used how much.
 
+**Paid invoices in Quick Invoice.** The open invoices show what was already **Paid** on each next to what is **Still
+due**. Under them, **Paid invoices** lists the customer's last ten invoices paid in full — total, paid, paid on, paid by
+(journal) and **Paid** or **In payment** (paid with money not confirmed yet) — each can be opened or printed.
+

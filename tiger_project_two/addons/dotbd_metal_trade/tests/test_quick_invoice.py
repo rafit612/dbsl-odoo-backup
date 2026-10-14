@@ -85,18 +85,29 @@ class TestQuickInvoice(MetalTradeCommon):
             self.assertEqual((overview['advance'], overview['in_payment']), (0.0, 2000.0))
             self.env['account.payment'].browse([p['id'] for p in overview['in_process_payments']])._mt_recognise()
         self.assertAlmostEqual(self.Quick.customer_overview(self.customer.id)['advance'], 2000.0)
+        # an open invoice shows what was already paid on it
+        open_rows = {row['id']: row for row in self.Quick.customer_overview(self.customer.id)['invoices']}
+        self.assertTrue(open_rows[invoices[0].id]['paid_text'])
+        # paid in full, it moves to the paid invoices, with what was paid, when and how
+        self.Quick.register_payment(self.customer.id, invoices[0].amount_residual, self.cash.id,
+                                    [{'invoice_id': invoices[0].id, 'amount': invoices[0].amount_residual}])
+        paid = {row['id']: row for row in self.Quick.customer_overview(self.customer.id)['paid_invoices']}
+        row = paid[invoices[0].id]
+        self.assertEqual(row['total_text'], row['paid_text'])
+        self.assertTrue(row['paid_by'] and row['paid_on'])
+        self.assertNotIn(invoices[0].id, [r['id'] for r in self.Quick.customer_overview(self.customer.id)['invoices']])
         # a share above what is left, or shares above the payment, are refused
         with self.assertRaises(UserError):
             self.Quick.register_payment(self.customer.id, 99999.0, self.cash.id,
-                                        [{'invoice_id': invoices[0].id, 'amount': 99999.0}])
+                                        [{'invoice_id': invoices[1].id, 'amount': 99999.0}])
         with self.assertRaises(UserError):
             self.Quick.register_payment(self.customer.id, 10.0, self.cash.id,
-                                        [{'invoice_id': invoices[0].id, 'amount': 20.0}])
+                                        [{'invoice_id': invoices[1].id, 'amount': 20.0}])
         # the PDFs
         statement = self.env['ir.actions.report']._render_qweb_html(
             'dotbd_metal_trade.action_report_metal_due_statement', self.customer.commercial_partner_id.ids)[0].decode()
         text = ' '.join(re.sub(r'<[^>]+>', ' ', statement).split())
-        for word in ('CUSTOMER DUE STATEMENT', 'TOTAL DUE', invoices[0].name, 'LAST PAYMENTS'):
+        for word in ('CUSTOMER DUE STATEMENT', 'TOTAL DUE', invoices[1].name, 'LAST PAYMENTS'):
             self.assertIn(word, text)
         quick = self.Quick.with_context(discard_logo_check=True)
         self.assertEqual(quick.document_action('print_invoice', invoices[0].id)['report_name'], 'account.report_invoice_with_payments')

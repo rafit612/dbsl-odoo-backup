@@ -969,4 +969,9 @@
     .o_qi_customer_in_payment strong { color: var(--warning-text-emphasis, #9a5b00); }
     .o_qi_in_process h4 { color: var(--warning-text-emphasis, #9a5b00); }
 }
+.o_metal_quick_invoice {
+    .o_qi_badge_paid { background: var(--qi-success-bg); color: var(--qi-success); }
+    .o_qi_badge_wait { background: rgba(var(--warning-rgb), .2); color: var(--warning-text-emphasis, #9a5b00); }
+    .o_qi_paid_table td { white-space: nowrap; }
+}
 

@@ -144,9 +144,27 @@ class MetalQuickInvoice(models.AbstractModel):
                 'total': move.amount_total_signed, 'residual': move.amount_residual_signed,
                 'total_text': currency.format(move.amount_total_signed),
                 'residual_text': currency.format(move.amount_residual_signed),
+                'paid_text': currency.format(move.amount_total_signed - move.amount_residual_signed),
                 'orders': ', '.join(orders.mapped('name')),
                 'products': ', '.join('%s %s kg' % (line.product_id.display_name, _fmt(line.quantity))
                                       for line in move.invoice_line_ids.filtered('product_id')[:4]),
+            })
+        # what was paid before: invoices paid in full, and those paid by money still in process (client 2026-10-14)
+        paid_invoices = []
+        for move in self.env['account.move'].sudo().search([
+                ('partner_id', 'child_of', partner.id), ('move_type', '=', 'out_invoice'), ('state', '=', 'posted'),
+                ('payment_state', 'in', ('paid', 'in_payment')), ('company_id', '=', company.id)],
+                order='invoice_date desc, id desc', limit=10):
+            payments = move._mt_received_payments()
+            paid = move.amount_total_signed - (move.amount_residual_signed if move.payment_state == 'paid' else 0.0)
+            paid_invoices.append({
+                'id': move.id, 'name': move.name, 'date': str(move.invoice_date or ''),
+                'total_text': currency.format(move.amount_total_signed),
+                'paid_text': currency.format(paid if move.payment_state == 'paid' else move.amount_total_signed),
+                'paid_on': str(max(payments.mapped('date'))) if payments else '',
+                'paid_by': ', '.join(dict.fromkeys(payments.journal_id.mapped('name'))),
+                'in_payment': move.payment_state == 'in_payment',
+                'orders': ', '.join(move.invoice_line_ids.sale_line_ids.order_id.mapped('name')),
             })
         to_invoice = []
         orders = self.env['sale.order'].sudo().search([
@@ -179,7 +197,7 @@ class MetalQuickInvoice(models.AbstractModel):
                 'journal': p.journal_id.name, 'details': p.mt_payment_details or '',
             } for p in partner._mt_in_process_payments(company)],
             'can_recognise': self.env.user.has_group('account.group_account_manager'),
-            'invoices': invoices, 'to_invoice': to_invoice,
+            'invoices': invoices, 'to_invoice': to_invoice, 'paid_invoices': paid_invoices,
             'payments': [{'id': p.id, 'name': p.name, 'date': str(p.date), 'amount_text': currency.format(p.amount),
                           'journal': p.journal_id.name} for p in payments],
         }

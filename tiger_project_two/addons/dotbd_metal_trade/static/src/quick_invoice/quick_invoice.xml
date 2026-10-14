@@ -138,7 +138,7 @@
                                     <div class="o_qi_section_head"><div><h3>Open invoices</h3><span>What the customer still owes</span></div><strong t-esc="state.overview.invoices.length"/></div>
                                     <div class="o_qi_table_wrap">
                                         <table class="o_qi_table o_qi_invoice_table">
-                                            <thead><tr><th>Invoice no.</th><th>Date</th><th>Due date</th><th>Sales order(s)</th><th>Products</th><th class="o_qi_numeric">Total</th><th class="o_qi_numeric">Still due</th><th><span class="visually-hidden">Print</span></th></tr></thead>
+                                            <thead><tr><th>Invoice no.</th><th>Date</th><th>Due date</th><th>Sales order(s)</th><th>Products</th><th class="o_qi_numeric">Total</th><th class="o_qi_numeric">Paid</th><th class="o_qi_numeric">Still due</th><th><span class="visually-hidden">Print</span></th></tr></thead>
                                             <tbody>
                                                 <tr t-foreach="state.overview.invoices" t-as="invoice" t-key="invoice.id" class="o_qi_invoice_row">
                                                     <td class="o_qi_cell_title"><button type="button" class="o_qi_link" t-on-click="() => this.documentAction('open_invoice', invoice.id)" t-esc="invoice.name"/></td>
@@ -147,10 +147,34 @@
                                                     <td data-label="Sales order" t-esc="invoice.orders or '—'"/>
                                                     <td data-label="Products" class="o_qi_products" t-att-title="invoice.products" t-esc="invoice.products or '—'"/>
                                                     <td data-label="Total" class="o_qi_numeric" t-esc="invoice.total_text"/>
+                                                    <td data-label="Paid" class="o_qi_numeric" t-esc="invoice.paid_text"/>
                                                     <td data-label="Still due" class="o_qi_numeric o_qi_still_due" t-esc="invoice.residual_text"/>
                                                     <td class="o_qi_cell_corner"><button type="button" class="o_qi_icon_btn" title="Print invoice" aria-label="Print invoice" t-on-click="() => this.documentAction('print_invoice', invoice.id)"><i class="fa fa-print"/></button></td>
                                                 </tr>
-                                                <tr t-if="!state.overview.invoices.length" class="o_qi_empty"><td colspan="8">No open invoices for this customer.</td></tr>
+                                                <tr t-if="!state.overview.invoices.length" class="o_qi_empty"><td colspan="9">No open invoices for this customer.</td></tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </section>
+
+                                <section t-if="state.overview.paid_invoices.length" class="o_qi_section o_qi_paid">
+                                    <div class="o_qi_section_head"><div><h3>Paid invoices</h3><span>The last ones paid — in payment means the money is received but not confirmed yet</span></div><strong t-esc="state.overview.paid_invoices.length"/></div>
+                                    <div class="o_qi_table_wrap">
+                                        <table class="o_qi_table o_qi_paid_table">
+                                            <thead><tr><th>Invoice no.</th><th>Date</th><th>Sales order(s)</th><th class="o_qi_numeric">Total</th><th class="o_qi_numeric">Paid</th><th>Paid on</th><th>Paid by</th><th>Status</th><th><span class="visually-hidden">Print</span></th></tr></thead>
+                                            <tbody>
+                                                <tr t-foreach="state.overview.paid_invoices" t-as="invoice" t-key="invoice.id" class="o_qi_paid_row">
+                                                    <td class="o_qi_cell_title"><button type="button" class="o_qi_link" t-on-click="() => this.documentAction('open_invoice', invoice.id)" t-esc="invoice.name"/></td>
+                                                    <td data-label="Date" t-esc="invoice.date"/>
+                                                    <td data-label="Sales order" t-esc="invoice.orders or '—'"/>
+                                                    <td data-label="Total" class="o_qi_numeric" t-esc="invoice.total_text"/>
+                                                    <td data-label="Paid" class="o_qi_numeric fw-bold" t-esc="invoice.paid_text"/>
+                                                    <td data-label="Paid on" t-esc="invoice.paid_on or '—'"/>
+                                                    <td data-label="Paid by" t-esc="invoice.paid_by or '—'"/>
+                                                    <td data-label="Status"><span class="o_qi_badge" t-att-class="invoice.in_payment ? 'o_qi_badge_wait' : 'o_qi_badge_paid'"
+                                                        t-esc="invoice.in_payment ? 'In payment' : 'Paid'"/></td>
+                                                    <td class="o_qi_cell_corner"><button type="button" class="o_qi_icon_btn" title="Print invoice" aria-label="Print invoice" t-on-click="() => this.documentAction('print_invoice', invoice.id)"><i class="fa fa-print"/></button></td>
+                                                </tr>
                                             </tbody>
                                         </table>
                                     </div>
