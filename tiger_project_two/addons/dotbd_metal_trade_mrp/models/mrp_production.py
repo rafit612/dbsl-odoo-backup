@@ -22,7 +22,7 @@ class MrpProduction(models.Model):
     mt_cut_kind_id = fields.Many2one('metal.cut.kind', 'Kind of Cut', check_company=True)
     mt_input_product_id = fields.Many2one('product.product', 'Input Coil', check_company=True,
                                           domain="[('is_storable', '=', True)]")
-    mt_input_tracking = fields.Selection(related='mt_input_product_id.tracking')
+    mt_input_tracking = fields.Selection(related='mt_input_product_id.tracking', string='Input Coil Tracking')
     mt_input_uom_id = fields.Many2one(related='mt_input_product_id.uom_id', string='Input Unit')
     mt_input_lot_id = fields.Many2one('stock.lot', 'Input Lot', check_company=True,
                                       domain="[('product_id', '=', mt_input_product_id)]")
