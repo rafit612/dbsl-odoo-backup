@@ -23,6 +23,11 @@ Metal trade toolkit for importers and traders of coils, sheets and pieces sold b
 * Packing list received coil by coil, the label becomes the coil's lot
 * Piece weight range, weighbridge ticket, low-stock alerts per store or factory, delivery report
 * Optional journal entries for LC charges
+* Quick Quotation, Quick Invoice and Quick Inventory Delivery: keyboard screens that also work on the phone
+* Customer-wise prices: each customer's last price per product, quotations start from it, below-cost warning
+* Payments shared over invoices, advance and money in payment, discount at payment, cash / cheque / mobile wallets
+* Labour, transport and other charges added to the order at delivery or invoicing
+* Lot / serial number generator and one lot per coil
 """,
     'author': 'Dot BD Solutions Limited',
     'website': 'https://dotbdsolutions.com',
