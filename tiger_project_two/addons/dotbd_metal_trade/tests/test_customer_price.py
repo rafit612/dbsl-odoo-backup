@@ -76,8 +76,8 @@ class TestCustomerPrice(MetalTradeCommon):
         Lot = self.env['stock.lot']
         cheap = Lot.create({'name': 'CHEAP', 'product_id': self.sheet.id, 'standard_price': 200.0})
         dear = Lot.create({'name': 'DEAR', 'product_id': self.sheet.id, 'standard_price': 400.0})
-        self._add_stock(self.sheet, 100.0, self.stock, lot=cheap)
-        self._add_stock(self.sheet, 100.0, self.stock, lot=dear)
+        self._add_stock(self.sheet, 100.0, self.stock, lot=cheap, price=200.0)  # Odoo 18 values the receipt at its price
+        self._add_stock(self.sheet, 100.0, self.stock, lot=dear, price=400.0)
         self.assertAlmostEqual(self.sheet._mt_unit_cost(self.company, {dear: 50.0})[0], 400.0)
         self.assertAlmostEqual(self.sheet._mt_unit_cost(self.company, {cheap: 50.0, dear: 50.0})[0], 300.0)
         Quick = self.env['metal.quick.quote']
