@@ -10,6 +10,10 @@ class ResCompany(models.Model):
         'Print Previous Due on Quotations and Invoices', default=True,
         help="Quotations, pro-forma invoices and customer invoices print the customer's previous unpaid invoices, "
              "previous due and total due.")
+    mt_use_customer_price = fields.Boolean(
+        "Start Quotation Lines at the Customer's Last Price", default=True,
+        help="A product the customer bought before starts at the price they last paid for it, instead of the "
+             "product price. The salesperson can still change it.")
     mt_wastage_mode = fields.Selection(
         WASTAGE_MODES, 'Cutting Wastage Goes To', default='cost', required=True,
         help="Default on new processing orders; every cutting can still be changed.")
@@ -43,6 +47,7 @@ class ResConfigSettings(models.TransientModel):
 
     mt_invoice_show_previous_due = fields.Boolean(
         related='company_id.mt_invoice_show_previous_due', readonly=False)
+    mt_use_customer_price = fields.Boolean(related='company_id.mt_use_customer_price', readonly=False)
     mt_wastage_mode = fields.Selection(related='company_id.mt_wastage_mode', readonly=False)
     mt_wastage_product_id = fields.Many2one(related='company_id.mt_wastage_product_id', readonly=False)
     mt_scrap_normal_location_id = fields.Many2one(related='company_id.mt_scrap_normal_location_id', readonly=False)

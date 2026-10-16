@@ -17,3 +17,5 @@ def post_init_hook(env):
     env['res.groups']._mt_grant_all_users()
     # cash, bank, cheque and the country's mobile wallets, for every company that already has a chart of accounts
     env['res.company'].sudo().search([])._mt_setup_payment_methods()
+    # each customer's last price per product, when the module is installed on a database that already sold
+    env['metal.customer.price']._mt_rebuild()

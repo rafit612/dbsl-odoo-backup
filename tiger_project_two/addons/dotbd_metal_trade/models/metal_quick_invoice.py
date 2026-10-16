@@ -2,6 +2,7 @@ from odoo import Command, api, fields, models
 from odoo.exceptions import UserError
 
 from .metal_access import require_feature
+from .metal_customer_price import can_see_cost
 from .metal_payment_method import DETAIL_FIELDS, check_payment_details
 from .product import _fmt
 
@@ -169,6 +170,7 @@ class MetalQuickInvoice(models.AbstractModel):
                 'orders': ', '.join(move.invoice_line_ids.sale_line_ids.order_id.mapped('name')),
             })
         to_invoice = []
+        see_cost = can_see_cost(self.env)  # the orders are read with sudo: the cost figure follows the user's right
         orders = self.env['sale.order'].sudo().search([
             ('partner_id', 'child_of', partner.id), ('company_id', '=', company.id), ('state', '=', 'sale'),
             ('invoice_status', 'in', ('to invoice', 'no'))], order='date_order, id')
@@ -184,6 +186,12 @@ class MetalQuickInvoice(models.AbstractModel):
                     'delivered_text': currency.format(delivered), 'ordered_text': currency.format(ordered),
                     'products': ', '.join('%s: %s of %s kg delivered' % (
                         l.product_id.display_name, _fmt(l.qty_delivered), _fmt(l.product_uom_qty)) for l in lines[:4]),
+                    # the price of each item next to what this customer paid before, and the ones below cost
+                    'prices': [{
+                        'product': l.product_id.display_name, 'price_text': order.currency_id.format(l.price_unit),
+                        'last_text': l.mt_last_price_text or '', 'below_cost': l.mt_below_cost,
+                        'note': self._price_note(l, see_cost),
+                    } for l in lines if l.product_id.type == 'consu' and not l.mt_is_due_note],
                 })
         payments = self.env['account.payment'].sudo().search(
             [('partner_id', 'child_of', partner.id), ('company_id', '=', company.id), ('payment_type', '=', 'inbound'),
@@ -255,6 +263,15 @@ class MetalQuickInvoice(models.AbstractModel):
             raise UserError(self.env._('This payment is not available.'))
         payment._mt_recognise()
         return True
+
+    def _price_note(self, line, see_cost):
+        notes = []
+        if line.mt_below_cost:
+            notes.append(self.env._('Below cost (%s)', line.company_id.currency_id.format(line.mt_cost_price))
+                         if see_cost else self.env._('Below cost'))
+        if line.mt_price_went_up:
+            notes.append(self.env._('the product price went up since'))
+        return ' · '.join(notes)
 
     @api.model
     def _mt_done_qty(self, line):

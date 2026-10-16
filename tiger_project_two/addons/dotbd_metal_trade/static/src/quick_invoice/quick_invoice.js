@@ -226,8 +226,24 @@ export class QuickInvoice extends Component {
         return (this.state.basis === "delivered" ? order.delivered_amount : order.ordered_amount) > 0;
     }
 
-    async createInvoice(order, charges = null) {
+    async createInvoice(order, charges = null, priceChecked = false) {
         if (this.state.creatingInvoice) {
+            return;
+        }
+        const belowCost = (order.prices || []).filter((p) => p.below_cost);
+        if (charges === null && !priceChecked && belowCost.length) {
+            // sold under cost: the seller confirms before the invoice is made
+            this.dialog.add(ConfirmationDialog, {
+                title: _t("Below cost"),
+                body: _t("%(order)s has prices below cost: %(lines)s. Invoice anyway?", {
+                    order: order.name,
+                    lines: belowCost.map((p) => `${p.product} at ${p.price_text}`).join(", "),
+                }),
+                confirmLabel: _t("Invoice anyway"),
+                cancelLabel: _t("Cancel"),
+                confirm: () => this.createInvoice(order, null, true),
+                cancel: () => {},
+            });
             return;
         }
         if (charges === null && !order.has_charges && this.state.boot.can_charge) {

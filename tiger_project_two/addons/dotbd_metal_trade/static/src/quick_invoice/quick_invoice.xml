@@ -230,7 +230,14 @@
                                                 <tr t-foreach="state.overview.to_invoice" t-as="order" t-key="order.id" class="o_qi_order_row">
                                                     <td class="o_qi_cell_title"><button type="button" class="o_qi_link" t-on-click="() => this.documentAction('open_order', order.id)" t-esc="order.name"/></td>
                                                     <td data-label="Date" t-esc="order.date"/>
-                                                    <td data-label="Products" class="o_qi_products" t-att-title="order.products" t-esc="order.products"/>
+                                                    <td data-label="Products" class="o_qi_products" t-att-title="order.products">
+                                                        <t t-esc="order.products"/>
+                                                        <div t-foreach="order.prices || []" t-as="price" t-key="price_index" class="o_qi_price_line" t-att-class="{'o_qi_price_below': price.below_cost}">
+                                                            <t t-esc="price.product"/>: <t t-esc="price.price_text"/>
+                                                            <t t-if="price.last_text"> · customer's last price <t t-esc="price.last_text"/></t>
+                                                            <t t-if="price.note"> · <t t-esc="price.note"/></t>
+                                                        </div>
+                                                    </td>
                                                     <td data-label="Amount" class="o_qi_numeric o_qi_order_amount" t-esc="orderAmount(order)"/>
                                                     <td class="o_qi_cell_action"><button t-if="canInvoice(order)" type="button" class="btn btn-sm btn-primary o_qi_invoice_btn" t-on-click="() => this.createInvoice(order)" t-att-disabled="state.creatingInvoice">
                                                         <t t-if="state.creatingInvoice === order.id">Posting…</t><t t-else="">Invoice</t>

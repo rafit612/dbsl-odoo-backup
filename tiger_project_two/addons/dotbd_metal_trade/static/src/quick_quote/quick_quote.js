@@ -12,6 +12,7 @@ const EMPTY_LINE = () => ({
     formId: false,
     qty: "",
     rate: "",
+    pricing: null, // the customer's last price, the product price, the cost check
 });
 
 export class QuickQuote extends Component {
@@ -60,7 +61,7 @@ export class QuickQuote extends Component {
             config: null, // the variant picker of a product with several variants (grade, surface, size...)
         });
         this.timers = {};
-        this.serial = {customers: 0, items: 0, locations: 0};
+        this.serial = {customers: 0, items: 0, locations: 0, price: 0};
         this.alive = true;
 
         onWillStart(async () => {
@@ -313,9 +314,15 @@ export class QuickQuote extends Component {
         this.state.locationsLoading = true;
         const serial = ++this.serial.locations;
         try {
-            const data = await this.rpc("item_locations", [item.id]);
+            const data = await this.rpc("item_locations", [item.id, this.state.customer?.id || false]);
             if (this.alive && serial === this.serial.locations) {
                 this.state.edit.product = {...item, ...data.product, forms: data.forms || []};
+                this.state.edit.pricing = data.pricing || null;
+                // customer-wise price: the rate starts at what this customer paid last time, unless already typed
+                if (data.pricing?.use_last && this.state.edit.rate === this.inputNumber(item.price)) {
+                    this.state.edit.rate = this.inputNumber(data.pricing.last_price);
+                }
+                this.checkPrice();
                 this.state.locations = data.locations;
                 this.state.lots = (data.lots || []).map((lot) => ({...lot, qty: ""}));
                 this.state.edit.formId = data.forms?.length ? data.forms[0].id : false;
@@ -502,6 +509,7 @@ export class QuickQuote extends Component {
         const locationIds = new Set(lotChoice.map((choice) => choice.lot.location_id));
         this.state.edit.lotChoice = lotChoice;
         this.state.edit.qty = this.inputNumber(lotChoice.reduce((sum, choice) => sum + choice.qty, 0));
+        this.checkPrice();
         if (locationIds.size === 1) {
             const locationId = lotChoice[0].lot.location_id;
             this.state.edit.location = this.locationForLots(locationId, lotChoice);
@@ -543,6 +551,34 @@ export class QuickQuote extends Component {
     onEditInput(field, ev) {
         this.state.edit[field] = ev.target.value;
         this.state.errors.editing = "";
+        if (field === "rate") {
+            this.debounce("price", () => this.checkPrice());
+        }
+    }
+
+    /** Ask the server whether the rate is below cost (the chosen coils' own cost when there are some). */
+    async checkPrice(target = null) {
+        const edit = target || this.state.edit;
+        const product = edit.product;
+        const rate = this.number(edit.rate);
+        if (!product || String(edit.rate ?? "").trim() === "" || !Number.isFinite(rate)) {
+            return;
+        }
+        const lots = (target ? target.lots || [] : edit.lotChoice || []).map((choice) => ({lot_id: choice.lot.id, qty: choice.qty}));
+        const serial = target ? 0 : ++this.serial.price;
+        try {
+            const pricing = await this.rpc("price_check", [product.id, this.state.customer?.id || false, rate, lots]);
+            if (!this.alive) {
+                return;
+            }
+            if (target) {
+                target.pricing = pricing;
+            } else if (serial === this.serial.price && this.state.edit.product?.id === product.id) {
+                this.state.edit.pricing = pricing;
+            }
+        } catch {
+            // only a hint: the quotation is checked again when it is saved
+        }
     }
 
     onFieldFocus(field) {
@@ -731,7 +767,9 @@ export class QuickQuote extends Component {
                 qty: lineQty,
                 rate,
                 amount: lineQty * rate,
+                pricing: this.state.edit.pricing ? {...this.state.edit.pricing} : null,
             });
+            this.checkPrice(this.state.lines[this.state.lines.length - 1]);
         }
         this.state.errors.lines = "";
         this.clearEditing();
@@ -767,15 +805,18 @@ export class QuickQuote extends Component {
             formId: line.formId || false,
             qty: this.inputNumber(line.qty),
             rate: this.inputNumber(line.rate),
+            pricing: line.pricing || null,
         };
         this.state.itemTerm = line.product.name;
         this.state.panel = "summary";
         this.state.activeField = "item";
         const serial = ++this.serial.locations;
         try {
-            const data = await this.rpc("item_locations", [line.product.id]);
+            const data = await this.rpc("item_locations", [line.product.id, this.state.customer?.id || false]);
             if (this.alive && serial === this.serial.locations) {
                 this.state.locations = data.locations;
+                this.state.edit.pricing = data.pricing || null;
+                this.checkPrice();
                 const chosen = new Map((line.lots || []).map((choice) => [
                     `${choice.lot.id}-${choice.lot.location_id}`,
                     choice.qty,

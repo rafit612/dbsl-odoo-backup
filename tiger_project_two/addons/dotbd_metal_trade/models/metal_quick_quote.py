@@ -8,6 +8,7 @@ from odoo.tools import SQL
 from odoo.exceptions import UserError
 
 from .metal_access import require_feature
+from .metal_customer_price import can_see_cost
 from .product import _fmt, counts_text
 
 
@@ -171,9 +172,45 @@ class MetalQuickQuote(models.AbstractModel):
             } for p in variants],
         }
 
+    def _price_info(self, product, partner, rate=None, lot_qty=None):
+        """The price a seller should know before quoting: the customer's last price for the product, the product
+        price now, the cost (figure only for those allowed) and whether ``rate`` is below it."""
+        company = self.env.company
+        currency = company.currency_id
+        Price = self.env['metal.customer.price']
+        last = Price._mt_last(partner, product, company) if partner else {}
+        cost, source = product.sudo()._mt_unit_cost(company, lot_qty)
+        see_cost = can_see_cost(self.env)
+        info = {
+            'last_price': last.get('price') or 0.0, 'last_text': Price._mt_last_text(last),
+            'list_price': product.lst_price, 'list_text': currency.format(product.lst_price),
+            'price_went_up': bool(last) and currency.compare_amounts(product.lst_price, last['price']) > 0,
+            'use_last': bool(last) and company.mt_use_customer_price,
+            'cost_text': currency.format(cost) if see_cost and cost else '', 'cost_source': source if see_cost else '',
+            'below_cost': False,
+        }
+        if rate not in (None, '', False) and cost:
+            info['below_cost'] = currency.compare_amounts(float(rate), cost) < 0
+        return info
+
     @api.model
-    def item_locations(self, product_id):
-        """Where the item is: free kg and coils / pieces per internal location."""
+    def price_check(self, product_id, partner_id=False, rate=None, lots=None):
+        """Is the typed rate below cost? With the coils chosen, their own cost counts."""
+        self._check()
+        product = self.env['product.product'].browse(int(product_id or 0)).exists()
+        if not product:
+            raise UserError(self.env._('This product no longer exists.'))
+        partner = self.env['res.partner'].browse(int(partner_id or 0)).exists()
+        lot_qty = {}
+        for chosen in lots or []:
+            lot = self.env['stock.lot'].browse(int(chosen.get('lot_id') or 0)).exists()
+            if lot and lot.product_id == product and float(chosen.get('qty') or 0.0) > 0:
+                lot_qty[lot] = lot_qty.get(lot, 0.0) + float(chosen['qty'])
+        return self._price_info(product, partner, rate, lot_qty)
+
+    @api.model
+    def item_locations(self, product_id, partner_id=False):
+        """Where the item is: free kg and coils / pieces per internal location, and the customer's price."""
         self._check()
         product = self.env['product.product'].browse(int(product_id)).exists()
         if not product:
@@ -202,6 +239,7 @@ class MetalQuickQuote(models.AbstractModel):
                         'uom': product.uom_id.name, 'price': product.lst_price},
             'locations': locations,
             'lots': self._lots_of(product),
+            'pricing': self._price_info(product, self.env['res.partner'].browse(int(partner_id or 0)).exists()),
             'forms': [{'id': uom.id, 'name': uom.name,
                        'weight': forms.filtered(lambda f: f.count_uom_id == uom)[:1].weight or 0.0}
                       for uom in form_uoms],
@@ -391,7 +429,11 @@ class MetalQuickQuote(models.AbstractModel):
                 order_vals['note'] = str(note)[:2000]
             order = self.env['sale.order'].create(order_vals)
             if confirm and decision != 'pre_order':
-                order.action_confirm()
+                order.action_confirm()  # notes the lines sold below cost
+            else:
+                below = order.order_line._mt_price_warning_note()
+                if below:
+                    order.message_post(body=below)
             order.message_post(body=self._demand_note(rows, query, order))
             chosen = {}
             for row in rows:

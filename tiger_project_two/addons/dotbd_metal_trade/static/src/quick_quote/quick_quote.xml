@@ -162,6 +162,8 @@
                                                         <t t-if="choice_index"> · </t><t t-esc="choice.lot.name"/> <t t-esc="formatNumber(choice.qty)"/> kg
                                                     </t>
                                                 </span>
+                                                <span t-if="line.pricing and line.pricing.below_cost" class="o_qq_price_warn">⚠ Below cost<t t-if="line.pricing.cost_text"> (<t t-esc="line.pricing.cost_text"/>)</t></span>
+                                                <span t-if="line.pricing and line.pricing.last_text" class="o_qq_price_last">Customer's last price <t t-esc="line.pricing.last_text"/></span>
                                             </td>
                                         </tr>
                                     </t>
@@ -209,6 +211,7 @@
                                                    t-att-value="state.edit.qty" t-on-input="(ev) => this.onEditInput('qty', ev)"
                                                    t-on-focus="() => this.onFieldFocus('qty')" t-on-keydown="(ev) => this.onFieldKeydown('qty', ev)"/></td>
                                         <td data-label="Rate"><input t-ref="rate" type="number" min="0" step="any" inputmode="decimal" aria-label="Rate per kg"
+                                                   t-att-class="state.edit.pricing and state.edit.pricing.below_cost ? 'o_qq_below_cost' : ''"
                                                    t-att-value="state.edit.rate" t-on-input="(ev) => this.onEditInput('rate', ev)"
                                                    t-on-focus="() => this.onFieldFocus('rate')" t-on-keydown="(ev) => this.onFieldKeydown('rate', ev)"/></td>
                                         <td class="o_qq_numeric o_qq_amount" data-label="Amount" t-esc="formatMoney(editAmount)"/>
@@ -403,7 +406,16 @@
                                     <span>Chosen lots</span>
                                     <strong><t t-foreach="chosenLots" t-as="choice" t-key="choice.lot.id + '-' + choice.lot.location_id"><small><t t-esc="choice.lot.name"/> · <t t-esc="formatNumber(choice.qty)"/> kg</small></t></strong>
                                 </div>
-                                <div><span>Default rate</span><strong t-esc="formatMoney(state.edit.product ? state.edit.product.price : 0)"/></div>
+                                <t t-set="pricing" t-value="state.edit.pricing"/>
+                                <div class="o_qq_customer_price">
+                                    <span>Customer's last price</span>
+                                    <strong t-if="pricing and pricing.last_text" t-esc="pricing.last_text"/>
+                                    <strong t-else="" class="text-muted">First sale of this item to the customer</strong>
+                                </div>
+                                <div><span>Product price</span><strong t-esc="pricing ? pricing.list_text : formatMoney(state.edit.product ? state.edit.product.price : 0)"/></div>
+                                <div t-if="pricing and pricing.cost_text" class="o_qq_cost"><span>Cost</span><strong><t t-esc="pricing.cost_text"/> <small t-esc="pricing.cost_source"/></strong></div>
+                                <div t-if="pricing and pricing.price_went_up" class="o_qq_price_up">The product price went up since this customer last bought it.</div>
+                                <div t-if="pricing and pricing.below_cost" class="o_qq_price_warn" role="alert">⚠ This rate is below cost.</div>
                             </div>
                         </t>
                         <div class="o_qq_keyboard_help" aria-label="Keyboard shortcuts">

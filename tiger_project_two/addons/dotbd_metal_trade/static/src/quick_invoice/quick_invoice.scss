@@ -981,3 +981,7 @@
     .o_qi_discount_note { margin-top: .6rem; padding: .5rem .7rem; border-radius: .5rem; background: rgba(var(--warning-rgb), .12); }
 }
 
+
+// each item's price next to the customer's last price; below cost in red (client 2026-10-16)
+.o_qi_price_line { font-size: .85em; color: var(--secondary-color, #6c757d); white-space: normal; }
+.o_qi_price_line.o_qi_price_below { color: var(--danger, #d23f3a); font-weight: 600; }

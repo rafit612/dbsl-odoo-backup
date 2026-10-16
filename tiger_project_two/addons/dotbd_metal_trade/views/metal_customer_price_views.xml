@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_metal_customer_price_list" model="ir.ui.view">
+        <field name="name">metal.customer.price.list</field>
+        <field name="model">metal.customer.price</field>
+        <field name="arch" type="xml">
+            <list string="Customer Prices" decoration-warning="price_went_up">
+                <field name="partner_id" options="{'no_create': True}"/>
+                <field name="product_id" options="{'no_create': True}"/>
+                <field name="price_unit" widget="monetary"/>
+                <field name="uom_id" optional="show"/>
+                <field name="date"/>
+                <field name="sale_order_id" optional="show" readonly="1"/>
+                <field name="invoice_id" optional="hide" readonly="1"/>
+                <field name="quantity" optional="hide" readonly="1"/>
+                <field name="user_id" optional="show" readonly="1"/>
+                <field name="previous_price" optional="show" readonly="1" widget="monetary"/>
+                <field name="previous_date" optional="hide" readonly="1"/>
+                <field name="list_price" optional="show"/>
+                <field name="price_went_up" column_invisible="True"/>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="company_id" column_invisible="True"/>
+                <button name="action_history" type="object" icon="fa-history" title="Price history"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_metal_customer_price_form" model="ir.ui.view">
+        <field name="name">metal.customer.price.form</field>
+        <field name="model">metal.customer.price</field>
+        <field name="arch" type="xml">
+            <form string="Customer Price">
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_history" type="object" class="oe_stat_button" icon="fa-history" string="Price History"/>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="partner_id" options="{'no_create': True}"/>
+                            <field name="product_id" options="{'no_create': True}"/>
+                            <field name="price_unit" widget="monetary"/>
+                            <field name="uom_id"/>
+                            <field name="date"/>
+                            <field name="list_price"/>
+                            <field name="price_went_up" invisible="not price_went_up"/>
+                        </group>
+                        <group>
+                            <field name="sale_order_id" readonly="1"/>
+                            <field name="invoice_id" readonly="1"/>
+                            <field name="quantity" readonly="1"/>
+                            <field name="user_id" readonly="1"/>
+                            <field name="previous_price" readonly="1" widget="monetary"/>
+                            <field name="previous_date" readonly="1"/>
+                            <field name="previous_order_id" readonly="1"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="company_id" invisible="1"/>
+                        </group>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_metal_customer_price_search" model="ir.ui.view">
+        <field name="name">metal.customer.price.search</field>
+        <field name="model">metal.customer.price</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="partner_id"/>
+                <field name="product_id"/>
+                <filter name="went_up" string="Product Price Went Up" domain="[('price_went_up', '=', True)]"/>
+                <filter name="last_90" string="Sold in the Last 90 Days"
+                        domain="[('date', '>=', (context_today() - relativedelta(days=90)).strftime('%Y-%m-%d'))]"/>
+                <group>
+                    <filter name="by_partner" string="Customer" context="{'group_by': 'partner_id'}"/>
+                    <filter name="by_product" string="Product" context="{'group_by': 'product_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_metal_customer_price" model="ir.actions.act_window">
+        <field name="name">Customer Prices</field>
+        <field name="res_model">metal.customer.price</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_by_partner': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No customer price yet</p>
+            <p>Each confirmed sales order keeps the price the customer paid per product here. The next quotation for
+               that customer starts from it.</p>
+        </field>
+    </record>
+
+    <!-- the confirmed sales of one product to one customer -->
+    <record id="view_metal_customer_price_history" model="ir.ui.view">
+        <field name="name">sale.order.line.metal.price.history</field>
+        <field name="model">sale.order.line</field>
+        <field name="priority">100</field>
+        <field name="arch" type="xml">
+            <list string="Price History" create="0" edit="0" default_order="id desc">
+                <field name="order_id"/>
+                <field name="order_partner_id"/>
+                <field name="product_id"/>
+                <field name="product_uom_qty" string="Quantity"/>
+                <field name="price_unit"/>
+                <field name="discount" optional="hide"/>
+                <field name="price_subtotal" sum="Total"/>
+                <field name="salesman_id" optional="show"/>
+                <field name="currency_id" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_order_form_metal_customer_price" model="ir.ui.view">
+        <field name="name">sale.order.form.metal.customer.price</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="before">
+                <div class="alert alert-danger mb-0" role="alert" invisible="not mt_below_cost_count">
+                    <field name="mt_below_cost_count" class="oe_inline fw-bold"/> line(s) are priced below cost — see
+                    <b>Price Check</b> on the lines.
+                </div>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/list/field[@name='price_unit']" position="attributes">
+                <attribute name="decoration-danger">mt_below_cost</attribute>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/list/field[@name='price_unit']" position="before">
+                <field name="mt_last_price_text" optional="show" string="Customer's Last Price"/>
+                <field name="mt_cost_price" optional="show" groups="dotbd_metal_trade.group_see_cost"
+                       column_invisible="parent.state == 'cancel'"/>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/list/field[@name='price_unit']" position="after">
+                <field name="mt_below_cost" column_invisible="True"/>
+                <field name="mt_price_note" optional="show" decoration-danger="mt_below_cost" decoration-warning="not mt_below_cost"/>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/form//field[@name='price_unit']" position="after">
+                <field name="mt_last_price_text" string="Customer's Last Price"/>
+                <field name="mt_cost_price" groups="dotbd_metal_trade.group_see_cost"/>
+                <field name="mt_below_cost" invisible="1"/>
+                <field name="mt_price_note" invisible="not mt_price_note" decoration-danger="mt_below_cost"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_move_form_metal_customer_price" model="ir.ui.view">
+        <field name="name">account.move.form.metal.customer.price</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='invoice_line_ids']/list/field[@name='price_unit']" position="attributes">
+                <attribute name="decoration-danger">mt_below_cost</attribute>
+            </xpath>
+            <xpath expr="//field[@name='invoice_line_ids']/list/field[@name='price_unit']" position="before">
+                <field name="mt_last_price_text" optional="show" string="Customer's Last Price"
+                       column_invisible="parent.move_type != 'out_invoice'"/>
+            </xpath>
+            <xpath expr="//field[@name='invoice_line_ids']/list/field[@name='price_unit']" position="after">
+                <field name="mt_below_cost" column_invisible="True"/>
+                <field name="mt_price_note" optional="show" decoration-danger="mt_below_cost"
+                       column_invisible="parent.move_type != 'out_invoice'"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

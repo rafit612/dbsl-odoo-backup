@@ -59,6 +59,16 @@
                             </div>
                         </setting>
                     </block>
+                    <block title="Customer Prices" name="metal_customer_price_setting_container">
+                        <setting id="mt_use_customer_price" string="Customer's last price on quotations" company_dependent="1"
+                                 help="A product the customer bought before starts at the price they last paid. Prices below cost are warned about either way.">
+                            <field name="mt_use_customer_price"/>
+                            <div class="mt8">
+                                <button name="%(dotbd_metal_trade.action_metal_customer_price)d" type="action" string="Customer Prices"
+                                        class="btn-link" icon="oi-arrow-right" groups="dotbd_metal_trade.group_customer_price"/>
+                            </div>
+                        </setting>
+                    </block>
                     <block title="Printed Documents" name="metal_documents_setting_container">
                         <setting id="mt_invoice_show_previous_due" string="Previous due on quotations and invoices" company_dependent="1"
                                  help="Print the previous unpaid invoices, previous due and total due on quotations, pro-forma invoices and customer invoices.">

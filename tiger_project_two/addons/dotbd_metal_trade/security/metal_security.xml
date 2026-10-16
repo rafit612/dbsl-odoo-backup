@@ -167,6 +167,31 @@
         <field name="user_ids" eval="[Command.link(ref('base.user_root')), Command.link(ref('base.user_admin'))]"/>
     </record>
 
+    <record id="privilege_customer_price" model="res.groups.privilege">
+        <field name="name">Customer Prices</field>
+        <field name="description">See and correct the price each customer last paid per product (quotations start from it)</field>
+        <field name="category_id" ref="module_category_metal_trade"/>
+        <field name="sequence">18</field>
+    </record>
+    <record id="group_customer_price" model="res.groups">
+        <field name="name">Use</field>
+        <field name="privilege_id" ref="privilege_customer_price"/>
+        <field name="user_ids" eval="[Command.link(ref('base.user_root')), Command.link(ref('base.user_admin'))]"/>
+    </record>
+
+    <!-- not a feature given to everyone: the cost of the goods is for whom the owner chooses -->
+    <record id="privilege_see_cost" model="res.groups.privilege">
+        <field name="name">Cost Price on Sales</field>
+        <field name="description">See the cost per unit next to the selling price (quotations, Quick Quotation, Quick Invoice). Everyone is warned when a price is below cost; only these users see the figure.</field>
+        <field name="category_id" ref="module_category_metal_trade"/>
+        <field name="sequence">19</field>
+    </record>
+    <record id="group_see_cost" model="res.groups">
+        <field name="name">See</field>
+        <field name="privilege_id" ref="privilege_see_cost"/>
+        <field name="user_ids" eval="[Command.link(ref('base.user_root')), Command.link(ref('base.user_admin'))]"/>
+    </record>
+
     <record id="privilege_delivery_charges" model="res.groups.privilege">
         <field name="name">Delivery Charges</field>
         <field name="description">Add labour, transport or other charges to the sales order when a delivery is validated</field>

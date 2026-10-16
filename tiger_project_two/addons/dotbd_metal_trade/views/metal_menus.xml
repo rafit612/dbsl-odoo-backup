@@ -25,6 +25,10 @@
               action="action_metal_quick_quote" groups="dotbd_metal_trade.group_quick_quote"/>
     <menuitem id="menu_sale_metal_quick_quote" name="Quick Quotation" parent="sale.sale_order_menu" sequence="1"
               action="action_metal_quick_quote" groups="dotbd_metal_trade.group_quick_quote"/>
+    <menuitem id="menu_metal_customer_price" name="Customer Prices" parent="menu_metal_sales" sequence="4"
+              action="action_metal_customer_price" groups="dotbd_metal_trade.group_customer_price"/>
+    <menuitem id="menu_sale_metal_customer_price" name="Customer Prices" parent="sale.sale_order_menu" sequence="5"
+              action="action_metal_customer_price" groups="dotbd_metal_trade.group_customer_price"/>
     <menuitem id="menu_metal_sales_kiosk" name="Sales Kiosk" parent="menu_metal_sales" sequence="1"
               action="action_metal_sales_kiosk" groups="dotbd_metal_trade.group_sales_kiosk"/>
 

@@ -1326,3 +1326,10 @@
     }
 }
 .o_metal_quick_quote .o_qq_advance, .o_metal_quick_quote .o_qq_advance strong { color: var(--qq-success) !important; }
+
+// customer-wise price and the cost check (client 2026-10-16)
+.o_qq_price_warn { color: var(--danger, #d23f3a); font-weight: 600; margin-left: .75rem; }
+.o_qq_price_last { color: var(--text-muted, #6c757d); margin-left: .75rem; }
+.o_qq_price_up { color: #9a6700; font-size: .9em; }
+.o_qq_summary .o_qq_price_warn { margin-left: 0; }
+input.o_qq_below_cost { border-color: var(--danger, #d23f3a) !important; box-shadow: 0 0 0 1px var(--danger, #d23f3a); }

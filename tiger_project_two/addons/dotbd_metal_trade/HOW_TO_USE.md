@@ -1349,3 +1349,43 @@ Charges**.
 A discount can only be given up to what is still due on the invoice. A payment of 0 with only discounts is allowed.
 Access: **Settings → Users → Metal Trade → Discount at Payment**.
 
+## Part 36 — Customer-wise prices and the cost warning
+
+Customers are not on price lists here: each one pays their own rate per product. The module remembers it.
+
+**Where the price comes from.** When a sales order is confirmed, the price each customer paid per product (after the
+line discount, without tax) is kept in **Sales → Customer Prices** (also **Metal Trade → Sales → Customer Prices**),
+with the date, the order and the price before it. An invoice made without an order does the same. An older document
+never replaces a newer price. On upgrade, the prices are filled from the sales already made.
+
+**On a new quotation** a product the customer bought before starts at the **customer's last price** instead of the
+product price; the salesperson can still change it. Switch it off in **Settings → Metal Trade → Customer Prices**.
+The order lines show:
+
+| Column | Shows |
+|---|---|
+| Customer's Last Price | price · date · order of the customer's previous purchase of the product |
+| Unit Cost | cost per kg — only for users with **Cost Price on Sales** |
+| Price Check | **Below cost** (red) and/or *Product price is now …, the customer last paid …* |
+
+A red strip on top of the order counts the lines below cost. Typing a price below cost shows a warning, but does not
+block it.
+
+**Which cost.** When coils (lots) are chosen on the line, or reserved / delivered, their own cost counts: the coil's
+own valuation when the product is valued per lot, else the landed cost per kg of the LC shipment it came with.
+Otherwise the product's average cost.
+
+**Quick Quotation.** After choosing the customer and the item, the rate is filled with the customer's last price. The
+**Stock summary** shows *Customer's last price*, *Product price*, *Cost* (if allowed) and the warnings; a rate below
+cost turns the rate box red, and the saved line says **⚠ Below cost**.
+
+**Quick Invoice.** Each order waiting to be invoiced lists its prices with the customer's last price. **Invoice** on an
+order with a price below cost asks **Invoice anyway?** first.
+
+**Chatter.** Every change of a unit price on an order line is written on the order's chatter (old → new, the
+customer's last price, below cost). Lines below cost are noted when the quotation is saved or the order confirmed.
+Each customer price keeps its own chatter: every change of price, date, order and who did it.
+
+Access: **Settings → Users → Metal Trade → Customer Prices** (the list, corrections) and **Cost Price on Sales**
+(see the cost figure; administrators only by default).
+
