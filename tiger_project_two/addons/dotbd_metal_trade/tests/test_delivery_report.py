@@ -40,3 +40,44 @@ class TestDeliveryReport(MetalTradeCommon):
         self.assertEqual(self._totals('warehouse_id')[self.wh][0], 40.0, "50 kg delivered, 10 kg came back")
         kinds = self.env['metal.delivery.report'].search([('product_id', '=', self.piece.id)]).mapped('kind')
         self.assertCountEqual(kinds, ['delivery', 'return'])
+
+
+@tagged('post_install', '-at_install')
+class TestDailyDeliveryReport(MetalTradeCommon):
+    """The store's daily report: per warehouse, date > invoice no. > product > customer > total kg (client 2026-10-26)."""
+
+    def test_today_per_warehouse_with_the_invoice_number(self):
+        self._add_stock(self.piece, 200.0, self.stock, count=40, uom=self.uom_piece)
+        self._add_stock(self.piece, 100.0, self.stock2, count=20, uom=self.uom_piece)
+        first = self._sale([(self.piece, 50.0, 10, 340.0, self.uom_piece)])
+        second = self._sale([(self.piece, 30.0, 6, 340.0, self.uom_piece)], warehouse=self.wh2)
+        self._validate(first.picking_ids)
+        self._validate(second.picking_ids)
+        invoice = self._invoice(first)
+
+        report = self.env['metal.delivery.day.report'].create({})  # today, every warehouse
+        data = report._report_data()
+        sections = {s['warehouse']: s for s in data['sections']}
+        self.assertEqual(set(sections), {self.wh.name, self.wh2.name})
+        row = sections[self.wh.name]['rows'][0]
+        self.assertEqual((row['invoice'], row['product'], row['customer'], row['kg']),
+                         (invoice.name, self.piece.display_name, self.customer.display_name, 50.0))
+        self.assertEqual(row['counts'], '10 Piece')
+        self.assertEqual(sections[self.wh2.name]['rows'][0]['invoice'], 'Not invoiced')
+        self.assertEqual((sections[self.wh2.name]['kg'], data['kg_text']), (30.0, '80'))
+
+        # one warehouse only, and the PDF
+        report.warehouse_ids = self.wh2
+        self.assertEqual([s['warehouse'] for s in report._report_data()['sections']], [self.wh2.name])
+        report.warehouse_ids = False
+        html = self.env['ir.actions.report']._render_qweb_html(
+            'dotbd_metal_trade.action_report_metal_delivery_day', report.ids)[0].decode()
+        for text in ('DELIVERY REPORT', invoice.name, self.wh.name, self.wh2.name, 'GRAND TOTAL'):
+            self.assertIn(text, html)
+        self.company.external_report_layout_id = self.env.ref('web.external_layout_standard')  # else Odoo asks first
+        self.assertEqual(report.action_print()['type'], 'ir.actions.report')
+        rows = self.env['metal.delivery.report'].search(report.action_view()['domain'])
+        self.assertEqual(sum(rows.mapped('weight_qty')), 80.0)
+        # yesterday nothing left
+        report.write({'date_from': '2000-01-01', 'date_to': '2000-01-01'})
+        self.assertFalse(report._report_data()['sections'])

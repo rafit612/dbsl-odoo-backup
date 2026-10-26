@@ -59,6 +59,8 @@
               action="action_metal_stock_form_report"/>
     <menuitem id="menu_metal_count_report" name="Stock by Lot and Form" parent="menu_metal_inventory" sequence="3"
               action="action_metal_stock_count_report"/>
+    <menuitem id="menu_metal_delivery_day_report" name="Daily Delivery Report" parent="menu_metal_inventory" sequence="3"
+              action="action_metal_delivery_day_report" groups="stock.group_stock_user"/>
     <menuitem id="menu_metal_delivery_report" name="Delivery Report" parent="menu_metal_inventory" sequence="4"
               action="action_metal_delivery_report" groups="stock.group_stock_user"/>
     <menuitem id="menu_metal_process" name="Processing Orders" parent="menu_metal_inventory" sequence="5"
@@ -133,6 +135,8 @@
               action="action_metal_stock_count_report"/>
     <menuitem id="menu_stock_metal_stock_alert" name="Low Stock Alerts" parent="stock.menu_stock_inventory_control" sequence="15"
               action="action_metal_stock_alert" groups="dotbd_metal_trade.group_stock_alert"/>
+    <menuitem id="menu_stock_metal_delivery_day_report" name="Daily Delivery Report" parent="stock.menu_warehouse_report" sequence="5"
+              action="action_metal_delivery_day_report" groups="stock.group_stock_user"/>
     <menuitem id="menu_stock_metal_delivery_report" name="Delivery Report" parent="stock.menu_warehouse_report" sequence="6"
               action="action_metal_delivery_report" groups="stock.group_stock_user"/>
     <menuitem id="menu_purchase_metal_lc" name="Letters of Credit" parent="purchase.menu_procurement_management" sequence="20"

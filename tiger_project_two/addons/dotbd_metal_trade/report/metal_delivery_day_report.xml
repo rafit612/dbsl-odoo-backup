@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_metal_delivery_day" model="ir.actions.report">
+        <field name="name">Daily Delivery Report</field>
+        <field name="model">metal.delivery.day.report</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dotbd_metal_trade.report_metal_delivery_day</field>
+        <field name="report_file">dotbd_metal_trade.report_metal_delivery_day</field>
+        <field name="print_report_name">'Delivery Report - %s' % object._report_data()['period']</field>
+    </record>
+
+    <template id="report_metal_delivery_day">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="report">
+                <t t-set="company" t-value="report.company_id"/>
+                <t t-call="web.external_layout">
+                    <t t-set="data" t-value="report._report_data()"/>
+                    <div class="page" style="font-size:11px;">
+                        <h2 class="text-center" style="font-size:19px; font-weight:bold;">DELIVERY REPORT</h2>
+                        <p class="text-center mb-3">
+                            <strong>Date:</strong> <span t-out="data['period']"/>
+                            <t t-if="data['stores']"> · <strong>Stores:</strong> <span t-out="data['stores']"/></t>
+                        </p>
+                        <t t-foreach="data['sections']" t-as="section">
+                            <h4 style="font-size:14px; font-weight:bold; margin-top:12px;">
+                                Warehouse: <span t-out="section['warehouse']"/>
+                            </h4>
+                            <table class="table table-sm table-bordered mb-2">
+                                <thead style="background-color:#eeeeee; font-weight:bold;">
+                                    <tr>
+                                        <th style="width:11%;">DATE</th>
+                                        <th style="width:17%;">INVOICE NO.</th>
+                                        <th>PRODUCT ITEM</th>
+                                        <th style="width:22%;">CUSTOMER</th>
+                                        <th class="text-end" style="width:12%;">COILS / PIECES</th>
+                                        <th class="text-end" style="width:11%;">TOTAL KG</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="section['rows']" t-as="row" t-att-style="'color:#c00;' if row['kind'] == 'return' else None">
+                                        <td><span t-out="row['date']"/></td>
+                                        <td>
+                                            <span t-out="row['invoice']" t-att-style="None if row['invoiced'] else 'color:#888;'"/>
+                                            <div style="font-size:9px; color:#666;"><span t-out="row['delivery']"/><t t-if="row['order']"> · <span t-out="row['order']"/></t></div>
+                                        </td>
+                                        <td><span t-out="row['product']"/><t t-if="row['kind'] == 'return'"> (return)</t></td>
+                                        <td><span t-out="row['customer']"/></td>
+                                        <td class="text-end"><span t-out="row['counts']"/></td>
+                                        <td class="text-end"><span t-out="row['kg_text']"/></td>
+                                    </tr>
+                                </tbody>
+                                <tfoot>
+                                    <tr style="font-weight:bold; background-color:#f6f6f6;">
+                                        <td colspan="4" class="text-end">TOTAL <span t-out="section['warehouse']"/></td>
+                                        <td class="text-end"><span t-out="section['counts_text']"/></td>
+                                        <td class="text-end"><span t-out="section['kg_text']"/></td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </t>
+                        <table t-if="len(data['sections']) &gt; 1" class="table table-sm table-bordered" style="width:50%; margin-left:auto;">
+                            <tr style="font-weight:bold;">
+                                <td>GRAND TOTAL</td>
+                                <td class="text-end"><span t-out="data['counts_text']"/></td>
+                                <td class="text-end"><span t-out="data['kg_text']"/> kg</td>
+                            </tr>
+                        </table>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

@@ -1389,3 +1389,17 @@ Each customer price keeps its own chatter: every change of price, date, order an
 Access: **Settings → Users → Metal Trade → Customer Prices** (the list, corrections) and **Cost Price on Sales**
 (see the cost figure; administrators only by default).
 
+## Part 37 — Daily Delivery Report
+
+**Inventory → Reporting → Daily Delivery Report** (also **Metal Trade → Inventory & Operations**). Access: Inventory
+user.
+
+1. The dates stand on today; change them for another day or a period.
+2. **Warehouses**: leave empty for all of them, or pick one (e.g. only the Store). **Stores** narrows to locations.
+3. **Customer Returns** ticked: goods brought back show in red with minus kg.
+4. **Print**: one part per warehouse with **Date, Invoice No., Product Item, Customer, Coils / Pieces, Total KG**, the
+   warehouse total, and a grand total when there are several warehouses. Under the invoice number: the delivery and the
+   sales order. A delivery not invoiced yet says *Not invoiced*.
+5. **View on Screen**: the same rows grouped by warehouse, with pivot and graph; the Delivery Report list now shows the
+   **Invoice No.** column and has a **Today** filter.
+

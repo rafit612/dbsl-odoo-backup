@@ -247,12 +247,21 @@ class MetalDeliveryReport(models.Model):
     partner_id = fields.Many2one('res.partner', 'Customer', readonly=True)
     picking_id = fields.Many2one('stock.picking', 'Transfer', readonly=True)
     order_id = fields.Many2one('sale.order', 'Sales Order', readonly=True)
+    sale_line_id = fields.Many2one('sale.order.line', 'Order Line', readonly=True)
+    invoice_names = fields.Char('Invoice No.', compute='_compute_invoice_names',
+                                help="The posted customer invoices of the order line these goods were delivered for.")
     user_id = fields.Many2one('res.users', 'Salesperson', readonly=True)
     company_id = fields.Many2one('res.company', readonly=True)
     count_uom_id = fields.Many2one('uom.uom', 'Form', readonly=True, help="Empty = loose weight")
     kind = fields.Selection([('delivery', 'Delivery'), ('return', 'Return')], readonly=True)
     weight_qty = fields.Float('Weight', digits='Product Unit', readonly=True, aggregator='sum')
     count_qty = fields.Float('Coil/Piece Qty', digits='Product Unit', readonly=True, aggregator='sum')
+
+    def _compute_invoice_names(self):
+        for row in self:
+            invoices = row.sale_line_id.sudo().invoice_lines.move_id.filtered(
+                lambda m: m.state == 'posted' and m.move_type in ('out_invoice', 'out_refund'))
+            row.invoice_names = ', '.join(invoices.sorted('name').mapped('name')) or False
 
     def init(self):
         tools.drop_view_if_exists(self.env.cr, self._table)
@@ -261,7 +270,7 @@ class MetalDeliveryReport(models.Model):
                 SELECT ml.id, ml.date, ml.product_id, pp.product_tmpl_id, pt.categ_id,
                        store.warehouse_id, store.id AS location_id, ml.lot_id,
                        COALESCE(p.partner_id, so.partner_id) AS partner_id, ml.picking_id,
-                       so.id AS order_id, so.user_id, ml.company_id, ml.mt_count_uom_id AS count_uom_id,
+                       so.id AS order_id, sol.id AS sale_line_id, so.user_id, ml.company_id, ml.mt_count_uom_id AS count_uom_id,
                        CASE WHEN src.usage = 'internal' THEN 'delivery' ELSE 'return' END AS kind,
                        CASE WHEN src.usage = 'internal' THEN 1 ELSE -1 END * ml.quantity_product_uom AS weight_qty,
                        CASE WHEN src.usage = 'internal' THEN 1 ELSE -1 END * COALESCE(ml.mt_count_qty, 0) AS count_qty

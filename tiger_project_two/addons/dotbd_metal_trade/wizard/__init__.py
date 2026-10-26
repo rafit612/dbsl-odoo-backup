@@ -13,3 +13,4 @@ from . import metal_shipping_wizard
 from . import metal_lc_payment
 from . import metal_cost_history
 from . import metal_lot_generator
+from . import metal_delivery_day_report
