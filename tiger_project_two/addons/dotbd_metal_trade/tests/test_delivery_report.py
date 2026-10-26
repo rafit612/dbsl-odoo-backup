@@ -1,3 +1,4 @@
+from odoo.exceptions import UserError
 from odoo.tests import tagged
 
 from .common import MetalTradeCommon
@@ -81,3 +82,46 @@ class TestDailyDeliveryReport(MetalTradeCommon):
         # yesterday nothing left
         report.write({'date_from': '2000-01-01', 'date_to': '2000-01-01'})
         self.assertFalse(report._report_data()['sections'])
+
+    def test_bill_to_create_lists_what_left_without_a_bill(self):
+        self._add_stock(self.piece, 300.0, self.stock, count=60, uom=self.uom_piece)
+        billed = self._sale([(self.piece, 50.0, 10, 340.0, self.uom_piece)])
+        open_order = self._sale([(self.piece, 30.0, 6, 340.0, self.uom_piece)])
+        self._validate(billed.picking_ids)
+        self._validate(open_order.picking_ids)
+        self._invoice(billed)
+
+        # the delivery report shows both, each with its bill status
+        delivery = self.env['metal.delivery.day.report'].create({})
+        rows = {r['order']: r for r in delivery._report_data()['sections'][0]['rows']}
+        self.assertEqual((rows[billed.name]['status'], rows[open_order.name]['status']), ('Billed', 'Bill to create'))
+        self.assertEqual(delivery._report_data()['to_bill_text'], '30')
+
+        # the bill report keeps only the open one, with what it is worth
+        to_bill = self.env['metal.delivery.day.report'].with_context(default_kind='to_bill').create({})
+        self.assertFalse(to_bill.date_from)  # everything still open, not only today
+        data = to_bill._report_data()
+        [row] = data['sections'][0]['rows']
+        self.assertEqual((row['order'], row['to_bill_kg']), (open_order.name, 30.0))
+        self.assertAlmostEqual(row['amount'], 30.0 * 340.0)
+        self.company.external_report_layout_id = self.env.ref('web.external_layout_standard')
+        html = self.env['ir.actions.report']._render_qweb_html(
+            'dotbd_metal_trade.action_report_metal_delivery_day', to_bill.ids)[0].decode()
+        self.assertIn('BILL TO CREATE', html)
+        self.assertNotIn(billed.name, html)
+        rows = self.env['metal.delivery.report'].search(to_bill.action_view()['domain'])
+        self.assertEqual(rows.order_id, open_order)
+        self._invoice(open_order)
+        with self.assertRaises(UserError):
+            to_bill.action_print()  # every delivery has its bill now
+
+    def test_a_partly_billed_order_leaves_the_newest_delivery_to_bill(self):
+        self._add_stock(self.piece, 300.0, self.stock, count=60, uom=self.uom_piece)
+        order = self._sale([(self.piece, 100.0, 20, 340.0, self.uom_piece)])
+        first = self._validate(order.picking_ids, {self.piece: 60.0})
+        self._invoice(order)  # 60 kg billed
+        second = order.picking_ids - first
+        self._validate(second)
+        data = self.env['metal.delivery.day.report'].with_context(default_kind='to_bill').create({})._report_data()
+        [row] = data['sections'][0]['rows']
+        self.assertEqual((row['delivery'], row['to_bill_kg']), (second.name, 40.0))

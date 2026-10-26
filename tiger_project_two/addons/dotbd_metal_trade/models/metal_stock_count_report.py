@@ -249,7 +249,7 @@ class MetalDeliveryReport(models.Model):
     order_id = fields.Many2one('sale.order', 'Sales Order', readonly=True)
     sale_line_id = fields.Many2one('sale.order.line', 'Order Line', readonly=True)
     invoice_names = fields.Char('Invoice No.', compute='_compute_invoice_names',
-                                help="The posted customer invoices of the order line these goods were delivered for.")
+                                help="The customer invoices (posted or draft) of the order line these goods were delivered for.")
     user_id = fields.Many2one('res.users', 'Salesperson', readonly=True)
     company_id = fields.Many2one('res.company', readonly=True)
     count_uom_id = fields.Many2one('uom.uom', 'Form', readonly=True, help="Empty = loose weight")
@@ -260,8 +260,10 @@ class MetalDeliveryReport(models.Model):
     def _compute_invoice_names(self):
         for row in self:
             invoices = row.sale_line_id.sudo().invoice_lines.move_id.filtered(
-                lambda m: m.state == 'posted' and m.move_type in ('out_invoice', 'out_refund'))
-            row.invoice_names = ', '.join(invoices.sorted('name').mapped('name')) or False
+                lambda m: m.state in ('draft', 'posted') and m.move_type in ('out_invoice', 'out_refund'))
+            row.invoice_names = ', '.join(
+                m.name if m.state == 'posted' and m.name and m.name != '/' else self.env._('Draft invoice')
+                for m in invoices.sorted('id')) or False
 
     def init(self):
         tools.drop_view_if_exists(self.env.cr, self._table)

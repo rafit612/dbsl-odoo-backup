@@ -1403,3 +1403,18 @@ user.
 5. **View on Screen**: the same rows grouped by warehouse, with pivot and graph; the Delivery Report list now shows the
    **Invoice No.** column and has a **Today** filter.
 
+**Bill column.** The Daily Delivery Report tells for every delivery whether its bill exists: *Billed*, *Bill to create*,
+*Partly billed* (with the kg still to bill), *No sales order*, *Nothing to bill* (the goods came back) or *Return*. Under each
+warehouse total: **of which bill to create**, and the grand total repeats it.
+
+## Part 38 — Bill To Create
+
+**Inventory → Reporting → Bill To Create** (also **Metal Trade → Inventory & Operations**): the goods that left the store
+and have no bill yet, per warehouse — date, delivery and order, product, customer, coils / pieces, delivered kg, **kg to
+bill** and the **amount** at the order's price, with totals.
+
+- **From** is empty: everything still open, however old. Fill it to see only one period.
+- When an order is billed in parts, the oldest deliveries count as billed first; what is left to bill shows on the newest.
+  A return lowers what is left to bill; a draft invoice counts as made.
+- **Print** or **View on Screen**; when every delivery has its bill, Print says so.
+

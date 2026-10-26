@@ -5,13 +5,17 @@
         <field name="model">metal.delivery.day.report</field>
         <field name="arch" type="xml">
             <form string="Daily Delivery Report">
-                <p class="text-muted">What left each warehouse: date, invoice, product, customer and kg, one part per
-                    warehouse with its total. Leave the dates on today for today's report.</p>
+                <field name="kind" invisible="1"/>
+                <p class="text-muted" invisible="kind != 'delivery'">What left each warehouse: date, invoice, product,
+                    customer and kg, one part per warehouse with its total, and which deliveries still need a bill.
+                    Leave the dates on today for today's report.</p>
+                <p class="text-muted" invisible="kind != 'to_bill'">Goods that left the store and have no bill yet, per
+                    warehouse, with the kg and the amount to bill. Leave From empty to see everything still open.</p>
                 <group>
                     <group>
-                        <field name="date_from"/>
+                        <field name="date_from" placeholder="from the first delivery"/>
                         <field name="date_to"/>
-                        <field name="include_returns"/>
+                        <field name="include_returns" invisible="kind == 'to_bill'"/>
                     </group>
                     <group>
                         <field name="warehouse_ids" widget="many2many_tags" options="{'no_create': True}"/>
@@ -33,5 +37,13 @@
         <field name="res_model">metal.delivery.day.report</field>
         <field name="view_mode">form</field>
         <field name="target">new</field>
+    </record>
+
+    <record id="action_metal_bill_to_create_report" model="ir.actions.act_window">
+        <field name="name">Bill To Create</field>
+        <field name="res_model">metal.delivery.day.report</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="context">{'default_kind': 'to_bill'}</field>
     </record>
 </odoo>
