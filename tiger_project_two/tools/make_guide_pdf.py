@@ -18,28 +18,27 @@ ROOT = Path(__file__).resolve().parent.parent
 MODULE = ROOT / 'addons' / 'dotbd_metal_trade'
 GUIDE = MODULE / 'HOW_TO_USE.md'
 
-# parts and steps added after the 2026-09-16 edition of the PDF
-NEW_PARTS = {16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26}
-NEW_STEPS = {'5.5', '15.3', '19.4'}
+MRP_GUIDE = ROOT / 'addons' / 'dotbd_metal_trade_mrp' / 'HOW_TO_USE.md'
+
+# the previous edition of the PDF, and what was added after it
+PREVIOUS_EDITION = '6 October 2026 (module 19.0.1.21.0)'
+NEW_PARTS = set(range(27, 40))
+NEW_STEPS = set()
 WHATS_NEW = [
-    ('Where the cutting wastage goes', 'Scrap it, keep it as a sellable scrap product, or put it into the cost of the output.', 'Step 5.5'),
-    ('Several companies and branches', 'Stock per company, one head-office LC shared with its branches.', 'Step 15.3'),
-    ('Short code and piece weight range', 'Generate SS0001-style codes; 20 pieces cannot weigh 130 kg.', 'Part 16'),
-    ('Shipments per LC', 'Each B/L with its own receipts, lots and costs.', 'Step 16.3'),
-    ('Packing list, coil by coil', 'The label on the coil becomes its own lot; the last coil closes the receipt.', 'Part 17'),
-    ('Import costs into the goods', 'Duty and clearing shared by invoice value; margin kept as a deposit; optional accounting.', 'Part 18'),
-    ('Order query and demand not served', 'Free stock per location, quote what is there, record what was missing.', 'Part 19'),
-    ('Order Workspace', 'One counter screen: search by short code, add to list, follow the query to the invoice.', 'Step 19.4'),
-    ('Market demand, KPI dashboard, LC planning', 'Requests joined into one real demand; what to buy on the next LC.', 'Part 20'),
-    ('Low-stock alerts, 3-stage weighbridge, delivery report', 'Weighed In, Weighed Out, Done; alerts per store or factory.', 'Part 21'),
-    ('Metal Dashboard and kanban boards', 'KPIs, charts, lists and analysis over the three apps on one page.', 'Part 22'),
-    ('Margin released per shipment', 'The bank releases each shipment\'s share of the margin back to the main account.', 'Step 18.5'),
-    ('Estimate first, final bill later', 'Clearing and port costs estimated at receipt; the real bill corrects the goods.', 'Step 18.4'),
-    ('Normal and abnormal wastage', 'Scrapped cutting waste booked as a direct cost or as an operating loss.', 'Step 5.5'),
-    ('Shipping lists and the LC at the port', 'T038A, T038B, T038B-T039A for part shipments; labels, N.W, G.W and the LC when the goods reach the port.', 'Part 25'),
-    ('Landed charges as vendor bills', 'C&F agent, transport, labour, toll, travel, token: billed, landed by themselves, reported per product.', 'Part 26'),
-    ('Variant selling price', 'Type the price of one variant; its extra price is worked out from it.', 'Part 24'),
-    ('LC amendments, cash part, Incoterms, expiry', 'Amendment log, payments outside the LC, CIF double-count guard, progress 3 / 4, expiry to-dos.', 'Part 23'),
+    ('Quick Quotation', 'One keyboard screen for the salesman: customer, item, store, coils / pieces, kg and rate; works on a phone.', 'Part 27'),
+    ('Stock by origin, cost on a date', 'Stock per LC, purchase order, shipment; what a product cost on any day, coil by coil.', 'Part 28'),
+    ('Sold products per lot', 'Choose lots with their kg on a quotation; sales, cost and margin per lot and per LC.', 'Part 29'),
+    ('Quick Invoice', 'Invoice what was delivered, share one payment over the open invoices, receipt and due statement.', 'Part 30'),
+    ('Quick Inventory Delivery', 'The store delivers from one screen: ready first, filters, lot asked for, charges on the order.', 'Part 31'),
+    ('Lot / Serial Number Generator', 'Numbers for tracked stock that has none, or demo stock, with a preview.', 'Part 32'),
+    ('Payment methods', 'Cash, bank, cheque and mobile wallets with their details on the invoice and receipt.', 'Part 33'),
+    ('Advance and money in payment', 'Advance used on the next invoice; money not confirmed yet shown apart until recognised.', 'Part 34'),
+    ('Charges and discount at payment', 'Labour / transport asked before invoicing; a discount given when the customer pays.', 'Part 35'),
+    ('Customer-wise prices', "Each customer's last price per product; quotations start from it; below-cost warning.", 'Part 36'),
+    ('Daily Delivery Report', 'Per warehouse: date, invoice no., product, customer, total kg, and the bill status.', 'Part 37'),
+    ('Bill To Create', 'Goods that left the store with no bill yet, with the kg and amount to bill.', 'Part 38'),
+    ('PI, TT advance, several LCs', "The supplier's PI on the mother purchase order, TT advance against it, used on the bills.", 'Part 39'),
+    ('Cutting on Manufacturing / Shop Floor', 'Optional add-ons: cut coils with Odoo Manufacturing and on the Shop Floor tablet.', 'Section 2'),
 ]
 
 CSS = """
@@ -70,12 +69,18 @@ hr { border: 0; }
 .whatsnew h2 { page-break-before: always; }
 .whatsnew table td:first-child { font-weight: bold; width: 32%; }
 .whatsnew table td:last-child { white-space: nowrap; width: 12%; }
+h2.section { font-size: 20pt; border-bottom: 4px solid #e8590c; padding-top: 200pt; }
 .legend { margin-top: 14pt; padding: 6pt 10pt; background: #fff6ef; border-left: 4px solid #e8590c; font-size: 9.5pt; }
 """
 
 
+def keep_spaces(body):
+    """wkhtmltopdf drops the space before an inline <strong> / <code> ("theProforma"): make it a non-breaking one."""
+    return re.sub(r' (<(?:strong|code|em)>)', r'&#160;\1', body)
+
+
 def build_body(md_text):
-    body = markdown.markdown(md_text, extensions=['tables', 'fenced_code', 'sane_lists'])
+    body = keep_spaces(markdown.markdown(md_text, extensions=['tables', 'fenced_code', 'sane_lists']))
     # drop the document title: the cover carries it
     body = re.sub(r'<h1>.*?</h1>', '', body, count=1, flags=re.S)
     parts = re.split(r'(?=<h2>)', body)
@@ -97,6 +102,13 @@ def build_body(md_text):
     return ''.join(out)
 
 
+def mrp_body():
+    """The add-on guide, its headings marked as Section 2 so the contents tell the two apart."""
+    body = keep_spaces(markdown.markdown(MRP_GUIDE.read_text(), extensions=['tables', 'fenced_code', 'sane_lists']))
+    body = re.sub(r'<h1>.*?</h1>', '', body, count=1, flags=re.S)
+    return re.sub(r'<h2>(.*?)</h2>', r'<h2>Cutting — \1</h2>', body)
+
+
 def version():
     manifest = (MODULE / '__manifest__.py').read_text()
     return re.search(r"'version':\s*'([^']+)'", manifest).group(1)
@@ -109,19 +121,24 @@ def main():
                    for a, b, c in WHATS_NEW)
     cover = """<!DOCTYPE html><html><head><meta charset="utf-8"><style>%s</style></head><body>
     <div class="cover"><div class="eyebrow">Odoo 19 · Metal Trade</div><h1>How to Use</h1>
-    <div class="sub">Coil &amp; piece stock by weight, cutting, Letters of Credit, demand, operations and dashboards</div>
+    <div class="sub">Coil &amp; piece stock by weight, quick sales, invoicing and delivery screens, Letters of Credit,
+    cutting on Manufacturing, demand, operations and dashboards — one combined guide</div>
     <div class="meta">Module version %s · Edition of %s<br/>Every figure in this guide is checked on a fresh database
     by the walkthrough script.</div></div></body></html>""" % (CSS, version(), today)
     body = """<!DOCTYPE html><html><head><meta charset="utf-8"><title>How to Use — Metal Trade</title>
     <style>%s</style></head><body>
     <div class="whatsnew"><h2 style="page-break-before: avoid">What is new in this edition</h2>
-    <p>Everything below was added since the edition of 16 September 2026. In the guide, new parts carry an orange
+    <p>Everything below was added since the edition of %s. In the guide, new parts carry an orange
     <span class="badge-new">NEW</span> mark and an orange bar in the margin; new steps inside older parts are framed
     in orange.</p>
     <table><thead><tr><th>Feature</th><th>What it does</th><th>See</th></tr></thead><tbody>%s</tbody></table>
-    <div class="legend">The story continues from part to part: do them in order on a fresh database. Parts 16–26 follow
-    a second product and a second Letter of Credit, so the figures of Parts 1–15 stay the same.</div></div>
-    %s</body></html>""" % (CSS, rows, build_body(GUIDE.read_text()))
+    <div class="legend">Section 1 is the Metal Trade app; its story continues from part to part: do them in order on a
+    fresh database. Section 2 covers the optional add-ons that cut coils with Odoo Manufacturing and on the Shop Floor
+    (Enterprise).</div></div>
+    <h2 class="section">Section 1 — Metal Trade</h2>
+    %s
+    <h2 class="section">Section 2 — Cutting on Manufacturing and Shop Floor</h2>
+    %s</body></html>""" % (CSS, PREVIOUS_EDITION, rows, build_body(GUIDE.read_text()), mrp_body())
     with tempfile.TemporaryDirectory() as tmp:
         cover_file, body_file = Path(tmp) / 'cover.html', Path(tmp) / 'body.html'
         cover_file.write_text(cover)

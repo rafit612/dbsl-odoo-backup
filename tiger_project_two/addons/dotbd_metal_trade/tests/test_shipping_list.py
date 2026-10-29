@@ -934,3 +934,64 @@ class TestShippingListPaymentsAutomaticValuation(TestShippingListPayments):
         self._pay(packing, 'tt', 1200000.0, 1.10)
         self.assertAlmostEqual(self._balance(valuation) - before[0], 3570000.0, places=0)
         self.assertAlmostEqual(self._balance(gain) + self._balance(loss) - before[1], 0.0, places=0)
+
+
+@tagged('post_install', '-at_install')
+class TestPurchasePiAndTtAdvance(TestShippingListPayments):
+    """Mother PO → the supplier's PI → TT advance against it → LCs and their shipments (client 2026-10-29): the advance
+    waits with the supplier and pays the shipping lists' bills, as TT; only what each bill used counts on it."""
+
+    def _order(self):
+        order = self.env['purchase.order'].create({
+            'partner_id': self.vendor.id, 'currency_id': self.eur.id, 'date_order': '2026-06-01 10:00:00',
+            'mt_pi_number': 'PI-2026-077', 'mt_pi_date': '2026-05-28',
+            'order_line': [Command.create({'product_id': self.coil.id, 'product_qty': 10000.0, 'price_unit': 300.0,
+                                           'tax_ids': [Command.clear()]})]})
+        order.button_confirm()
+        return order
+
+    def _advance(self, order, amount, rate=1.25):
+        action = order.action_mt_pay_tt_advance()
+        self.assertEqual(action['context']['default_amount'], 3000000.0)  # the PI (= order) not paid yet
+        payment = self.env['account.payment'].with_context(action['context']).create({'amount': amount, 'mt_rate': rate})
+        payment.action_post()
+        return payment
+
+    def _ship(self, order):
+        wizard = self.env['metal.shipping.wizard'].with_context(
+            active_model='purchase.order', active_ids=order.ids).create({})
+        packing = self.env['metal.packing.list'].browse(wizard.action_create()['res_id'])
+        self.env['metal.packing.list.line'].create([
+            {'packing_id': packing.id, 'goods_id': packing.goods_ids.id, 'net_weight': 5000.0} for _ in range(2)])
+        packing.lc_id = self.lc
+        packing.action_validate_delivery()
+        packing.invoice_no = 'INV-PI-077'
+        packing.action_create_bill()
+        return packing
+
+    def test_the_tt_advance_against_the_pi_pays_the_shipping_list_bill(self):
+        order = self._order()
+        advance = self._advance(order, 1000000.0)
+        self.assertEqual((advance.mt_purchase_id, advance.mt_payment_kind), (order, 'tt'))
+        self.assertEqual((order.mt_advance_paid, order.mt_advance_left), (1000000.0, 1000000.0))
+        packing = self._ship(order)
+        self.assertEqual(packing.pi_numbers, 'PI-2026-077')
+        packing.bill_id.action_post()  # the advance is used on the bill by itself
+        packing.invalidate_recordset()
+        order.invalidate_recordset()
+        self.assertEqual((packing.tt_paid_fc, packing.due_fc), (1000000.0, 2000000.0))
+        self.assertAlmostEqual(packing.tt_rate, 1.25)
+        self.assertEqual((order.mt_advance_used, order.mt_advance_left), (1000000.0, 0.0))
+        self.assertIn('TT advance', packing.bill_id.message_ids[0].body)
+        self.assertAlmostEqual(self.lc.mt_tt_paid, 1000000.0)
+
+    def test_an_advance_paid_after_the_bill_pays_it_and_the_rest_waits(self):
+        order = self._order()
+        packing = self._ship(order)
+        packing.bill_id.action_post()
+        self._advance(order, 3500000.0)  # more than this bill: the rest waits for the next shipment
+        packing.invalidate_recordset()
+        order.invalidate_recordset()
+        self.assertEqual(packing.tt_paid_fc, 3000000.0)  # not the whole 3.5 million
+        self.assertEqual(packing.bill_id.payment_state in ('paid', 'in_payment'), True)
+        self.assertEqual((order.mt_advance_used, order.mt_advance_left), (3000000.0, 500000.0))

@@ -23,7 +23,8 @@
             <field name="date" position="after">
                 <field name="mt_payment_kind" invisible="not mt_payment_kind" readonly="1"/>
                 <field name="mt_lc_id" invisible="not mt_lc_id" readonly="1"/>
-                <field name="mt_rate" invisible="not mt_rate" readonly="1"/>
+                <field name="mt_purchase_id" invisible="not mt_purchase_id" readonly="1"/>
+                <field name="mt_rate" invisible="not mt_rate and not mt_purchase_id" readonly="state != 'draft' or not mt_purchase_id"/>
             </field>
         </field>
     </record>

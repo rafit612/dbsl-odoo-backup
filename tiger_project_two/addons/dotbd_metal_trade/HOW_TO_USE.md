@@ -987,106 +987,6 @@ shows its vendor bills of charges too.
 
 ---
 
-## Appendix A — Test checklist
-
-| Requirement | Test in | Pass when |
-|---|---|---|
-| Forms per product (QTY-02, QTY-07) | 2, 5.4 | forms saved; 2 Mother Coil · 8 Coil · 50 Piece |
-| Form + number on quotation / PO / receipt / delivery / invoice (QTY-03, 04, 06) | 3.2, 7.1, 8.5, 10.1 | pre-fill works, counts as in the steps |
-| On hand / free / incoming / outgoing per form (QTY-05, 08) | 3.2, 8.2, 14.2 | numbers of those steps |
-| Cutting into coils and pieces of the same product (PRC-01…04) | 5 | 1,990 kg, 303.30/kg, lot keeps LC |
-| LC lots, costs, profit (LC-03, 04, 06) | 3, 14.1 | lot = LC; figures of 14.1 |
-| LC app on home screen (LC-07) | 1.1 | app visible |
-| Stock and LC hints on quotation (SAL-01, LC-05) | 7.1 | texts of 7.1 |
-| Previous due on screen and PDF (SAL-02, DUE-01, DUE-03) | 7.1, 7.3, 10.2, 13 | 25,000 / 204,900 / 104,900 |
-| Order list columns and filters (SAL-04, SAL-05) | 10.3 | Partially Paid, phone search |
-| Short delivery, match order, price kept (SAL-06) | 12 | 40 kg / 8 Piece at 340 |
-| Ship directly / bring from other warehouse (DLV-03…05) | 8 | as in 8.2–8.4 |
-| Return → exchange / credit (RET-01, 02) | 9, 11 | 82.5 kg / 1 Coil; credit note 27,225 |
-| Kiosks (KSK-01, 02) | 13 | cards as described |
-| Access per user, default on, settings (SEC-01) | 15 | user loses feature after unticking |
-| Several companies / branches (SEC-02) | 15.3 | other company's stock and LC not visible; branch may use the head office LC |
-| Short code and piece weight range | 16 | SS0001; 130 kg for 20 pieces refused |
-| Shipments and packing list by label | 16.3, 17 | S1; 3 lots K-2201…K-2203, 2,995 kg |
-| Import costs per shipment | 18 | 75,000 in the goods, 275.04/kg, deposit 75,000 |
-| Order query and demand not served | 19 | quotation 2,995 kg; 1,005 kg recorded |
-| Market demand, KPIs, LC planning | 20 | 1 demand of 5,000; short of 2,005 → Buy |
-| Amendment, cash part, Incoterm, progress, expiry | 23 | AMD-1 applied; 20,000 cash due; CIF freight refused; to-do created |
-| Shipping lists: part shipments, labels, LC at the port | 25 | T038A, T038B-T039A; lots T038A.01…; no validation without LC |
-| Landed charges as vendor bills | 26 | C&F 30,000 + toll 2,000 + token 1,000 on one bill; all in the goods; report 33,000 |
-| Variant selling price | 24 | 2.0 mm: price 130, extra 30; base 110 → extra 20 |
-| Weighbridge, alerts, delivery report | 21 | net 3,010, difference 15; alert Low; WH 2,995 kg |
-
-## Appendix B — Troubleshooting
-
-| You see | Why | Do |
-|---|---|---|
-| Coil/Piece column empty, nothing to choose | The product has no forms | Add forms on the product (Part 2) |
-| Number does not pre-fill kg | No nominal weight on that form, or kg typed first | Set the weight; type the number first |
-| Wrong form on a line | Default is the first form | Pick Coil / Piece on the line, or reorder the forms |
-| *Loose Weight* not 0 | Stock moved without a form (e.g. old opening stock) | Record the forms with *Count Adjustments* |
-| Lot not filled on receipt | PO without LC, or product not tracked by lots | Set *Letter of Credit*; product → By Lots |
-| Button or menu missing for a user | Feature switched off for that user | Part 15 |
-| No **Get Stock from Other Warehouse** | Nothing is short, or not an open delivery | — |
-| No **Adjust Returns** | Return not validated / not from this order | Validate the return |
-| No **Match Order to Delivered** | A delivery or backorder is still open, or order locked | Finish or cancel it |
-| SMS question when validating | Standard Odoo SMS option | Confirm or Disable SMS |
-| Previous due not printed | Setting off, or no other open invoice | Part 15.2 |
-| Stock Value / Input Cost hidden | Only Inventory managers see values | Inventory: Administrator |
-| "cannot weigh … kg" on a quotation or delivery | Weight outside min × count … max × count of a piece form | Correct the weight or the number of pieces |
-| "Label … is already used" | Every coil keeps its own label | Check the label on the coil |
-| Put Costs in the Goods refused | Goods not received, or no confirmed cost that adds to the goods | Receive first; confirm the costs |
-| "Cannot book …: set … first" | LC charges are booked in accounting but an account is missing | Settings → Metal Trade; account on the cost type |
-| Alert never warns again | It warns once on the way down | It warns again after stock went back above the minimum |
-
-## Appendix C — Words used
-
-| Word | Meaning |
-|---|---|
-| Form | How an item exists physically: Mother Coil, Coil, Piece (more can be added as units) |
-| Coil/Piece Qty | Number of items of that form |
-| Weight / Quantity | kg — the unit of stock, price and invoice |
-| Nominal weight | Typical kg of one item of a form, only used to pre-fill |
-| Loose weight | kg not recorded in any form |
-| Lot | Batch of stock; here named after the LC |
-| LC | Letter of Credit, the import finance document |
-| Processing order | Cutting a mother coil into coils and pieces |
-| Wastage | Weight lost while cutting |
-| Backorder | Delivery for the quantity sent later |
-| Previous due | What the customer owes apart from the document you are looking at |
-| Unused advance | Payments / credit notes not yet deducted from an invoice |
-
-## Appendix D — What the demo data contains
-
-Loaded with *Metal Trade → Configuration → Load Demo Data*. Delivery dates are set relative to the day you load it.
-
-| What | Records | Where to see it |
-|---|---|---|
-| Warehouses | Main (WH), MH Store (MH), Field Godown (FLD) | *Inventory → Configuration → Warehouses* |
-| Products and forms | Aluminium Sheet 1.2 mm (Mother Coil / Coil / Piece) · Mirror SS Sheet (Piece / Coil) · Matt SS Sheet (Piece) · Hair Line SS Sheet (Piece / Coil) · SS 304 Coil 0.8 mm (Mother Coil / Coil / Piece) | product → **Coils & Pieces**; *Inventory → Reporting → Stock* |
-| LC-DEMO-001 | Received; one aluminium mother coil cut into coils and pieces of the same product | *Letters of Credit* → Profit & Stock |
-| LC-DEMO-002 | Received; one SS mother coil cut into 6 coils and 20 pieces | same |
-| LC-DEMO-003 | Shipped; receipt due today | *Inventory Kiosk → Receipts expected*; Stock report *Incoming* |
-| LC-DEMO-004 | Draft | *Letters of Credit* (remove the *Running* filter) |
-| Cutting | 2 done, 1 to do | *Processing Orders*; *Inventory Kiosk → Cutting to do* |
-| Stock | Mirror and Matt in MH; Hair Line and aluminium coils in FLD | *Coil & Piece Stock* (pivot) |
-| Dues | Rahman 25,000 (overdue), Karim 48,500, Asia 12,000 (overdue); Prime 15,000 unused advance | banners, *Customer Due* column, PDFs |
-
-**Sales orders** (customers end with *(Demo)*):
-
-| # | Customer | State | Try this |
-|---|---|---|---|
-| 1 | Rahman Steel House | Paid; aluminium **coils and pieces on one order**; a mirror return waits in the store | *Inventory Kiosk → Customer returns to receive* → validate → *Adjust Returns* |
-| 2 | Karim Metal Works | Partially Paid | Filter *Partially Paid* |
-| 3 | Nova Kitchen Equipment | Delivered 80 of 100 kg, no backorder | **Match Order to Delivered** |
-| 4 | Asia Fabricators | 2 of 4 SS coils delivered, backorder late | *Has Backorder*; *Sales Kiosk → Late* |
-| 5 | City Railing & Gates | From MH, due today, short | **Get Stock from Other Warehouse** |
-| 6 | Prime Elevators | Delivery in 3 days; customer has an advance | *Coming deliveries*; banner |
-| 7 | Rahman Steel House | Invoiced; 5 aluminium pieces returned, waiting | **Adjust Returns** |
-| 8 | Karim Metal Works | Quotation: mirror as pieces and as a coil | forms, stock columns, due banner, print |
-| 9 | Asia Fabricators | From MH, transfer from WH on its way | *Supply Transfers* → Validate |
-| 10 | Nova Kitchen Equipment | One coil returned and exchanged, replacement today | return *Exchanged*; validate the replacement |
-
 ## Part 27 — Quick Quotation (keyboard screen for salesmen)
 
 **Sales → Orders → Quick Quotation** (also **Metal Trade → Sales → Quick Quotation**). One screen, keyboard first:
@@ -1418,3 +1318,141 @@ bill** and the **amount** at the order's price, with totals.
   A return lowers what is left to bill; a draft invoice counts as made.
 - **Print** or **View on Screen**; when every delivery has its bill, Print says so.
 
+## Part 39 — Mother purchase order, the supplier's PI, TT advance, several LCs and their shipments
+
+The import as it really happens: one **mother purchase order** for the whole quantity, the supplier's **Proforma Invoice
+(PI)**, a **TT advance** against the PI, then the goods come in parts under **one or several LCs** (LC-01, LC-02…), each LC
+with its own **shipments**, and each shipment with its own receipt, coils, costs and landed cost.
+
+| The real step | In Odoo |
+|---|---|
+| Mother PO | one **purchase order** with the whole quantity (e.g. 50,000 kg) |
+| Supplier's PI | on the purchase order: **PI No.**, **PI Date**, **PI Amount** (empty amount = the order total) |
+| TT advance against the PI | **Pay TT Advance** on the purchase order |
+| LC-01, LC-02… | **Letters of Credit**, opened when the bank opens them |
+| Shipment-01, -02… of an LC | a **shipping list** of the purchase order (T038A, T038B…) → choose its **Letter of Credit**; the shipment of the LC is made for you |
+| Receipt, quantity, costs, landed cost per shipment | the shipping list's coils, its vendor bill, its import costs (Parts 25, 26, 18) |
+| LC open until its shipments are done | the LC stays open; close it from the LC when the last shipment is costed |
+
+### Step 39.1 The mother purchase order and the PI
+Create the purchase order with the products and the whole kg, confirm it. In **PI No.** type the supplier's PI number,
+then the **PI Date** and, when the PI differs from the order, the **PI Amount**.
+
+### Step 39.2 The TT advance
+Press **Pay TT Advance** on the purchase order. The payment is ready for the supplier, in the order's currency, marked
+*TT*, for what the PI has not been paid yet: change the amount for a part, choose the bank journal, type the **Rate** of
+the transfer, then **Confirm**. The order shows a **TT Advance** button with what was paid, and **TT Advance Not Used Yet**.
+Several advances can be paid.
+
+### Step 39.3 The LCs and their shipments
+Open the LCs when the bank opens them (Part 3). Each time the supplier sends goods, **Create Shipping List** on the purchase
+order (Part 25): it takes what is ready, a part of the order. When the goods reach the port, choose that shipment's
+**Letter of Credit** on the list: LC-01 for the first lists, LC-02 for the later ones, as the bank decided. The list shows the
+**PI No.** of its orders. The purchase order's **Letters of Credit** and **Shipments** buttons show where all its goods went.
+
+### Step 39.4 The advance pays the bills by itself
+When a shipping list's vendor bill is posted, the TT advance of its purchase order pays it first (oldest advance first), and
+the bill's chatter says how much. An advance paid after the bill pays it at once. On the list the advance counts as
+**Paid by TT** at its own rate, and only the part used on that bill: an advance larger than one shipment waits for the next
+one. Then pay the rest by the LC (**Register LC Payment**) and any TT balance, as in Part 25; what was paid goes into the
+cost of that shipment's coils by itself.
+
+## Appendix A — Test checklist
+
+| Requirement | Test in | Pass when |
+|---|---|---|
+| Forms per product (QTY-02, QTY-07) | 2, 5.4 | forms saved; 2 Mother Coil · 8 Coil · 50 Piece |
+| Form + number on quotation / PO / receipt / delivery / invoice (QTY-03, 04, 06) | 3.2, 7.1, 8.5, 10.1 | pre-fill works, counts as in the steps |
+| On hand / free / incoming / outgoing per form (QTY-05, 08) | 3.2, 8.2, 14.2 | numbers of those steps |
+| Cutting into coils and pieces of the same product (PRC-01…04) | 5 | 1,990 kg, 303.30/kg, lot keeps LC |
+| LC lots, costs, profit (LC-03, 04, 06) | 3, 14.1 | lot = LC; figures of 14.1 |
+| LC app on home screen (LC-07) | 1.1 | app visible |
+| Stock and LC hints on quotation (SAL-01, LC-05) | 7.1 | texts of 7.1 |
+| Previous due on screen and PDF (SAL-02, DUE-01, DUE-03) | 7.1, 7.3, 10.2, 13 | 25,000 / 204,900 / 104,900 |
+| Order list columns and filters (SAL-04, SAL-05) | 10.3 | Partially Paid, phone search |
+| Short delivery, match order, price kept (SAL-06) | 12 | 40 kg / 8 Piece at 340 |
+| Ship directly / bring from other warehouse (DLV-03…05) | 8 | as in 8.2–8.4 |
+| Return → exchange / credit (RET-01, 02) | 9, 11 | 82.5 kg / 1 Coil; credit note 27,225 |
+| Kiosks (KSK-01, 02) | 13 | cards as described |
+| Access per user, default on, settings (SEC-01) | 15 | user loses feature after unticking |
+| Several companies / branches (SEC-02) | 15.3 | other company's stock and LC not visible; branch may use the head office LC |
+| Short code and piece weight range | 16 | SS0001; 130 kg for 20 pieces refused |
+| Shipments and packing list by label | 16.3, 17 | S1; 3 lots K-2201…K-2203, 2,995 kg |
+| Import costs per shipment | 18 | 75,000 in the goods, 275.04/kg, deposit 75,000 |
+| Order query and demand not served | 19 | quotation 2,995 kg; 1,005 kg recorded |
+| Market demand, KPIs, LC planning | 20 | 1 demand of 5,000; short of 2,005 → Buy |
+| Amendment, cash part, Incoterm, progress, expiry | 23 | AMD-1 applied; 20,000 cash due; CIF freight refused; to-do created |
+| Shipping lists: part shipments, labels, LC at the port | 25 | T038A, T038B-T039A; lots T038A.01…; no validation without LC |
+| Landed charges as vendor bills | 26 | C&F 30,000 + toll 2,000 + token 1,000 on one bill; all in the goods; report 33,000 |
+| Variant selling price | 24 | 2.0 mm: price 130, extra 30; base 110 → extra 20 |
+| Weighbridge, alerts, delivery report | 21 | net 3,010, difference 15; alert Low; WH 2,995 kg |
+
+## Appendix B — Troubleshooting
+
+| You see | Why | Do |
+|---|---|---|
+| Coil/Piece column empty, nothing to choose | The product has no forms | Add forms on the product (Part 2) |
+| Number does not pre-fill kg | No nominal weight on that form, or kg typed first | Set the weight; type the number first |
+| Wrong form on a line | Default is the first form | Pick Coil / Piece on the line, or reorder the forms |
+| *Loose Weight* not 0 | Stock moved without a form (e.g. old opening stock) | Record the forms with *Count Adjustments* |
+| Lot not filled on receipt | PO without LC, or product not tracked by lots | Set *Letter of Credit*; product → By Lots |
+| Button or menu missing for a user | Feature switched off for that user | Part 15 |
+| No **Get Stock from Other Warehouse** | Nothing is short, or not an open delivery | — |
+| No **Adjust Returns** | Return not validated / not from this order | Validate the return |
+| No **Match Order to Delivered** | A delivery or backorder is still open, or order locked | Finish or cancel it |
+| SMS question when validating | Standard Odoo SMS option | Confirm or Disable SMS |
+| Previous due not printed | Setting off, or no other open invoice | Part 15.2 |
+| Stock Value / Input Cost hidden | Only Inventory managers see values | Inventory: Administrator |
+| "cannot weigh … kg" on a quotation or delivery | Weight outside min × count … max × count of a piece form | Correct the weight or the number of pieces |
+| "Label … is already used" | Every coil keeps its own label | Check the label on the coil |
+| Put Costs in the Goods refused | Goods not received, or no confirmed cost that adds to the goods | Receive first; confirm the costs |
+| "Cannot book …: set … first" | LC charges are booked in accounting but an account is missing | Settings → Metal Trade; account on the cost type |
+| Alert never warns again | It warns once on the way down | It warns again after stock went back above the minimum |
+
+## Appendix C — Words used
+
+| Word | Meaning |
+|---|---|
+| Form | How an item exists physically: Mother Coil, Coil, Piece (more can be added as units) |
+| Coil/Piece Qty | Number of items of that form |
+| Weight / Quantity | kg — the unit of stock, price and invoice |
+| Nominal weight | Typical kg of one item of a form, only used to pre-fill |
+| Loose weight | kg not recorded in any form |
+| Lot | Batch of stock; here named after the LC |
+| LC | Letter of Credit, the import finance document |
+| Processing order | Cutting a mother coil into coils and pieces |
+| Wastage | Weight lost while cutting |
+| Backorder | Delivery for the quantity sent later |
+| Previous due | What the customer owes apart from the document you are looking at |
+| Unused advance | Payments / credit notes not yet deducted from an invoice |
+
+## Appendix D — What the demo data contains
+
+Loaded with *Metal Trade → Configuration → Load Demo Data*. Delivery dates are set relative to the day you load it.
+
+| What | Records | Where to see it |
+|---|---|---|
+| Warehouses | Main (WH), MH Store (MH), Field Godown (FLD) | *Inventory → Configuration → Warehouses* |
+| Products and forms | Aluminium Sheet 1.2 mm (Mother Coil / Coil / Piece) · Mirror SS Sheet (Piece / Coil) · Matt SS Sheet (Piece) · Hair Line SS Sheet (Piece / Coil) · SS 304 Coil 0.8 mm (Mother Coil / Coil / Piece) | product → **Coils & Pieces**; *Inventory → Reporting → Stock* |
+| LC-DEMO-001 | Received; one aluminium mother coil cut into coils and pieces of the same product | *Letters of Credit* → Profit & Stock |
+| LC-DEMO-002 | Received; one SS mother coil cut into 6 coils and 20 pieces | same |
+| LC-DEMO-003 | Shipped; receipt due today | *Inventory Kiosk → Receipts expected*; Stock report *Incoming* |
+| LC-DEMO-004 | Draft | *Letters of Credit* (remove the *Running* filter) |
+| Cutting | 2 done, 1 to do | *Processing Orders*; *Inventory Kiosk → Cutting to do* |
+| Stock | Mirror and Matt in MH; Hair Line and aluminium coils in FLD | *Coil & Piece Stock* (pivot) |
+| Dues | Rahman 25,000 (overdue), Karim 48,500, Asia 12,000 (overdue); Prime 15,000 unused advance | banners, *Customer Due* column, PDFs |
+
+**Sales orders** (customers end with *(Demo)*):
+
+| # | Customer | State | Try this |
+|---|---|---|---|
+| 1 | Rahman Steel House | Paid; aluminium **coils and pieces on one order**; a mirror return waits in the store | *Inventory Kiosk → Customer returns to receive* → validate → *Adjust Returns* |
+| 2 | Karim Metal Works | Partially Paid | Filter *Partially Paid* |
+| 3 | Nova Kitchen Equipment | Delivered 80 of 100 kg, no backorder | **Match Order to Delivered** |
+| 4 | Asia Fabricators | 2 of 4 SS coils delivered, backorder late | *Has Backorder*; *Sales Kiosk → Late* |
+| 5 | City Railing & Gates | From MH, due today, short | **Get Stock from Other Warehouse** |
+| 6 | Prime Elevators | Delivery in 3 days; customer has an advance | *Coming deliveries*; banner |
+| 7 | Rahman Steel House | Invoiced; 5 aluminium pieces returned, waiting | **Adjust Returns** |
+| 8 | Karim Metal Works | Quotation: mirror as pieces and as a coil | forms, stock columns, due banner, print |
+| 9 | Asia Fabricators | From MH, transfer from WH on its way | *Supply Transfers* → Validate |
+| 10 | Nova Kitchen Equipment | One coil returned and exchanged, replacement today | return *Exchanged*; validate the replacement |

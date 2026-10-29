@@ -71,6 +71,9 @@ class MetalPackingList(models.Model):
                                     help="Invoice amount minus what the LC pays: the part paid to the supplier "
                                          "directly, outside the LC.")
     tt_paid_fc = fields.Monetary('Paid by TT', currency_field='currency_id', compute='_compute_payments')
+    tt_paid_company = fields.Monetary('Paid by TT (Company Currency)', currency_field='company_currency_id',
+                                      compute='_compute_payments')
+    pi_numbers = fields.Char('PI No.', compute='_compute_purchase_ids', help="The Proforma Invoices of the orders on this list.")
     due_fc = fields.Monetary('Still Due', currency_field='currency_id', compute='_compute_payments')
     paid_amount = fields.Monetary('Total Paid (Company Currency)', currency_field='company_currency_id',
                                   compute='_compute_payments', help="LC payment + TT payment, in company currency.")
@@ -163,6 +166,7 @@ class MetalPackingList(models.Model):
     def _compute_purchase_ids(self):
         for packing in self:
             packing.purchase_ids = packing.goods_ids.purchase_id | packing.line_ids.purchase_order_id
+            packing.pi_numbers = ', '.join(o for o in packing.purchase_ids.mapped('mt_pi_number') if o) or False
 
     @api.depends('goods_ids.purchase_id.currency_id')
     def _compute_currency_id(self):
@@ -183,16 +187,38 @@ class MetalPackingList(models.Model):
                 packing.invoice_amount = sum(g.sent_qty * g.purchase_line_id.price_unit for g in packing.goods_ids)
 
     @api.depends('invoice_amount', 'bill_ids.state', 'bill_ids.amount_residual')
+    def _mt_applied_payments(self):
+        """{payment: [amount in bill currency, amount in company currency]} actually used on this list's bills.
+
+        A payment can be larger than one bill (a TT advance against the PI pays several shipping lists): only the part
+        reconciled with these bills counts here."""
+        self.ensure_one()
+        applied = {}
+        bills = self.sudo().bill_ids.filtered(lambda b: b.state == 'posted')
+        for line in bills.line_ids.filtered(lambda l: l.account_id.account_type == 'liability_payable'):
+            for partial in line.matched_debit_ids:  # the bill is a credit: payments are on the debit side
+                payment = partial.debit_move_id.payment_id
+                if not payment or payment.state in ('draft', 'canceled', 'rejected'):
+                    continue
+                row = applied.setdefault(payment, [0.0, 0.0])
+                row[0] += partial.credit_amount_currency
+                # in company currency at the payment's own rate (what it really cost), not the bill's
+                rate = abs(payment.amount_company_currency_signed) / payment.amount if payment.amount else 0.0
+                row[1] += partial.credit_amount_currency * rate
+        return applied
+
     def _compute_payments(self):
         for packing in self:
-            payments = packing.sudo().bill_ids.filtered(lambda b: b.state != 'cancel').reconciled_payment_ids.filtered(
-                lambda p: p.state in ('in_process', 'paid'))
+            applied = packing._mt_applied_payments()
+            payments = self.env['account.payment'].sudo().union(*applied) if applied else self.env['account.payment']
             packing.payment_ids = payments
             lc = payments.filtered(lambda p: p.mt_payment_kind == 'lc')
             tt = payments - lc  # anything not marked LC was paid directly
-            company_amount = lambda recs: sum(abs(p.amount_company_currency_signed) for p in recs)  # noqa: E731
-            packing.lc_paid_fc = sum(lc.mapped('amount'))
-            packing.tt_paid_fc = sum(tt.mapped('amount'))
+            fc = lambda recs: sum(applied[p][0] for p in recs)  # noqa: E731
+            company_amount = lambda recs: sum(applied[p][1] for p in recs)  # noqa: E731
+            packing.lc_paid_fc = fc(lc)
+            packing.tt_paid_fc = fc(tt)
+            packing.tt_paid_company = company_amount(tt)
             packing.tt_balance_fc = packing.invoice_amount - packing.lc_paid_fc
             packing.due_fc = packing.invoice_amount - packing.lc_paid_fc - packing.tt_paid_fc
             packing.paid_amount = company_amount(payments)

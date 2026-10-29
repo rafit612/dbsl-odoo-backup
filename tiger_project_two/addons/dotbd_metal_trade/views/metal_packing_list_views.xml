@@ -85,6 +85,7 @@
                         <group>
                             <field name="date"/>
                             <field name="bl_number"/>
+                            <field name="pi_numbers" invisible="not pi_numbers"/>
                             <field name="quality"/>
                             <field name="progress_text" string="Received"/>
                             <field name="company_id" groups="base.group_multi_company"/>

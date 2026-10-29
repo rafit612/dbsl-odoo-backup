@@ -91,7 +91,6 @@ class MetalLc(models.Model):
         the lists are in several currencies."""
         for lc in self:
             packings = lc._mt_tt_packings()
-            payments = packings.payment_ids.sudo().filtered(lambda p: p.mt_payment_kind != 'lc')
             currency = packings.currency_id if len(packings.currency_id) == 1 else lc.currency_id
             today = fields.Date.context_today(lc)
 
@@ -103,8 +102,9 @@ class MetalLc(models.Model):
             lc.mt_tt_currency_id = currency
             lc.mt_tt_balance = sum(convert(p.tt_balance_fc, p.currency_id, p.invoice_date or p.date) for p in packings)
             lc.mt_tt_due = sum(convert(p.due_fc, p.currency_id, p.invoice_date or p.date) for p in packings)
-            lc.mt_tt_paid = sum(convert(p.amount, p.currency_id, p.date) for p in payments)
-            lc.mt_tt_paid_company = sum(abs(p.amount_company_currency_signed) for p in payments)
+            # only what was used on these bills: a TT advance can pay the lists of other LCs too
+            lc.mt_tt_paid = sum(convert(p.tt_paid_fc, p.currency_id, p.invoice_date or p.date) for p in packings)
+            lc.mt_tt_paid_company = sum(packings.mapped('tt_paid_company'))
             lc.mt_tt_rate = lc.mt_tt_paid_company / lc.mt_tt_paid if lc.mt_tt_paid else 0.0
 
     @api.depends('currency_id', 'company_id', 'open_date')
