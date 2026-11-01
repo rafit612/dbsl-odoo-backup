@@ -1357,6 +1357,34 @@ the bill's chatter says how much. An advance paid after the bill pays it at once
 one. Then pay the rest by the LC (**Register LC Payment**) and any TT balance, as in Part 25; what was paid goes into the
 cost of that shipment's coils by itself.
 
+## Part 40 — Short codes of products with variants
+
+A product with variants (Thickness 06, 07, 08…; Grade 201, 304; Surface 4F) has one **Short Code** on its main page, e.g.
+`BM`. Each variant's code is built from it and its values, in the order of the attribute lines:
+
+| Variant | Code |
+|---|---|
+| Thickness 06, Grade 201, Surface 4F | `BM06-201-4F` |
+| Thickness 07, Grade 304, Surface 4F | `BM07-304-4F` |
+
+**Set it up.** On the product → **General Information**: type the **Short Code**, or press **Auto Generate Short Codes**:
+with no code yet it takes the initials of the name (*Both Mirror*: `BM`), then fills all the variants. New variants get their code
+by themselves. Changing the Short Code renames the codes built from it. A code typed by hand on a variant stays; clear it to
+have it built. Drag the attribute lines to change the order of the code. No two products can have the same code.
+
+**Search by it, with or without the dashes,** in small or capital letters.
+
+| Typed | Quotation form, Quick Quotation | Purchase order line |
+|---|---|---|
+| `bm06` | the wizard / variant picker opens, on thickness 06: choose the rest | lists the variants of 06 |
+| `bm06201` or `bm06-201` | when more than one variant fits: the same, on 06 and 201; when only one fits, it is chosen | lists what fits |
+| `bm062014f` or `bm06-201-4f` | that variant, no question asked | that variant |
+
+**Purchase Code.** The code the purchase team and the supplier know a variant by, e.g. `6K with 2B`, `7K with 2B`. Type it on
+each variant: the product's **Variants** button lists them, with a **Purchase Code** column to fill in (a product without
+variants has it on its main page). On a purchase order line, type it in the product box: `6k`, `6k 2b` or the whole of it finds the
+variant, and the line shows it in a **Purchase Code** column. It is found on quotations too.
+
 ## Appendix A — Test checklist
 
 | Requirement | Test in | Pass when |

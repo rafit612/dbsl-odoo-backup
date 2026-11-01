@@ -138,6 +138,11 @@
                 <button name="action_mt_generate_short_code" type="object" string="Generate Short Code"
                         class="btn-link" icon="oi-arrow-right" colspan="2"
                         invisible="default_code or product_variant_count &gt; 1"/>
+                <!-- a product with variants: Odoo hides its Internal Reference; the code of the whole product -->
+                <field name="mt_short_code" invisible="product_variant_count &lt;= 1" placeholder="e.g. BM"/>
+                <field name="mt_purchase_code" invisible="product_variant_count &gt; 1" placeholder="e.g. 6K with 2B"/>
+                <button name="action_mt_auto_short_code" type="object" string="Auto Generate Short Codes"
+                        class="btn-link" icon="oi-arrow-right" colspan="2" invisible="product_variant_count &lt;= 1"/>
             </field>
         </field>
     </record>
@@ -150,6 +155,39 @@
             <field name="default_code" position="after">
                 <button name="action_mt_generate_short_code" type="object" string="Generate Short Code"
                         class="btn-link" icon="oi-arrow-right" colspan="2" invisible="default_code"/>
+                <field name="mt_purchase_code" placeholder="e.g. 6K with 2B"/>
+            </field>
+        </field>
+    </record>
+
+    <!-- the purchase code of each variant, typed straight in the variant lists and the variant window -->
+    <record id="product_product_tree_view_metal_code" model="ir.ui.view">
+        <field name="name">product.product.list.metal.purchase.code</field>
+        <field name="model">product.product</field>
+        <field name="inherit_id" ref="product.product_product_tree_view"/>
+        <field name="arch" type="xml">
+            <field name="default_code" position="after">
+                <field name="mt_purchase_code" optional="show"/>
+            </field>
+        </field>
+    </record>
+    <record id="product_product_view_tree_tag_metal_code" model="ir.ui.view">
+        <field name="name">product.product.view.list.tag.metal.purchase.code</field>
+        <field name="model">product.product</field>
+        <field name="inherit_id" ref="product.product_product_view_tree_tag"/>
+        <field name="arch" type="xml">
+            <field name="default_code" position="after">
+                <field name="mt_purchase_code" optional="show"/>
+            </field>
+        </field>
+    </record>
+    <record id="product_variant_easy_edit_view_metal_code" model="ir.ui.view">
+        <field name="name">product.product.easy.edit.metal.purchase.code</field>
+        <field name="model">product.product</field>
+        <field name="inherit_id" ref="product.product_variant_easy_edit_view"/>
+        <field name="arch" type="xml">
+            <field name="default_code" position="after">
+                <field name="mt_purchase_code" placeholder="e.g. 6K with 2B"/>
             </field>
         </field>
     </record>

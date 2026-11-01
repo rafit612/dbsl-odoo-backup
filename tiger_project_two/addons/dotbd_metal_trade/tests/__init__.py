@@ -34,3 +34,4 @@ from . import test_quick_delivery
 from . import test_lot_generator
 from . import test_payment_methods
 from . import test_customer_price
+from . import test_short_code

@@ -22,7 +22,7 @@ MRP_GUIDE = ROOT / 'addons' / 'dotbd_metal_trade_mrp' / 'HOW_TO_USE.md'
 
 # the previous edition of the PDF, and what was added after it
 PREVIOUS_EDITION = '6 October 2026 (module 19.0.1.21.0)'
-NEW_PARTS = set(range(27, 40))
+NEW_PARTS = set(range(27, 41))
 NEW_STEPS = set()
 WHATS_NEW = [
     ('Quick Quotation', 'One keyboard screen for the salesman: customer, item, store, coils / pieces, kg and rate; works on a phone.', 'Part 27'),
@@ -38,6 +38,7 @@ WHATS_NEW = [
     ('Daily Delivery Report', 'Per warehouse: date, invoice no., product, customer, total kg, and the bill status.', 'Part 37'),
     ('Bill To Create', 'Goods that left the store with no bill yet, with the kg and amount to bill.', 'Part 38'),
     ('PI, TT advance, several LCs', "The supplier's PI on the mother purchase order, TT advance against it, used on the bills.", 'Part 39'),
+    ('Short codes of variants', 'BM06-201-4F made by itself; type bm06201 on quotations and purchase orders.', 'Part 40'),
     ('Cutting on Manufacturing / Shop Floor', 'Optional add-ons: cut coils with Odoo Manufacturing and on the Shop Floor tablet.', 'Section 2'),
 ]
 

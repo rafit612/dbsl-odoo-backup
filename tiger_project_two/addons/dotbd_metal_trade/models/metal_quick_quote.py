@@ -9,6 +9,7 @@ from odoo.exceptions import UserError
 
 from .metal_access import require_feature
 from .metal_customer_price import can_see_cost
+from .metal_short_code import code_key
 from .product import _fmt, counts_text
 
 
@@ -103,9 +104,16 @@ class MetalQuickQuote(models.AbstractModel):
         self._check()
         domain = [('is_storable', '=', True), ('sale_ok', '=', True),
                   ('company_id', 'in', [False, self.env.company.id])]
-        for word in str(term or '').split()[:6]:
-            domain += ['|', '|', ('name', 'ilike', word), ('default_code', 'ilike', word),
-                       ('product_template_attribute_value_ids.name', '=ilike', word)]
+        # a short code, with or without dashes: BM06, bm06-201, bm062014f; else the words of the name
+        key = code_key(str(term or ''))
+        by_code = [('mt_code_key', '=like', key + '%')] if key else []
+        if by_code and self.env['product.product'].search_count(domain + by_code, limit=1):
+            domain = domain + by_code
+        else:
+            for word in str(term or '').split()[:6]:
+                domain += ['|', '|', '|', ('name', 'ilike', word), ('default_code', 'ilike', word),
+                           ('mt_purchase_code', 'ilike', word),
+                           ('product_template_attribute_value_ids.name', '=ilike', word)]
         limit = min(int(limit or 40), 100)
         if in_stock_only:
             in_stock = self.env['stock.quant'].sudo()._read_group([
@@ -133,7 +141,8 @@ class MetalQuickQuote(models.AbstractModel):
             total = sum(free.get(p.id, 0.0) for p in variants)
             best = max(variants, key=lambda p: free.get(p.id, 0.0))
             rows.append({
-                'id': best.id, 'key': 't%d' % template.id, 'template_id': template.id, 'code': template.default_code or '',
+                'id': best.id, 'key': 't%d' % template.id, 'template_id': template.id,
+                'code': template.mt_short_code or template.default_code or '',
                 'name': template.name, 'uom': template.uom_id.name, 'free': total, 'free_text': _fmt(total),
                 'price': best.lst_price, 'variant_count': len(variants), 'variant_ids': variants.ids,
             })

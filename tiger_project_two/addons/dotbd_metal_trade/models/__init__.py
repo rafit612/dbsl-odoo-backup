@@ -39,3 +39,4 @@ from . import metal_delivery_charge
 from . import metal_payment_method
 from . import metal_customer_price
 from . import metal_purchase_advance
+from . import metal_short_code
