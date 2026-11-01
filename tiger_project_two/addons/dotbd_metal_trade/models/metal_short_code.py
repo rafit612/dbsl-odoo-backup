@@ -50,7 +50,12 @@ class ProductTemplate(models.Model):
         for vals in vals_list:
             if vals.get('mt_short_code'):
                 vals['mt_short_code'] = self._mt_clean_code(vals['mt_short_code'])
-        return super().create(vals_list)
+        templates = super().create(vals_list)
+        # the variant did not exist yet when the field's inverse ran
+        for template, vals in zip(templates, vals_list):
+            if vals.get('mt_purchase_code') and len(template.product_variant_ids) == 1:
+                template.product_variant_ids.mt_purchase_code = vals['mt_purchase_code']
+        return templates
 
     def write(self, vals):
         old = {}
