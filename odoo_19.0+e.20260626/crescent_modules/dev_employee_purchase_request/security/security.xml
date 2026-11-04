@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com  or Skype : devintelle
+ -->
+<odoo>
+<!--rights-->
+    <record id="can_create_purchase_request" model="res.groups">
+        <field name="name">Allow to create Purchase Request</field>
+    </record>
+
+<!--Rules-->
+    <!--Employee-->
+    <record id="rule_employee_purchase_request" model="ir.rule">
+        <field name="name">Purchase Request : Own Records</field>
+        <field ref="dev_employee_purchase_request.model_purchase_request" name="model_id"/>
+        <field name="domain_force">[('employee_id.user_id','=',user.id)]</field>
+        <field name="groups" eval="[(4, ref('base.group_user'))]"/>
+    </record>
+    <!--Department Manager-->
+    <record id="rule_department_manager_purchase_request" model="ir.rule">
+        <field name="name">Purchase Request : Manager's Own and Related Employee's Records</field>
+        <field ref="dev_employee_purchase_request.model_purchase_request" name="model_id"/>
+        <field name="domain_force">[('manager_id.user_id','=',user.id)]</field>
+        <field name="groups" eval="[(4, ref('base.group_user'))]"/>
+    </record>
+    <!--HR Manager-->
+    <record id="rule_hr_manager_purchase_request" model="ir.rule">
+        <field name="name">Purchase Request : See All Records</field>
+        <field ref="dev_employee_purchase_request.model_purchase_request" name="model_id"/>
+        <field name="domain_force">[(1,'=',1)]</field>
+        <field name="groups" eval="[(4, ref('hr.group_hr_manager'))]"/>
+    </record>
+</odoo>

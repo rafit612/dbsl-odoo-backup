@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+	<template id="dev_environmental_testing_report_body">
+		<t t-call="web.external_layout">
+			<div class="page">
+				<h2 style="text-align:center;">
+					Environmental Testing Report
+				</h2>
+				<br />
+				<table width="100%" style="font-size: 14px;margin-top: 20px;">
+					<tr style="line-height: 20px;">
+						<td width="15%">
+							<b>
+								Number
+							</b>
+						</td>
+						<td width="5%">
+							:
+						</td>
+						<td width="30%">
+							<span t-field="doc.name" />
+						</td>
+						<td width="15%">
+							<b>
+								Status
+							</b>
+						</td>
+						<td width="5%">
+							:
+						</td>
+						<td width="30%">
+							<t t-if="doc.status == 'valid'">
+								Valid
+							</t>
+							<t t-elif="doc.status == 'due'">
+								Due
+							</t>
+							<t t-elif="doc.status == 'done'">
+								Done
+							</t>
+							<t t-else="">
+								-
+							</t>
+						</td>
+					</tr>
+				</table>
+				<table width="100%" style="margin-top: 20px;">
+					<tr style="line-height: 20px;">
+						<td width="15%">
+							<b>
+								Test Date
+							</b>
+						</td>
+						<td width="5%">
+							:
+						</td>
+						<td width="30%">
+							<span t-field="doc.test_date" />
+						</td>
+						<td width="15%">
+							<b>
+								Expiry Date
+							</b>
+						</td>
+						<td width="5%">
+							:
+						</td>
+						<td width="30%">
+							<span t-esc="doc.expiry_date" />
+						</td>
+					</tr>
+					<tr style="line-height: 20px;">
+						<td width="15%">
+							<b>
+								Test Conducted By
+							</b>
+						</td>
+						<td width="5%">
+							:
+						</td>
+						<td width="30%">
+							<span t-esc="doc.test_conducted_by" />
+						</td>
+						<td width="15%">
+							<b>
+								Location
+							</b>
+						</td>
+						<td width="5%">
+							:
+						</td>
+						<td width="30%">
+							<span t-esc="doc.location_id.name" />
+						</td>
+					</tr>
+					<tr style="line-height: 20px;">
+						<td width="15%">
+							<b>
+								Type Of Test
+							</b>
+						</td>
+						<td width="5%">
+							:
+						</td>
+						<td width="30%">
+							<t t-if="doc.test_type =='lux'">
+								<span>
+									Lux Test
+								</span>
+							</t>
+							<t t-if="doc.test_type =='drinking_water'">
+								<span>
+									Drinking Water Test
+								</span>
+							</t>
+							<t t-if="doc.test_type =='waste_water'">
+								<span>
+									Waste Water
+								</span>
+							</t>
+							<t t-if="doc.test_type =='other'">
+								<span>
+									Other
+								</span>
+							</t>
+						</td>
+					</tr>
+					
+				</table>
+				<br/>
+				 <h4>Results</h4>
+                <p t-esc="doc.test_result or 'N/A'"/>
+			</div>
+		</t>
+	</template>
+	<template id="dev_environmental_testing_report">
+		<t t-call="web.html_container">
+			<t t-foreach="docs" t-as="doc">
+				<t t-call="dev_vehicle_incident.dev_environmental_testing_report_body" />
+			</t>
+		</t>
+	</template>
+</odoo>

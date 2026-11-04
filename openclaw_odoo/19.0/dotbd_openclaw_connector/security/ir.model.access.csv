@@ -1,0 +1,10 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_openclaw_connection_user,openclaw.connection user,model_openclaw_connection,group_openclaw_user,1,0,0,0
+access_openclaw_connection_manager,openclaw.connection manager,model_openclaw_connection,group_openclaw_manager,1,1,1,1
+access_openclaw_model_rule_user,openclaw.model.rule user,model_openclaw_model_rule,group_openclaw_user,1,0,0,0
+access_openclaw_model_rule_manager,openclaw.model.rule manager,model_openclaw_model_rule,group_openclaw_manager,1,1,1,1
+access_openclaw_approval_user,openclaw.approval user,model_openclaw_approval,group_openclaw_user,1,0,0,0
+access_openclaw_approval_manager,openclaw.approval manager,model_openclaw_approval,group_openclaw_manager,1,1,0,0
+access_openclaw_audit_manager,openclaw.audit manager,model_openclaw_audit,group_openclaw_manager,1,0,0,0
+access_openclaw_token_wizard_manager,openclaw.token.wizard manager,model_openclaw_token_wizard,group_openclaw_manager,1,1,1,1
+access_openclaw_guide_user,openclaw.guide user,model_openclaw_guide,group_openclaw_user,1,1,1,1

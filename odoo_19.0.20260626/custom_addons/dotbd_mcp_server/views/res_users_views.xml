@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_users_form_simple_modif_mcp" model="ir.ui.view">
+        <field name="name">res.users.preferences.dotbd.mcp</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="base.view_users_form_simple_modif"/>
+        <field name="arch" type="xml">
+            <xpath expr="//button[@name='api_key_wizard']" position="after">
+                <button name="action_mcp_generate_key" string="New MCP Key" type="object" class="btn btn-secondary ms-2"
+                        groups="dotbd_mcp_server.group_mcp_user"/>
+            </xpath>
+            <xpath expr="//field[@name='api_key_ids']" position="before">
+                <field name="mcp_token_ids" nolabel="1" readonly="1" invisible="not mcp_token_ids" groups="dotbd_mcp_server.group_mcp_user">
+                    <list create="0" edit="0" delete="0">
+                        <field name="client_name"/>
+                        <field name="scope"/>
+                        <field name="last_used_at"/>
+                        <button name="action_revoke" type="object" string="Revoke" icon="oi-close"/>
+                    </list>
+                </field>
+            </xpath>
+        </field>
+    </record>
+    <record id="view_users_form_mcp_access" model="ir.ui.view">
+        <field name="name">res.users.form.dotbd.mcp.access</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="base.view_users_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='access_rights']" position="after">
+                <page name="mcp_ai_access" string="AI Access" groups="dotbd_mcp_server.group_mcp_admin">
+                    <div class="alert alert-info" role="status">
+                        These settings can only lower what this person may do through AI. They never add to their Odoo access rights.
+                    </div>
+                    <group>
+                        <group string="This person">
+                            <field name="mcp_access_mode" widget="radio"/>
+                            <field name="mcp_allow_api_keys" invisible="mcp_access_mode == 'blocked'"/>
+                        </group>
+                        <group string="Always blocked" invisible="mcp_access_mode == 'blocked'">
+                            <field name="mcp_blocked_model_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                            <field name="mcp_blocked_client_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                            <field name="mcp_allowed_client_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                        </group>
+                    </group>
+                    <div invisible="mcp_access_mode != 'restricted'">
+                        <group>
+                            <field name="mcp_default_level"/>
+                        </group>
+                        <div class="mb-2" invisible="not id">
+                            <button name="action_mcp_refresh_modules" type="object" string="Refresh Modules" class="btn btn-secondary me-2"/>
+                            <button name="action_mcp_set_all_levels" type="object" string="All: No Access" class="btn btn-secondary me-2" context="{'mcp_level': 'none'}"/>
+                            <button name="action_mcp_set_all_levels" type="object" string="All: Read" class="btn btn-secondary me-2" context="{'mcp_level': 'read'}"/>
+                            <button name="action_mcp_set_all_levels" type="object" string="All: Read, Create, Update" class="btn btn-secondary" context="{'mcp_level': 'write'}"/>
+                        </div>
+                        <p class="text-muted small">Save after choosing Restricted to fill this table. New modules appear within the hour, or with Refresh Modules, and until then follow "Other and Future Modules".</p>
+                        <field name="mcp_module_line_ids" nolabel="1">
+                            <list editable="bottom" create="0" delete="0" limit="300">
+                                <field name="module_label" readonly="1"/>
+                                <field name="module_name" readonly="1" optional="hide"/>
+                                <field name="level"/>
+                                <field name="model_names" readonly="1"/>
+                            </list>
+                        </field>
+                    </div>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

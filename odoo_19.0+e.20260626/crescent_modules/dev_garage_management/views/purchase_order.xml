@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com  or Skype : devintelle
+ -->
+<odoo>
+    
+    <record id="purchase_order_inherit_yard_form" model="ir.ui.view">
+         <field name="name">purchase.order.inherit.yard.form</field>
+         <field name="model">purchase.order</field>
+         <field name="inherit_id" ref="purchase.purchase_order_form"/>
+         <field name="arch" type="xml">
+            <xpath expr="//field[@name='picking_type_id']" position="after">
+            	<field name="repair_request_id" string="Job Card" options="{'no_create': True}" readonly="state not in ('draft', 'sent')"/>
+                <field name="job_analytic_account_id" invisible="not repair_request_id"/>
+                <field name="vehicle_id" readonly="1" invisible="1"/>
+                <field name="license_plate" readonly="1" />
+            </xpath>
+
+         </field>
+    </record>
+    
+     <record id="purchase_order_inherit_yard_tree" model="ir.ui.view">
+         <field name="name">purchase.order.inherit.yard.tree</field>
+         <field name="model">purchase.order</field>
+         <field name="inherit_id" ref="purchase.purchase_order_kpis_tree"/>
+         <field name="arch" type="xml">
+            <xpath expr="//field[@name='company_id']" position="after">
+            	<field name="repair_request_id" />
+                <field name="vehicle_id" column_invisible="1"/>
+                <field name="license_plate" />
+            </xpath>
+
+         </field>
+    </record>
+
+
+</odoo>

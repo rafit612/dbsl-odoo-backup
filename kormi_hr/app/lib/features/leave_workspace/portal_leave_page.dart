@@ -1,5 +1,5 @@
 import 'package:kormi_hr/core/offline/offline_queue.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../leave_balance/leave_balance_strip.dart';
 import 'package:intl/intl.dart';

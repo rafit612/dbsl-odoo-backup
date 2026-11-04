@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com or Skype : devintelle
+ -->
+<odoo>
+    <!-- Wizard Form View -->
+    <record id="view_fleet_trip_vehicle_wizard_form" model="ir.ui.view">
+        <field name="name">fleet.trip.vehicle.wizard.form</field>
+        <field name="model">fleet.trip.vehicle.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Change Vehicle">
+                <group>
+                    <field name="vehicle_id"/>
+                </group>
+                <footer>
+                    <button name="action_confirm"
+                            string="Confirm"
+                            type="object"
+                            class="btn-primary"/>
+                    <button string="Cancel"
+                            special="cancel"
+                            class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="action_trip_vehicle_wizard_wizard" model="ir.actions.act_window">
+        <field name="name">Fleet Vehicle</field>
+        <field name="res_model">fleet.trip.vehicle.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

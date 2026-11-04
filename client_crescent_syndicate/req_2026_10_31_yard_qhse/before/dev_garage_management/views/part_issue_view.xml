@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com  or Skype : devintelle
+ -->
+<odoo>
+    
+    <record id="view_dev_part_issue_form" model="ir.ui.view">
+        <field name="name">view.dev.part.issue.form</field>
+        <field name="model">part.issue</field>
+        <field name="arch" type="xml">
+            <form string="Part Issue">
+                <header>
+                    <button name="action_done" type="object" string="Done" class="oe_highlight" invisible = "state != 'draft'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,done"/>
+                </header>
+                <sheet>
+                     <div class="oe_button_box" name="button_box">
+                     <button name="action_internal_transfer_view"
+                      type="object" class="oe_stat_button" icon="fa-pencil-square-o"> 
+		                    View Moves
+		                </button>
+                        <button name="action_view_journal_entries"
+                                type="object" class="oe_stat_button" icon="fa-list"
+                                invisible="1">
+                                <!-- invisible="journal_entry_count == 0" -->
+                            <field string="Journals" name="journal_entry_count" widget="statinfo"/>
+                        </button>
+                        <button name="action_view_invoices"
+                                type="object" class="oe_stat_button" icon="fa-pencil-square-o"
+                                invisible="invoice_count == 0">
+                            <field string="Invoices" name="invoice_count" widget="statinfo"/>
+                        </button>
+                     
+                      <!-- -   <button name="action_view_lead" type="object" class="oe_stat_button" icon="fa-link"
+                                invisible="lead_counter == 0">
+                            <field string="Lead" name="lead_counter" widget="statinfo"/>
+                        </button> -->
+<!--                        <button name="action_view_sale_order" type="object" class="oe_stat_button" icon="fa-usd" -->
+<!--                                invisible="sale_count == 0">-->
+<!--                            <field string="Sales" name="sale_count" widget="statinfo"/>-->
+<!--                        </button>-->
+<!--                        <button name="view_machine_diagnosys" type="object" class="oe_stat_button"-->
+<!--                                icon="fa-list" invisible="diagnosys_id == False">-->
+<!--                            <div class="o_stat_info">-->
+<!--                                <span class="o_stat_text"><b>Vehicle <br/>Diagnosis</b></span>-->
+<!--                            </div>-->
+<!--                        </button>-->
+<!--                        <button name="view_machine_workorder" type="object" class="oe_stat_button"-->
+<!--                                icon="fa-building-o" invisible="workorder_id == False">-->
+<!--                            <div class="o_stat_info">-->
+<!--                                <span class="o_stat_text"><b>Work Order</b></span>-->
+<!--                            </div>-->
+<!--                        </button>-->
+<!--                        <button name="action_get_attachment_view" class="oe_stat_button" icon="fa-file-text-o" type="object">-->
+<!--                            <field name="doc_count" widget="statinfo" string="Images" options="{'reload_on_button': true}"/>-->
+<!--                        </button>-->
+                     </div>
+                     <div class="oe_title">
+                        <h2 class="o_row">
+                            <field name="name" readonly="1"/>
+                        </h2>
+                     </div>
+                    <group>
+                        <group>
+                            <field name="mode_type" required="1" readonly="state != 'draft'"/>
+                            <field name="item_type" required="1" readonly="state != 'draft'"/>
+                            <field name="workshop" readonly="state != 'draft'"/>
+                        </group>
+                        <group>
+                            <field name="date" required="1" readonly="state != 'draft'"/>
+                            <field name="active_vehicle_ids" widget="many2many_tags" invisible="1"/>
+                            <field name="vehicle_id" required="1" readonly="state != 'draft'" options="{'no_create': True, 'no_open': True}" invisible="1"/>
+                            <field name="new_vehicle_id" required="1" readonly="state != 'draft'" options="{'no_create': True, 'no_open': True}"/>
+                            <field name="domain_vehicle_ids" widget="many2many_tags" invisible="1"/>
+                            <field name="job_card_id" domain="[('state', 'not in', ('done', 'cancel'))]" required="1" readonly="state != 'draft'"/>
+                            <field name="slip" readonly="state != 'draft'" />
+                        </group>
+                        <group>
+                            
+                        </group>
+                    </group>
+                 <notebook>
+                        <page string='Issue' name="issue">
+                            <field name="part_issue_ids" editable="bottom" readonly="state != 'draft'" >
+                                <list editable="bottom">
+                                    <field name="product_id" />
+                                    <field name="part_code" />
+                                    
+                                    <field name="mark" />
+                                    <field name="description" />
+                                     <field name="unit_id" />
+                                    <field name="quantity" />
+                                    <field name="unit_price" />
+                                    <field name="amount" />
+                                    <field name="remark" />
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+               <chatter/>
+            </form>
+        </field>
+    </record>
+    <!--tree-->
+    <record id="view_dev_part_issue_list" model="ir.ui.view">
+        <field name="name">view.dev.part.issue.list</field>
+        <field name="model">part.issue</field>
+        <field name="arch" type="xml">
+            <list string="Part Issue">
+                <field name="name" string='Number'/>
+                <field name="mode_type" string='Name'/>
+                <field name="item_type"/>
+                <field name="workshop"/>
+                <field name="date"/>
+                <field name="job_card_id"/>
+                <field name="vehicle_id"/>
+                 <field name="state"/>
+            </list>
+        </field>
+    </record> 
+  
+    
+    
+    
+    
+    <record id="view_dev_part_issue_search" model="ir.ui.view">
+            <field name="name">view.dev.part.issue.search</field>
+            <field name="model">part.issue</field>
+            <field name="priority" eval="15"/>
+            <field name="arch" type="xml">
+                <search string="Part Issue">
+                    <field name="name" string='Number'/>
+				    <field name="mode_type" string='Name'/>
+				    <field name="item_type"/>
+				    <field name="workshop"/>
+				    <field name="date"/>
+				    <field name="job_card_id"/>
+				    <field name="vehicle_id"/>
+				     <field name="state"/>
+               </search>
+            </field>
+        </record>
+
+    <!-- Part Issue Line Tree View (for Dashboard drill-down) -->
+    <record id="view_dev_part_issue_line_list" model="ir.ui.view">
+        <field name="name">view.dev.part.issue.line.list</field>
+        <field name="model">part.issue.line</field>
+        <field name="arch" type="xml">
+            <list string="Part Issue Lines" create="false" edit="false" delete="false">
+                <field name="part_issue_id" />
+                <field name="product_id" />
+                <field name="part_code" optional="show" />
+                <field name="description" optional="show" />
+                <field name="quantity" sum="Total Qty" />
+                <field name="unit_price" optional="show" />
+                <field name="amount" sum="Total Amount" />
+            </list>
+        </field>
+    </record>
+        
+
+    <record id="view_dev_part_issue_action" model="ir.actions.act_window">
+        <field name="name">Part Issue</field>
+        <field name="type">ir.actions.act_window</field>
+        <field name="res_model">part.issue</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+              
+    <menuitem name="Part Issue"
+              id="menu_part_issue"
+              parent="purchase.menu_purchase_root"
+              action="view_dev_part_issue_action"
+              sequence="6"/>
+
+</odoo>

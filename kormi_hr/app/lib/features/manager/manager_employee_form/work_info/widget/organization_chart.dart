@@ -1,7 +1,7 @@
 import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:kormi_hr/shared/widgets/i18n/translate_text.dart';
 import 'package:kormi_hr/core/const/app_colors.dart';

@@ -1,0 +1,246 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com  or Skype : devintelle
+ -->
+<odoo>
+    <!-- <template id="main_invoice_template" inherit_id="account.report_invoice_document">
+
+        <xpath expr="//t[@t-call='web.external_layout']" position="replace">
+            <t t-call="web.external_layout"> -->
+
+        <template id="main_invoice_template"
+          inherit_id="account.report_invoice_document">
+
+            <xpath expr="//t[@t-call='web.external_layout']" position="replace">
+                <t t-call="web.external_layout">
+
+                <!-- GLOBAL FONT FIX (Clean & Modern look) -->
+                <style>
+                    .page {
+                        font-family: 'Helvetica', 'Arial', sans-serif !important;
+                        font-size: 15px !important;
+                        color: #333 !important;
+                        line-height: 1.4 !important;
+                    }
+                    .page table, .page th, .page td, .page div, .page span, .page p {
+                        font-family: inherit !important;
+                    }
+                    .page th {
+                        text-transform: uppercase;
+                        font-weight: bold;
+                        font-size: 13px;
+                        color: #666;
+                    }
+                </style>
+
+                <div class="page" style="font-size: 12px;">
+
+                    <!-- HEADER SECTION -->
+                    <div class="row" id="informations">
+                        <div class="col-7">
+                            <div style="font-size: 20px; font-weight: bold; margin-bottom: 5px;">
+                                Bill to: <span t-field="o.partner_id.name"/>
+                            </div>
+
+                            <div t-field="o.partner_id"
+                                 t-options='{"widget": "contact", "fields": ["address"], "no_marker": True}'
+                                 style="margin-bottom: 5px;"/>
+
+                            <div style="font-weight: bold; font-size: 14px;">
+                                NTN <span t-field="o.partner_id.vat"/>
+                            </div>
+                            <div style="font-weight: bold; font-size: 14px;">
+                                STN <span t-esc="o.partner_id.ref"/>
+                            </div>
+                        </div>
+
+                        <div class="col-5" style="font-size: 15px;">
+                            <table style="width: 100%; ">
+                                <!-- <tr>
+                                    <td style="font-weight: bold;"><b>Supplier NTN</b></td>
+                                    
+                                    <td><span t-field="o.company_id.vat"/></td>
+                                </tr>
+                                <tr>
+                                    <td style="font-weight: bold;"><b>Supplier STRN</b></td>
+                                    
+                                    <td><span t-field="o.supplier_strn"/></td>
+                                </tr> -->
+                                <t t-foreach="o.report_details_ids" t-as="detail">
+                                    <tr>
+                                        <td style="font-weight: bold;"><b><span t-field="detail.name"/></b></td>
+                                        
+                                        <td><span t-field="detail.value"/></td>
+                                    </tr>
+                                </t>
+                                <tr>
+                                    <td style="font-weight: bold;"><b>Invoice Date</b></td>
+                                    
+                                    <td>
+                                        <span t-field="o.invoice_date"
+                                              t-options='{"format": "dd/MM/yyyy"}'/>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td style="font-weight: bold;"><b>Invoice No.</b></td>
+                                    
+                                    <td><span t-field="o.name"/></td>
+                                </tr>
+                                <tr>
+                                    <td style="font-weight: bold;"><b>Contract Ref.</b></td>
+                                    
+                                    <td><span t-field="o.contract_ref"/></td>
+                                </tr>
+                                <!-- <tr>
+                                    <td style="font-weight: bold;"><b>RO#</b></td>
+                                    
+                                    <td><span t-esc="', '.join(sorted(list(set(l.ro_no for l in o.invoice_line_ids if l.ro_no))))"/></td>
+                                </tr> -->
+                                <tr>
+                                    <td style="font-weight: bold;"><b>Period Month</b></td>
+                                    <td><span t-field="o.from_date"/>&#160;to&#160;<span t-field="o.to_date"/></td>
+                                </tr>
+                                <tr>
+                                    <td style="font-weight: bold;"><b>Currency</b></td>
+                                    <td><span t-field="o.currency_id.name"/></td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+
+                    <br/>
+                    <!-- CUSTOM REPORT DETAILS -->
+                    <!-- <div class="row" t-if="o.report_details_ids" style="font-size: 15px;">
+                        <div class="col-12">
+                            <table style="width: 100%;">
+                                <t t-foreach="o.report_details_ids" t-as="detail">
+                                    <tr>
+                                        <td style="font-weight: bold; width: 40%;"><span t-field="detail.name"/></td>
+                                        <td><span t-field="detail.value"/></td>
+                                    </tr>
+                                </t>
+                            </table>
+                        </div>
+                    </div> -->
+
+                    <br/>
+
+                    <!-- INVOICE LINES -->
+                    <table class="table table-bordered" name="invoice_line_table"
+                           style="margin-top: 20px;">
+                        <thead style="font-size: 10px;">
+                            <tr style="background-color: #f2f2f2;">
+                                <th class="text-start" style="width: 5%; padding-left: 10px;">S#</th>
+                                <th class="text-start" style="width: 10%;">RO Line#</th>
+                                <th class="text-start" style="width: 10%;">RO No.#</th>
+                                <th class="text-start" style="width: 30%;">Description</th>
+                                <th class="text-start" style="width: 10%;">Unit</th>
+                                <th class="text-end" style="width: 10%;">Quantity</th>
+                                <th class="text-end" style="width: 15%;">Unit Price</th>
+                                <th class="text-end" style="width: 15%; padding-right: 10px;">Amount</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            <t t-foreach="o.invoice_line_ids" t-as="line">
+                                <tr>
+                                    <t t-if="line.display_type not in ('line_section', 'line_note')">
+                                        <td style="padding-left: 10px;"><span t-esc="line_index + 1"/></td>
+                                        <td><span t-field="line.ro_line_no"/></td>
+                                        <td><span t-field="line.ro_no"/></td>
+                                        <td><span t-field="line.name"/></td>
+                                        <td><span t-field="line.product_uom_id"/></td>
+                                        <td class="text-end"><span t-field="line.quantity"/></td>
+                                        <td class="text-end"><span t-field="line.price_unit"/></td>
+                                        <td class="text-end" style="padding-right: 10px;"><span t-field="line.price_total"/></td>
+                                    </t>
+
+                                    <t t-if="line.display_type in ('line_section','line_note')">
+                                        <td colspan="8">
+                                            <strong><span t-field="line.name"/></strong>
+                                        </td>
+                                    </t>
+                                </tr>
+                            </t>
+                        </tbody>
+                    </table>
+
+                    <!-- TOTALS -->
+                    <div class="row">
+                        <div class="col-5"></div>
+                        <div class="col-7">
+                            <table class="table table-bordered"
+                                   style="font-family: inherit;">
+                                <tr style="line-height: 3px;">
+                                    <td style="font-weight: bold;margin-bottom:0px;">Sub Total:</td>
+                                    <td class="text-end" style="font-weight: bold;">
+                                        <span t-field="o.amount_untaxed"/>
+                                    </td>
+                                </tr>
+                                <tr style="line-height: 3px;">
+                                    <t t-set="tax_rate" t-value="o.invoice_line_ids.mapped('tax_ids')[:1].amount or 0"/>
+                                    <td style="font-weight: bold;margin-bottom:0px;">Tax (<t t-esc="int(tax_rate)"/>%):</td>
+                                    <td class="text-end" style="font-weight: bold;">
+                                        <span t-field="o.amount_tax"/>
+                                    </td>
+                                </tr>
+                                <tr style="line-height: 4px;">
+                                    <td style="font-weight: bold;margin-bottom:0px;">
+                                        Total Amount (Including Sales Tax):
+                                    </td>
+                                    <td class="text-end" style="font-weight: bold;">
+                                        <span t-field="o.amount_total"/>
+                                    </td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- AMOUNT IN WORDS -->
+                    <br/><br/>
+                    <div style="font-weight: bold; border-bottom: 1px solid black; display: inline-block; margin-top: 25px;">
+                        Amount in Words:
+                        <span t-esc="o.currency_id.amount_to_text(o.amount_total)"/> Only
+                    </div>
+
+                    <br/><br/><br/>
+
+                    <!-- FOOTER NOTES -->
+                    <!-- <div>
+                        <p><b>Encl:</b> Equipment Trips Document with supporting emails etc.</p>
+                        <p><b>Note:</b> Any ambiguity regarding invoice must be clear within 07 days of invoice date.</p>
+                    </div> -->
+
+                    <p t-if="o.invoice_payment_term_id" name="payment_term">
+                        <span t-field="o.invoice_payment_term_id.note"/>
+                    </p>
+                    <p t-if="o.narration" name="comment">
+                        <span t-field="o.narration"/>
+                    </p>
+                    <p t-if="o.fiscal_position_id.note" name="note">
+                        <span t-field="o.fiscal_position_id.note"/>
+                    </p>
+                    <div id="qrcode" t-if="o.display_qr_code and o.amount_residual > 0">
+                        <p t-if="qr_code_urls.get(o.id)">
+                            <strong class="text-center">Scan me with your banking app.</strong><br/><br/>
+                            <img class="border border-dark rounded" t-att-src="qr_code_urls[o.id]"/>
+                        </p>
+                    </div>
+
+                    <!-- Compatibility anchors for Odoo's preview and other modules -->
+                    <div id="qrcode" style="display: none;"/>
+                    <div id="payment_term" style="display: none;">
+                        <p name="payment_communication">
+                            <t t-if="o.partner_bank_id"/>
+                        </p>
+                    </div>
+
+                </div>
+            </t>
+        </xpath>
+
+    </template>
+</odoo>
+

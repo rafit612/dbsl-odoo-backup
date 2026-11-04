@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../shared/widgets/snackbars/custom_snackbar.dart';
 import 'connectivity_service.dart';
 import '../exceptions/app_exceptions.dart';

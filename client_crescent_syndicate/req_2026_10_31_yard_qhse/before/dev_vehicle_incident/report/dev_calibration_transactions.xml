@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+	<template id="dev_calibration_transactions_report_body">
+		<t t-call="web.external_layout">
+			<div class="page">
+				<h2 style="text-align:center;">
+					Calibration Transactions Report
+				</h2>
+				<br />
+				<table width="100%" style="font-size: 14px;margin-top: 20px;">
+					
+					<tr style="line-height: 20px;">
+						<td width="15%">
+							<b>
+								 Number
+							</b>
+						</td>
+						<td width="5%">
+							:
+						</td>
+						<td width="30%">
+							<span t-field="doc.name" />
+						</td>
+						<td width="15%">
+							<b>
+								Calibration Date
+							</b>
+						</td>
+						<td width="5%">
+							:
+						</td>
+						<td width="30%">
+							<span t-esc="doc.calibration_date" />
+						</td>
+					</tr>
+				</table>
+				<table width="100%" style="margin-top: 20px;">
+					<tr style="line-height: 20px;">
+						<td width="15%">
+							<b>
+							Calibration By
+							</b>
+						</td>
+						<td width="5%">
+							:
+						</td>
+						<td width="30%">
+							<span t-field="doc.calibration_by" />
+						</td>
+						<td width="15%">
+							<b>
+							Next Calibration Date
+							</b>
+						</td>
+						<td width="5%">
+							:
+						</td>
+						<td width="30%">
+							<span t-esc="doc.next_calibration_date" />
+						</td>
+					</tr>
+					
+					<tr style="line-height: 20px;">
+						<td width="15%">
+						<b>Vehicle</b>
+						</td>
+						<td width="5%">:</td>
+						<td width="30%">
+							<span t-esc="doc.vehicle_id.name" />
+					
+						</td>
+						<td width="15%">
+						<b>Equipment</b>
+						</td>
+						<td width="5%">:</td>
+						<td width="30%">
+							<span t-esc="doc.equipment_id.equipment_id.name" />
+
+						</td>
+					</tr>
+					<tr style="line-height: 20px;">
+						<td width="15%">
+							<b>
+								Remarks
+							</b>
+						</td>
+						<td width="5%">
+							:
+						</td>
+						<td width="30%">
+							<span t-field="doc.remarks" />
+						</td>
+					</tr>
+				</table>	
+				
+			</div>
+		</t>
+	</template>
+	<template id="dev_calibration_transactions_report">
+		<t t-call="web.html_container">
+			<t t-foreach="docs" t-as="doc">
+				<t t-call="dev_vehicle_incident.dev_calibration_transactions_report_body" />
+			</t>
+		</t>
+	</template>
+</odoo>

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com  or Skype : devintelle
+ -->
+<odoo>
+     <record id="paperformat_employee_training_pdf" model="report.paperformat">
+         <field name="name">Employee Training PDF</field>
+        <field name="default" eval="True"/>
+        <field name="format">A4</field>
+        <field name="orientation">Portrait</field>
+        <field name="margin_top">45</field>
+        <field name="margin_bottom">25</field>
+        <field name="margin_left">7</field>
+        <field name="margin_right">7</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">40</field>
+        <field name="dpi">90</field>
+    </record>
+    <record id="menu_employee_training_pdf_print" model="ir.actions.report">
+        <field name="name"> Training Details</field>
+        <field name="model">dev.employee.training</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dev_employee_training.employee_training_pdf_template</field>
+        <field name="report_file">dev_employee_training.employee_training_pdf_template</field>
+        <field name="binding_model_id" ref="dev_employee_training.model_dev_employee_training"/>
+        <field name="binding_type">report</field>
+        <field name="paperformat_id" ref="paperformat_employee_training_pdf"/>
+    </record>
+</odoo>

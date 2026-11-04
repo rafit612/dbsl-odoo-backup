@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com  or Skype : devintelle
+ -->
+<odoo>
+    <record id="view_immediate_cause_form" model="ir.ui.view">
+        <field name="name">immediate.cause.form</field>
+        <field name="model">immediate.cause</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group>
+                        <field name="immediate_cause_ids" widget="many2many_checkboxes"/>
+                    </group>
+                    <notebook>
+                        <page string="Investigation Result">
+                            <field name="investigation_result" widget="html"/>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+      <record id="view_immediate_cause_list" model="ir.ui.view">
+        <field name="name">immediate.cause.list</field>
+        <field name="model">immediate.cause</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="investigation_result"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_immediate_cause" model="ir.actions.act_window">
+        <field name="name">Immediate Causes</field>
+        <field name="type">ir.actions.act_window</field>
+        <field name="res_model">immediate.cause</field>
+        <field name="view_mode">list,form</field>
+    </record>
+<!--     <menuitem id="menu_immediate_cause" name="Immediate Cause"-->
+<!--              parent="menu_incident_root"-->
+<!--              action="action_immediate_cause"-->
+<!--              sequence="3"/>-->
+
+</odoo>

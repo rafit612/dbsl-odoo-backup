@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com  or Skype : devintelle 
+ -->
+<odoo>
+    <record id="dev_drill_report_menu" model="ir.actions.report">
+        <field name="name">Drill Report</field>
+        <field name="model">dev.drill</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dev_garage_workshop.dev_drill_report</field>
+        <field name="report_file">dev_garage_workshop.dev_drill_report</field>
+        <field name="binding_model_id" ref="dev_garage_workshop.model_dev_drill"/>
+        <field name="binding_type">report</field>
+    </record>
+       
+    
+     <record id="dev_fleet_training_report_menu" model="ir.actions.report">
+        <field name="name">Fleet Training Report</field>
+        <field name="model">dev.drill</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dev_garage_workshop.dev_fleet_trainig_report</field>
+        <field name="report_file">dev_garage_workshop.dev_fleet_trainig_report</field>
+        <field name="binding_model_id" ref="dev_garage_workshop.model_fleet_training"/>
+        <field name="binding_type">report</field>
+    </record>
+    
+     <record id="dev_audit_report_menu" model="ir.actions.report">
+        <field name="name">Audit Report</field>
+        <field name="model">dev.audit</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dev_garage_workshop.dev_audit_report</field>
+        <field name="report_file">dev_garage_workshop.dev_audit_report</field>
+        <field name="binding_model_id" ref="dev_garage_workshop.model_dev_audit"/>
+        <field name="binding_type">report</field>
+    </record>
+    
+          <record id="dev_audit_checklist_report_menu" model="ir.actions.report">
+        <field name="name">Audit Checklist Report</field>
+        <field name="model">dev.audit</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dev_garage_workshop.dev_audit_checklist_report</field>
+        <field name="report_file">dev_garage_workshop.dev_audit_checklist_report</field>
+        <field name="binding_model_id" ref="dev_garage_workshop.model_dev_audit"/>
+        <field name="binding_type">report</field>
+    </record>
+     
+    <record id="dev_drill_checklist_report_menu" model="ir.actions.report">
+        <field name="name">Drill CheckList Report</field>
+        <field name="model">dev.drill</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dev_garage_workshop.dev_drill_checklist_report</field>
+        <field name="report_file">dev_garage_workshop.dev_drill_checklist_report</field>
+        <field name="binding_model_id" ref="dev_garage_workshop.model_dev_drill"/>
+        <field name="binding_type">report</field>
+
+    </record>
+    
+      -  <record id="dev_meeting_report_menu" model="ir.actions.report">
+        <field name="name">Meeting Report</field>
+        <field name="model">calendar.event</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dev_garage_workshop.dev_meeting_report</field>
+        <field name="report_file">dev_garage_workshop.dev_meeting_report</field>
+        <field name="binding_model_id" ref="dev_garage_workshop.model_calendar_event"/>
+        <field name="binding_type">report</field>
+
+    </record>
+    
+    
+    
+    <record id="dev_training_plan_report_menu" model="ir.actions.report">
+        <field name="name">Training Plan Report</field>
+        <field name="model">training.plan.wizard</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dev_garage_workshop.training_plan_history_template</field>
+        <field name="report_file">dev_garage_workshop.training_plan_history_template</field>
+        <field name="binding_model_id" ref="dev_garage_workshop.model_training_plan_wizard"/>
+        <field name="binding_type">report</field>
+
+    </record>
+    
+     <record id="dev_meeting_plan_report_menu" model="ir.actions.report">
+        <field name="name">Meeting Plan Report</field>
+        <field name="model">meeting.plan.wizard</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dev_garage_workshop.meeting_plan_history_template</field>
+        <field name="report_file">dev_garage_workshop.meeting_plan_history_template</field>
+        <field name="binding_model_id" ref="dev_garage_workshop.model_meeting_plan_wizard"/>
+        <field name="binding_type">report</field>
+
+    </record>
+    
+         <record id="dev_audit_plan_report_menu" model="ir.actions.report">
+        <field name="name">Audit Plan Report</field>
+        <field name="model">audit.plan.wizard</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dev_garage_workshop.audit_plan_history_template</field>
+        <field name="report_file">dev_garage_workshop.audit_plan_history_template</field>
+        <field name="binding_model_id" ref="dev_garage_workshop.model_audit_plan_wizard"/>
+        <field name="binding_type">report</field>
+
+    </record>
+
+
+      <record id="dev_counselling_warn_report_menu" model="ir.actions.report">
+        <field name="name">Counselling &amp;Warn Report</field>
+        <field name="model">dev.counseling.form</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dev_garage_workshop.counselling_warn_report_template</field>
+        <field name="report_file">dev_garage_workshop.counselling_warn_report_template</field>
+        <field name="binding_model_id" ref="dev_garage_workshop.model_dev_counseling_form"/>
+        <field name="binding_type">report</field>
+
+    </record>
+    <!-- <record id="invoice_report_menu" model="ir.actions.report">
+        <field name="name">Invoice Report</field>
+        <field name="model">account.move</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dev_garage_workshop.invoice_template</field>
+        <field name="report_file">dev_garage_workshop.invoice_template</field>
+        <field name="binding_model_id" ref="account.model_account_move"/>
+        <field name="binding_type">report</field>
+    </record> -->
+    <record id="action_item_report_menu" model="ir.actions.report">
+        <field name="name">Action Item Report</field>
+        <field name="model">soc.card</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dev_garage_workshop.action_item_report_template</field>
+        <field name="report_file">dev_garage_workshop.action_item_report_template</field>
+        <field name="binding_model_id" ref="dev_garage_workshop.model_soc_card"/>
+        <field name="binding_type">report</field>
+    </record>
+
+</odoo>

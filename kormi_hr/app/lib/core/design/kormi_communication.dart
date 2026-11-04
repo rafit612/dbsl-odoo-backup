@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'kormi_tokens.dart';
 
 /// A quiet introduction shared by collaboration and account screens.

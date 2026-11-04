@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="contract_type_rig_movement" model="contract.type">
+            <field name="name">Rig Movement</field>
+        </record>
+
+        <record id="contract_type_project_logistics" model="contract.type">
+            <field name="name">Project Logistics</field>
+        </record>
+
+        <record id="contract_type_heavy_lifts" model="contract.type">
+            <field name="name">Heavy Lifts / Erection</field>
+        </record>
+
+        <record id="contract_type_skidding_jacking" model="contract.type">
+            <field name="name">Skidding &amp; Jacking</field>
+        </record>
+
+        <record id="contract_type_crane_rentals" model="contract.type">
+            <field name="name">Crane &amp; Equipment Rentals</field>
+        </record>
+    </data>
+</odoo>

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="openclaw_token_wizard_view_form" model="ir.ui.view">
+        <field name="name">openclaw.token.wizard.form</field>
+        <field name="model">openclaw.token.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <field name="state" invisible="1"/>
+                <field name="connection_id" invisible="1"/>
+                <group invisible="state != 'choose'">
+                    <field name="validity" widget="radio"/>
+                    <p class="text-muted" colspan="2">
+                        Any previous token of this connection stops working. The new token is shown once.
+                    </p>
+                </group>
+                <div invisible="state != 'show'">
+                    <div class="alert alert-warning" role="alert">
+                        Copy the token now: Odoo keeps only a fingerprint and cannot show it again.
+                        Keep it secret - whoever has it can use Odoo as the connection's user.
+                    </div>
+                    <group>
+                        <field name="mcp_url" widget="CopyClipboardChar"/>
+                        <field name="token" widget="CopyClipboardChar"/>
+                    </group>
+                    <notebook>
+                        <page string="Paste in OpenClaw chat" name="chat">
+                            <field name="chat_message" widget="CopyClipboardButton" string="Copy"/>
+                            <field name="chat_message" nolabel="1" readonly="1"/>
+                        </page>
+                        <page string="OpenClaw command" name="command">
+                            <field name="openclaw_command" widget="CopyClipboardButton" string="Copy"/>
+                            <field name="openclaw_command" nolabel="1" readonly="1"/>
+                        </page>
+                        <page string="openclaw.json" name="config">
+                            <field name="openclaw_config" widget="CopyClipboardButton" string="Copy"/>
+                            <field name="openclaw_config" nolabel="1" readonly="1"/>
+                        </page>
+                    </notebook>
+                </div>
+                <footer>
+                    <button name="action_generate" type="object" string="Generate" class="btn-primary"
+                            invisible="state != 'choose'"/>
+                    <button string="Cancel" special="cancel" invisible="state != 'choose'"/>
+                    <button name="action_done" type="object" string="I Copied It" class="btn-primary"
+                            invisible="state != 'show'"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

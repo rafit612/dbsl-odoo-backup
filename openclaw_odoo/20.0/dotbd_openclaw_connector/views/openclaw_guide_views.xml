@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="openclaw_guide_view_form" model="ir.ui.view">
+        <field name="name">openclaw.guide.form</field>
+        <field name="model">openclaw.guide</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0">
+                <sheet>
+                    <field name="content" readonly="1"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="openclaw_guide_action" model="ir.actions.act_window">
+        <field name="name">Setup Guide</field>
+        <field name="res_model">openclaw.guide</field>
+        <field name="view_mode">form</field>
+    </record>
+</odoo>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com  or Skype : devintelle 
+ -->
+<odoo>
+    <record id="dev_hr_payslip_bonus_inherit" model="ir.ui.view">
+         <field name="name">dev.hr.payslip.bonus.inherit</field>
+         <field name="model">hr.payslip</field>
+         <field name="inherit_id" ref="hr_payroll.view_hr_payslip_form"/>
+         <field name="arch" type="xml">
+            <xpath expr="//field[@name='struct_id']" position="after">
+                <field name="bonus_amount" invisible="1" />
+                <field name="bonus_percentage" invisible="1" />
+            </xpath>
+         </field>
+    </record>
+</odoo>

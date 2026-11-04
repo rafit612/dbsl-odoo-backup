@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com  or Skype : devintelle
+ -->
+<odoo>
+    <record id="view_fleet_vehicle_advance_recovery_form" model="ir.ui.view">
+        <field name="name">fleet.vehicle.advance.recovery.form</field>
+        <field name="model">fleet.vehicle.advance.recovery</field>
+        <field name="arch" type="xml">
+            <form string="Advance Recovery">
+                <sheet>
+                    <group>
+                        <group string="General Info">
+                            <field name="pr_number"/>
+                            <field name="sr_number"/>
+                            <field name="date" required="1"/>
+                            <field name="driver_id" invisible="1"/>
+                            <field name="employee_id"/>
+                            <field name="contract_id"/>
+                            <field name="type"/>
+                        </group>
+
+                        <group string="Transaction Details">
+
+                            <field name="mode"/>
+                            <field name="no"/>
+                            <field name="qty"/>
+                            <field name="rate"/>
+                            <field name="amount" readonly="0"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                    </group>
+                    <group string="Parties Involved">
+                        <field name="received_from_id"/>
+                        <field name="client_id" widget=""/>
+                        <field name="office_id"/>
+                    </group>
+                    <notebook>
+                        <page string="Remarks">
+                            <field name="remarks"/>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="view_fleet_vehicle_advance_recovery_tree" model="ir.ui.view">
+        <field name="name">fleet.vehicle.advance.recovery.list</field>
+        <field name="model">fleet.vehicle.advance.recovery</field>
+        <field name="arch" type="xml">
+            <list string="Advance Recoveries">
+                <field name="date"/>
+                <field name="driver_id" invisible="1"/>
+                <field name="employee_id"/>
+                <field name="contract_id"/>
+                <field name="type"/>
+                <field name="mode"/>
+                <field name="qty"/>
+                <field name="rate"/>
+                <field name="amount"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_fleet_vehicle_advance_recovery" model="ir.actions.act_window">
+        <field name="name">Advance Recoveries</field>
+        <field name="res_model">fleet.vehicle.advance.recovery</field>
+        <field name="view_mode">list,form</field>
+        <field name="type">ir.actions.act_window</field>
+    </record>
+    <menuitem id="menu_fleet_vehicle_advance_recovery"
+              name="Advance Recoveries"
+              parent="menu_trip_main"
+              action="action_fleet_vehicle_advance_recovery"
+              sequence="10"/>
+</odoo>

@@ -1,5 +1,5 @@
 import 'dart:typed_data';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:hugeicons/hugeicons.dart';
 import '../../../core/design/kormi_tokens.dart';
 import '../../../core/design/kormi_widgets.dart';

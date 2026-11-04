@@ -110,7 +110,12 @@ export class DotbdVoip {
         browser.addEventListener("beforeunload", () => this.sip?.stop());
         // One registration per user and browser: the main tab takes incoming
         // calls, and hands over when it closes.
-        this.multiTab.bus.addEventListener("become_main_tab", () => this.sip?.register());
+        this.multiTab.bus.addEventListener("become_main_tab", () =>
+            this.sip?.register().catch((error) => {
+                this.state.registration = "error";
+                this.state.registrationError = friendlyError(error.message, this.config);
+            })
+        );
         this.multiTab.bus.addEventListener("no_longer_main_tab", () => this.sip?.unregister());
     }
 

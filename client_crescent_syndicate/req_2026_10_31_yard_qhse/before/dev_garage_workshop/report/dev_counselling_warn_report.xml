@@ -1,0 +1,268 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+	<template id="counselling_warn_report_template_body">
+		<t t-call="web.external_layout">
+			<div class="page">
+				<h2 style="text-align:center;">
+					Counselling &amp;Warning Report
+				</h2>
+				<br />
+				<table width="100%" style="font-size: 14px;margin-top: 20px;">
+					<tr style="line-height: 20px;">
+						<td width="15%">
+							<b>
+								Record#
+							</b>
+						</td>
+						<td width="5%">
+							:
+						</td>
+						<td width="30%">
+							<span t-field="doc.record_no" />
+						</td>
+						<td width="15%">
+							<b>
+								Date
+							</b>
+						</td>
+						<td width="5%">
+							:
+						</td>
+						<td width="30%">
+							<span t-esc="doc.date" />
+						</td>
+					</tr>
+					<tr style="line-height: 20px;">
+						<td width="15%">
+							<b>
+								Employee Name
+							</b>
+						</td>
+						<td width="5%">
+							:
+						</td>
+						<td width="30%">
+							<span t-field="doc.employee_id.name" />
+						</td>
+						<td width="15%">
+							<b>
+								Vehicle#
+							</b>
+						</td>
+						<td width="5%">
+							:
+						</td>
+						<td width="30%">
+							<span t-esc="doc.vehicle_no.name" />
+						</td>
+					</tr>
+					<tr style="line-height: 20px;">
+						<td width="15%">
+							<b>
+								Department
+							</b>
+						</td>
+						<td width="5%">
+							:
+						</td>
+						<td width="30%">
+							<span t-field="doc.department_id.name" />
+						</td>
+						<td width="15%">
+							<b>
+								Location
+							</b>
+						</td>
+						<td width="5%">
+							:
+						</td>
+						<td width="30%">
+							<span t-esc="doc.location_id.name" />
+						</td>
+					</tr>
+					<tr style="line-height: 20px;">
+						<td width="15%">
+							<b>
+								Attempt
+							</b>
+						</td>
+						<td width="5%">
+							:
+						</td>
+						<td width="30%">
+							<span t-field="doc.attempt" />
+						</td>
+					</tr>
+				</table>
+				<h3 class="mt-3">
+					Activity Details
+				</h3>
+				<table width="100%" style="font-size: 14px;margin-top: 20px;">
+					<tr style="line-height: 20px;">
+						<td width="15%">
+							<b>
+								Activity Type
+							</b>
+						</td>
+						<td width="5%">
+							:
+						</td>
+						<td>
+							<span t-field="doc.activity_type" />
+						</td>
+					</tr>
+					<tr style="line-height: 20px;">
+						<td width="15%">
+							<b>
+								Activity Detail
+							</b>
+						</td>
+						<td width="5%">
+							:
+						</td>
+						<td>
+							<span t-field="doc.activity_detail" />
+						</td>
+					</tr>
+				</table>
+				<h3 class="mt-3">
+					Activity Results &amp;Comments by activity Supervisor
+				</h3>
+				<table width="100%" style="font-size: 14px;margin-top: 20px;">
+					<tr style="line-height: 20px;">
+						<td width="15%">
+							<b>
+								Result
+							</b>
+						</td>
+						<td width="5%">
+							:
+						</td>
+						<td>
+							<span t-field="doc.result" />
+						</td>
+					</tr>
+					<tr style="line-height: 20px;">
+						<td width="15%">
+							<b>
+								Comments
+							</b>
+						</td>
+						<td width="5%">
+							:
+						</td>
+						<td>
+							<span t-field="doc.supervisor_comments" />
+						</td>
+					</tr>
+				</table>
+				<h3 class="mt-3">
+					Assurance By The Receiver
+				</h3>
+				<table width="100%" style="font-size: 14px;margin-top: 20px;">
+					<tr style="line-height: 20px;">
+						<td width="15%">
+							<b>
+								Assurance
+							</b>
+						</td>
+						<td width="5%">
+							:
+						</td>
+						<td>
+							<span t-field="doc.assurance" />
+						</td>
+					</tr>
+					<tr style="line-height: 20px;">
+						<td width="15%">
+							<b>
+								Comments
+							</b>
+						</td>
+						<td width="5%">
+							:
+						</td>
+						<td>
+							<span t-field="doc.assurance_comments" />
+						</td>
+					</tr>
+				</table>
+				<h3 class="mt-3">
+					Counseller Remarks
+				</h3>
+				<table width="100%" style="font-size: 14px;margin-top: 20px;">
+					<tr style="line-height: 20px;">
+						<td width="15%">
+							<b>
+								Remarks
+							</b>
+						</td>
+						<td width="5%">
+							:
+						</td>
+						<td>
+							<span t-field="doc.counselor_remarks" />
+						</td>
+					</tr>
+				</table>
+				<h3 class="mt-3">
+					Corrective actions taken by QHSE Department or Senior Management ( if any )
+				</h3>
+				<table width="100%" style="font-size: 14px;margin-top: 20px;">
+					<tr style="line-height: 20px;">
+						<td width="15%">
+							<b>
+								Remarks
+							</b>
+						</td>
+						<td width="5%">
+							:
+						</td>
+						<td>
+							<span t-field="doc.corrective_action" />
+						</td>
+					</tr>
+				</table>
+				<table width="100%" style="font-size: 14px; margin-top: 30px; text-align: center;">
+    <tr>
+        <!-- Signature Line 1 -->
+        <td style="padding: 0 40px;">
+            <div style="border-top: 1px solid #000; width: 100%; margin: 0 auto;"></div>
+        </td>
+
+        <!-- Space Between Two Signatures -->
+        <td style="width: 60px;"></td>
+
+        <!-- Signature Line 2 -->
+        <td style="padding: 0 40px;">
+            <div style="border-top: 1px solid #000; width: 100%; margin: 0 auto;"></div>
+        </td>
+    </tr>
+
+    <tr>
+        <!-- Label 1 -->
+        <td style="padding-top: 5px; text-align: center;">
+            <span>Counseller </span>
+        </td>
+
+        <!-- Middle Space -->
+        <td></td>
+
+        <!-- Label 2 -->
+        <td style="padding-top: 5px; text-align: center;">
+            <span>Rouseling Receiver</span>
+        </td>
+    </tr>
+</table>
+
+			</div>
+		</t>
+	</template>
+	<template id="counselling_warn_report_template">
+		<t t-call="web.html_container">
+			<t t-foreach="docs" t-as="doc">
+				<t t-call="dev_garage_workshop.counselling_warn_report_template_body" />
+			</t>
+		</t>
+	</template>
+</odoo>

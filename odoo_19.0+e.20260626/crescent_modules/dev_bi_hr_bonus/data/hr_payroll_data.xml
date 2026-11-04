@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+		<record id="hr_salary_rule_employee_bonus_allowance" model="hr.salary.rule">
+            <field name="name">Employee Bonus</field>
+            <field name="category_id" ref="hr_payroll.ALW"/>
+            <field name="code">BONUS_AMOUNT</field>
+            <field name="sequence" eval="40"/>
+            <field name="condition_select">python</field>
+            
+             <field name="condition_select">none</field>
+        	 <field name="amount_select">code</field>
+            <field name="amount_python_compute">result = (payslip.bonus_amount)</field>
+            <field name="struct_id" ref="hr_payroll.structure_002"/>
+            <field name="appears_on_payslip" eval="False"/>
+        </record>
+        
+        <record id="hr_salary_rule_employee_bonus_percentage_allowance" model="hr.salary.rule">
+            <field name="name">Employee Bonus in Percentage</field>
+            <field name="category_id" ref="hr_payroll.ALW"/>
+            <field name="code">BONUS_PERCENTAGE</field>
+            <field name="sequence" eval="40"/>
+            <field name="condition_select">python</field>
+             <field name="condition_select">none</field>
+            <field name="amount_select">code</field>
+            <field name="amount_python_compute">result = (payslip.bonus_percentage)</field>
+            <field name="struct_id" ref="hr_payroll.structure_002"/>
+            <field name="appears_on_payslip" eval="False"/>
+        </record>
+</odoo>

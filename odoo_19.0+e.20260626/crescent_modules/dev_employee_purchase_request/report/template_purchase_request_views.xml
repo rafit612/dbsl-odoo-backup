@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com  or Skype : devintelle
+ -->
+<odoo>
+    <template id="main_purchase_request">
+        <t t-call="web.external_layout">
+            <div class="page" style="font-size:14px;">
+                <div style="margin-top: 5px;">
+                    &#160;
+                </div>
+                <h3>
+                    <center>Purchase Request - <span t-esc="o.name"/></center>
+                </h3>
+                <table width="100%" style="margin-top: 30px;">
+                    <tr style="line-height: 30px;">
+                        <td width="10%">Employee</td>
+                        <td width="5%">:</td>
+                        <td width="30%"><span t-field="o.employee_id.name"/></td>
+                        <td width="3%"></td>
+                        <td width="20%">Department Manager</td>
+                        <td width="5%">:</td>
+                        <td width="22%"><span t-field="o.manager_id.name"/></td>
+                    </tr>
+                    <tr style="line-height: 30px;">
+                        <td>Date</td>
+                        <td>:</td>
+                        <td><span t-field="o.date"/></td>
+                        <td></td>
+                        <td>Responsible</td>
+                        <td>:</td>
+                        <td><span t-field="o.user_id.name"/></td>
+                    </tr>
+                    <tr style="line-height: 30px;">
+                        <td>Deadline</td>
+                        <td>:</td>
+                        <td><span t-field="o.deadline"/></td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                    </tr>
+                    <tr style="line-height: 30px;">
+                        <td width="10%">Company</td>
+                        <td width="5%">:</td>
+                        <td width="75%" colspan="5"><span t-field="o.company_id.name"/></td>
+                    </tr>
+                </table>
+                <br/><br/>
+                <table width="100%" style="font-size: 16px;table-layout: fixed;line-height: 40px;" class="table table-condensed">
+                    <tr style="word-wrap: break-word;">
+                        <th style="width: 35%;border-bottom: 2px solid black;border-top: 1px solid white;text-align:left;">Product</th>
+                        <th style="width: 25%;border-bottom: 2px solid black;border-top: 1px solid white;text-align:left;">Description</th>
+                        <th style="width: 10%;border-bottom: 2px solid black;border-top: 1px solid white;text-align:left;">UoM</th>
+                        <th style="width: 30%;border-bottom: 2px solid black;border-top: 1px solid white;text-align: right;">Request for Quotation</th>
+                    </tr>
+                    <tr t-foreach="o.product_ids" t-as="line" style="font-size: 14px;word-wrap: break-word;line-height: 30px;">
+                        <td>
+                            <span t-esc="line.product_id.name or ''"/>
+                        </td>
+                        <td>
+                            <span t-esc="line.description or ''"/>
+                        </td>
+                        <td>
+                            <span t-esc="line.uom_id and line.uom_id.name or ''"/>
+                        </td>
+                        <td style="text-align: right;">
+                            <span t-esc="line.purchase_id and line.purchase_id.name or ''"/>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+        </t>
+    </template>
+
+    <template id="template_purchase_request">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="dev_employee_purchase_request.main_purchase_request"/>
+            </t>
+        </t>
+    </template>
+</odoo>

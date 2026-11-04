@@ -1,6 +1,6 @@
 import 'meetings_page.dart';
 import '../../about/module_locked_view.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../call/call_manager.dart';
 import '../data/chat_api.dart';

@@ -1,0 +1,363 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+	<template id="dev_fleet_trainig_report_body">
+		<t t-call="web.external_layout">
+			<div class="page">
+				<h2 style="text-align:center;">
+					Fleet Training Report
+				</h2>
+				<br />
+				<table width="100%" style="font-size: 14px;margin-top: 20px;">
+					<tr style="line-height: 20px;">
+						<td width="15%">
+							<b>
+								Training Number
+							</b>
+						</td>
+						<td width="5%">
+							:
+						</td>
+						<td width="30%">
+							<span t-esc="doc.name" />
+						</td>
+						<td width="15%">
+							<b>
+								Status
+							</b>
+						</td>
+						<td width="5%">
+							:
+						</td>
+						<td width="30%">
+    <t t-if="doc.status == 'draft'">
+        Draft
+    </t>
+    <t t-elif="doc.status == 'planned'">
+        Planned
+    </t>
+    <t t-elif="doc.status == 'in_progress'">
+        In Progress
+    </t>
+    <t t-elif="doc.status == 'done'">
+        Done
+    </t>
+    <t t-elif="doc.status == 'cancelled'">
+        Cancelled
+    </t>
+</td>
+
+					</tr>
+				</table>
+				<table width="100%" style="margin-top: 20px;">
+					<tr style="line-height: 20px;">
+						<td width="15%">
+							<b>
+								Category
+							</b>
+						</td>
+						<td width="5%">
+							:
+						</td>
+						
+						<td width="30%">
+    <t t-if="doc.category == 'management_training'">
+        Management Training
+    </t>
+    <t t-elif="doc.category == 'non_management_training'">
+        Non Management Training
+    </t>
+</td>
+						<td width="15%">
+							<b>
+								Training Type
+							</b>
+						</td>
+						<td width="5%">
+							:
+						</td>
+						<td width="30%">
+							<span t-esc="doc.type_id.name" />
+						</td>
+					</tr>
+					<tr style="line-height: 20px;">
+						<td width="15%">
+							<b>
+								Department
+							</b>
+						</td>
+						<td width="5%">
+							:
+						</td>
+						<td width="30%">
+							<span t-esc="doc.department.name" />
+						</td>
+						<td width="15%">
+							<b>
+								Location
+							</b>
+						</td>
+						<td width="5%">
+							:
+						</td>
+						<td width="30%">
+							<span t-esc="doc.location_id.name" />
+						</td>
+					</tr>
+					<tr style="line-height: 20px;">
+						<td width="15%">
+							<b>
+								Source Of Training
+							</b>
+						</td>
+						<td width="5%">
+							:
+						</td>
+						<td width="30%">
+							  <t t-if="doc.source == 'internal'">
+        Internal
+    </t>
+    <t t-if="doc.source == 'vendor'">
+        Vendor
+    </t>
+    <t t-elif="doc.source == 'external'">
+        External
+    </t>
+    <t t-elif="doc.source == 'online'">
+        Online
+    </t>
+						</td>
+						<td width="15%">
+							<b>
+								Purpose Of Training
+							</b>
+						</td>
+						<td width="5%">
+							:
+						</td>
+						<td width="30%">
+							<span t-esc="doc.business" />
+						</td>
+					</tr>
+					<tr style="line-height: 20px;">
+						<td width="15%">
+							<b>
+								Training Compliance
+							</b>
+						</td>
+						<td width="5%">
+							:
+						</td>
+						<td width="30%">
+							<span t-esc="doc.training_compliance" />
+						</td>
+						<td width="15%">
+							<b>
+								Plan Date
+							</b>    
+						</td>
+						<td width="5%">
+							:
+						</td>
+						<td width="30%">
+							<span t-esc="doc.plan_date" />
+						</td>
+					</tr>
+					<tr style="line-height: 20px;">
+						<td width="15%">
+							<b>
+								Actual Date
+							</b>
+						</td>
+						<td width="5%">
+							:
+						</td>
+						<td width="30%">
+							<span t-esc="doc.actual_date" />
+						</td>
+						<td width="15%">
+							<b>
+								Expiry Date
+							</b>
+						</td>
+						<td width="5%">
+							:
+						</td>
+						<td width="30%">
+							<span t-esc="doc.expiry_date" />
+						</td>
+					</tr>
+					<tr style="line-height: 20px;">
+						<td width="15%">
+							<b>
+								Actual Time
+							</b>
+						</td>
+						<td width="5%">
+							:
+						</td>
+						<td width="30%">
+							<span t-esc="doc.actual_time and ('%02d:%02d' % (int(doc.actual_time), int(round((doc.actual_time % 1) * 60)))) or ''" />
+						</td>
+						<td width="15%">
+							<b>
+								Duration
+							</b>
+						</td>
+						<td width="5%">
+							:
+						</td>
+						<td width="30%">
+							<span t-esc="doc.duration and ('%02d:%02d' % (int(doc.duration), int(round((doc.duration % 1) * 60)))) or ''" />
+						</td>
+					</tr>
+					<tr style="line-height: 20px;">
+						<td width="15%">
+							<b>
+								Trainer
+							</b>
+						</td>
+						<td width="5%">
+							:
+						</td>
+						<td width="30%">
+							<span t-esc="doc.trainer_id.name" />
+						</td>
+						<td width="15%">
+							<b>
+								Identified By
+							</b>
+						</td>
+						<td width="5%">
+							:
+						</td>
+						<td width="30%">
+							<span t-esc="doc.identified_by_id.name" />
+						</td>
+					</tr>
+					<tr style="line-height: 20px;">
+						<td width="15%">
+							<b>
+								Re-Evaluated By
+							</b>
+						</td>
+						<td width="5%">
+							:
+						</td>
+						<td width="30%">
+							<span t-esc="doc.re_evaluated_by_id.name" />
+						</td>
+					</tr>
+				</table>
+				<h3 class="mt-3">
+					Internal Participants
+				</h3>
+				<table class="table table-sm table-bordered">
+					<thead>
+						<tr>
+							<th style="padding-left: 10px;">
+								Employee
+							</th>
+							<th>
+								Reason For Training
+							</th>
+							<th>
+								Training Result
+							</th>
+							<th>
+								Action Required
+							</th>
+							<th>
+								Segment
+							</th>
+							<th>
+								Vehicle Number
+							</th>
+						</tr>
+					</thead>
+					<tbody>
+						<t t-foreach="doc.participant_ids" t-as="p">
+							<tr>
+								<td style="padding-left: 10px;">
+									<span t-esc="p.employee_id.name" />
+								</td>
+								<td>
+									<span t-esc="p.training_reason" />
+								</td>
+								<td>
+									<span t-esc="p.training_result" />
+								</td>
+								<td>
+									<span t-esc="p.action" />
+								</td>
+								<td>
+									<span t-esc="p.segment_id.name" />
+								</td>
+								<td>
+									<span t-esc="p.vehicle_id.name" />
+								</td>
+							</tr>
+						</t>
+					</tbody>
+				</table>
+				<h3 class="mt-3">
+					External Participants
+				</h3>
+				<table class="table table-sm table-bordered">
+					<thead>
+						<tr>
+							<th style="padding-left: 10px;">
+								Company
+							</th>
+							<th>
+								Training Reason
+							</th>
+							<th>
+								Action
+							</th>
+							<th>
+								Remark
+							</th>
+							<th>
+								Remark Re-Evaluation
+							</th>
+							<th>
+								Training Need
+							</th>
+						</tr>
+					</thead>
+					<tbody>
+						<t t-foreach="doc.external_participant_ids" t-as="c">
+							<tr>
+								<td style="padding-left: 10px;">
+									<span t-esc="c.company_name" />
+								</td>
+								<td>
+									<span t-esc="c.training_reason" />
+								</td>
+								<td>
+									<span t-esc="c.action" />
+								</td>
+								<td>
+									<span t-esc="c.remark_trainer" />
+								</td>
+								<td>
+									<span t-esc="c.remark_re_evaluation" />
+								</td>
+								<td>
+									<span t-esc="c.training_need" />
+								</td>
+							</tr>
+						</t>
+					</tbody>
+				</table>
+			</div>
+		</t>
+	</template>
+	<template id="dev_fleet_trainig_report">
+		<t t-call="web.html_container">
+			<t t-foreach="docs" t-as="doc">
+				<t t-call="dev_garage_workshop.dev_fleet_trainig_report_body" />
+			</t>
+		</t>
+	</template>
+</odoo>

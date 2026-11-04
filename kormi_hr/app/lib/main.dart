@@ -1,6 +1,6 @@
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:kormi_hr/core/design/kormi_connection_banner.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:kormi_hr/core/providers/language_provider.dart';
 import 'package:kormi_hr/core/providers/logout_view_model.dart';
 import 'package:kormi_hr/core/services/kormi_push_service.dart';
@@ -119,8 +119,14 @@ class _MyAppState extends State<MyApp> {
           scaffoldMessengerKey: scaffoldMessengerKey,
           // One connection strip above every screen (offline / back online).
           // Pop-ups and phone notifications for time off and holidays.
-          builder: (context, child) => KormiNotificationHost(
-            child: KormiConnectionBanner(child: child ?? const SizedBox()),
+          // The bridge hands our theme and localizations to packages that
+          // still build on package:flutter/material.dart (fl_chart,
+          // flutter_html, table_calendar...), so they don't fall back to
+          // the default Material look.
+          builder: (context, child) => MaterialUiCompatibilityBridge(
+            child: KormiNotificationHost(
+              child: KormiConnectionBanner(child: child ?? const SizedBox()),
+            ),
           ),
           home: const SplashScreen(),
           routes: {

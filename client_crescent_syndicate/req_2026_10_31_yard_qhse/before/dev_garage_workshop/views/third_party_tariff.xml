@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com or Skype : devintelle
+ -->
+
+<odoo>
+    <!-- Form View for Third Party Tariff -->
+    <record id="view_form_third_party_tariff" model="ir.ui.view">
+        <field name="name">third.party.tariff.form</field>
+        <field name="model">third.party.tariff</field>
+        <field name="arch" type="xml">
+            <form string="Third Party Tariff">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="effective_date"/>
+                            <field name="container_kind"/>
+                            <field name="tariff_type"/>
+                        </group>
+                        <group>
+                            <field name="contractor_id"/>
+                            <field name="remarks"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Freight Charges">
+                            <field name="freight_charge_ids">
+                                <list>
+                                    <field name="container_size"/>
+                                    <field name="loading_type"/>
+                                    <field name="from_amount"/>
+                                    <field name="till_amount"/>
+                                    <field name="destination_id"/>
+                                    <field name="route_id"/>
+                                    <field name="rate"/>
+                                </list>
+                                <form string="Freight Charge">
+                                    <group>
+                                        <group>
+                                            <field name="container_size"/>
+                                            <field name="loading_type"/>
+                                            <field name="from_amount"/>
+                                            <field name="till_amount"/>
+                                        </group>
+                                        <group>
+                                            <field name="destination_id"/>
+                                            <field name="route_id"/>
+                                            <field name="rate"/>
+                                        </group>
+                                    </group>
+                                </form>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Action for Third Party Tariff -->
+    <record id="action_third_party_tariff" model="ir.actions.act_window">
+        <field name="name">Third Party Tariff</field>
+        <field name="res_model">third.party.tariff</field>
+        <field name="type">ir.actions.act_window</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- Menu Item -->
+    <menuitem id="menu_action_third_party_tariff" name="Third Party Tariff"
+              parent="menu_client_invoice_root"
+              action="action_third_party_tariff" sequence="8"/>
+</odoo>

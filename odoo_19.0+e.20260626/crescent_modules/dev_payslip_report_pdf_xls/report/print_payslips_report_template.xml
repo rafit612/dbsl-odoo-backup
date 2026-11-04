@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="main_print_payslips_template">
+        <t t-call="web.external_layout">
+            <div class="page" style="font-size:11px;">
+                <h3>
+                    <center>Payslip Details</center>
+                </h3>
+                <span t-set="code_list" t-value="get_code_list(o.payslip_ids)"/>
+                <table width="100%" style="table-layout: fixed;margin-top: 20px;">
+                    <tr style="line-height:16px;word-wrap: break-word;page-break-inside: avoid;">
+                        <th style="border-bottom: 2px solid black;text-align: center;">Sr.No</th>
+                        <th style="border-bottom: 2px solid black;">Employee Name</th>
+                        <th style="border-bottom: 2px solid black;">From Date</th>
+                        <th style="border-bottom: 2px solid black;">To Date</th>
+                   <!---     <th style="border-bottom: 2px solid black;">Contract</th> -->
+                        <t t-foreach="code_list" t-as="line">
+                            <th style="border-bottom: 2px solid black;">
+                                <span t-out="line"/>
+                            </th>
+                        </t>
+                    </tr>
+                    <t t-if="o.payslip_ids">
+                        <tr t-foreach="o.payslip_ids" t-as="payslip_id" style="line-height:16px;word-wrap: break-word;page-break-inside: avoid;">
+                            <td style="border-bottom: 1px solid #E5E8E8;text-align: center;">
+                                <span t-out="payslip_id_index+1"/>
+                            </td>
+                            <td style="border-bottom: 1px solid #E5E8E8;">
+                                <span t-out="payslip_id.employee_id and payslip_id.employee_id.name or ''"/>
+                            </td>
+                            <td style="border-bottom: 1px solid #E5E8E8;">
+                                <t t-if="payslip_id.date_from">
+                                    <span t-out="date_conversion(payslip_id.date_from)"/>
+                                </t>
+                            </td>
+                            <td style="border-bottom: 1px solid #E5E8E8;">
+                                <t t-if="payslip_id.date_to">
+                                    <span t-out="date_conversion(payslip_id.date_to)"/>
+                                </t>
+                            </td>
+                            <!---   <td style="border-bottom: 1px solid #E5E8E8;">
+                             <span t-out="payslip_id.contract_id and payslip_id.contract_id.name or ''"/> 
+                            </td> -->
+                            <t t-foreach="code_list" t-as="code">
+                                <td style="border-bottom: 1px solid #E5E8E8;">
+                                    <span t-set="amount" t-value="get_line_amount(code, payslip_id)"/>
+                                    <t t-out="'{0:,.2f}'.format(amount)"/>
+                                </td>
+                            </t>
+                        </tr>
+                    </t>
+                </table>
+            </div>
+        </t>
+    </template>
+
+    <template id="print_payslips_template">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="dev_payslip_report_pdf_xls.main_print_payslips_template"/>
+            </t>
+        </t>
+    </template>
+</odoo>

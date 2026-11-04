@@ -1,0 +1,224 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <template id="medical_examination_report_body">
+        <t t-call="web.external_layout">
+            <div class="page">
+                <h2 style="text-align:center; margin-bottom: 10px;">Medical Examination Report</h2>
+                <br/>
+
+                <!-- HEADER INFO -->
+                <div class="row mb-2">
+                    <div class="col-6">
+                        <strong>Document #:</strong>
+                        <span t-esc="doc.doc_number"/>
+                    </div>
+                    <div class="col-6">
+                        <strong>Date:</strong>
+                        <span t-esc="doc.date and doc.date.strftime('%d/%m/%Y') or ''"/>
+                    </div>
+                </div>
+                <div class="row mb-2">
+                    <div class="col-6">
+                        <strong>Employee:</strong>
+                        <span t-esc="doc.employee_id.name"/>
+                    </div>
+                    <div class="col-6">
+                        <strong>Employee Code:</strong>
+                        <span t-esc="doc.employee_code"/>
+                    </div>
+                </div>
+
+                <div class="row mb-2">
+                    <div class="col-6">
+                        <strong>Father Name:</strong>
+                        <span t-esc="doc.father_name"/>
+                    </div>
+                    <div class="col-6">
+                        <strong>Age:</strong>
+                        <span t-esc="doc.age"/>
+                    </div>
+                </div>
+
+                <div class="row mb-2">
+                    <div class="col-6">
+                        <strong>CNIC:</strong>
+                        <span t-esc="doc.cnic"/>
+                    </div>
+                    <div class="col-6">
+                        <strong>Expiry Date:</strong>
+                        <span t-esc="doc.expiry_date and doc.expiry_date.strftime('%d/%m/%Y') or ''"/>
+                    </div>
+                </div>
+
+                <div class="row mb-2">
+                    <div class="col-6">
+                        <strong>Hospital Name:</strong>
+                        <span t-esc="doc.hospital_name"/>
+                    </div>
+                    <div class="col-6">
+                        <strong>Doctor Name:</strong>
+                        <span t-esc="doc.doctor_name"/>
+                    </div>
+                </div>
+                <div class="row mb-2">
+                    <div class="col-6">
+                        <strong>Company Name:</strong>
+                        <span t-esc="doc.company_name"/>
+                    </div>
+                    <div class="col-6">
+                        <strong>Doctor Name:</strong>
+                        <span t-esc="doc.doctor_name"/>
+                    </div>
+                </div>
+                 <div class="row mb-2">
+                    <div class="col-6">
+                        <strong>Location:</strong>
+                        <span t-esc="doc.location_id.name"/>
+                    </div>
+                    <div class="col-6">
+                        <strong>Vehicle:</strong>
+                        <span t-esc="doc.vehicle_id.name"/>
+                    </div>
+                </div>
+                 <div class="row mb-2">
+                    <div class="col-6">
+                        <strong>Fit For Job:</strong>
+                        <span t-esc="doc.fit_for_job"/>
+                    </div>
+                    <div class="col-6">
+                        <strong>Type:</strong>
+                        <span t-esc="doc.type"/>
+                    </div>
+                </div>
+
+<!-- Driver History -->
+  <h3 style="margin-top:20px;">History Of Driver</h3>
+                <table style="width:100%; border-collapse: collapse;" border="1">
+                    <thead style="background-color:#f2f2f2;">
+                        <tr>
+                            <th>History Name</th>
+                            <th>Detail</th>
+                            <th>Checked</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <t t-foreach="doc.history_line_ids" t-as="p">
+                            <tr>
+                                <td style="text-align: center;">
+                                    <span t-esc="p.history_name_id.name"/>
+                                </td>
+                                <td style="text-align: center;">
+                                    <span t-esc="p.detail"/>
+                                </td>
+                                <td style="text-align: center;">
+                                    <span t-esc="p.is_checked"/>
+                                </td>
+                            </tr>
+                        </t>
+                    </tbody>
+                </table>
+
+
+
+
+
+
+
+
+
+
+                <h3 style="margin-top:20px;">Physical Examination</h3>
+                <table style="width:100%; border-collapse: collapse;" border="1">
+                    <thead style="background-color:#f2f2f2;">
+                        <tr>
+                            <th>Element</th>
+                            <th>Value</th>
+                            <th>Unit</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <t t-foreach="doc.physical_line_ids" t-as="p">
+                            <tr>
+                                <td style="text-align: center;">
+                                    <span t-esc="p.element_id.name"/>
+                                </td>
+                                <td style="text-align: center;">
+                                    <span t-esc="p.value"/>
+                                </td>
+                                <td style="text-align: center;">
+                                    <span t-esc="p.uom_id.name"/>
+                                </td>
+                            </tr>
+                        </t>
+                    </tbody>
+                </table>
+
+                <!-- Systemic Examination -->
+                <h3 style="margin-top:20px;">Systemic Examination</h3>
+                <table style="width:100%; border-collapse: collapse;" border="1">
+                    <thead style="background-color:#f2f2f2;">
+                        <tr>
+                            <th>Code</th>
+                            <th>Systemic Element</th>
+                            <th>Value</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <t t-foreach="doc.systemic_line_ids" t-as="s">
+                            <tr>
+                                <td style="text-align: center;">
+                                    <span t-esc="s.code"/>
+                                </td>
+                                <td style="text-align: center;">
+                                    <span t-esc="s.systemic_element"/>
+                                </td>
+                                <td style="text-align: center;">
+                                    <span t-esc="dict(s._fields['value'].selection).get(s.value)"/>
+                                </td>
+                            </tr>
+                        </t>
+                    </tbody>
+                </table>
+
+                <!-- Laboratory Investigations -->
+                <h3 style="margin-top:20px;">Laboratory Investigations</h3>
+                <table style="width:100%; border-collapse: collapse;" border="1">
+                    <thead style="background-color:#f2f2f2;">
+                        <tr>
+                            <th>Test Name</th>
+                            <th>Result</th>
+                            <th>Doctor Comments</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <t t-foreach="doc.laboratory_ids" t-as="l">
+                            <tr>
+                                <td style="text-align: center;">
+                                    <span t-esc="l.laboratory_test_id.name"/>
+                                </td>
+                                <td style="text-align: center;">
+                                    <span t-esc="l.result"/>
+                                </td>
+                                <td style="text-align: center;">
+                                    <span t-esc="l.doctor_comments"/>
+                                </td>
+                            </tr>
+                        </t>
+                    </tbody>
+                </table>
+                <!-- REMARKS -->
+                <h4 style="margin-top:15px;">DOCTOR'S COMMENTS ( if any Abnormality present ):</h4>
+                <div>
+                    <t t-raw="doc.remarks or ''"/>
+                </div>
+            </div>
+        </t>
+    </template>
+    <template id="medical_examination_report">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-call="dev_vehicle_incident.medical_examination_report_body"/>
+            </t>
+        </t>
+    </template>
+</odoo>

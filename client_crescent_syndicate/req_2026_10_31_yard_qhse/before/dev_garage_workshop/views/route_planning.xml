@@ -1,0 +1,114 @@
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com  or Skype : devintelle
+ -->
+
+<odoo>
+    <record id="route_planning_form_view" model="ir.ui.view">
+        <field name="name">route.planning.form</field>
+        <field name="model">route.planning</field>
+        <field name="arch" type="xml">
+            <form string="Route Planning">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="route"/>
+                            <field name="category"/>
+                            <field name="cost_center_id"/>
+                            <field name="make"/>
+                            <field name="vendor_id"/>
+
+                        </group>
+
+                        <group>
+                            <field name="model_id"/>
+                            <field name="total_km"/>
+                            <field name="total_expense"/>
+                            <field name="fuel_avg"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Expense">
+                            <field name="expense_line_ids">
+                                <list editable="bottom">
+                                    <field name="sr_no"/>
+                                    <field name="particulars"/>
+                                    <field name="route_type"/>
+                                    <field name="amount"/>
+                                    <field name="remarks"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="route_planning_tree_view" model="ir.ui.view">
+        <field name="name">route.planning.list</field>
+        <field name="model">route.planning</field>
+        <field name="arch" type="xml">
+            <list string="Route Planning">
+                <field name="route"/>
+                <field name="cost_center_id"/>
+                <field name="vendor_id"/>
+                <field name="category"/>
+                <field name="total_km"/>
+                <field name="total_expense"/>
+                <field name="fuel_avg"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_route_planning_search" model="ir.ui.view">
+        <field name="name">route.planning.search</field>
+        <field name="model">route.planning</field>
+        <field name="arch" type="xml">
+            <search string="Search Route Planning">
+                <!-- Search fields -->
+                <field name="route"/>
+                <field name="category"/>
+                <field name="cost_center_id"/>
+                <field name="vendor_id"/>
+                <field name="make"/>
+                <field name="model_id"/>
+
+                <filter string="By Category" name="filter_by_category" domain="[('category', '!=', False)]"/>
+                <filter string="By Vendor" name="filter_by_vendor" domain="[('vendor_id', '!=', False)]"/>
+                <filter string="By Cost Center" name="filter_by_cost_center"
+                        domain="[('cost_center_id', '!=', False)]"/>
+
+               
+                    <filter string="Category" name="group_by_category" context="{'group_by': 'category'}"/>
+                    <filter string="Vendor" name="group_by_vendor" context="{'group_by': 'vendor_id'}"/>
+                    <filter string="Route" name="group_by_route" context="{'group_by': 'route'}"/>
+                
+            </search>
+        </field>
+    </record>
+
+    <record id="action_route_planning" model="ir.actions.act_window">
+        <field name="name">Route Planning</field>
+        <field name="res_model">route.planning</field>
+        <field name="type">ir.actions.act_window</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create your first Route Planning record
+            </p>
+        </field>
+    </record>
+    <menuitem id="menu_trip_main"
+          name="Trip"
+          parent="fleet_management_main_menu"
+          groups="dev_garage_workshop.allow_operation_fleet"
+          sequence="4"/>
+    <menuitem id="menu_route_planning"
+              name="Route Planning"
+              parent="menu_trip_main"
+              action="action_route_planning"
+              sequence="10"/>
+
+</odoo>
+

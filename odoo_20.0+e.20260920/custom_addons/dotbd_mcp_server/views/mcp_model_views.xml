@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_mcp_model_list" model="ir.ui.view">
+        <field name="name">dotbd.mcp.model.list</field>
+        <field name="model">dotbd.mcp.model</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="model_id"/>
+                <field name="model_name"/>
+                <field name="allow_read" widget="boolean_toggle"/>
+                <field name="allow_create" widget="boolean_toggle"/>
+                <field name="allow_write" widget="boolean_toggle"/>
+                <field name="allow_unlink" widget="boolean_toggle"/>
+                <field name="allow_method" widget="boolean_toggle"/>
+                <field name="field_mode" optional="show"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_mcp_model_form" model="ir.ui.view">
+        <field name="name">dotbd.mcp.model.form</field>
+        <field name="model">dotbd.mcp.model</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <div class="alert alert-danger" role="alert" invisible="not allow_unlink">
+                        <strong>Delete is on.</strong> The AI can delete records of this model straight away, with no approval, and it cannot be undone.
+                    </div>
+                    <group>
+                        <group>
+                            <field name="model_id" options="{'no_create': True}"/>
+                            <field name="model_name"/>
+                            <field name="active"/>
+                            <field name="max_limit"/>
+                        </group>
+                        <group string="The AI may">
+                            <field name="allow_read"/>
+                            <field name="allow_create"/>
+                            <field name="allow_write"/>
+                            <field name="allow_unlink"/>
+                            <field name="allow_method"/>
+                            <field name="allowed_methods" invisible="not allow_method" placeholder="action_confirm, action_cancel"/>
+                        </group>
+                    </group>
+                    <group string="Fields">
+                        <field name="field_mode" widget="radio"/>
+                        <field name="field_ids" widget="many2many_tags" invisible="field_mode == 'all'" options="{'no_create': True}"/>
+                    </group>
+                    <group string="Description for the AI">
+                        <field name="description" nolabel="1" colspan="2" placeholder="What this model holds, and how your business uses it."/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_mcp_model" model="ir.actions.act_window">
+        <field name="name">Exposed Models</field>
+        <field name="res_model">dotbd.mcp.model</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Expose your first model</p>
+            <p>The AI can only reach models listed here. Use the setup wizard for safe, read-only presets.</p>
+        </field>
+    </record>
+</odoo>

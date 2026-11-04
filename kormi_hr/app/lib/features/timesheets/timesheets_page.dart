@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/api/kormi_api.dart';
 import '../../core/design/kormi_tokens.dart';

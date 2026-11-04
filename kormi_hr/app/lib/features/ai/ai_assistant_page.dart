@@ -1,7 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+// flutter_markdown_plus still styles from the legacy Material theme, which
+// MaterialUiCompatibilityBridge in main.dart provides.
+import 'package:flutter/material.dart' as legacy show Theme;
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart';
@@ -677,7 +680,7 @@ class _AiAssistantPageState extends State<AiAssistantPage> {
                           MarkdownBody(
                             data: t.text,
                             selectable: true,
-                            styleSheet: MarkdownStyleSheet.fromTheme(theme)
+                            styleSheet: MarkdownStyleSheet.fromTheme(legacy.Theme.of(context))
                                 .copyWith(
                                   tableBorder: TableBorder.all(
                                     color: theme.colorScheme.outlineVariant,

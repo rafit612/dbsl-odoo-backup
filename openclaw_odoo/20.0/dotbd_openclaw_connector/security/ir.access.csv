@@ -1,0 +1,10 @@
+id,name,model_id,group_id/id,operation,domain
+access_openclaw_connection_user,openclaw.connection user,openclaw.connection,group_openclaw_user,r,
+access_openclaw_connection_manager,openclaw.connection manager,openclaw.connection,group_openclaw_manager,crud,
+access_openclaw_model_rule_user,openclaw.model.rule user,openclaw.model.rule,group_openclaw_user,r,
+access_openclaw_model_rule_manager,openclaw.model.rule manager,openclaw.model.rule,group_openclaw_manager,crud,
+access_openclaw_approval_user,openclaw.approval user,openclaw.approval,group_openclaw_user,r,
+access_openclaw_approval_manager,openclaw.approval manager,openclaw.approval,group_openclaw_manager,ru,
+access_openclaw_audit_manager,openclaw.audit manager,openclaw.audit,group_openclaw_manager,r,
+access_openclaw_token_wizard_manager,openclaw.token.wizard manager,openclaw.token.wizard,group_openclaw_manager,crud,
+access_openclaw_guide_user,openclaw.guide user,openclaw.guide,group_openclaw_user,crud,

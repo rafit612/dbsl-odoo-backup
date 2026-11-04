@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com or Skype : devintelle
+ -->
+
+<odoo>
+    <record id="view_form_project_job" model="ir.ui.view">
+        <field name="name">project.job.form</field>
+        <field name="model">project.job</field>
+        <field name="arch" type="xml">
+            <form string="Project Job">
+                <sheet>
+                     <div class="oe_right">
+                        <field name="image" widget="image" class="oe_avatar"/>
+                    </div>
+                    <group>
+                        <group string="Basic Information">
+                            <field name="name"/>
+                            <field name="job_date"/>
+                            <field name="sub_type"/>
+                            <field name="status"/>
+                            <field name="work_order"/>
+                        </group>
+                        <group string="Location and Dates">
+                            <field name="origin"/>
+                            <field name="destination"/>
+                            <field name="start_date"/>
+                            <field name="completion_date"/>
+                        </group>
+                    </group>
+
+                    <!-- Client & Reference -->
+                    <group string="Client and Reference">
+                        <group>
+                            <field name="client_id"/>
+                            <field name="project_ref"/>
+                            <field name="order_by"/>
+                            <field name="cost_center_id"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <!-- Charge Lines Tab -->
+                        <page string="Job Charge">
+                            <field name="job_charge_line_ids">
+                                <list editable="bottom">
+                                    <field name="charge_id"/>
+                                    <field name="receivable_from"/>
+                                    <field name="particulars"/>
+                                    <field name="qty"/>
+                                    <field name="rate"/>
+                                    <field name="unit_id"/>
+                                    <field name="amount"/>
+                                    <field name="status"/>
+                                    <field name="approved_log"/>
+                                    <field name="approved_on"/>
+                                </list>
+                            </field>
+                        </page>
+
+                        <!-- Equipment Lines Tab -->
+                        <page string="Equipment Charge">
+                            <field name="equipment_charge_line_ids">
+                                <list editable="bottom">
+                                    <field name="equip_number"/>
+                                    <field name="vehicle_id"/>
+                                    <field name="charge_id"/>
+                                    <field name="receivable_from"/>
+                                    <field name="particulars"/>
+                                    <field name="qty"/>
+                                    <field name="rate"/>
+                                    <field name="unit_id"/>
+                                    <field name="amount"/>
+                                    <field name="status"/>
+                                    <field name="approved_log"/>
+                                    <field name="approved_on"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Job Activities">
+                            <field name="activity_line_ids">
+                                <list editable="bottom">
+                                    <field name="activity"/>
+                                    <field name="date"/>
+                                    <field name="time"/>
+                                    <field name="remarks"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Documents">
+                            <field name="document_line_ids">
+                                <list editable="bottom">
+                                    <field name="received_date"/>
+                                    <field name="remarks"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_tree_project_job" model="ir.ui.view">
+        <field name="name">project.job.tree</field>
+        <field name="model">project.job</field>
+        <field name="arch" type="xml">
+            <list string="Project Jobs">
+                <field name="name"/>
+                <field name="job_date"/>
+                <field name="sub_type"/>
+                <field name="client_id"/>
+                <field name="project_ref"/>
+                <field name="origin"/>
+                <field name="destination"/>
+                <field name="status"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_project_job" model="ir.actions.act_window">
+        <field name="name">Project Jobs</field>
+        <field name="res_model">project.job</field>
+        <field name="type">ir.actions.act_window</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <menuitem id="menu_project_job" name="Project Jobs" parent="menu_client_invoice_root" sequence="5"
+              action="action_project_job"/>
+</odoo>

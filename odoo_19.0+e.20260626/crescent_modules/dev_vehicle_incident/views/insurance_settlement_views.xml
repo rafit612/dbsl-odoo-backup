@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com  or Skype : devintelle
+ -->
+<odoo>
+    <record id="view_insurance_settlement_list" model="ir.ui.view">
+        <field name="name">insurance.settlement.list</field>
+        <field name="model">insurance.settlement</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="insurance_company"/>
+                <field name="net_payable"/>
+                <field name="received"/>
+                <field name="cheque_no"/>
+                <field name="bank"/>
+                <field name="claim_status"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_insurance_settlement_form" model="ir.ui.view">
+        <field name="name">insurance.settlement.form</field>
+        <field name="model">insurance.settlement</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <field name="claim_status" widget="statusbar"
+                           options="{'clickable': True}"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="insurance_company"/>
+                            <field name="net_payable"/>
+                            <field name="received"/>
+
+                        </group>
+                        <group>
+                            <field name="cheque_no"/>
+                            <field name="bank"/>
+                            <field name="final_remark"/>
+                        </group>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="action_insurance_settlement" model="ir.actions.act_window">
+        <field name="name">Insurance Settlements</field>
+        <field name="type">ir.actions.act_window</field>
+        <field name="res_model">insurance.settlement</field>
+        <field name="view_mode">list,form</field>
+    </record>
+<!--    <menuitem id="menu_insurance_settlement"-->
+<!--              name="Insurance Settlements"-->
+<!--              parent="menu_incident_root"-->
+<!--              action="action_insurance_settlement"-->
+<!--              sequence="9"/>-->
+</odoo>

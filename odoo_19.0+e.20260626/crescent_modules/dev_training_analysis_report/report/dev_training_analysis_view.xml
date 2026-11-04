@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+
+    <!-- Pivot View -->
+    <record id="pivot_dev_training_analysis" model="ir.ui.view">
+        <field name="name">pivot.dev.training.analysis</field>
+        <field name="model">dev.training.analysis</field>
+        <field name="arch" type="xml">
+            <pivot string="Training Analysis">
+                <field name="employee_id" type="row"/>
+                <field name="department_id" type="col"/>
+                <field name="course_id" type="row"/>
+                <field name="program_id" type="row"/>
+                <field name="state" type="col"/>
+                <field name="duration" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <!-- Graph View -->
+    <record id="graph_dev_training_analysis" model="ir.ui.view">
+        <field name="name">graph.dev.training.analysis</field>
+        <field name="model">dev.training.analysis</field>
+        <field name="arch" type="xml">
+            <graph string="Training Analysis" type="bar">
+                <field name="employee_id" type="row"/>
+                <field name="course_id" type="row"/>
+                <field name="duration" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <!-- Search View -->
+    <record id="search_dev_training_analysis" model="ir.ui.view">
+        <field name="name">search.dev.training.analysis</field>
+        <field name="model">dev.training.analysis</field>
+        <field name="arch" type="xml">
+            <search string="Training Analysis Search">
+                <field name="employee_id"/>
+                <field name="department_id"/>
+                <field name="course_id"/>
+                <field name="program_id"/>
+                <field name="state"/>
+
+               
+                    <filter string="Employee" name="employee_id" context="{'group_by':'employee_id'}"/>
+                    <filter string="Department" name="department_id" context="{'group_by':'department_id'}"/>
+                    <filter string="Course" name="course_id" context="{'group_by':'course_id'}"/>
+                    <filter string="Program" name="program_id" context="{'group_by':'program_id'}"/>
+                    <filter string="State" name="state" context="{'group_by':'state'}"/>
+               
+            </search>
+        </field>
+    </record>
+
+    <!-- Action -->
+    <record id="action_dev_training_analysis" model="ir.actions.act_window">
+        <field name="name">Training Analysis Report</field>
+        <field name="res_model">dev.training.analysis</field>
+        <field name="view_mode">pivot,graph</field>
+    </record>
+
+    <!-- Menus -->
+    <menuitem id="menu_employee_reporting"
+              name="Reporting"
+              parent="hr.menu_hr_root"
+              sequence="150"/>
+
+    <menuitem id="menu_dev_training_analysis"
+              name="Training Analysis Report"
+              parent="menu_employee_reporting"
+              action="action_dev_training_analysis"
+              sequence="50"/>
+
+</odoo>

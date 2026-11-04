@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com  or Skype : devintelle
+ -->
+<odoo>
+    <template id="main_audit_plan_history_template">
+        <t t-call="web.external_layout">
+            <div class="page" style="font-size: 12px;">
+                <span style="font-size: 18px;font-weight: bold;">
+                    <center>Audit  Plan History</center>
+                </span>
+                <table width="100%" style="font-size: 14px;">
+                    <td>
+                        <b>Start Date</b>&#160;:&#160;
+                        <span t-field="o.start_date" t-options='{"format": "dd/MM/yyyy"}'/>
+                    </td>
+                    <td style="text-align:right;">
+                        <b>End Date</b>&#160;:&#160;
+                        <span t-field="o.end_date" t-options='{"format": "dd/MM/yyyy"}'/>
+                    </td>
+                </table>
+               <span t-set="get_audit_plan_details" t-value="get_audit_plan_details(o)"/>
+                <table width="100%" style="table-layout: fixed;margin-top:20px;" class="table table-condensed">
+                    <tr style="background-color: #f2f2f2; font-size: 14px; font-weight: bold; line-height: 16px;">
+                    <td width="20%" style="border-bottom: 2px solid black; border-top: 1px solid white; padding: 6px;">
+                        Audit #
+                    </td>
+                    <td width="20%" style="border-bottom: 2px solid black; border-top: 1px solid white; padding: 6px;">
+                    Plan Date
+                    </td>
+                    <td width="20%" style="border-bottom: 2px solid black; border-top: 1px solid white; padding: 6px;">
+                    Auditor
+                    </td>
+                    <td width="25%" style="border-bottom: 2px solid black; border-top: 1px solid white; padding: 6px;">
+                        Area
+                    </td>
+                    <td width="25%" style="border-bottom: 2px solid black; border-top: 1px solid white; padding: 6px;">
+                        Reference Clauses
+                    </td>
+                    <td width="25%" style="border-bottom: 2px solid black; border-top: 1px solid white; padding: 6px;">
+                        Status
+                    </td>
+                    <td width="25%" style="border-bottom: 2px solid black; border-top: 1px solid white; padding: 6px;">
+                        Actual Date
+                    </td>
+                    <td width="25%" style="border-bottom: 2px solid black; border-top: 1px solid white; padding: 6px;">
+                        Category
+                        </td>
+                    
+                </tr>
+
+                <tr t-foreach="get_audit_plan_details" t-as="line" style="word-wrap: break-word;line-height: 12px;">
+                        <td>
+                            <span t-field="line.audit_no"/>
+                        </td>
+                       
+                        
+                        <td>
+                            <span t-field="line.plan_date" t-options='{"format": "dd/MM/yyyy"}'/>
+                        </td>
+                        
+                        <td>
+                            <span t-field="line.auditor_id.name"/>
+                        </td>
+                        <td>
+                            <span t-field="line.location_id.name"/>
+                        </td>
+                         <td>
+                            <span t-field="line.clause_ref_no"/>
+                        </td>
+                        <td>
+                            <span t-field="line.status"/>
+                        </td>
+                         <td>
+                            <span t-field="line.actual_date"/>
+                        </td>
+                         <td>
+                            <span t-field="line.category_id.name"/>
+                        </td>
+                    </tr> 
+                    
+                </table>
+            </div>
+        </t>
+    </template>
+
+    <template id="audit_plan_history_template">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="dev_garage_workshop.main_audit_plan_history_template"/>
+            </t>
+        </t>
+    </template>
+</odoo>

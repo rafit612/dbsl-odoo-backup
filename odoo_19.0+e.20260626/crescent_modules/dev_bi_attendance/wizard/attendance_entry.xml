@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com  or Skype : devintelle
+ -->
+<odoo>
+    <!--form-->
+    <record id="form_attendance_entry_wizard" model="ir.ui.view">
+        <field name="name">form.attendance.entry.wizard</field>
+        <field name="model">attendance.entry</field>
+        <field name="arch" type="xml">
+            <form string="Attendance Entry">
+                <group>
+                    <group>
+                        <field name="start_date"/>
+                        <field name="technical_issue"/>
+                        <!-- <field name="reason" invisible="not technical_issue"/> -->
+                        <field name="reason" invisible="not technical_issue" required="technical_issue"/>
+                    </group>
+                    <group>
+                        <field name="end_date" />
+                    </group>
+                </group>
+                <separator string="Employees"/>
+                <field name="employee_id" />
+                <footer>
+                    <button string="Generate Attendance" name="create_attendance_entry" type="object" class="oe_highlight"/>
+                    &#160;or&#160;
+                    <button string="Close Window" class="oe_link" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <!--action-->
+    <record id="action_attendance_entry" model="ir.actions.act_window">
+        <field name="name">Manually  Attendance</field>
+        <field name="type">ir.actions.act_window</field>
+        <field name="res_model">attendance.entry</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="form_attendance_entry_wizard"/>
+        <field name="target">new</field>
+    </record>
+    
+    <menuitem name="Manually Attendance"
+              id="menu_attendance_entry"
+              parent="hr_attendance.menu_hr_attendance_root"
+              action="action_attendance_entry"
+              sequence="5"
+              />
+</odoo>

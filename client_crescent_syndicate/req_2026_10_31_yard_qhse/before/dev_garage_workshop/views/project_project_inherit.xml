@@ -1,0 +1,218 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com or Skype : devintelle
+ -->
+<odoo>
+    <record id="view_project_project_stge_tab" model="ir.ui.view">
+        <field name="name">project.project.stage.form.service.tab</field>
+        <field name="model">project.project.stage</field>
+        <field name="inherit_id" ref="project.project_project_stage_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group//group[2]//field[@name='fold']" position="after">
+                <field name="is_qhsc_required"/>
+                <field name="is_done"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_project_form_add_service_tab" model="ir.ui.view">
+        <field name="name">project.project.form.service.tab</field>
+        <field name="model">project.project</field>
+        <field name="inherit_id" ref="project.edit_project"/>
+        <field name="arch" type="xml">
+            <field name="date_start" position="attributes">
+                <attribute name="string">Start Date</attribute>
+                <attribute name="readonly">is_done</attribute>
+            </field>
+            <field name="partner_id" position="attributes">
+                <attribute name="string">Client</attribute>
+                <attribute name="readonly">is_done</attribute>
+            </field>
+            <xpath expr="//sheet" position="inside">
+                <field name="is_done" invisible="1"/>
+                <!-- <widget name="web_ribbon" title="Done" bg_color="text-bg-success" invisible="not is_done"/> -->
+            </xpath>
+            <xpath expr="//div[hasclass('oe_title')]/h1" position="replace">
+                <h1 class="d-flex flex-column">
+                    <div>
+                        <field name="job_no" readonly="1" class="fw-bold text-muted"/>
+                    </div>
+                    <div>
+                        <field name="name" options="{'line_breaks': False}" widget="text" class="o_text_overflow"
+                               placeholder="e.g. Office Party" readonly="is_done"/>
+                    </div>
+                </h1>
+            </xpath>
+
+                      <xpath expr="//sheet//div[hasclass('oe_button_box')]" position="inside">
+                <button name="action_view_project_trips" type="object"
+                        class="oe_stat_button" icon="fa-truck" invisible="trip_counter == 0">
+                    <field name="trip_counter" widget="statinfo" string="Trips"/>
+                </button>
+
+                <button name="action_open_qhsc_templates" type="object"
+                        class="oe_stat_button" icon="fa-check" invisible="qhsc_template_line_count == 0">
+                    <field name="qhsc_template_line_count" widget="statinfo" string="QHSE Templates"/>
+                </button>
+            </xpath>
+            <xpath expr="//field[@name='tag_ids']" position="after">
+                <field name="job_date" readonly="is_done"/>
+                <field name="sale_order_id" readonly="is_done"/>
+                <field name="sub_type_id" readonly="is_done"/>
+                <field name="origin_id" readonly="is_done"/>
+                <field name="destination_id" readonly="is_done"/>
+            </xpath>
+            <xpath expr="//field[@name='user_id']" position="attributes">
+                <attribute name="readonly">is_done</attribute>
+            </xpath>
+            <xpath expr="//field[@name='user_id']" position="after">
+                <field name="cost_center_id" readonly="is_done"/>
+                <field name="segment_id" readonly="is_done"/>
+                <field name="work_order_id" readonly="0"/>
+                <field name="project_ref_no" readonly="is_done"/>
+                <field name="project_status" invisible="1"/>
+                <field name="ordered_by" invisible="1"/>
+                <field name="job_execution_id" readonly="is_done"/>
+            </xpath>
+            <xpath expr="//sheet//group" position="inside">
+                <separator string="Other Details"/>
+                <group>
+                    <field name="total_vehicle" readonly="is_done"/>
+                    <field name="total_resources" readonly="is_done"/>
+                </group>
+                <group>
+                    <field name="total_equipment" readonly="is_done"/>
+                    <field name="amount" readonly="is_done"/>
+                </group>
+            </xpath>
+            <xpath expr="//button[@name='action_open_share_project_wizard']" position="before">
+                <!-- <button name="action_create_trip_direct"
+                        type="object"
+                        string="Create Trip"
+                        class="btn-primary"/> -->
+                <button name="action_create_invoice"
+                        type="object"
+                        string="Create Invoice"
+                        class="btn-primary"
+                        invisible="is_done"/>
+                <!-- <field name="is_qhsc_required" invisible="1"/> -->
+                <button name="action_open_project_qhsc_detail"
+                        type="object"
+                        string="Create QHSE"
+                        class="btn-primary"
+                        groups="dev_garage_workshop.group_admin_qhse_id"
+                        invisible="is_done"
+                        />
+                        <!--- temporarly this button invisible -->
+                <button name="action_distribute_amount"
+                        type="object"
+                        string="Distribute Amount"
+                        invisible="1"
+                        class="btn-primary"/>
+            </xpath>
+            <xpath expr="//page[@name='description']" position="replace">
+                <page string="Vehicles">
+                    <field name="service_line_ids" readonly="is_done">
+                        <list editable="bottom">
+                            <field name="fleet_id"/>
+                            <field name="driver" widget="many2one_avatar" column_invisible="1"/>
+                            <field name="employee_id" widget="many2one_avatar"/>
+                            <field name="status"/>
+                            <field name="last_odometer"/>
+                            <field name="qty"/>
+                            <field name="currency_id" column_invisible="1"/>
+                            <field name="price" sum="Grand Total"/>
+                            <button name="action_create_trip_direct" type="object" string="Create Trip" class="btn-primary" icon="fa-truck" 
+                            groups="dev_garage_workshop.allow_operation_fleet"
+                            invisible="parent.is_done"/>
+                        </list>
+                    </field>
+                    <separator string="Terms and Conditions" colspan="4"/>
+                    <field name="description" placeholder="Terms And Condition...." readonly="is_done"/>
+                </page>
+            </xpath>
+            <xpath expr="//page[@name='settings']" position="before">
+                <page string="Resource">
+                    <field name="employee_work_ids" readonly="is_done">
+                        <list>
+                            <field name="employee_id"/>
+                            <field name="employee_name" readonly="1"/>
+                            <field name="designation" readonly="1"/>
+                            <field name="planned_work"/>
+                            <field name="actual_work"/>
+                            <field name="per_hour_rate"/>
+                            <field name="currency_id" column_invisible="1"/>
+                            <field name="amount" readonly="1" sum="Grand Total"/>
+                        </list>
+                        <form readonly="parent.is_done">
+                            <header>
+                                <field name="status" widget="statusbar" statusbar_visible="draft,not_paid,paid" readonly="1"/>
+                            </header>
+                            <group>
+                                <group>
+                                    <field name="employee_id"/>
+                                    <field name="employee_name" readonly="1"/>
+                                    <field name="designation" readonly="1"/>
+                                </group>
+                                <group>
+                                    <field name="planned_work"/>
+                                    <field name="actual_work"/>
+                                    <field name="per_hour_rate"/>
+                                    <field name="amount" readonly="1"/>
+                                </group>
+                            </group>
+                        </form>
+                    </field>
+                </page>
+                <page name="equipment" string="Equipment">
+                    <field name="equipment_ids" readonly="is_done">
+                        <list editable="bottom">
+                            <field name="equipment_id"/>
+                            <field name="transporter_id"/>
+                            <field name="vehicle_id"/>
+                            <field name="no_of_trip"/>
+                            <field name="currency_id" column_invisible="1"/>
+                            <field name="trip_rate" sum="Grand Total"/>
+                        </list>
+                    </field>
+                </page>
+                <page string="Expenses">
+                    <field name="expense_ids" readonly="is_done">
+                        <list>
+                            <field name="sr_no"/>
+                            <field name="date"/>
+                            <field name="vendor_id"/>
+                            <field name="expense_type_id"/>
+                            <field name="currency_id" column_invisible="1"/>
+                            <field name="rate" sum="Grand Total"/>
+                        </list>
+                    </field>
+                </page>
+                <page string="Description">
+                    <field name="description1" widget="html" readonly="is_done"/>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    
+    <record id="action_project_fleet" model="ir.actions.act_window">
+        <field name="name">Projects</field>
+        <field name="type">ir.actions.act_window</field>
+        <field name="res_model">project.project</field>
+        <field name="view_mode">kanban,list,form</field>
+    </record>
+    <menuitem id="menu_project_fleet"
+              name="Projects"
+              parent="fleet_management_main_menu"
+              groups="dev_garage_workshop.allow_operation_fleet"
+              sequence="3"/>
+    <menuitem id="menu_project_menu"
+              name="Projects"
+              parent="menu_project_fleet"
+              groups="dev_garage_workshop.allow_operation_fleet"
+              action="action_project_fleet"
+              sequence="1"/>
+</odoo>

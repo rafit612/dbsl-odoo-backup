@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- add attendance entry on portal home -->
+    <template id="portal_my_home_customer" inherit_id="portal.portal_my_home"
+              name="Portal My Attendance: Attendance Details"
+              customize_show="True" priority="20">
+        <xpath expr="//div[hasclass('o_portal_docs')]" position="inside">
+            <t t-call="portal.portal_docs_entry">
+                <t t-set="icon"
+                   t-value="'/dev_bi_attendance_portal/static/description/images/folder.svg'"/>
+                <t t-set="title">Attendance</t>
+                <t t-set="text">Follow, view your attendance</t>
+                <t t-set="url" t-value="'/my/services/attendance'"/>
+                <t t-set="placeholder_count" t-value="'attendance'"/>
+            </t>
+        </xpath>
+    </template>
+
+    <template id="attendance_template_id" name="My Attendance Portal Page">
+
+        <t t-call="portal.portal_layout">
+            <div class="o_portal_container">
+    
+                <!-- ================= HEADER ================= -->
+                <div class="d-flex justify-content-between align-items-center mb-4">
+    
+                    <h3 class="mb-0">
+                        <i class="fa fa-calendar-check-o text-primary me-2"/>
+                        My Attendance
+                    </h3>
+    
+                    <!-- Check In / Check Out Button -->
+                    <div>
+                        <!-- If no open attendance → Show Check In -->
+                        <t t-if="not attendance_ids or all(att.check_out for att in attendance_ids)">
+                            <form action="/my/services/attendance/create/submit"
+                                  method="POST"
+                                  class="d-inline">
+    
+                                <input type="hidden"
+                                       name="csrf_token"
+                                       t-att-value="request.csrf_token()"/>
+    
+                                <button type="submit"
+                                        class="btn btn-primary rounded-pill px-4">
+                                    <i class="fa fa-sign-in me-1"/>
+                                    Check In
+                                </button>
+                            </form>
+                        </t>
+    
+                        <!-- If open attendance exists → Show Check Out -->
+                        <t t-else="">
+                            <t t-foreach="attendance_ids" t-as="attendance">
+                                <t t-if="not attendance.check_out">
+                                    <a t-att-href="'/my/attendance/check_out/%d' % attendance.id"
+                                       class="btn btn-danger rounded-pill px-4">
+                                        <i class="fa fa-sign-out me-1"/>
+                                        Check Out
+                                    </a>
+                                </t>
+                            </t>
+                        </t>
+                    </div>
+    
+                </div>
+                <!-- =========================================== -->
+    
+    
+                <!-- ================= TABLE ================= -->
+                <t t-if="attendance_ids">
+    
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+    
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Employee</th>
+                                    <th>Check In</th>
+                                    <th>Check Out</th>
+                                    <th class="text-center">Worked Time</th>
+                                </tr>
+                            </thead>
+    
+                            <tbody>
+                                <!-- <t t-foreach="attendance_ids" t-as="attendance" t-foreach-index="i"> -->
+                                    <t t-foreach="attendance_data" t-as="item">
+                                    <tr>
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <img t-if="item['record'].employee_id.image_128"
+                                                     t-att-src="image_data_uri(item['record'].employee_id.image_128)"
+                                                     class="rounded-circle me-2"
+                                                     style="width:40px;height:40px;object-fit:cover;"/>
+                                    
+                                                <span class="fw-semibold">
+                                                    <t t-esc="item['record'].employee_id.name"/>
+                                                </span>
+                                            </div>
+                                        </td>
+                                    
+                                        <!-- Check In -->
+                                        <td>
+                                            <span class="text-nowrap">
+                                                <i class="fa fa-clock-o text-muted me-1"/>
+                                                <t t-esc="item['check_in']"/>
+                                                <!-- <t t-esc="format_datetime(item['record'].check_in, dt_format='dd/MM/yyyy HH:mm:ss')"/> -->
+                                            </span>
+                                        </td>
+                                    
+                                        <!-- Check Out -->
+                                        <td>
+                                            <span class="text-nowrap">
+                                                <i class="fa fa-clock-o text-muted me-1"/>
+                                                <t t-esc="item['check_out'] or '-'"/>
+                                                <!-- <t t-esc="format_datetime(item['record'].check_out, dt_format='dd/MM/yyyy HH:mm:ss')"/> -->
+                                            </span>
+                                        </td>
+                                    
+                                        <!-- Worked Hours -->
+                                        <td class="text-center">
+                                            <t t-set="hours" t-value="int(item['record'].worked_hours)"/>
+                                            <t t-set="minutes"
+                                                 t-value="int(round((item['record'].worked_hours - hours) * 60))"/>
+                                    
+                                            <span class="badge bg-light text-dark px-3 py-2">
+                                                <t t-esc="'%02d:%02d' % (hours, minutes)"/>
+                                            </span>
+                                        </td>
+    
+                                    </tr>
+    
+                                </t>
+                            </tbody>
+    
+                        </table>
+                    </div>
+    
+                </t>
+    
+                <!-- ============== EMPTY STATE ============== -->
+                <t t-if="not attendance_ids">
+                    <div class="alert alert-info text-center mt-4">
+                        <i class="fa fa-info-circle me-2"/>
+                        No attendance records found.
+                    </div>
+                </t>
+    
+            </div>
+        </t>
+    
+    </template>
+</odoo>

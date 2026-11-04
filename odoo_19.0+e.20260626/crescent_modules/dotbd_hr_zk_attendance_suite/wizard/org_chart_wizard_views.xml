@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_org_chart_wizard_form" model="ir.ui.view">
+        <field name="name">org.chart.wizard.form</field>
+        <field name="model">org.chart.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Print Full Org Chart">
+                <div class="alert alert-info" role="status">
+                    Renders the employee hierarchy as a single PDF, built on the server —
+                    no browser widget involved, so the file matches exactly what you see.
+                    The top levels print as a box chart; deeper levels continue as an
+                    indented tree so a very deep hierarchy still fits on paper.
+                </div>
+                <group>
+                    <group string="Scope">
+                        <field name="chart_by" widget="radio"/>
+                        <field name="department_ids" widget="many2many_tags"
+                               invisible="chart_by == 'employee'"
+                               options="{'no_create': True}"
+                               placeholder="All departments"/>
+                        <field name="work_location_ids" widget="many2many_tags"
+                               invisible="chart_by == 'employee'"
+                               options="{'no_create': True}"
+                               placeholder="All work locations"/>
+                        <field name="root_employee_id" options="{'no_create': True}"
+                               invisible="chart_by != 'employee'"
+                               required="chart_by == 'employee' and direction in ['up', 'both']"/>
+                        <field name="direction" widget="radio" invisible="chart_by != 'employee'"/>
+                        <field name="max_depth" invisible="chart_by == 'employee' and direction == 'up'"/>
+                        <field name="include_inactive"/>
+                    </group>
+                    <group string="Layout">
+                        <field name="box_levels" invisible="chart_by == 'employee' and direction == 'up'"/>
+                        <field name="paper" widget="radio"/>
+                        <field name="show_job"/>
+                        <field name="show_department"/>
+                        <field name="show_location"/>
+                        <field name="show_contact"/>
+                    </group>
+                </group>
+                <footer>
+                    <button name="action_print" string="Download PDF" type="object"
+                            class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_org_chart_wizard" model="ir.actions.act_window">
+        <field name="name">Print Full Org Chart</field>
+        <field name="res_model">org.chart.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

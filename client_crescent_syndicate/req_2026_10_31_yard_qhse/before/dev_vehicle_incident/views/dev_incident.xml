@@ -1,0 +1,211 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com  or Skype : devintelle
+ -->
+<odoo>
+    <odoo>
+        <record id="view_dev_incident_list" model="ir.ui.view">
+            <field name="name">dev.incident.list</field>
+            <field name="model">dev.incident</field>
+            <field name="arch" type="xml">
+                <list string="Incidents">
+                    <field name="incident_no"/>
+                    <field name="vehicle_id"/>
+                    <field name="location"/>
+                    <field name="category_id"/>
+                    <field name="incident_date"/>
+                    <field name="status"/>
+                </list>
+            </field>
+        </record>
+
+        <record id="view_dev_incident_form" model="ir.ui.view">
+            <field name="name">dev.incident.form</field>
+            <field name="model">dev.incident</field>
+            <field name="arch" type="xml">
+                <form string="Incident">
+                    <header>
+                        <button string="Active"
+                                type="object"
+                                name="active_state"
+                                class="oe_highlight"
+                                invisible="status in ['active','complete']"/>
+                        <button string="Complete"
+                                type="object"
+                                name="complete_state"
+                                class="oe_highlight"
+                                invisible="status != 'active'"/>
+                        <field name="status" widget="statusbar"/>
+                    </header>
+                    <sheet>
+                        <div class="oe_button_box" name="button_box">
+                            <button name="action_view_documents"
+                                    type="object"
+                                    class="oe_stat_button"
+                                    icon="fa-file"
+                                    invisible="document_count == 0">
+                                <field name="document_count" widget="statinfo" string="Document"/>
+                            </button>
+                        </div>
+                        <div class="oe_title">
+                            <h1>
+                                <field name="incident_no" readonly="1"/>
+                            </h1>
+                        </div>
+                        <group>
+                            <group>
+                                <field name="vehicle_id" readonly="status == 'complete'"/>
+                                <field name="location"  readonly="status == 'complete'"/>
+                                <field name="category_id" readonly="status == 'complete'"/>
+                                <field name="investigation_by" readonly="status == 'complete'"/>
+
+                                
+                            </group>
+                            <group>
+                                <field name="reporting_date" readonly="status == 'complete'"/>
+                                <field name="incident_date" readonly="status == 'complete'"/>
+                                <field name="segment" readonly="status == 'complete'"/>
+                                <field name="type_id" readonly="status == 'complete'"/>
+                                <field name="detail_investigation" readonly="status == 'complete'"/>
+                            </group>
+                        </group>
+
+                        <notebook>
+                            <page string="Incident">
+                                <group>
+                                    <field name="incident_description"/>
+                                </group>
+                                <separator string="Immediate Action Taken" colspan="2"/>
+                                <group>
+                                    <field name="immediate_action"/>
+                                </group>
+                                <separator string="Documents" colspan="2"/>
+                                <group>
+                                    <field name="attachment_ids" widget="many2many_binary"/>
+                                </group>
+                            </page>
+                            <page string="Involved EMP(s)">
+                                <field name="involved_emp_ids">
+                                    <list editable="bottom">
+                                        <field name="internal_driver_id" widget="many2one_avatar"/>
+                                        <field name="external_driver"/>
+                                        <field name="designation_id"/>
+                                    </list>
+                                </field>
+                            </page>
+                            <page string="Loss Details">
+                                <field name="loss_detail_ids">
+                                    <list>
+                                        <field name="name"/>
+                                        <field name="loss_value"/>
+                                        <field name="party_type"/>
+                                        <field name="loss_type"/>
+                                        <field name="loss_level"/>
+                                        <field name="estimated_loss_value"/>
+                                        <field name="actual_loss_expenses"/>
+                                        <field name="difference"/>
+                                    </list>
+                                </field>
+                            </page>
+                            <page string="Immediate Causes">
+                                <field name="immediate_cause_ids">
+                                    <list>
+                                        <field name="investigation_result"/>
+                                    </list>
+                                </field>
+                            </page>
+                            <page string="Recommendations">
+                                <field name="recommendation_ids">
+                                    <list>
+                                        <field name="action_item"/>
+                                        <field name="target_date"/>
+                                        <field name="follow_up"/>
+                                        <field name="responsibility"/>
+                                        <field name="status"/>
+                                    </list>
+                                </field>
+                            </page>
+                            <page string="Statements">
+                                <field name="statement_ids">
+                                    <list>
+                                        <field name="employee_id"/>
+                                        <field name="emp_code"/>
+                                        <field name="address"/>
+                                        <field name="nic"/>
+                                        <field name="contact_no"/>
+                                    </list>
+                                </field>
+                            </page>
+                            <page string="Checklist">
+                                <group>
+                                <group>
+                                <field name="template_id" readonly="status == 'complete'" widget="many2many_tags"/>
+
+                                   
+                                </group>
+                                <group>
+                                     <button name="action_load_checklist"
+                                            type="object"
+                                            class="btn btn-primary"
+                                            string="Load Checklist"
+                                            />
+                                </group>
+                                </group>
+                                <field name="checklist_ids">
+                                    <list>
+                                        <field name="code"/>
+                                        <field name="question"/>
+                                        <field name="value"/>
+                                        <field name="required"/>
+                                        <field name="remarks"/>
+                                    </list>
+                                </field>
+                            </page>
+                            <page string="Insurance Claims">
+                                <field name="insurance_claim_ids">
+                                    <list>
+                                        <field name="loss_claim_no"/>
+                                        <field name="insured"/>
+                                        <field name="insurance_company"/>
+                                        <field name="policy_type"/>
+                                        <field name="insurance_policy_no"/>
+                                        <field name="estimated_loss"/>
+                                        <field name="final_settlement"/>
+                                    </list>
+                                </field>
+                            </page>
+                            <page string="Insurance Settlements">
+                                <field name="insurance_settlement_ids">
+                                    <list>
+                                        <field name="insurance_company"/>
+                                        <field name="net_payable"/>
+                                        <field name="received"/>
+                                        <field name="cheque_no"/>
+                                        <field name="bank"/>
+                                        <field name="claim_status"/>
+                                    </list>
+                                </field>
+                            </page>
+                        </notebook>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+
+        <menuitem id="menu_dev_root" name="QHSE"/>
+        <menuitem id="menu_dev_incident" name="Incidents" parent="menu_dev_root"/>
+
+        <record id="action_dev_incident" model="ir.actions.act_window">
+            <field name="name">Incidents</field>
+            <field name="type">ir.actions.act_window</field>
+            <field name="res_model">dev.incident</field>
+            <field name="view_mode">list,form</field>
+        </record>
+
+        <menuitem id="menu_dev_incident_action" name="Incidents" sequence="9"
+                  parent="dev_garage_workshop.qhsc_main_menu" action="action_dev_incident"/>
+    </odoo>
+
+</odoo>

@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com or Skype : devintelle
+ -->
+<odoo>
+
+    <!-- Tree View -->
+    <record id="view_tree_delivery_discount_tariff" model="ir.ui.view">
+        <field name="name">delivery.discount.tariff.tree</field>
+        <field name="model">delivery.discount.tariff</field>
+        <field name="arch" type="xml">
+            <list string="Delivery Discount Tariffs">
+                <field name="tran_no"/>
+                <field name="date"/>
+                <field name="petrol_pump_id"/>
+                <field name="client_id"/>
+                <field name="part_code"/>
+                <field name="charges_id"/>
+                <field name="rate"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Form View -->
+    <record id="view_form_delivery_discount_tariff" model="ir.ui.view">
+        <field name="name">delivery.discount.tariff.form</field>
+        <field name="model">delivery.discount.tariff</field>
+        <field name="arch" type="xml">
+            <form string="Delivery / Discount Tariff">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="tran_no"/>
+                            <field name="date"/>
+                        </group>
+                        <group>
+                            <field name="petrol_pump_id"/>
+                            <field name="client_id"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Detial Info">
+                            <group>
+                                <field name="part_code"/>
+                                <field name="charges_id"/>
+                                <field name="rate"/>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <!-- Action -->
+    <record id="action_delivery_discount_tariff" model="ir.actions.act_window">
+        <field name="name">Delivery/Discount Tariff</field>
+        <field name="res_model">delivery.discount.tariff</field>
+        <field name="type">ir.actions.act_window</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create the first Delivery / Discount Tariff</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_delivery_discount_tariff"
+              name="Delivery/Discount Tariff"
+              parent="menu_petrol_pump_manage"
+              action="action_delivery_discount_tariff"
+              sequence="10"/>
+
+</odoo>

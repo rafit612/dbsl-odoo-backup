@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="oauth_consent" name="MCP OAuth Consent">
+        <t t-call="web.layout">
+            <t t-set="head">
+                <t t-call-assets="web.assets_frontend" t-js="false"/>
+            </t>
+            <div class="container py-5" style="max-width: 560px;">
+                <div class="card shadow-sm">
+                    <div class="card-body p-4">
+                        <h4 class="mb-3">Connect <t t-out="client.client_name"/> to Odoo?</h4>
+                        <p>You are signed in as <strong t-out="user.name"/>. This app will act as you, and can only reach what your access and the MCP rules allow.</p>
+                        <p class="text-muted small">
+                            Client: <code t-out="client.client_id"/><br/>
+                            It will be sent back to: <code t-out="redirect_host"/>
+                        </p>
+                        <p class="alert alert-warning small">
+                            <strong t-if="unverified">This app registered itself, so nothing about it is verified. </strong>
+                            The name above is chosen by the app itself. Allow only if you started this connection and recognise the address.
+                        </p>
+                        <form method="post" t-att-action="request.httprequest.path">
+                            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                            <input type="hidden" name="client_id" t-att-value="client_id"/>
+                            <input type="hidden" name="redirect_uri" t-att-value="redirect_uri"/>
+                            <input type="hidden" name="response_type" value="code"/>
+                            <input type="hidden" name="code_challenge" t-att-value="code_challenge"/>
+                            <input type="hidden" name="code_challenge_method" value="S256"/>
+                            <input type="hidden" name="state" t-att-value="state"/>
+                            <input type="hidden" name="scope" t-att-value="scope"/>
+                            <input type="hidden" name="resource" t-att-value="resource"/>
+                            <div class="form-check form-switch mb-4" t-if="can_write">
+                                <input class="form-check-input" type="checkbox" name="allow_write" id="allow_write" value="1"/>
+                                <label class="form-check-label" for="allow_write">Also allow creating and changing data</label>
+                            </div>
+                            <button type="submit" name="decision" value="allow" class="btn btn-primary me-2">Allow</button>
+                            <button type="submit" name="decision" value="deny" class="btn btn-secondary">Deny</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+</odoo>

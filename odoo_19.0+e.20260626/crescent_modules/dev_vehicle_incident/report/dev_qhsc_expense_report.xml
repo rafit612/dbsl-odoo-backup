@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+	<template id="dev_qhsc_expense_report_body">
+		<t t-call="web.external_layout">
+			<div class="page">
+				<h2 style="text-align:center;">
+					QHSE Expense
+				</h2>
+				<br />
+				<table width="100%" style="font-size: 14px;margin-top: 20px;">
+					
+					<tr style="line-height: 20px;">
+						<td width="15%">
+							<b>
+								QHSE Number
+							</b>
+						</td>
+						<td width="5%">
+							:
+						</td>
+						<td width="30%">
+							<span t-field="doc.sr_no" />
+						</td>
+						<td width="15%">
+							<b>
+								Status
+							</b>
+						</td>
+						<td width="5%">
+							:
+						</td>
+						<td width="30%">
+							<span t-esc="doc.state" />
+						</td>
+					</tr>
+				</table>
+				<table width="100%" style="margin-top: 20px;">
+					<tr style="line-height: 20px;">
+						<td width="15%">
+							<b>
+								Vendor
+							</b>
+						</td>
+						<td width="5%">
+							:
+						</td>
+						<td width="30%">
+							<span t-field="doc.vendor_id.name" />
+						</td>
+						<td width="15%">
+							<b>
+								date
+							</b>
+						</td>
+						<td width="5%">
+							:
+						</td>
+						<td width="30%">
+							<span t-esc="doc.date" />
+						</td>
+					</tr>
+					
+					<tr style="line-height: 20px;">
+					<td width="15%">
+					<b>Expense Type</b>
+					</td>
+					<td width="5%">:</td>
+					<td width="30%">
+					<span t-esc="doc.expense_type_id.name" />
+					</td>
+					<td width="15%">
+					<b>Vendor Bill</b>
+					</td>
+					<td width="5%">:</td>
+					<td width="30%">
+						<span t-esc="doc.bill_id.name" />
+
+					</td>
+					</tr>
+					<tr style="line-height: 20px;">
+					<td width="15%">
+					<b>Quantity</b>
+					</td>
+					<td width="5%">:</td>
+					<td width="30%">
+						<span t-esc="doc.quantity" />
+					</td>
+					<td width="15%">
+					<b>Unit Price</b>
+					</td>
+					<td width="5%">:</td>
+					<td width="30%">
+						<span t-esc="doc.price" />
+
+					</td>
+					</tr>
+					<tr style="line-height: 20px;">
+					<td width="15%">
+					<b>Total Amount</b>
+					</td>
+					<td width="5%">:</td>
+					<td width="30%">
+						<span t-esc="doc.rate" />
+
+					</td>
+					</tr>
+				</table>
+			</div>
+		</t>
+	</template>
+	<template id="dev_qhsc_expense_report">
+		<t t-call="web.html_container">
+			<t t-foreach="docs" t-as="doc">
+				<t t-call="dev_vehicle_incident.dev_qhsc_expense_report_body" />
+			</t>
+		</t>
+	</template>
+</odoo>

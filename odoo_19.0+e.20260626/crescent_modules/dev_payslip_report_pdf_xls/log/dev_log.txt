@@ -1,0 +1,19 @@
+22 December 2025 : DTH
+---------------------------
+v 19.0.1.0
+
+    * Module Migration.
+    - Remove Contract_id field in hr.payslip model.
+
+
+
+
+================================================
+
+03 February 2026 : RVO
+---------------------------
+v 19.0.1.1
+
+    * Fixed (warning add description in payslip report)  
+
+--------------------------

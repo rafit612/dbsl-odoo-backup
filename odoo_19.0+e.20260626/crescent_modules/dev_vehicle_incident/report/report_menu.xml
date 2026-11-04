@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com  or Skype : devintelle 
+ -->
+<odoo>
+    <record id="dev_medical_examination_report_menu" model="ir.actions.report">
+        <field name="name">Medical Examination Report</field>
+        <field name="model">medical.examination</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dev_vehicle_incident.medical_examination_report</field>
+        <field name="report_file">dev_vehicle_incident.medical_examination_report</field>
+        <field name="binding_model_id" ref="dev_vehicle_incident.model_medical_examination"/>
+        <field name="binding_type">report</field>
+    </record>
+     <record id="dev_waste_disposal_report_menu" model="ir.actions.report">
+        <field name="name">Waste Disposal Report</field>
+        <field name="model">waste.disposal</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dev_vehicle_incident.waste_disposal_report</field>
+        <field name="report_file">dev_vehicle_incident.waste_disposal_report</field>
+        <field name="binding_model_id" ref="dev_vehicle_incident.model_waste_disposal"/>
+        <field name="binding_type">report</field>
+    </record>
+    <record id="dev_incident_report_menu" model="ir.actions.report">
+        <field name="name">Incident Report</field>
+        <field name="model">dev.incident</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dev_vehicle_incident.dev_incident_report</field>
+        <field name="report_file">dev_vehicle_incident.dev_incident_report</field>
+        <field name="binding_model_id" ref="dev_vehicle_incident.model_dev_incident"/>
+        <field name="binding_type">report</field>
+    </record>
+    
+    <record id="dev_qhsc_expense_report_menu" model="ir.actions.report">
+        <field name="name">QHSE Expense Report</field>
+        <field name="model">qhsc.expense</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dev_vehicle_incident.dev_qhsc_expense_report</field>
+        <field name="report_file">dev_vehicle_incident.dev_qhsc_expense_report</field>
+        <field name="binding_model_id" ref="dev_vehicle_incident.model_qhsc_expense"/>
+        <field name="binding_type">report</field>
+    </record>
+
+          <record id="dev_medicle_activity_report_menu" model="ir.actions.report">
+        <field name="name">Medicle Activity Report</field>
+        <field name="model">medical.activity</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dev_vehicle_incident.dev_medicle_activity_report</field>
+        <field name="report_file">dev_vehicle_incident.dev_medicle_activity_report</field>
+        <field name="binding_model_id" ref="dev_vehicle_incident.model_medical_activity"/>
+        <field name="binding_type">report</field>
+    </record>
+    
+
+     <record id="dev_environmental_testing_report_menu" model="ir.actions.report">
+        <field name="name">Environmental Testing Report</field>
+        <field name="model">environmental.testing</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dev_vehicle_incident.dev_environmental_testing_report</field>
+        <field name="report_file">dev_vehicle_incident.dev_environmental_testing_report</field>
+        <field name="binding_model_id" ref="dev_vehicle_incident.model_environmental_testing"/>
+        <field name="binding_type">report</field>
+    </record>
+    
+         <record id="dev_calibration_transactions_report_menu" model="ir.actions.report">
+        <field name="name">Calibration Transactions Report</field>
+        <field name="model">calibration.transaction</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dev_vehicle_incident.dev_calibration_transactions_report</field>
+        <field name="report_file">dev_vehicle_incident.dev_calibration_transactions_report</field>
+        <field name="binding_model_id" ref="dev_vehicle_incident.model_calibration_transaction"/>
+        <field name="binding_type">report</field>
+    </record>
+
+      <record id="dev_driver_testing_report_menu" model="ir.actions.report">
+        <field name="name">Driver Testing Report</field>
+        <field name="model">dev.driver.testing</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dev_vehicle_incident.dev_driver_testing_report</field>
+        <field name="report_file">dev_vehicle_incident.dev_driver_testing_report</field>
+        <field name="binding_model_id" ref="dev_vehicle_incident.model_dev_driver_testing"/>
+        <field name="binding_type">report</field>
+    </record>
+    
+    
+          <record id="menu_waste_disposal_history_template" model="ir.actions.report">
+        <field name="name">Waste Disposal Report</field>
+        <field name="model">waste.disposal.wizard</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dev_vehicle_incident.waste_disposal_history_template</field>
+        <field name="report_file">dev_vehicle_incident.waste_disposal_history_template</field>
+        <field name="binding_model_id" ref="dev_vehicle_incident.model_waste_disposal_wizard"/>
+        <field name="binding_type">report</field>
+    </record>
+</odoo>

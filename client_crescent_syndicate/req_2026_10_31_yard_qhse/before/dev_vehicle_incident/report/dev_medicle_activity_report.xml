@@ -1,0 +1,208 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+	<template id="dev_medicle_activity_report_body">
+		<t t-call="web.external_layout">
+			<div class="page">
+				<h2 style="text-align:center;">
+					Medicle Activity Report
+				</h2>
+				<br />
+				<table width="100%" style="font-size: 14px;margin-top: 20px;">
+					
+					<tr style="line-height: 20px;">
+						<td width="15%">
+							<b>
+								Activity Number
+							</b>
+						</td>
+						<td width="5%">
+							:
+						</td>
+						<td width="30%">
+							<span t-field="doc.activity_number" />
+						</td>
+						<td width="15%">
+							<b>
+								Status
+							</b>
+						</td>
+						<td width="5%">
+							:
+						</td>
+						<td width="30%">
+						<t t-if="doc.status =='due'">
+							<span>Due</span>
+							</t>
+							<t t-if="doc.status =='done'">
+							<span>Done</span>
+							</t>
+						</td>
+					</tr>
+				</table>
+				<table width="100%" style="margin-top: 20px;">
+					<tr style="line-height: 20px;">
+						<td width="15%">
+							<b>
+								Category
+							</b>
+						</td>
+						<td width="5%">
+							:
+						</td>
+						<td width="30%">
+							<span t-field="doc.category_id.name" />
+						</td>
+						<td width="15%">
+							<b>
+								Type
+							</b>
+						</td>
+						<td width="5%">
+							:
+						</td>
+						<td width="30%">
+							<span t-esc="doc.type_id.name" />
+						</td>
+					</tr>
+					<tr style="line-height: 20px;">
+					<td width="15%">
+					<b>Plan Date</b>
+					</td>
+					<td width="5%">:</td>
+					<td width="30%">
+						<span t-esc="doc.plan_date" />
+
+					</td>
+					<td width="15%">
+					<b>Actual Date</b>
+					</td>
+					<td width="5%">:</td>
+					<td width="30%">
+						<span t-esc="doc.actual_date" />
+
+					</td>
+					</tr>
+
+					<tr style="line-height: 20px;">
+					<td width="15%">
+					<b>Expiry Date</b>
+					</td>
+					<td width="5%">:</td>
+					<td width="30%">
+						<span t-esc="doc.expiry_date" />
+
+					</td>
+					<td width="15%">
+					<b>Location</b>
+					</td>
+					<td width="5%">:</td>
+					<td width="30%">
+						<span t-esc="doc.location_id.name" />
+
+					</td>
+					</tr>
+					
+					
+					<tr style="line-height: 20px;">
+					<td width="15%">
+					<b>Department</b>
+					</td>
+					<td width="5%">:</td>
+					<td width="30%">
+						<span t-esc="doc.department_id.name" />
+					</td>
+					
+					</tr>
+					
+					
+					
+					
+				</table>
+				
+				
+				<h3 class="mt-3">
+					Participants
+				</h3>
+				<table class="table table-sm table-bordered">
+					<thead>
+						<tr>
+							<th style="padding-left: 10px;">
+								Employee
+							</th>
+							<th>
+								Remark
+							</th>
+						
+						</tr>
+					</thead>
+					<tbody>
+						<t t-foreach="doc.participant_ids" t-as="p">
+							<tr>
+								<td style="padding-left: 10px;">
+									<span t-esc="p.employee_id.name" />
+								</td>
+								<td>
+									<span t-esc="p.location" />
+								</td>
+								
+							</tr>
+						</t>
+					</tbody>
+				</table>
+				<h3 class="mt-3">
+					Medical Examination
+				</h3>
+				<table class="table table-sm table-bordered">
+					<thead>
+						<tr>
+							<th style="padding-left: 10px;">
+								Employee
+							</th>
+							<th>
+								Employee Code 
+							</th>
+							<th>
+								Date
+							</th>
+							<th>
+								Medical Done By Doctor Name
+								</th>
+								<th>
+								Remark
+							</th>
+						</tr>
+					</thead>
+					<tbody>
+						<t t-foreach="doc.examination_ids" t-as="c">
+							<tr>
+								<td style="padding-left: 10px;">
+									<span t-esc="c.employee_id.name" />
+								</td>
+								<td>
+									<span t-esc="c.employee_code" />
+								</td>
+								<td>
+									<span t-esc="c.date" />
+								</td>
+								<td>
+									<span t-esc="c.doctor_name" />
+								</td>
+								<td>
+									<span t-esc="c.remarks" />
+								</td>
+							</tr>
+						</t>
+					</tbody>
+				</table>
+				
+			</div>
+		</t>
+	</template>
+	<template id="dev_medicle_activity_report">
+		<t t-call="web.html_container">
+			<t t-foreach="docs" t-as="doc">
+				<t t-call="dev_vehicle_incident.dev_medicle_activity_report_body" />
+			</t>
+		</t>
+	</template>
+</odoo>

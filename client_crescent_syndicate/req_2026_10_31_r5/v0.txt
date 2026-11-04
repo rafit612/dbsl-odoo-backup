@@ -1,0 +1,9 @@
+**Transcript:**
+
+"No, actually this is not that training. Actually, what the organization do, they... they create a training session, and once they create a training session, they invite a lot of participants. So once they select a lot of participants, they send an email to all the participants. And if you if you just browse this module, you will see that the training session is conducted, one training session is conducted, and under that, all the, you know, employees, you know, all the employees actually add in that training session. So in that case, we would know who attended this training and who conducted this training and something like that."
+
+---
+
+**English Translation (Standard/Cleaned):**
+
+"No, actually, this is not that type of training. What the organization actually does is they create a training session, and once created, they invite multiple participants. After selecting the participants, an email is sent to all of them. If you browse this module, you will see that a training session is conducted, and under it, all the employees are added to that session. That way, we would know who attended the training, who conducted it, and similar details."

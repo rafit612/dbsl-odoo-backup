@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com  or Skype : devintelle
+ -->
+<odoo>
+    <record id="form_training_history_wizard" model="ir.ui.view">
+        <field name="name">form_training_history_wizard</field>
+        <field name="model">training.plan.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <group>
+                        <field name="start_date"/>
+                    </group>
+                    <group>
+                        <field name="end_date"/>
+                    </group>
+                </group>
+                <footer>
+                    <button string="Print PDF" icon="fa-print" name="print_pdf" type="object" class="oe_highlight"/>
+                    <button string="Close Window" class="oe_link" special="cancel" />
+                </footer>
+            </form>
+        </field>
+    </record>
+
+	<record id="action_training_history_wizard" model="ir.actions.act_window">
+        <field name="name">Training Plan Report</field>
+        <field name="type">ir.actions.act_window</field>
+        <field name="res_model">training.plan.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="form_training_history_wizard"/>
+        <field name="target">new</field>
+    </record>
+
+        <menuitem name="Training History Report"
+              id="training_report_id"
+              parent="dev_garage_workshop.qhse_main_report_menu"
+              action="action_training_history_wizard"
+              sequence="2"/>
+</odoo>

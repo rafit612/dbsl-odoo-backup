@@ -8,7 +8,7 @@ import '../../leave_workspace/portal_workspace.dart';
 import '../../../core/api/kormi_plane.dart';
 import '../../leave_workspace/portal_leave_page.dart';
 import '../../../core/design/kormi_navigation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:kormi_hr/features/chat/data/chat_store.dart';
 import 'package:kormi_hr/features/chat/pages/chat_home_page.dart';

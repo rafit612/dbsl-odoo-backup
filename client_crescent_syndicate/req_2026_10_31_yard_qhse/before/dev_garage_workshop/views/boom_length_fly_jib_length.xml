@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com  or Skype : devintelle
+ -->
+<odoo>
+    <!-- Tree View -->
+    <record id="view_boom_length_fly_jib_length_tree" model="ir.ui.view">
+        <field name="name">boom.length.fly.jib.length.list</field>
+        <field name="model">boom.length.fly.jib.length</field>
+        <field name="arch" type="xml">
+            <list string="Boom + Fly Jib Length">
+                <field name="name"/>
+                <field name="notes"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Form View -->
+    <record id="view_boom_length_fly_jib_length_form" model="ir.ui.view">
+        <field name="name">boom.length.fly.jib.length.form</field>
+        <field name="model">boom.length.fly.jib.length</field>
+        <field name="arch" type="xml">
+            <form string="Boom Length With Fly Jib Length">
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="notes"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Action -->
+    <record id="action_boom_length_fly_jib_length" model="ir.actions.act_window">
+        <field name="name">Boom + Fly Jib Length</field>
+        <field name="res_model">boom.length.fly.jib.length</field>
+        <field name="type">ir.actions.act_window</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- Menu Item -->
+    <menuitem id="menu_boom_length_fly_jib_length" name="Boom + Fly Jib Length"
+              parent="menu_configuration"
+              sequence="27"
+              action="action_boom_length_fly_jib_length"/>
+</odoo>

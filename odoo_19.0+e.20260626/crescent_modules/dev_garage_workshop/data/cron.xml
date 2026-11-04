@@ -1,0 +1,38 @@
+<?xml version="1.0"?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com  or Skype : devintelle
+ -->
+
+<odoo>
+    <data noupdate="1">
+        <record id="ir_cron_training_reminder" model="ir.cron">
+            <field name="name">Training Reminder Cron</field>
+            <field name="model_id" ref="dev_garage_workshop.model_fleet_training"/>
+            <field name="state">code</field>
+            <field name="code">model.training_reminder()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+            <field name="active">True</field>
+        </record>
+    <record id="ir_cron_drill_reminder" model="ir.cron">
+        <field name="name">Drill Reminder Cron</field>
+        <field name="model_id" ref="dev_garage_workshop.model_dev_drill"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_drill_reminder()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+        <field name="active">True</field>
+    </record>
+    <record id="cron_vehicle_document_expiry_reminder" model="ir.cron">
+        <field name="name">Vehicle : Document Expiry Reminder</field>
+        <field name="model_id" ref="model_dev_vehicle_document"/>
+        <field name="state">code</field>
+        <field name="code">model.send_document_expiry_emails()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+        <field name="active">True</field>
+    </record>
+    </data>
+</odoo>

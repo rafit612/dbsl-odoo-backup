@@ -1,6 +1,6 @@
 import 'package:kormi_hr/core/api/kormi_plane.dart';
 import 'package:kormi_hr/features/workforce/workspace_shortcuts.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:kormi_hr/features/manager/manager_approvals/providers/manager_approvals_provider.dart';
 import 'package:kormi_hr/features/manager/manager_approvals/widgets/widget_activity_tab_selection.dart';
 import 'package:kormi_hr/features/manager/manager_approvals/widgets/page_index_click.dart';

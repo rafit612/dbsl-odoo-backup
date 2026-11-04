@@ -12,7 +12,7 @@ import '../../employee/dashboard/page/dashboard_page.dart';
 import 'manager_more_page.dart';
 import '../../../core/api/kormi_plane.dart';
 import '../../../core/design/kormi_navigation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:kormi_hr/features/chat/data/chat_store.dart';
 import 'package:kormi_hr/features/chat/pages/chat_home_page.dart';
 import 'package:hugeicons/hugeicons.dart';

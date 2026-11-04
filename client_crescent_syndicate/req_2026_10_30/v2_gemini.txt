@@ -1,0 +1,77 @@
+MODEL: gemini-3.8-flash
+
+Here is the complete translation, detailed step-by-step screen walkthrough, and the compiled list of requirements and complaints.
+
+---
+
+### 1. Urdu to English Translation with Timestamps
+
+* **[00:00 - 00:09]**: *"Assalamu Alaikum. Okay, please look at this: from here, when we select the location or device, it is doing sorting accordingly..."*
+* **[00:10 - 00:24]**: *"And if I select 'Yard' from here, then it doesn't show anything because the machine is conflicting. Here I selected it [Head Office], and it shows data."*
+* **[00:25 - 00:55]**: *"Now I am generating its report from here—generating the Excel report. Which I selected above... well, not from the top selection, it generates the report in a different way from here. Still, I am selecting from the 1st till the 5th. Format is Excel, All Employees, and inside this I selected 'Head Office'. I am clicking 'Generate Report'."*
+* **[00:56 - 01:16]**: *[Opening downloaded Excel file]* *"So again, it has given me the report for all employees."*
+* **[01:17 - 01:34]**: *"If I scroll across... I have 730 employees and it generated a complete list of all of them. It shows 'Device Filter: CS - Head Office - CL4000A', but even then it provided the report for everyone."*
+* **[01:35 - 02:09]**: *"Right? Now here, it hasn't done any calculations. If we adjust/format this slightly, all of these shouldn't be zero. If there is absence allowance and everything... it is not showing calculations at all. Right? Late days and everything are present here. This is not showing up; that is the first issue."*
+* **[02:10 - 02:24]**: *"And most importantly, inside this, the Employee ID / Employee Code is not appearing. The 'CSM' and 'CSN' code is not appearing in this. That is also very important—whatever code it is, CSM or CSN, that should appear."*
+* **[02:25 - 03:00]**: *"Okay, now again going into 'Management' here, I will extract a report. Like, I have saved a search filter here for 'Head Office'—based on month-to-date, I guess. Now selecting all of its records, I am exporting it. I selected the template named 'Attdance Reports'. Export."*
+* **[03:01 - 03:30]**: *[Opening exported Excel file]* *"Inside this, as I told you earlier as well, Check-in Time, Check-out Time, and Date should come separately. Check-in Date, Check-out Date, and next to them Check-in Time, Check-out Time. And for 'Late', according to the late policy we configured, it should display right there how many minutes late the person is. Right? That's the first thing."*
+* **[03:31 - 04:08]**: *"Second is... look at Shah Jahan here. If I enable editing... like if we apply a filter... whichever name appears first, let's pick that. Here is Abdul Ghani's record. It should do this: first give all records of Abdul Ghani, then give all records of the second person, then on the third—like after Abdul Ghani there is Abid Iqbal, give all records for Abid Iqbal together, then give all records for Arslan Saeed Khan together, and so on."*
+
+---
+
+### 2. Step-by-Step Screen Description
+
+* **[00:00 - 00:24]**: 
+  * The user is on the **Attendances > Biometric Attendance Insights** dashboard.
+  * In the top filter bar, under **Device**, he selects `CS - Head Office - CL4000A - CS Head Office`.
+  * Under **Work Location**, he selects `Yard` (which returns no data), and then changes it to `Head Office`. The monthly summary grid populates with employee records.
+* **[00:25 - 00:55]**: 
+  * In the **Monthly Attendance - October 2026** section, the user clicks the green **Download Excel** button.
+  * A pop-up dialog titled **Odoo** appears with export settings:
+    * **Date Range (From / To)**: Sets From `Oct 1, 2026` to `Oct 5, 2026`.
+    * **Report Format**: `Excel`.
+    * **Sheet Type**: `Combined Sheet (All Employees)`.
+    * **Device Source**: Selects `CS - Head Office - CL4000A`.
+  * The user clicks the purple **Generate Report** button.
+* **[00:56 - 01:16]**: 
+  * The browser downloads `Attendance_Sheet_Oct_2026.xlsx`.
+  * The user opens the file in Microsoft Excel.
+* **[01:17 - 02:24]**: 
+  * Inside `Attendance_Sheet_Oct_2026.xlsx`:
+    * The title displays: `Device Filter: CS - Head Office - CL4000A | ATTENDANCE RECORD - Oct 2026`.
+    * The user notes that all 730 company employees are listed instead of being filtered to Head Office device employees.
+    * Columns visible: `DEVICE ID`, `EMPLOYEE NAME`, `DEPARTMENT`, `DESIGNATION`, daily attendance codes (`P`, `A`, `LT`), followed by summary columns: `Total Present`, `Total Absent`, `Work/Leave Days`, `Total Hours`, `Absence/Leave Days`, `Absence/Leave Hours`, `Total Late`, `Total Late Time (min)`, `Late Days`, `On Time Days`, `Attendance Percentage`, `Ranking`.
+    * Summary columns show zeroes/blank hours (`0h 00m`, `0.0%`).
+    * Column A displays biometric machine `DEVICE ID` (e.g., `52`, `90`, `112`), but the company employee codes (`CSM-xxx` / `CSN-xxx`) are missing.
+* **[02:25 - 03:00]**: 
+  * The user switches back to the browser and clicks the **Management** menu under **Attendances**.
+  * He removes the default `Active Employees` search tag.
+  * In the search bar dropdown, under **Favorites**, he selects the saved filter `Attendance Head Office`.
+  * It returns 161 records. He checks the master selection checkbox and clicks **Select all 161**.
+  * Clicks **Actions > Export**.
+  * In the **Export Data** modal, under **Template**, he selects `Attdance Reports` and clicks **Export**.
+* **[03:01 - 04:08]**: 
+  * Opens the exported Excel file (`Attendance (hr.attendance).xlsx`).
+  * Columns shown: `Employee/Employee Code`, `Employee/Legal Name`, `Check In`, `Check Out`, `Late Check`, `Attendance Source`, `Department`, `Employee/Job Title`, `Employee/Work Location`, `Device Punches/Source Device`.
+  * He enables editing and adds column filters to demonstrate:
+    * `Check In` and `Check Out` currently contain combined datetime strings (e.g., `2026-10-24 14:58:38`).
+    * `Late Check` contains boolean values (`TRUE` / `FALSE`) instead of the number of late minutes.
+    * Consecutive rows are ordered chronologically by punch time across all employees, rather than grouping all punch records of one employee consecutively before moving to the next employee.
+
+---
+
+### 3. Numbered List of Client Complaints and Requirements
+
+#### A. Monthly Attendance Excel Report (`Attendance_Sheet_...xlsx`)
+1. **Device / Location Filtering Bug**: Even when a specific device (`CS - Head Office - CL4000A`) is selected in the export wizard, the generated report includes all 730 company employees instead of filtering strictly to the employees belonging to the selected device/location.
+2. **Missing Calculations / Zero Values**: The summary calculation columns (`Total Hours`, `Absence Allowance Days`, `Absence Allowance Hours`, `Total Late Time`, `Attendance Percentage`, etc.) are failing to calculate and displaying all zeros (`0h 00m`, `0.0%`).
+3. **Include Employee Code**: Column A currently only displays the biometric device ID numbers (e.g., `52`, `90`, `112`). The client requires the official company Employee Code (`CSM-xxx` / `CSN-xxx`) to be included in the report.
+
+#### B. Attendances Management Export (`Attendance (hr.attendance).xlsx`)
+4. **Separate Date and Time Columns**: `Check In` and `Check Out` datetimes must be split into separate columns:
+   * Check-in Date
+   * Check-out Date
+   * Check-in Time
+   * Check-out Time
+5. **Late Duration in Minutes (Policy-based)**: Instead of a boolean `TRUE`/`FALSE` in the `Late Check` column, the report must show the exact number of minutes the employee was late, calculated according to the configured late policy.
+6. **Group / Sort Records by Employee**: The exported attendance logs must be grouped and sorted by employee (i.e., all historical punch records for Employee 1 together, followed by all records for Employee 2, etc.), rather than listing interleaved punch records across multiple employees.

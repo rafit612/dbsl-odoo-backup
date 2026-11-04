@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com  or Skype : devintelle
+ -->
+<odoo>
+	<record id="form_employee_dev_employee_promotion_inherited" model="ir.ui.view">
+		<field name="name">form.employee.dev.employee.promotion.inherited</field>
+		<field name="model">hr.employee</field>
+		<field name="inherit_id" ref="hr.view_employee_form"/>
+		<field name="arch" type="xml">
+			<xpath expr="//notebook" position="inside">
+                <page string="Promotion" name="promotion">
+                    <field name="promotion_ids">
+                        <list editable="bottom">
+                            <field name="name"/>
+                            <field name="employee_id" options="{'no_create': True}"/>
+                            <field name="previous_job_id" options="{'no_create': True}"/>
+                            <field name="previous_salary"/>
+                            <field name="new_job_id" options="{'no_create': True}"/>
+                            <field name="new_salary"/>
+                        </list>
+                    </field>
+                </page>
+			</xpath>
+		</field>
+	</record>
+</odoo>

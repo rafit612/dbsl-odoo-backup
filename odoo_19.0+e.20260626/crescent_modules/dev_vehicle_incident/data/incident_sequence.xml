@@ -1,0 +1,75 @@
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com  or Skype : devintelle
+ -->
+<odoo>
+    <data>
+        <record id="seq_incident" model="ir.sequence">
+            <field name="name">Incident Sequence</field>
+            <field name="code">dev.incident</field>
+            <field name="prefix">INC</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+        <record id="seq_dev_loss_detail" model="ir.sequence">
+            <field name="name">Loss Detail Sequence</field>
+            <field name="code">dev.loss.detail</field>
+            <field name="prefix">LD-</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+        <record id="seq_qhsc_expense" model="ir.sequence">
+            <field name="name">QHSE Expense</field>
+            <field name="code">qhsc.expense</field>
+            <field name="prefix">EXP</field>
+            <field name="padding">5</field>
+            <field name="implementation">no_gap</field>
+            <field name="company_id" eval="False"/>
+        </record>
+        <!-- Sequence for Driver Testing -->
+        <record id="seq_dev_driver_testing" model="ir.sequence">
+            <field name="name">Driver Testing Sequence</field>
+            <field name="code">dev.driver.testing</field>
+            <field name="prefix">TEST</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+        <record id="seq_waste_disposal" model="ir.sequence">
+            <field name="name">Waste Disposal</field>
+            <field name="code">waste.disposal</field>
+            <field name="prefix">WD-</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+        <record id="seq_medical_activity" model="ir.sequence">
+            <field name="name">Medical Activity</field>
+            <field name="code">medical.activity</field>
+            <field name="prefix">MACT-</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+        <record id="seq_medical_examination" model="ir.sequence">
+            <field name="name">Medical Examination</field>
+            <field name="code">medical.examination</field>
+            <field name="prefix">ME-</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+        <record id="seq_environmental_testing" model="ir.sequence">
+            <field name="name">Environmental Testing</field>
+            <field name="code">environmental.testing</field>
+            <field name="prefix">ET-</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+        <record id="seq_calibration_transaction" model="ir.sequence">
+            <field name="name">Calibration Transaction</field>
+            <field name="code">calibration.transaction</field>
+            <field name="prefix">CAL-</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+
+    </data>
+</odoo>

@@ -1,8 +1,0 @@
-/* Odoo Companion (GNOME Shell) — minimal styling.
-   Most widgets intentionally use GNOME Shell's own default PopupMenu/St
-   theming rather than custom styles, so the panel menu looks native and
-   stays consistent with the user's GTK/Shell theme automatically. */
-
-#odoo-companion-icon {
-  -st-icon-style: symbolic;
-}

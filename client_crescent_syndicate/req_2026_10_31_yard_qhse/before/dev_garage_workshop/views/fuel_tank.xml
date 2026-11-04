@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com or Skype : devintelle
+ -->
+<odoo>
+    <record id="view_form_fuel_tank" model="ir.ui.view">
+        <field name="name">fuel.tank.form</field>
+        <field name="model">fuel.tank</field>
+        <field name="arch" type="xml">
+            <form string="Fuel Tank">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="description"/>
+                            <field name="fuel_id"/>
+                        </group>
+                        <group>
+                            <field name="petrol_pump_id"/>
+                            <field name="capacity_id"/>
+                            <field name="tank_type"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Calibration">
+                            <field name="calibration_line_ids">
+                                <list editable="bottom">
+                                    <field name="dip_mm"/>
+                                    <field name="volume_liters"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="view_tree_fuel_tank" model="ir.ui.view">
+        <field name="name">fuel.tank.list</field>
+        <field name="model">fuel.tank</field>
+        <field name="arch" type="xml">
+            <list string="Fuel Tank List">
+                <field name="name"/>
+                <field name="description"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_fuel_tank" model="ir.actions.act_window">
+        <field name="name">Fuel Tank</field>
+        <field name="res_model">fuel.tank</field>
+        <field name="type">ir.actions.act_window</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem id="menu_fuel_tank"
+              name="Fuel Tank"
+              parent="menu_petrol_pump_manage"
+              action="action_fuel_tank"
+              sequence="4"/>
+</odoo>

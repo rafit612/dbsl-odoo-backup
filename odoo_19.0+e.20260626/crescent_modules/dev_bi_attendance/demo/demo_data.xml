@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com  or Skype : devintelle
+ -->
+<odoo>
+  <record id="late_att_deduction_salary_rule" model="hr.salary.rule">
+        <field name="name">Late Attendance Deduction</field>
+        <field name="sequence" eval="190"/>
+        <field name="code">LATE_ATT</field>
+        <field name="category_id" ref="hr_payroll.DED"/>
+        <field name="condition_select">none</field>
+        <field name="amount_select">code</field>
+        <field name="amount_python_compute">result = (payslip.late_salary_deduction and payslip.late_salary_deduction*-1 or 0)</field>
+        <field name="struct_id" ref="hr_payroll.structure_002"/>
+    </record>
+    
+<!--    Food Allowance-->
+    
+    <record id="food_allowance_rule" model="hr.salary.rule">
+        <field name="name">Food Allowance</field>
+        <field name="sequence" eval="190"/>
+        <field name="code">FOOD_ALLOW</field>
+        <field name="category_id" ref="hr_payroll.ALW"/>
+        <field name="condition_select">none</field>
+        <field name="amount_select">code</field>
+        <field name="amount_python_compute">result = (payslip.food_allowance or 0)</field>
+        <field name="struct_id" ref="hr_payroll.structure_002"/>
+    </record>
+</odoo>

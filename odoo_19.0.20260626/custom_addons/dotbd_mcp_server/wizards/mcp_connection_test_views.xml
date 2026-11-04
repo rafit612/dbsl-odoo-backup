@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_mcp_connection_test" model="ir.ui.view">
+        <field name="name">dotbd.mcp.connection.test.form</field>
+        <field name="model">dotbd.mcp.connection.test</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0">
+                <sheet>
+                    <h3>Connection check</h3>
+                    <field name="report" nolabel="1"/>
+                    <h3 class="mt-4">Connect a client</h3>
+                    <group>
+                        <field name="endpoint" string="Server URL" widget="CopyClipboardChar"/>
+                        <field name="claude_code" widget="CopyClipboardChar"/>
+                        <field name="json_config"/>
+                    </group>
+                    <p class="text-muted">Claude.ai and ChatGPT: add a custom connector with the Server URL, then log in to Odoo. Create a key from My Profile, Security tab, New MCP Key.</p>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_mcp_connection_test" model="ir.actions.act_window">
+        <field name="name">Connect and Test</field>
+        <field name="res_model">dotbd.mcp.connection.test</field>
+        <field name="view_mode">form</field>
+    </record>
+</odoo>

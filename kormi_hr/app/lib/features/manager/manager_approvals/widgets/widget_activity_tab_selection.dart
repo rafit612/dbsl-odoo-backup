@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:kormi_hr/features/leave_workspace/leave_stats_page.dart';
 import 'package:kormi_hr/features/manager/manager_approvals/widgets/widget_manager_allocation_view_page.dart';
 import 'package:kormi_hr/features/manager/manager_approvals/widgets/widget_manager_calender_view_page.dart';

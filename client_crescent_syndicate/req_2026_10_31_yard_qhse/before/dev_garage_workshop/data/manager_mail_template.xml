@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com  or Skype : devintelle
+ -->
+<odoo>
+    <record id="email_template_send_so_to_manager" model="mail.template">
+    <field name="name">Send Email To Manager For Sales Order Approval</field>
+    <field name="subject">Approval Required for Sales Order ({{ object.name }})</field>
+    <field name="email_from">{{ user.company_id and user.company_id.email or '' }}</field>
+    <field name="model_id" ref="sale.model_sale_order"/>
+    <field name="auto_delete" eval="True"/>
+    <field name="body_html" type="html">
+        <div style="font-size:13px;">
+            <p>Hello,</p>
+            <p>The following sales order has been created and is pending your approval:</p>
+            <p><strong>Sales Order ID: <t t-out="object.name"/></strong></p>
+            <p><strong>Customer: <t t-out="object.partner_id.name"/></strong></p>
+            <p><strong>Date: <t t-out="object.date_order.strftime('%d-%m-%Y')"/></strong></p>
+            <p><strong>Total Amount: ₹ <t t-out="object.amount_total"/></strong></p>
+            <p>Please review and take necessary action.</p>
+            <p>
+                <a t-att-href="object.order_url()"
+                   style="display:inline-block; padding:8px 16px; background-color:#1A73E8; color:white; text-decoration:none; border-radius:25px;">
+                    Open Sales Order
+                </a>
+            </p>
+            <p><strong>Best Regards,</strong></p>
+            <p><strong>Company:</strong> <t t-out="user.company_id.name"/></p>
+        </div>
+    </field>
+</record>
+
+
+     <record id="email_template_qhsc_send_manager" model="mail.template">
+        <field name="name">QHSC Line - Send to Manager</field>
+        <field name="model_id" ref="dev_garage_workshop.model_project_qhsc_line"/>
+
+        <field name="subject">QHSC Line for Project: {{object.project_id.name}} </field>
+
+        <field name="email_from">{{user.company_id.email or ''}}</field>
+
+        <field name="email_to"> {{object.user_id.email or ''}}
+        </field>
+
+        <field name="body_html" type="html">
+            <div>
+                <p>Hello <t t-out="object.user_id.name"/> ,</p>
+
+                <p>
+                    QHSC line has been submitted for project:
+                    <strong><t t-out="object.project_id.name"/></strong>
+                </p>
+
+                <p>Job No: <t t-out="object.job_no"/></p>
+
+                <p>Please review.</p>
+            </div>
+        </field>
+    </record>
+</odoo>

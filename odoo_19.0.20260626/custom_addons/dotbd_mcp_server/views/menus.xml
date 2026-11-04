@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_mcp_root" name="MCP Server" web_icon="dotbd_mcp_server,static/description/icon.png"
+              groups="group_mcp_user" sequence="90"/>
+    <menuitem id="menu_mcp_connections" name="Connections" parent="menu_mcp_root" action="action_mcp_oauth_token" sequence="10"/>
+    <menuitem id="menu_mcp_tester" name="Tool Tester" parent="menu_mcp_root" action="action_mcp_tool_tester" sequence="20"/>
+    <menuitem id="menu_mcp_config" name="Configuration" parent="menu_mcp_root" groups="group_mcp_admin" sequence="50"/>
+    <menuitem id="menu_mcp_connect" name="Connect and Test" parent="menu_mcp_config" action="action_mcp_connection_test" sequence="1"/>
+    <menuitem id="menu_mcp_setup" name="Setup Wizard" parent="menu_mcp_config" action="action_mcp_setup_wizard" sequence="2"/>
+    <menuitem id="menu_mcp_models" name="Exposed Models" parent="menu_mcp_config" action="action_mcp_model" sequence="10"/>
+    <menuitem id="menu_mcp_tools" name="Custom Tools" parent="menu_mcp_config" action="action_mcp_custom_tool" sequence="20"/>
+    <menuitem id="menu_mcp_clients" name="OAuth Clients" parent="menu_mcp_config" action="action_mcp_oauth_client" sequence="30"/>
+    <menuitem id="menu_mcp_log" name="Audit Log" parent="menu_mcp_config" action="action_mcp_log" sequence="40"/>
+    <menuitem id="menu_mcp_settings" name="Settings" parent="menu_mcp_config" action="action_mcp_settings" groups="base.group_system" sequence="50"/>
+</odoo>

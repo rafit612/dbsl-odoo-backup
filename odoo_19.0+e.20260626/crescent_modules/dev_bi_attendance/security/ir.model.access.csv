@@ -1,0 +1,17 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+
+
+leave_allocation_line_user,leave_allocation_line_user,model_leave_allocation_line,base.group_user,1,1,1,1
+
+access_attendance_entry,access_attendance_entry,model_attendance_entry,base.group_user,1,1,1,1
+
+access_employee_attendance_issue,access_employee_attendance_issue,model_employee_attendance_issue,base.group_user,1,1,1,1
+
+
+
+
+
+
+
+
+

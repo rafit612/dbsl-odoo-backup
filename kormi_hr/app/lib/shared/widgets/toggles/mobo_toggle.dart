@@ -1,5 +1,5 @@
 import 'package:kormi_hr/core/design/kormi_tokens.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../../../core/theme/app_theme.dart';
 
 class MoboToggle extends StatelessWidget {

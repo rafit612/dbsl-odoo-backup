@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+  <record id="dev_emp_tax_deduction_salary_rule" model="hr.salary.rule">
+        <field name="name">Employee Salary Tax Deduction</field>
+        <field name="sequence" eval="190"/>
+        <field name="code">TAX DED</field>
+        <field name="category_id" ref="hr_payroll.DED"/>
+        <field name="condition_select">none</field>
+        <field name="amount_select">code</field>
+        <field name="amount_python_compute">result = (payslip.tax_deduction and payslip.tax_deduction*-1 or 0)</field>
+        <field name="struct_id" ref="hr_payroll.structure_002"/>
+    </record>
+</odoo>

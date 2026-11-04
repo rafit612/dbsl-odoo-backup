@@ -4,7 +4,7 @@ import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'dart:typed_data';
 import '../../workforce/workspaces_page.dart';
 import 'dart:convert';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:kormi_hr/core/providers/logout_view_model.dart';

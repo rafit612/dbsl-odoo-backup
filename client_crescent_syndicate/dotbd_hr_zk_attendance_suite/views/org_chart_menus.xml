@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Under Employees > Reporting, which is where an HR user looks for a
+         printable chart. -->
+    <menuitem id="menu_org_chart_pdf"
+              name="Org Chart (PDF)"
+              parent="hr.menu_hr_employee_payroll"
+              action="action_org_chart_wizard"
+              groups="hr.group_hr_user"
+              sequence="90"/>
+</odoo>

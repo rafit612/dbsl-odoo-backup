@@ -1,6 +1,6 @@
 import 'package:kormi_hr/core/services/offline_cache.dart';
 import '../features/splashVideo/splash_video.dart' show KormiLaunchCover;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:kormi_hr/core/routing/page_transition.dart';
 import 'package:kormi_hr/core/services/biometric_context_service.dart';
 import 'package:kormi_hr/core/services/connectivity_service.dart';

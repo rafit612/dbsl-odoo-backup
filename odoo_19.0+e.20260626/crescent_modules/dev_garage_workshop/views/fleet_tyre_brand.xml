@@ -1,0 +1,50 @@
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com  or Skype : devintelle
+ -->
+<odoo>
+
+
+    <!-- Tree View -->
+    <record id="view_fleet_tyre_brand_tree" model="ir.ui.view">
+        <field name="name">fleet.tyre.brand.list</field>
+        <field name="model">fleet.tyre.brand</field>
+        <field name="arch" type="xml">
+            <list string="Tyre Brands">
+                <field name="name"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Form View -->
+    <record id="view_fleet_tyre_brand_form" model="ir.ui.view">
+        <field name="name">fleet.tyre.brand.form</field>
+        <field name="model">fleet.tyre.brand</field>
+        <field name="arch" type="xml">
+            <form string="Tyre Brand">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="image" widget="image" class="oe_avatar float-start"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Action -->
+    <record id="action_fleet_tyre_brand" model="ir.actions.act_window">
+        <field name="name">Tyre Brand</field>
+        <field name="res_model">fleet.tyre.brand</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create tyre brands to manage your fleet more efficiently.
+            </p>
+        </field>
+    </record>
+     <menuitem id="tyre_brand_menu" name="Tyre Brand" parent="menu_configuration" action="action_fleet_tyre_brand" sequence="40"/>
+</odoo>

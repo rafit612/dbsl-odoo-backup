@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/const/keys/global_keys.dart';
 import '../../../core/notifications/kormi_notification_service.dart';

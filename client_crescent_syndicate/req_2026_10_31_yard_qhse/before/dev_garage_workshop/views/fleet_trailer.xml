@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com  or Skype : devintelle
+ -->
+
+<odoo>
+    <record id="fleet_trailer_form_view" model="ir.ui.view">
+        <field name="name">fleet.trailer.form</field>
+        <field name="model">fleet.trailer</field>
+        <field name="arch" type="xml">
+            <form string="Fleet Trailers">
+                <sheet>
+                    <group>
+                        <field name="vehicle_id"/>
+                        <field name="install_date"/>
+                        <field name="attach_km"/>
+                    </group>
+                    <group string="trailer detail">
+                        <group>
+                            <field name="unit_no"/>
+                            <field name="purchase_date"/>
+                            <field name="mfg_year"/>
+                            <field name="owner_id"/>
+                            <field name="item"/>
+                            <field name="trailer_type_id"/>
+                        </group>
+                        <group>
+                            <field name="size_id"/>
+                            <field name="vendor_id"/>
+                            <field name="no_of_xls"/>
+                            <field name="no_of_wheels"/>
+                            <field name="no_of_spare_wheels"/>
+                            <field name="remarks"/>
+                            <field name="stock_status"/>
+                            <field name="status"/>
+                            <field name="gl_cost_center"/>
+                        </group>
+                    </group>
+
+
+                    <notebook>
+                        <page string="Cost Detail">
+                            <group>
+                                <group>
+                                    <field name="purchase_value"/>
+                                    <field name="addon_cost"/>
+                                    <field name="depreciation"/>
+                                </group>
+                                <group>
+                                    <field name="workshop_id"/>
+                                    <field name="current_value"/>
+                                    <field name="sale_value"/>
+                                </group>
+
+                            </group>
+                        </page>
+
+                        <page string="Usage Detail">
+                            <group>
+                                <group string="Opening">
+                                    <field name="usage_opening_km"/>
+                                    <field name="usage_opening_month"/>
+                                </group>
+                                <group string="Current">
+                                    <field name="usage_current_km"/>
+                                    <field name="usage_current_month"/>
+                                </group>
+                            </group>
+                        </page>
+                       <page string="PM Opening">
+                        <field name="opening_ids">
+                            <list editable="bottom">
+                                <field name="vehicle_id"/>
+                                <field name="pm_item"/>
+                                <field name="last_performed_date"/>
+                                <field name="last_km"/>
+                                <field name="remarks"/>
+                            </list>
+                        </field>
+                    </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="fleet_trailer_tree_view" model="ir.ui.view">
+        <field name="name">fleet.trailer.list</field>
+        <field name="model">fleet.trailer</field>
+        <field name="arch" type="xml">
+            <list string="Fleet Trailers">
+                <field name="unit_no"/>
+                <field name="purchase_date"/>
+                <field name="item"/>
+                <field name="status"/>
+                <field name="no_of_xls"/>
+                <field name="no_of_wheels"/>
+                <field name="remarks"/>
+            </list>
+        </field>
+    </record>
+    <!-- Search view : Fleet Trailers -->
+    <record id="view_fleet_trailer_search" model="ir.ui.view">
+        <field name="name">fleet.trailer.search</field>
+        <field name="model">fleet.trailer</field>  <!-- change if your technical model name differs -->
+        <field name="arch" type="xml">
+            <search string="Search Fleet Trailers">
+
+                <!-- Quick search fields -->
+                <field name="unit_no"/>
+                <field name="vehicle_id"/>
+                <field name="item"/>
+                <field name="trailer_type_id"/>
+                <field name="size_id"/>
+                <field name="stock_status"/>
+                <field name="status"/>
+                <field name="vendor_id"/>
+                <field name="owner_id"/>
+
+                <!-- Filters -->
+                <filter name="filter_status" string="By Status" domain="[('status', '!=', False)]"/>
+                <filter name="filter_stock_status" string="By Stock Status" domain="[('stock_status', '!=', False)]"/>
+                <filter name="filter_vendor" string="By Vendor" domain="[('vendor_id', '!=', False)]"/>
+                <filter name="filter_owner" string="By Owner" domain="[('owner_id', '!=', False)]"/>
+
+                <!-- Group By options -->
+                    <filter name="group_status" string="Status" context="{'group_by': 'status'}"/>
+                    <filter name="group_stock" string="Stock Status" context="{'group_by': 'stock_status'}"/>
+                    <filter name="group_vendor" string="Vendor" context="{'group_by': 'vendor_id'}"/>
+                    <filter name="group_owner" string="Owner" context="{'group_by': 'owner_id'}"/>
+                    <filter name="group_vehicle" string="Vehicle" context="{'group_by': 'vehicle_id'}"/>
+                    <filter name="group_type" string="Type" context="{'group_by': 'trailer_type_id'}"/>
+                    <filter name="group_size" string="Size" context="{'group_by': 'size_id'}"/>
+
+            </search>
+        </field>
+    </record>
+
+    <record id="action_fleet_trailer" model="ir.actions.act_window">
+        <field name="name">Fleet Trailers</field>
+        <field name="res_model">fleet.trailer</field>
+        <field name="type">ir.actions.act_window</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <menuitem id="menu_fleet_trailer" sequence="3"
+              name="Fleet Trailers"
+              parent="menu_fleet_master_main"
+              action="action_fleet_trailer"/>
+</odoo>

@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <template id="action_item_report_body">
+        <t t-call="web.external_layout">
+            <div class="page" style="font-family: 'Helvetica', 'Arial', sans-serif;">
+                <style>
+                    .report-header {
+                        text-align: center;
+                        margin-bottom: 30px;
+                        border-bottom: 3px solid #303033ff;
+                        padding-bottom: 15px;
+                    }
+                    .report-header h2 {
+                        color: #303033ff;
+                        font-weight: bold;
+                        text-transform: uppercase;
+                    }
+                    .section-title {
+                        color: #303033ff;
+                        border-bottom: 2px solid #303033ff;
+                        padding-bottom: 5px;
+                        margin-top: 30px;
+                        margin-bottom: 15px;
+                        font-weight: bold;
+                    }
+                    .info-table {
+                        width: 100%;
+                        margin-bottom: 20px;
+                        border-collapse: collapse;
+                    }
+                    .info-table td {
+                        padding: 8px;
+                        vertical-align: top;
+                        border: none;
+                    }
+                    .info-label {
+                        font-weight: bold;
+                        color: #555;
+                        width: 40%;
+                    }
+                    .action-table {
+                        width: 100%;
+                        border-collapse: collapse;
+                    }
+                    .action-table th {
+                        background-color: #656669ff;
+                        color: black;
+                        padding: 10px;
+                        text-align: left;
+                        font-weight: bold;
+                        font-size: 13px;
+                    }
+                    .action-table td {
+                        padding: 10px;
+                        border: 1px solid #464343ff;
+                        font-size: 12px;
+                        vertical-align: top;
+                    }
+                    .action-table tr:nth-child(even) {
+                        background-color: #686666ff;
+                    }
+                    .status-tag {
+                        padding: 2px 8px;
+                        border-radius: 12px;
+                        font-size: 10px;
+                        font-weight: bold;
+                        text-transform: uppercase;
+                    }
+                </style>
+
+                <div class="report-header">
+                    <h2>Action Item Report</h2>
+                    <p t-field="doc.name" style="font-size: 18px; color: #666;"/>
+                </div>
+
+                <div class="row">
+                    <div class="col-6">
+                        <table class="info-table">
+                            <tr>
+                                <td class="info-label">Employee:</td>
+                                <td><span t-field="doc.employee_id.name"/></td>
+                            </tr>
+                            <tr>
+                                <td class="info-label">Location:</td>
+                                <td><span t-field="doc.location_ids"/></td>
+                            </tr>
+                        </table>
+                    </div>
+                    <div class="col-6">
+                        <table class="info-table">
+                            <tr>
+                                <td class="info-label">Date:</td>
+                                <td><span t-field="doc.observation_date" t-options='{"widget": "datetime"}'/></td>
+                            </tr>
+                            <tr>
+                                <td class="info-label">Risk Level:</td>
+                                <td><span t-field="doc.risk_level"/></td>
+                            </tr>
+                            <tr>
+                                <td class="info-label">Category:</td>
+                                <td><span t-field="doc.category_id.name"/></td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="section-title">Action Items</div>
+                <table class="action-table">
+                    <thead>
+                        <tr>
+                            <th width="10%">Point</th>
+                            <th width="25%">Corrective Action</th>
+                            <th width="10%">Type</th>
+                            <th width="15%">Assigned To</th>
+                            <th width="10%">Target Date</th>
+                            <th width="10%">Status</th>
+                            <th width="20%">QHSE Remark</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <t t-foreach="doc.iteam_ids" t-as="i">
+                            <tr>
+                                <td><span t-field="i.point"/></td>
+                                <td><span t-field="i.corrective_action"/></td>
+                                <td><span t-field="i.corrective_action_type"/></td>
+                                <td><span t-field="i.assigned_to.name"/></td>
+                                <td><span t-field="i.target_date"/></td>
+                                <td>
+                                    <span t-field="i.status" class="status-tag"/>
+                                </td>
+                                <td><span t-field="i.qhse_remark"/></td>
+                            </tr>
+                        </t>
+                    </tbody>
+                </table>
+            </div>
+        </t>
+    </template>
+
+
+    <template id="action_item_report_template">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-call="dev_garage_workshop.action_item_report_body"/>
+            </t>
+        </t>
+    </template>
+</odoo>

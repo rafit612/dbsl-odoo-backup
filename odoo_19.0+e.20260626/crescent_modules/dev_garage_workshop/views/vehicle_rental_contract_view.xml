@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com  or Skype : devintelle
+ -->
+<odoo>
+    <record id="view_form_vehicle_rental_contract" model="ir.ui.view">
+        <field name="name">vehicle.rental.contract.form</field>
+        <field name="model">fleet.vehicle.rental.contract</field>
+        <field name="arch" type="xml">
+            <form string="Vehicle Rental Contract">
+                <!--                <header>-->
+                <!--                    <field name="status" widget="statusbar"/>-->
+                <!--                </header>-->
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" readonly="1"/>
+                        </h1>
+                    </div>
+
+                    <group>
+                        <group>
+                            <field name="client_id"/>
+                            <field name="contract_po"/>
+                            <field name="department_id"/>
+                            <field name="cost_center_id"/>
+                            <field name="group"/>
+                        </group>
+                        <group>
+                            <field name="date"/>
+                            <field name="supervisor_id"/>
+                            <field name="status"/>
+                            <field name="advance_monthly_rental"/>
+                            <field name="continue_mode"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Main">
+                            <field name="line_ids">
+                                <list editable="bottom">
+                                    <field name="vehicle_number"/>
+                                    <field name="category"/>
+                                    <field name="vehicle_type"/>
+                                    <field name="shift"/>
+                                    <field name="monthly_rent"/>
+                                    <field name="fuel_km"/>
+                                    <field name="maint_km"/>
+                                    <field name="maint_type"/>
+                                    <field name="admin_km"/>
+                                    <field name="admin_type"/>
+                                    <field name="wh_paid"/>
+                                    <field name="gh_paid"/>
+                                    <field name="vot_wd_hr"/>
+                                    <field name="vot_wh_d"/>
+                                    <field name="vot_gh_d"/>
+                                    <field name="dot_wd_hr"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Terms">
+
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="view_tree_vehicle_rental_contract" model="ir.ui.view">
+        <field name="name">vehicle.rental.contract.list</field>
+        <field name="model">fleet.vehicle.rental.contract</field>
+        <field name="arch" type="xml">
+            <list string="Vehicle Rental Contracts">
+                <field name="name"/>
+                <field name="date"/>
+                <field name="client_id"/>
+                <field name="department_id"/>
+                <field name="supervisor_id"/>
+                <field name="status"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_vehicle_rental_contract" model="ir.actions.act_window">
+        <field name="name">Vehicle Rental Contracts</field>
+        <field name="res_model">fleet.vehicle.rental.contract</field>
+        <field name="type">ir.actions.act_window</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem id="fleet_vehicle_rental_root"
+              name="Contracts"
+              parent="fleet_management_main_menu"
+              groups="dev_garage_workshop.allow_sales_fleet"
+              sequence="2"/>
+
+    <!-- Submenu under the above -->
+    <menuitem id="fleet_vehicle_rental_menu"
+              name="Vehicle Rental Contracts"
+              parent="fleet_vehicle_rental_root"
+              action="action_vehicle_rental_contract"
+              sequence="1"/>
+</odoo>

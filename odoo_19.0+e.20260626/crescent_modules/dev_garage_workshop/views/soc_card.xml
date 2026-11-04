@@ -1,0 +1,172 @@
+<odoo>
+    <record id="view_dev_soc_card_form" model="ir.ui.view">
+        <field name="name">dev.soc.card.form</field>
+        <field name="model">soc.card</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" readonly="1"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="source"/>
+                            <field name="employee_code" invisible="1"/>
+                            <field name="employee_id"/>
+                            <field name="location_id" invisible="1"/>
+                            <field name="location_ids"/>
+                            <field name="risk_level"/>
+                            <field name="risk_level_remark"/>
+                            <field name="types"/>
+                            <field name="observation_details"/>
+                            
+                        </group>
+                        <group>
+                            <field name="observation_date"/>
+                            <field name="involve_person"/>
+                            <field name="involve_vehicle"/>
+                            <field name="category_id"/>
+                            <button name="action_load_checklist" 
+                                    string="Load All Elements" 
+                                    type="object" 
+                                    class="btn-primary"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Iteams" invisible="1">
+                            <field name="iteam_ids">
+                                <list editable="bottom">
+                                    <field name="point"/>
+                                    <field name="corrective_action"/>
+                                    <field name="corrective_action_type"/>
+                                    <field name="assigned_to" widget="many2one_avatar"/>
+                                    <field name="qhse_remark"/>
+                                    <field name="followed_by" widget="many2one_avatar"/>
+                                    <field name="target_date"/>
+                                    <field name="close_date"/>
+                                    <field name="status"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Action Items">
+                            <field name="action_item_ids">
+                                <list>
+                                    <field name="action_number"/>
+                                    <field name="action_date"/>
+                                    <field name="action_reason"/>
+                                    <field name="initiator_id"/>
+                                    <field name="target_date"/>
+                                    <field name="status"/>
+                                    <field name="action_analysis_date"/>
+                                </list>
+                                <form>
+                                    <header>
+                                        <field name="status" widget="statusbar"
+                                               options="{'clickable': True}"/>
+                                    </header>
+                                    <sheet>
+                                        <div class="oe_title">
+                                            <h1>
+                                                <field name="action_number" readonly="1"/>
+                                            </h1>
+                                        </div>
+                                        <group>
+                                            <group>
+                                                <field name="action_date"/>
+                                                <field name="action_reason"/>
+                                                <field name="initiator_id"/>
+                                                <field name="department_id"/>
+                                            </group>
+                                            <group>
+                                                <field name="followup_id"/>
+
+                                                <field name="action_taken_by_id"/>
+                                                <field name="action_suggested_by"/>
+                                                <field name="action_investigated"/>
+                                            </group>
+                                        </group>
+                                        <group>
+                                            <group>
+                                                <field name="analysis_date"/>
+                                                <field name="target_date"/>
+                                                <field name="action_taken"/>
+                                            </group>
+                                            <group>
+                                                <field name="close_date"/>
+                                                <field name="soc_action_item"/>
+                                                <field name="action_analysis_date"/>
+                                            </group>
+                                        </group>
+                                    </sheet>
+                                </form>
+                            </field>
+                        </page>
+                        
+
+                        <page string="Checklist">
+                            <field name="checklist_ids">
+                                <list editable="bottom">
+                                    <field name="name"/>
+                                    <field name="value"/>
+                                    <field name="assigned_to"/>
+                                    <field name="category_id"/>
+                                    <field name="remarks"/>
+                                    <field name="status" invisible="1"/>
+                                    <button name="draft_state" string="Draft" type="object" class="btn-primary" invisible="status != 'done'"/>
+                                    <button name="in_progress_state" string="In Progress" type="object" class="btn-primary" invisible="status != 'draft'"/>
+                                    <button name="done_state" string="Done" type="object" class="btn-primary" invisible="status != 'in_progress'"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_dev_soc_card_tree" model="ir.ui.view">
+        <field name="name">dev.soc.card.tree</field>
+        <field name="model">soc.card</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="source"/>
+                <field name="employee_code" invisible="1"/>
+                <field name="employee_id"/>
+                <!-- <field name="location_id"/>
+                <field name="risk_level"/>
+                <field name="risk_level_remark"/>
+                <field name="types"/>
+                <field name="category_id"/>
+                <field name="observation_details"/> -->
+                <field name="observation_date"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_dev_soc_card" model="ir.actions.act_window">
+        <field name="name">SOC Card</field>
+        <field name="res_model">soc.card</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+
+    
+    <!-- Menus -->
+    <!-- Checklist Items Master -->
+    <record id="action_soc_checklist_master" model="ir.actions.act_window">
+        <field name="name">Checklist Items</field>
+        <field name="res_model">soc.checklist</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem id="menu_soc_checklist_master"
+              name="Checklist Items"
+              parent="config_qhsc_menu"
+              action="action_soc_checklist_master"
+              sequence="20"/>
+
+    <menuitem id="menu_dev_soc_card" name="SOC and Observation Card" parent="qhsc_main_menu" action="action_dev_soc_card" sequence="10"/>
+</odoo>

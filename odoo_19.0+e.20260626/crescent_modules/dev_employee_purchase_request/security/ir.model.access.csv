@@ -1,0 +1,14 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+
+
+access_create_purchase_new_user,access_create_purchase_new_user,model_create_purchase_new,base.group_user,1,1,1,0
+
+access_purchase_request_products,Purchase Request Products,model_purchase_request_products,base.group_user,1,1,1,0
+access_manager_request_products,Purchase Request Products,model_purchase_request_products,hr.group_hr_manager,1,1,1,1
+
+access_purchase_request,Purchase Request,model_purchase_request,base.group_user,1,1,1,0
+access_manager_purchase_request,Purchase Request,model_purchase_request,hr.group_hr_manager,1,1,1,1
+
+access_po_create_wizard,po create wizard,model_po_create_wizard,hr.group_hr_manager,1,1,1,1
+
+

@@ -1,0 +1,95 @@
+<odoo>
+    <template id="waste_disposal_report_body">
+        <t t-call="web.external_layout">
+            <div class="page">
+                <h2 style="text-align:center; margin-bottom: 20px;">Waste Disposal Report</h2>
+                <div class="row mb-2">
+                    <div class="col-6">
+                        <strong>Disposal Doc #:</strong>
+                        <span t-esc="doc.doc_number"/>
+                    </div>
+                    <div class="col-6">
+                        <strong>Disposal Date:</strong>
+                        <span t-esc="doc.disposal_date and doc.disposal_date.strftime('%d/%m/%Y %H:%M') or ''"/>
+                    </div>
+                </div>
+                 <div class="row mb-2">
+                    <div class="col-6">
+                        <strong>Disposal Location:</strong>
+                        <span t-esc="doc.location.name"/>
+                    </div>
+                    <div class="col-6">
+                        <strong>Vehicle #:</strong>
+                        <span t-esc="doc.vehicle_id.name"/>
+                    </div>
+                 </div>
+                 <div class="row mb-2">
+                    <div class="col-6">
+                        <strong>Arrival Time:</strong>
+                        <span t-esc="doc.arrival_time and doc.arrival_time.strftime('%d/%m/%Y %H:%M') or ''"/>
+                    </div>
+                    <div class="col-6">
+                        <strong>Departure Time:</strong>
+                        <span t-esc="doc.departure_time and doc.departure_time.strftime('%d/%m/%Y %H:%M') or ''"/>
+                    </div>
+                 </div>
+                 <div class="row mb-2">
+                    <div class="col-6">
+                        <strong>Type of Waste:</strong>
+                        <span t-esc="doc.waste_type_id.name"/>
+                    </div>
+                </div>
+                <h4 style="margin-top: 20px;">Waste Items</h4>
+                <table class="table table-sm table-bordered"
+                       style="width:100%; border-collapse: collapse; text-align:center;" border="1">
+                    <thead style="background-color:#f0f0f0;">
+                        <tr>
+                            <th style="text-align:center;">Sr.</th>
+                            <th style="text-align:center;">Type of Waste</th>
+                            <th style="text-align:center;">Quantity</th>
+                            <th style="text-align:center;">Unit</th>
+                            <th style="text-align:center;">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <t t-foreach="doc.line_ids" t-as="line" t-foreach-index="i">
+                            <tr>
+                                <td style="text-align:center;">
+                                    <span t-esc="(i or 0) + 1"/>
+                                </td>
+                                <td style="text-align: center;">
+                                    <span t-esc="line.waste_type_id.name"/>
+                                </td>
+                                <td style="text-align: center;">
+                                    <span t-esc="line.quantity"/>
+                                </td>
+                                <td style="text-align: center;">
+                                    <span t-esc="line.uom_id.name"/>
+                                </td>
+                                <td style="text-align: center;">
+                                    <span t-esc="line.total"/>
+                                </td>
+                            </tr>
+                        </t>
+                        <t t-if="not doc.line_ids">
+                            <tr>
+                                <td colspan="5">No waste items recorded.</td>
+                            </tr>
+                        </t>
+                    </tbody>
+                </table>
+                <div style="margin-top: 20px;">
+                    <strong>Remarks:</strong>
+                    <p t-esc="doc.remarks or 'N/A'"/>
+                </div>
+            </div>
+        </t>
+    </template>
+    <template id="waste_disposal_report">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-call="dev_vehicle_incident.waste_disposal_report_body"/>
+            </t>
+        </t>
+    </template>
+</odoo>

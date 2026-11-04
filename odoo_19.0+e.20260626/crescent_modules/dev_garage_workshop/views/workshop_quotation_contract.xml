@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com  or Skype : devintelle
+ -->
+<odoo>
+    <record id="view_workshop_contract_tree" model="ir.ui.view">
+        <field name="name">workshop.quotation.contract.tree</field>
+        <field name="model">workshop.quotation.contract</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="sequence_no"/>
+                <field name="partner_id"/>
+                <field name="start_date"/>
+                <field name="end_date"/>
+                <field name="state"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_workshop_contract_form" model="ir.ui.view">
+        <field name="name">workshop.quotation.contract.form</field>
+        <field name="model">workshop.quotation.contract</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_create_sale_order"
+                            type="object"
+                            string="Create Sale Order"
+                            class="btn-primary"
+                            invisible="state != 'approved'"/>
+                    <button name="action_update_sale_order"
+                            type="object"
+                            string="Update Sale Order"
+                            class="btn-primary"
+                            invisible="sale_order_count == 0 or state != 'approved'"/>
+                    <button name="action_confirm_contract"
+                            type="object"
+                            string="Confirm"
+                            class="btn-primary"
+                            invisible="state != 'draft'"/>
+                    <button name="action_approved"
+                            type="object"
+                            string="Approved"
+                            class="btn-primary"
+                            invisible="state != 'confirm'"/>
+                    <button name="action_close"
+                            type="object"
+                            string="Closed"
+                            class="btn-secondary"
+                            invisible="state != 'approved'"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_sale_orders"
+                                type="object"
+                                icon="fa-quote-left"
+                                class="oe_stat_button"
+                                invisible="sale_order_count == 0">
+                            <field name="sale_order_count" widget="statinfo" string="Quotation"/>
+                        </button>
+                        <button name="action_view_attachments"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-paperclip"
+                                invisible="attachment_count == 0">
+                            <field name="attachment_count" widget="statinfo" string="Documents"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="sequence_no" readonly="1"/>
+                        </h1>
+                    </div>
+
+                    <group>
+                        <group>
+                            <field name="partner_id" readonly="state != 'draft'"/>
+                            <field name="payment_term_id" readonly="state != 'draft'"/>
+                            <field name="pricelist_id" readonly="state != 'draft'"/>
+                            <field name="type_id" readonly="state != 'draft'"/>
+                        </group>
+                        <group>
+                            <field name="start_date" readonly="state != 'draft'"/>
+                            <field name="end_date" readonly="state != 'draft'"/>
+                           <div class="o_td_label" >
+                                    <label for="project_duration_value" string="Project Duration" />
+                                   
+                                </div>
+                                <div class="d-flex"  name="project_duration_value">
+                                    <field name="project_duration_value" force_save="1" />
+                                    <span class="o_form_label mx-3 oe_edit_only text-center" style="width: 6ch;"></span>
+                                    <field name="project_duration_unit"/>
+                                </div>
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <page string="Contract Lines">
+                            <field name="line_ids" readonly="state != 'draft'">
+                                <list editable="bottom">
+                                    <field name="product_id"/>
+                                    <field name="quantity"/>
+                                    <field name="product_uom_id"/>
+                                    <field name="price_unit"/>
+                                    <field name="tax_ids" widget="many2many_tags"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="amount" sum="Total Price"/>
+                                </list>
+                            </field>
+                            <separator string="Terms and Conditions" colspan="4"/>
+                            <field name="description" placeholder="Terms And Condition...." readonly="state != 'draft'"/>
+                        </page>
+                        <page name="notes" string="Description">
+                            <field name="note" widget="html" readonly="state != 'draft'"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <menuitem id="fleet_vehicle_rental_root"
+              name="Contracts"
+              parent="fleet_management_main_menu"
+              sequence="1"/>
+    <record id="action_workshop_contract" model="ir.actions.act_window">
+        <field name="name">Contracts</field>
+        <field name="res_model">workshop.quotation.contract</field>
+        <field name="type">ir.actions.act_window</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem id="menu_workshop_contract_list" name="Quotation Contracts"
+              parent="fleet_vehicle_rental_root" action="action_workshop_contract"/>
+</odoo>

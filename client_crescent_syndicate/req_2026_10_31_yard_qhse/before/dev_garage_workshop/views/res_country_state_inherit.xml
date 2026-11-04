@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com  or Skype : devintelle
+ -->
+<odoo>
+    <!-- Inherit Country State Form -->
+    <record id="view_country_state_form_inherit" model="ir.ui.view">
+        <field name="name">res.country.state.form.inherit.sale.prefix</field>
+        <field name="model">res.country.state</field>
+        <field name="inherit_id" ref="base.view_country_state_form"/>
+        <field name="arch" type="xml">
+            <group position="after">
+                <field name="so_prefix_code"/>
+            </group>
+        </field>
+    </record>
+
+    <!-- Inherit Country State Tree (optional, for list view) -->
+    <record id="view_country_state_tree_inherit" model="ir.ui.view">
+        <field name="name">res.country.state.tree.inherit.sale.prefix</field>
+        <field name="model">res.country.state</field>
+        <field name="inherit_id" ref="base.view_country_state_tree"/>
+        <field name="arch" type="xml">
+            <list position="inside">
+                <field name="so_prefix_code"/>
+            </list>
+        </field>
+    </record>
+</odoo>

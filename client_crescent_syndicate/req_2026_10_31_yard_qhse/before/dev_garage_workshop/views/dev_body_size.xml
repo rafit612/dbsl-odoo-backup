@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com  or Skype : devintelle
+ -->
+<odoo>
+    <!-- Tree View -->
+    <record id="view_dev_body_size_tree" model="ir.ui.view">
+        <field name="name">dev.body.size.list</field>
+        <field name="model">dev.body.size</field>
+        <field name="arch" type="xml">
+            <list string="Body Size">
+                <field name="name"/>
+                 <field name="notes"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Form View -->
+    <record id="view_dev_body_size_form" model="ir.ui.view">
+        <field name="name">dev.body.size.form</field>
+        <field name="model">dev.body.size</field>
+        <field name="arch" type="xml">
+            <form string="Body Size">
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="notes"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Action -->
+    <record id="action_dev_body_size" model="ir.actions.act_window">
+        <field name="name">Body Size</field>
+        <field name="res_model">dev.body.size</field>
+        <field name="type">ir.actions.act_window</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- Menu Item -->
+    <menuitem id="menu_dev_body_size" name="Body Size"
+              parent="menu_configuration"
+              sequence="7"
+              action="action_dev_body_size"/>
+</odoo>

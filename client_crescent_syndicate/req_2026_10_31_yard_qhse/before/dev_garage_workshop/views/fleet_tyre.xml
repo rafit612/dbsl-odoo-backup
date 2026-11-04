@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com  or Skype : devintelle
+ -->
+<odoo>
+    <record id="fleet_tyre_form_view" model="ir.ui.view">
+        <field name="name">fleet.tyre.form</field>
+        <field name="model">fleet.tyre</field>
+        <field name="arch" type="xml">
+            <form string="Fleet Tyres">
+                <sheet>
+                    <group col="2">
+                        <!-- Left Section -->
+                        <group>
+                            <field name="unit_no"/>
+                            <field name="purchase_date"/>
+                            <field name="mfg_year"/>
+                            <field name="item"/>
+                            <field name="tyre_size"/>
+                            <field name="tyre_brand"/>
+                            <field name="remarks"/>
+                            <field name="stock_status"/>
+                            <field name="status"/>
+                        </group>
+
+                        <!-- Right Section: Currently Attached With -->
+                        <group string="Currently Attached With">
+                            <field name="vehicle_id"/>
+                            <field name="trailer_id"/>
+                            <field name="install_date"/>
+                            <field name="position"/>
+                            <field name="attach_km"/>
+                        </group>
+                    </group>
+                    <!-- Bottom Section with Notebook Tabs -->
+                    <notebook>
+                        <page string="Cost Detail">
+                            <group>
+                                <group>
+                                    <field name="purchase_value"/>
+                                    <field name="addon_cost"/>
+                                    <field name="depreciation"/>
+                                    <field name="workshop_id"/>
+                                </group>
+                                <group>
+                                    <field name="current_value"/>
+                                    <field name="sale_value"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Usage Detail">
+                            <group col="2">
+                                <group string="Opening">
+                                    <field name="usage_opening_km"/>
+                                    <field name="usage_opening_month"/>
+                                    <field name="usage_opening_tread"/>
+                                </group>
+                                <group string="Current">
+                                    <field name="usage_current_km"/>
+                                    <field name="usage_current_month"/>
+                                    <field name="usage_current_tread"/>
+                                </group>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="fleet_tyre_tree_view" model="ir.ui.view">
+        <field name="name">fleet.tyre.list</field>
+        <field name="model">fleet.tyre</field>
+        <field name="arch" type="xml">
+            <list string="Fleet Tyres">
+                <field name="unit_no"/>
+                <field name="purchase_date"/>
+                <field name="mfg_year"/>
+                <field name="tyre_brand"/>
+                <field name="status"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_fleet_tyre_search" model="ir.ui.view">
+        <field name="name">fleet.tyre.search</field>
+        <field name="model">fleet.tyre</field> <!-- Replace with your correct model name -->
+        <field name="arch" type="xml">
+            <search string="Search Fleet Tyres">
+
+                <!-- Searchable Fields -->
+                <field name="unit_no"/>
+                <field name="item"/>
+                <field name="tyre_size"/>
+                <field name="tyre_brand"/>
+                <field name="status"/>
+                <field name="stock_status"/>
+                <field name="vehicle_id"/>
+                <field name="trailer_id"/>
+                <field name="position"/>
+
+                <!-- Filters -->
+                <filter name="filter_status" string="By Status" domain="[('status', '!=', False)]"/>
+                <filter name="filter_stock_status" string="By Stock Status" domain="[('stock_status', '!=', False)]"/>
+                <filter name="filter_brand" string="By Tyre Brand" domain="[('tyre_brand', '!=', False)]"/>
+                <filter name="filter_vehicle" string="By Vehicle" domain="[('vehicle_id', '!=', False)]"/>
+                <filter name="filter_trailer" string="By Trailer" domain="[('trailer_id', '!=', False)]"/>
+
+                <!-- Group By Options -->
+                    <filter name="group_status" string="Status" context="{'group_by': 'status'}"/>
+                    <filter name="group_stock_status" string="Stock Status" context="{'group_by': 'stock_status'}"/>
+                    <filter name="group_brand" string="Tyre Brand" context="{'group_by': 'tyre_brand'}"/>
+                    <filter name="group_vehicle" string="Vehicle" context="{'group_by': 'vehicle_id'}"/>
+                    <filter name="group_trailer" string="Trailer" context="{'group_by': 'trailer_id'}"/>
+                    <filter name="group_position" string="Position" context="{'group_by': 'position'}"/>
+
+            </search>
+        </field>
+    </record>
+
+    <record id="action_fleet_tyre" model="ir.actions.act_window">
+        <field name="name">Fleet Tyres</field>
+        <field name="res_model">fleet.tyre</field>
+        <field name="view_mode">list,form</field>
+        <field name="type">ir.actions.act_window</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create the first tyre record</p>
+        </field>
+    </record>
+    <menuitem id="fleet_tyre_menu" name="Fleet Tyre" sequence="4" parent="menu_fleet_master_main"
+              action="action_fleet_tyre"/>
+</odoo>

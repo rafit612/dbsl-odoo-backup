@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com  or Skype : devintelle
+ -->
+<odoo>
+    <!-- Tree View -->
+    <record id="view_dev_cylinder_tree" model="ir.ui.view">
+        <field name="name">dev.cylinder.list</field>
+        <field name="model">dev.cylinder</field>
+        <field name="arch" type="xml">
+            <list string="Cylinder">
+                <field name="name"/>
+                 <field name="notes"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Form View -->
+    <record id="view_dev_cylinder_form" model="ir.ui.view">
+        <field name="name">dev.cylinder.form</field>
+        <field name="model">dev.cylinder</field>
+        <field name="arch" type="xml">
+            <form string="Cylinder">
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="notes"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Action -->
+    <record id="action_dev_cylinder" model="ir.actions.act_window">
+        <field name="name">Cylinder</field>
+        <field name="res_model">dev.cylinder</field>
+        <field name="type">ir.actions.act_window</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- Menu Item -->
+    <menuitem id="menu_dev_cylinder" name="Cylinder"
+              parent="menu_configuration"
+              sequence="5"
+              action="action_dev_cylinder"/>
+</odoo>

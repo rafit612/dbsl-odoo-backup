@@ -1,0 +1,365 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com or Skype : devintelle
+ -->
+<odoo>
+    <record id="view_fleet_trip_sheet_form_custom" model="ir.ui.view">
+        <field name="name">fleet.vehicle.log.contract.trip.sheet.form</field>
+        <field name="model">fleet.vehicle.log.contract</field>
+        <field name="arch" type="xml">
+            <form string="Fleet Trip Sheet">
+                <header>
+                    <field name="status" widget="statusbar"
+                           statusbar_visible="upcoming,running,closed"/>
+
+                    <button name="button_running" type="object" string="Running"
+                            class="btn-primary"
+                            invisible="status != 'upcoming'"/>
+
+                    <button name="button_closed" type="object" string="Closed"
+                            class="btn-primary"
+                            invisible="status != 'running'"/>
+
+                    <button name="button_outgoing" type="object" string="Outgoing"
+                            class="btn-secondary"
+                            invisible="status != 'closed'"/>
+
+                    <button name="button_cancel" type="object" string="Cancel"
+                            class="btn-secondary"
+                            invisible="status == 'cancel'"/>
+                    <button name="action_create_repair_order"
+                            string="Create Repair"
+                            type="object"
+                            class="btn-primary"/>
+                    <button name="%(dev_garage_workshop.action_trip_vehicle_wizard_wizard)d"
+                            type="action"
+                            context="{'default_contract_id': id}"
+                            string="Change Vehicle"
+                            invisible="status != 'running'"/>
+
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_project_from_trip" type="object"
+                                class="oe_stat_button" icon="fa-briefcase"
+                                invisible="project_trip_counter == 0">
+                            <field name="project_trip_counter" widget="statinfo" string="Project"/>
+                        </button>
+                        <button name="action_view_attachments_trip"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-paperclip"
+                                invisible="attachment_count == 0">
+                            <field name="attachment_count" widget="statinfo" string="Documents"/>
+                        </button>
+
+                        <button name="action_view_bilty_from_trip"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-file"
+                                invisible="bilty_count == 0">
+                            <field name="bilty_count" string="Bilty Document" widget="statinfo"/>
+                        </button>
+                        <button name="action_view_fuel_logs_from_contract" type="object"
+                                class="oe_stat_button" icon="fa-tint"
+                                invisible="project_trip_counter == 0">
+                            <field name="project_trip_counter" widget="statinfo" string="Fuel Logs"/>
+                        </button>
+                        <button name="action_view_log_lines" type="object"
+                                class="oe_stat_button" icon="fa-list"
+                                invisible="log_line_count == 0">
+                            <field name="log_line_count" widget="statinfo" string="Advance/Recovery"/>
+                        </button>
+                        <button
+                                name="action_view_repair_orders"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-wrench"
+                                invisible="repair_order_count == 0">
+                            <field name="repair_order_count" widget="statinfo" string="Repairs"/>
+                        </button>
+                    </div>
+                    <!-- <h2>
+                        <field name="mr_trip_no"/>
+                    </h2> -->
+                    <!-- <h2 style="white-space: normal; word-break: break-word;">
+                        <field name="mr_trip_no"/>
+                    </h2> -->
+                    <!-- <div class="d-flex justify-content-between align-items-center">
+                        <h1 class="flex-grow-1">
+                            <field class="text-break" options="{'line_breaks': False}" widget="text" name="mr_trip_no" readonly="1"/>
+                        </h1>
+                    </div> -->
+                    <h1 class="d-flex flex-column">
+                        <!-- <div>
+                            <field name="job_no" readonly="1" class="fw-bold text-muted"/>
+                        </div> -->
+                        <div>
+                            <field name="mr_trip_no" options="{'line_breaks': False}" readonly="1" class="fw-bold text-muted"/>
+                        </div>
+                    </h1>
+
+
+                    <group string="Client Details">
+                        <group>
+                            <field name="name" string="M Trip #"/>
+                            <field name="purchaser_id" string="Client" widget="many2one_avatar"/>
+                            <field name="segment_id"/>
+                        </group>
+                        <group>
+                            <field name="client_ref"/>
+                            <field name="project_id"/>
+                            <field name="supervisor_id" string="Supervisor" widget="many2one_avatar" invisible="1"/>
+                            <field name="supervisors_id" widget="many2one_avatar"/>
+                            <field name="owner_id" string="Owners" widget="many2one_avatar" invisible="1"/>
+                        </group>
+                    </group>
+                    <group string="Trip Details">
+                        <group>
+                            <field name="start_date" string="Start Date"/>
+                            <field name="expiration_date" string="Trip End Date"/>
+                            <field name="duration" readonly="1"/>
+                            <field name="total_days" readonly="1"/>
+                            <field name="bilty_file" widget="image" class="oe_avatar" required="state == 'closed'"/>
+                            <field name="bilty_file_name"/>
+                        </group>
+                        <group>
+                            <field name="start_time" string="Start Time" widget="float_time"/>
+                            <field name="end_time" string="End Time" widget="float_time"/>
+                            <field name="date" string="Expected Return Date"/>
+                            <field name="reporting_date" string="Reporting Date"/>
+                        
+                        </group>
+                    </group>
+                    <group string="Location and Vehicle">
+                        <group>
+                          <field name="driver_id" widget="many2one_avatar" invisible="1"/> 
+                          <field name="employee_id" widget="many2one_avatar"/>
+                            <field name="vehicle_id" widget="many2one_avatar"
+                                   domain="project_id and [('id', 'in', project_service_line_vehicle_ids)] or []"/>
+                            <field name="project_service_line_vehicle_ids" invisible="1"/>
+                            <field name="vehicle_type" string="Vehicle Type"/>
+                            <field name="owners_id" string="Owner" widget="many2one_avatar" />
+                            <field name="category"/>
+                            <field name="sub_type_id"/>
+                        </group>
+                        <group>
+                            <field name="driver_assistant_id" widget="many2one_avatar"/>
+                            <field name="start_location_id" string="Start Location"/>
+                          
+                             <field name="destination_id"/>
+                            <field name="route_id"/>
+                            <field name="type_id"/>
+                            <field name="shift"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Vehicle Daily Logs">
+                            <field name="daily_log_ids">
+                                <list editable="bottom">
+                                    <field name="start_time"/>
+                                    <field name="end_time"/>
+                                    <field name="total_days"/>
+                                    <field name="total_hour"/>
+                                    <field name="starting_km"/>
+                                    <field name="ending_km"/>
+                                    <field name="total_km"/>
+                                    <field name="remarks"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Expenses">
+                            <field name="expense_ids">
+                                <list>
+                                    <field name="sr_no"/>
+                                    <field name="vendor_id"/>
+                                    <field name="date"/>
+                                    <field name="expense_type_id"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="rate" sum="Grand Total"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Repair">
+                            <field name="repair_order_ids" readonly="1">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="product_id"/>
+                                    <field name="product_qty"/>
+                                    <field name="partner_id"/>
+                                    <field name="state"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Operational Info">
+                            <group col="2">
+                                <field name="approved_by"/>
+                                <field name="cost_center_id"/>
+                                <field name="department"/>
+                            </group>
+                        </page>
+                        <page name="recovery" string="Advances / Recovery">
+                            <field name="log_line_ids">
+                                <list>
+                                    <field name="date"/>
+                                    <field name="driver_id" widget="many2one_avatar"/>
+                                    <field name="pr_number"/>
+                                    <field name="type"/>
+                                    <field name="mode"/>
+                                    <field name="qty"/>
+                                    <field name="rate"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="amount" sum="Total Price"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Fuel Logs">
+                            <field name="fuel_log_ids">
+                                <list>
+                                    <field name="vehicle_id" widget="many2one_avatar"/>
+                                    <field name="vendor_id" widget="many2one_avatar"/>
+                                    <field name="date"/>
+                                    <field name="odometer"/>
+                                    <field name="liter" sum="Total Liter"/>
+                                    <field name="price_per_liter" />
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="amount" sum="Total Price"/>
+                                </list>
+                            </field>
+                            <group string="Fuel Details">
+                                <group>
+                                    <field name="consumed_fuel"/>
+                                </group>
+                                <group>
+                                    <field name="remaining_fuel"/>
+                                </group>
+                            </group>
+                        </page>
+                         <page string="Trip Revenue">
+                           
+                            <group>
+                                <group>
+                                    <field name="total_trip_revenue_amount"/>
+                                </group>
+                               
+                            </group>
+                        </page>
+                        <page string="Summary">
+                            <div name="summary_totals" style="width: 40%; margin-left: auto;">
+                            <div style="display: flex; justify-content: flex-end; margin-bottom: 2px;">
+                                    <span style="width: 150px; font-weight: bold; text-align: right; margin-right: 5px;">
+                                        Total Revenue :
+                                    </span>
+                                    <field name="total_trip_revenue_amount"  widget="monetary" readonly="1"
+                                           options="{'currency_field': 'currency_id'}"
+                                           style="text-align: right; margin-left: 15px;"/>
+                                </div>
+                                <div style="display: flex; justify-content: flex-end; margin-bottom: 2px;">
+                                    <span style="width: 150px; font-weight: bold; text-align: right; margin-right: 5px;">
+                                        Total Trip Expenses :
+                                    </span>
+                                    <field name="total_trip_expense_amount" readonly="1" widget="monetary"
+                                           options="{'currency_field': 'currency_id'}"
+                                           style="text-align: right; margin-left: 15px;"/>
+                                </div>
+                                <!-- <div style="display: flex; justify-content: flex-end; margin-bottom: 2px;">
+                                    <span style="width: 250px; font-weight: bold; text-align: right; margin-right: 5px;">
+                                        Total Advances / Recovery :
+                                    </span>
+                                    <field name="total_advance_amount" readonly="1" widget="monetary"
+                                           options="{'currency_field': 'currency_id'}"
+                                           style="text-align: right; margin-left: 15px;"/>
+                                </div> -->
+
+                                <!-- Fuel -->
+                                <div style="display: flex; justify-content: flex-end; margin-bottom: 2px;">
+                                    <span style="width: 150px; font-weight: bold; text-align: right; margin-right: 5px;">
+                                        Total Fuel :
+                                    </span>
+                                    <field name="total_fuel_amount" readonly="1" widget="monetary"
+                                           options="{'currency_field': 'currency_id'}"
+                                           style="text-align: right; margin-left: 15px;"/>
+                                </div>
+
+                                <!-- Separator line -->
+                                <div style="border-top: 1px solid #999; width: 220px; margin-left: auto; margin-bottom: 4px;"></div>
+
+                                <!-- Grand Total -->
+                                <div style="display: flex; justify-content: flex-end; margin-top: 4px;">
+                                    <span style="width: 150px; font-weight: bold; text-align: right; margin-right: 5px;">
+                                        P/L :
+                                    </span>
+                                    <field name="total_trip_amount" readonly="1" widget="monetary"
+                                           options="{'currency_field': 'currency_id'}"
+                                           style="text-align: right; margin-left: 15px; font-weight: bold;"/>
+                                </div>
+                                <div style="display: flex; justify-content: flex-end; margin-bottom: 2px;">
+                                    <span style="width: 250px; font-weight: bold; text-align: right; margin-right: 5px;">
+                                        Total Advances / Recovery :
+                                    </span>
+                                    <field name="total_advance_amount" readonly="1" widget="monetary"
+                                           options="{'currency_field': 'currency_id'}"
+                                           style="text-align: right; margin-left: 15px;"/>
+                                </div>
+                            </div>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="view_fleet_trip_sheet_tree_custom" model="ir.ui.view">
+        <field name="name">fleet.vehicle.log.contract.trip.sheet.tree</field>
+        <field name="model">fleet.vehicle.log.contract</field>
+        <field name="priority">1</field>
+        <field name="arch" type="xml">
+            <list string="Fleet Trip Sheets">
+                <field name="mr_trip_no"/>
+                <field name="purchaser_id" string="Client" widget="many2one_avatar"/>
+                <field name="name" string="Name" invisible="1"/>
+                <field name="start_date"/>
+                <field name="start_location_id"/>
+                <field name="vehicle_id" widget="many2one_avatar"/>
+                <field name="reporting_date"/>
+                <field name="supervisor_id" widget="many2one_avatar" invisible="1"/>
+                <field name="supervisors_id" widget="many2one_avatar"/>
+                <field name="amount"/>
+                <field name="status"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_fleet_trip_search" model="ir.ui.view">
+         <field name="name">view.fleet.vehicle.log.contract.form</field>
+         <field name="model">fleet.vehicle.log.contract</field>
+         <field name="inherit_id" ref="fleet.fleet_vehicle_log_contract_view_search"/>
+         <field name="arch" type="xml">
+            <xpath expr="//search//field[@name='vehicle_id']" position="before">
+                <field name="mr_trip_no" string="Trip" />
+            </xpath>
+         </field>
+    </record>
+    
+    <record id="action_fleet_trip_sheet_custom" model="ir.actions.act_window">
+        <field name="name">Trip Sheets</field>
+        <field name="type">ir.actions.act_window</field>
+        <field name="res_model">fleet.vehicle.log.contract</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_ids" eval="[(5, 0, 0),
+        (0, 0, {'view_mode': 'list', 'view_id': ref('dev_garage_workshop.view_fleet_trip_sheet_tree_custom')}),
+        (0, 0, {'view_mode': 'form', 'view_id': ref('dev_garage_workshop.view_fleet_trip_sheet_form_custom')})
+    ]"/>
+    </record>
+    <menuitem id="fleet_vehicle_rental_root"
+              name="Contracts"
+              parent="fleet_management_main_menu"
+              groups="dev_garage_workshop.allow_sales_fleet"
+              sequence="2"/>
+    <menuitem id="menu_fleet_trip_sheet" name="Trip Sheets"
+              parent="menu_trip_main"
+              action="action_fleet_trip_sheet_custom"
+              sequence="1"/>
+</odoo>

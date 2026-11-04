@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:kormi_hr/core/exceptions/odoo_error_mapper.dart';
 import 'package:kormi_hr/core/services/connectivity_service.dart';

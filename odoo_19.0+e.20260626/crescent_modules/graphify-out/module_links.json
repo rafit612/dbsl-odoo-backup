@@ -1,0 +1,1422 @@
+{
+ "shared_models": {
+  "purchase.request": [
+   "dev_employee_purchase_request",
+   "dev_garage_management"
+  ],
+  "hr.employee": [
+   "dev_bi_attendance",
+   "dev_bi_attendance_portal",
+   "dev_employee_promotion",
+   "dev_employee_training",
+   "dev_garage_workshop",
+   "dotbd_hr_zk_attendance_suite"
+  ],
+  "hr.payslip": [
+   "dev_bi_attendance",
+   "dev_bi_employee_tax_deduction",
+   "dev_bi_hr_bonus",
+   "dotbd_hr_zk_attendance_suite"
+  ],
+  "account.payment": [
+   "dev_garage_workshop",
+   "dev_payment_approval"
+  ],
+  "res.users": [
+   "dev_garage_workshop",
+   "dotbd_hr_zk_attendance_suite"
+  ],
+  "calendar.event": [
+   "dev_garage_management",
+   "dev_garage_workshop"
+  ],
+  "hr.attendance": [
+   "dev_bi_attendance",
+   "dotbd_hr_zk_attendance_suite"
+  ],
+  "fleet.vehicle.model": [
+   "dev_garage_management",
+   "dev_garage_workshop"
+  ],
+  "res.config.settings": [
+   "dev_garage_management",
+   "dev_garage_workshop",
+   "dotbd_hr_zk_attendance_suite"
+  ]
+ },
+ "links": {
+  "dev_bi_attendance": {
+   "dev_garage_workshop": {
+    "depends_on": 1,
+    "references_xmlid": 1,
+    "shares_model:hr.employee": 1
+   },
+   "dev_bi_attendance_portal": {
+    "shares_model:hr.employee": 1
+   },
+   "dev_employee_promotion": {
+    "shares_model:hr.employee": 1
+   },
+   "dev_employee_training": {
+    "shares_model:hr.employee": 1
+   },
+   "dotbd_hr_zk_attendance_suite": {
+    "shares_model:hr.employee": 1,
+    "shares_model:hr.payslip": 1,
+    "shares_model:hr.attendance": 1
+   },
+   "dev_bi_employee_tax_deduction": {
+    "shares_model:hr.payslip": 1
+   },
+   "dev_bi_hr_bonus": {
+    "shares_model:hr.payslip": 1
+   }
+  },
+  "dev_employee_purchase_request": {
+   "dev_garage_management": {
+    "references_xmlid": 1,
+    "view_or_action_for_model": 1,
+    "shares_model:purchase.request": 1
+   }
+  },
+  "dev_fleet_training_analysis_report": {
+   "dev_garage_workshop": {
+    "depends_on": 1,
+    "relates_to_model": 3,
+    "references_xmlid": 1
+   }
+  },
+  "dev_garage_management": {
+   "dev_employee_purchase_request": {
+    "depends_on": 1,
+    "uses_model": 4,
+    "references_xmlid": 3,
+    "extends_model": 1,
+    "view_or_action_for_model": 1,
+    "shares_model:purchase.request": 1
+   },
+   "dev_garage_workshop": {
+    "shares_model:calendar.event": 1,
+    "shares_model:fleet.vehicle.model": 1,
+    "shares_model:res.config.settings": 1
+   },
+   "dotbd_hr_zk_attendance_suite": {
+    "shares_model:res.config.settings": 1
+   }
+  },
+  "dev_garage_workshop": {
+   "dev_garage_management": {
+    "depends_on": 1,
+    "relates_to_model": 10,
+    "view_or_action_for_model": 1,
+    "references_xmlid": 1,
+    "shares_model:calendar.event": 1,
+    "shares_model:fleet.vehicle.model": 1,
+    "shares_model:res.config.settings": 1
+   },
+   "dev_vehicle_incident": {
+    "uses_model": 2
+   },
+   "dev_bi_attendance": {
+    "shares_model:hr.employee": 1
+   },
+   "dev_bi_attendance_portal": {
+    "shares_model:hr.employee": 1
+   },
+   "dev_employee_promotion": {
+    "shares_model:hr.employee": 1
+   },
+   "dev_employee_training": {
+    "shares_model:hr.employee": 1
+   },
+   "dotbd_hr_zk_attendance_suite": {
+    "shares_model:hr.employee": 1,
+    "shares_model:res.users": 1,
+    "shares_model:res.config.settings": 1
+   },
+   "dev_payment_approval": {
+    "shares_model:account.payment": 1
+   }
+  },
+  "dev_training_analysis_report": {
+   "dev_employee_training": {
+    "depends_on": 1,
+    "relates_to_model": 2
+   }
+  },
+  "dev_vehicle_incident": {
+   "dev_garage_workshop": {
+    "depends_on": 1,
+    "relates_to_model": 8,
+    "references_xmlid": 26,
+    "uses_model": 5
+   }
+  },
+  "dev_bi_attendance_portal": {
+   "dev_bi_attendance": {
+    "shares_model:hr.employee": 1
+   },
+   "dev_employee_promotion": {
+    "shares_model:hr.employee": 1
+   },
+   "dev_employee_training": {
+    "shares_model:hr.employee": 1
+   },
+   "dev_garage_workshop": {
+    "shares_model:hr.employee": 1
+   },
+   "dotbd_hr_zk_attendance_suite": {
+    "shares_model:hr.employee": 1
+   }
+  },
+  "dev_employee_promotion": {
+   "dev_bi_attendance": {
+    "shares_model:hr.employee": 1
+   },
+   "dev_bi_attendance_portal": {
+    "shares_model:hr.employee": 1
+   },
+   "dev_employee_training": {
+    "shares_model:hr.employee": 1
+   },
+   "dev_garage_workshop": {
+    "shares_model:hr.employee": 1
+   },
+   "dotbd_hr_zk_attendance_suite": {
+    "shares_model:hr.employee": 1
+   }
+  },
+  "dev_employee_training": {
+   "dev_bi_attendance": {
+    "shares_model:hr.employee": 1
+   },
+   "dev_bi_attendance_portal": {
+    "shares_model:hr.employee": 1
+   },
+   "dev_employee_promotion": {
+    "shares_model:hr.employee": 1
+   },
+   "dev_garage_workshop": {
+    "shares_model:hr.employee": 1
+   },
+   "dotbd_hr_zk_attendance_suite": {
+    "shares_model:hr.employee": 1
+   }
+  },
+  "dotbd_hr_zk_attendance_suite": {
+   "dev_bi_attendance": {
+    "shares_model:hr.employee": 1,
+    "shares_model:hr.payslip": 1,
+    "shares_model:hr.attendance": 1
+   },
+   "dev_bi_attendance_portal": {
+    "shares_model:hr.employee": 1
+   },
+   "dev_employee_promotion": {
+    "shares_model:hr.employee": 1
+   },
+   "dev_employee_training": {
+    "shares_model:hr.employee": 1
+   },
+   "dev_garage_workshop": {
+    "shares_model:hr.employee": 1,
+    "shares_model:res.users": 1,
+    "shares_model:res.config.settings": 1
+   },
+   "dev_bi_employee_tax_deduction": {
+    "shares_model:hr.payslip": 1
+   },
+   "dev_bi_hr_bonus": {
+    "shares_model:hr.payslip": 1
+   },
+   "dev_garage_management": {
+    "shares_model:res.config.settings": 1
+   }
+  },
+  "dev_bi_employee_tax_deduction": {
+   "dev_bi_attendance": {
+    "shares_model:hr.payslip": 1
+   },
+   "dev_bi_hr_bonus": {
+    "shares_model:hr.payslip": 1
+   },
+   "dotbd_hr_zk_attendance_suite": {
+    "shares_model:hr.payslip": 1
+   }
+  },
+  "dev_bi_hr_bonus": {
+   "dev_bi_attendance": {
+    "shares_model:hr.payslip": 1
+   },
+   "dev_bi_employee_tax_deduction": {
+    "shares_model:hr.payslip": 1
+   },
+   "dotbd_hr_zk_attendance_suite": {
+    "shares_model:hr.payslip": 1
+   }
+  },
+  "dev_payment_approval": {
+   "dev_garage_workshop": {
+    "shares_model:account.payment": 1
+   }
+  }
+ },
+ "defined": {
+  "attendance.entry": [
+   "dev_bi_attendance"
+  ],
+  "employee.attendance.issue": [
+   "dev_bi_attendance"
+  ],
+  "leave.allocation.line": [
+   "dev_bi_attendance"
+  ],
+  "hr.bonus": [
+   "dev_bi_hr_bonus"
+  ],
+  "hr.bonus.employee": [
+   "dev_bi_hr_bonus"
+  ],
+  "dev.employee.promotion": [
+   "dev_employee_promotion"
+  ],
+  "report.dev_employee_promotion.employee_promotion_pdf_template": [
+   "dev_employee_promotion"
+  ],
+  "po.create.wizard": [
+   "dev_employee_purchase_request"
+  ],
+  "create.purchase.new": [
+   "dev_employee_purchase_request"
+  ],
+  "purchase.request.products": [
+   "dev_employee_purchase_request"
+  ],
+  "purchase.request": [
+   "dev_employee_purchase_request"
+  ],
+  "report.template_purchase_request": [
+   "dev_employee_purchase_request"
+  ],
+  "training.program": [
+   "dev_employee_training"
+  ],
+  "training.course": [
+   "dev_employee_training"
+  ],
+  "dev.employee.training": [
+   "dev_employee_training"
+  ],
+  "dev.employee.training.line": [
+   "dev_employee_training"
+  ],
+  "training.subject": [
+   "dev_employee_training"
+  ],
+  "report.dev_employee_training.employee_training_pdf_template": [
+   "dev_employee_training"
+  ],
+  "fleet.training.analysis": [
+   "dev_fleet_training_analysis_report"
+  ],
+  "create.purchase": [
+   "dev_garage_management"
+  ],
+  "product.sale.history": [
+   "dev_garage_management"
+  ],
+  "job.card.history": [
+   "dev_garage_management"
+  ],
+  "yard.expense": [
+   "dev_garage_management"
+  ],
+  "yard.expense.type": [
+   "dev_garage_management"
+  ],
+  "yard.expense.line": [
+   "dev_garage_management"
+  ],
+  "dev.repair.request": [
+   "dev_garage_management"
+  ],
+  "dev.city.registered": [
+   "dev_garage_management"
+  ],
+  "repair.checklist.lines": [
+   "dev_garage_management"
+  ],
+  "time.slot": [
+   "dev_garage_management"
+  ],
+  "time.slot.line": [
+   "dev_garage_management"
+  ],
+  "part.issue": [
+   "dev_garage_management"
+  ],
+  "part.issue.line": [
+   "dev_garage_management"
+  ],
+  "dev.machine.service": [
+   "dev_garage_management"
+  ],
+  "dev.machine.instruction": [
+   "dev_garage_management"
+  ],
+  "inspection.template": [
+   "dev_garage_management"
+  ],
+  "service.product.lines": [
+   "dev_garage_management"
+  ],
+  "external.part.purchase": [
+   "dev_garage_management"
+  ],
+  "external.repair": [
+   "dev_garage_management"
+  ],
+  "dev.repair.request.product.lines": [
+   "dev_garage_management"
+  ],
+  "report.dev_garage_management.machine_repair_report": [
+   "dev_garage_management"
+  ],
+  "report.dev_garage_management.part_issue_report": [
+   "dev_garage_management"
+  ],
+  "report.dev_garage_management.machine_repair_card_report": [
+   "dev_garage_management"
+  ],
+  "report.dev_garage_management.product_sale_report_template": [
+   "dev_garage_management"
+  ],
+  "report.dev_garage_management.job_card_history_report_template": [
+   "dev_garage_management"
+  ],
+  "fleet.trip.vehicle.wizard": [
+   "dev_garage_workshop"
+  ],
+  "meeting.plan.wizard": [
+   "dev_garage_workshop"
+  ],
+  "training.plan.wizard": [
+   "dev_garage_workshop"
+  ],
+  "audit.plan.wizard": [
+   "dev_garage_workshop"
+  ],
+  "fleet.direct.income": [
+   "dev_garage_workshop"
+  ],
+  "fleet.direct.income.line": [
+   "dev_garage_workshop"
+  ],
+  "dev.checklist": [
+   "dev_garage_workshop"
+  ],
+  "ins.main.checklist": [
+   "dev_garage_workshop"
+  ],
+  "project.expense": [
+   "dev_garage_workshop"
+  ],
+  "project.expense.type": [
+   "dev_garage_workshop"
+  ],
+  "project.line": [
+   "dev_garage_workshop"
+  ],
+  "external.client.vehicle": [
+   "dev_garage_workshop"
+  ],
+  "external.client.vehicle.list": [
+   "dev_garage_workshop"
+  ],
+  "calendar.event.action.item": [
+   "dev_garage_workshop"
+  ],
+  "calendar.event.external.participant": [
+   "dev_garage_workshop"
+  ],
+  "meeting.critical.point": [
+   "dev_garage_workshop"
+  ],
+  "fleet.direct.expense": [
+   "dev_garage_workshop"
+  ],
+  "fleet.direct.expense.line": [
+   "dev_garage_workshop"
+  ],
+  "fleet.inspection.checklist": [
+   "dev_garage_workshop"
+  ],
+  "fleet.inspection.checklist.line": [
+   "dev_garage_workshop"
+  ],
+  "dev.inspection.category": [
+   "dev_garage_workshop"
+  ],
+  "dev.inspection.type": [
+   "dev_garage_workshop"
+  ],
+  "dev.equipment.type": [
+   "dev_garage_workshop"
+  ],
+  "dev.equipment": [
+   "dev_garage_workshop"
+  ],
+  "inspection.maintenance": [
+   "dev_garage_workshop"
+  ],
+  "transport.hired.vehicle": [
+   "dev_garage_workshop"
+  ],
+  "dev.drill": [
+   "dev_garage_workshop"
+  ],
+  "dev.drill.checklist": [
+   "dev_garage_workshop"
+  ],
+  "dev.drill.action.item": [
+   "dev_garage_workshop"
+  ],
+  "dev.drill.type": [
+   "dev_garage_workshop"
+  ],
+  "dev.drill.participant": [
+   "dev_garage_workshop"
+  ],
+  "dev.drill.category": [
+   "dev_garage_workshop"
+  ],
+  "fleet.trailer": [
+   "dev_garage_workshop"
+  ],
+  "petrol.pump": [
+   "dev_garage_workshop"
+  ],
+  "fuel.dispenser": [
+   "dev_garage_workshop"
+  ],
+  "fleet.tyre": [
+   "dev_garage_workshop"
+  ],
+  "fleet.vehicle.trailer": [
+   "dev_garage_workshop"
+  ],
+  "fleet.vehicle.tyre": [
+   "dev_garage_workshop"
+  ],
+  "dev.maintenance.equipment": [
+   "dev_garage_workshop"
+  ],
+  "maintenance.receivable.line": [
+   "dev_garage_workshop"
+  ],
+  "maintenance.payable.line": [
+   "dev_garage_workshop"
+  ],
+  "delivery.discount.tariff": [
+   "dev_garage_workshop"
+  ],
+  "fleet.tracker.line": [
+   "dev_garage_workshop"
+  ],
+  "fleet.insurance.line": [
+   "dev_garage_workshop"
+  ],
+  "driver.line.detail": [
+   "dev_garage_workshop"
+  ],
+  "driver.helper.line.detail": [
+   "dev_garage_workshop"
+  ],
+  "dev.vehicle.document": [
+   "dev_garage_workshop"
+  ],
+  "job.execution": [
+   "dev_garage_workshop"
+  ],
+  "route.planning": [
+   "dev_garage_workshop"
+  ],
+  "route.planning.expense": [
+   "dev_garage_workshop"
+  ],
+  "fleet.other.expense": [
+   "dev_garage_workshop"
+  ],
+  "reminder.days": [
+   "dev_garage_workshop"
+  ],
+  "project.job": [
+   "dev_garage_workshop"
+  ],
+  "project.job.charge.line": [
+   "dev_garage_workshop"
+  ],
+  "project.job.equipment.line": [
+   "dev_garage_workshop"
+  ],
+  "project.job.activity": [
+   "dev_garage_workshop"
+  ],
+  "project.job.document.line": [
+   "dev_garage_workshop"
+  ],
+  "dev.audit": [
+   "dev_garage_workshop"
+  ],
+  "dev.audit.checklist": [
+   "dev_garage_workshop"
+  ],
+  "dev.audit.checklist.line": [
+   "dev_garage_workshop"
+  ],
+  "dev.audit.schedule": [
+   "dev_garage_workshop"
+  ],
+  "audit.action.item": [
+   "dev_garage_workshop"
+  ],
+  "dev.audit.type": [
+   "dev_garage_workshop"
+  ],
+  "dev.audit.category": [
+   "dev_garage_workshop"
+  ],
+  "fleet.warranty.line": [
+   "dev_garage_workshop"
+  ],
+  "gate.pass": [
+   "dev_garage_workshop"
+  ],
+  "third.party.tariff": [
+   "dev_garage_workshop"
+  ],
+  "tariff.charge": [
+   "dev_garage_workshop"
+  ],
+  "workshop.quotation.contract": [
+   "dev_garage_workshop"
+  ],
+  "workshop.contract.line": [
+   "dev_garage_workshop"
+  ],
+  "fleet.pm.opening.line": [
+   "dev_garage_workshop"
+  ],
+  "dev.doc.checklist": [
+   "dev_garage_workshop"
+  ],
+  "doc.checklist": [
+   "dev_garage_workshop"
+  ],
+  "dev.accident.detail": [
+   "dev_garage_workshop"
+  ],
+  "fleet.parts.classification": [
+   "dev_garage_workshop"
+  ],
+  "dev.soc.type": [
+   "dev_garage_workshop"
+  ],
+  "dev.soc.category": [
+   "dev_garage_workshop"
+  ],
+  "soc.location": [
+   "dev_garage_workshop"
+  ],
+  "soc.checklist.template": [
+   "dev_garage_workshop"
+  ],
+  "soc.checklist": [
+   "dev_garage_workshop"
+  ],
+  "soc.card": [
+   "dev_garage_workshop"
+  ],
+  "dev.doc.iteam": [
+   "dev_garage_workshop"
+  ],
+  "soc.action.item": [
+   "dev_garage_workshop"
+  ],
+  "gate.in.out": [
+   "dev_garage_workshop"
+  ],
+  "dev.report.details": [
+   "dev_garage_workshop"
+  ],
+  "project.service.line": [
+   "dev_garage_workshop"
+  ],
+  "project.employee.work": [
+   "dev_garage_workshop"
+  ],
+  "project.qhsc.line": [
+   "dev_garage_workshop"
+  ],
+  "project.qhsc.template.line": [
+   "dev_garage_workshop"
+  ],
+  "party.type": [
+   "dev_garage_workshop"
+  ],
+  "fleet.meter.line": [
+   "dev_garage_workshop"
+  ],
+  "vehicle.fuel.log": [
+   "dev_garage_workshop"
+  ],
+  "dev.image.gallery": [
+   "dev_garage_workshop"
+  ],
+  "fleet.tools": [
+   "dev_garage_workshop"
+  ],
+  "fuel.rate": [
+   "dev_garage_workshop"
+  ],
+  "fuel.rate.line": [
+   "dev_garage_workshop"
+  ],
+  "fleet.part": [
+   "dev_garage_workshop"
+  ],
+  "fleet.part.opening.line": [
+   "dev_garage_workshop"
+  ],
+  "parts.price": [
+   "dev_garage_workshop"
+  ],
+  "part.location": [
+   "dev_garage_workshop"
+  ],
+  "part.vendor": [
+   "dev_garage_workshop"
+  ],
+  "fleet.vehicle.advance.recovery": [
+   "dev_garage_workshop"
+  ],
+  "fleet.driver.driven": [
+   "dev_garage_workshop"
+  ],
+  "trip.voucher": [
+   "dev_garage_workshop"
+  ],
+  "dev.manufacturer": [
+   "dev_garage_workshop"
+  ],
+  "tariff.mode": [
+   "dev_garage_workshop"
+  ],
+  "fleet.training": [
+   "dev_garage_workshop"
+  ],
+  "training.participant": [
+   "dev_garage_workshop"
+  ],
+  "training.external.participant": [
+   "dev_garage_workshop"
+  ],
+  "fleet.training.action.item": [
+   "dev_garage_workshop"
+  ],
+  "dev.training.type": [
+   "dev_garage_workshop"
+  ],
+  "vehicle.daily.log": [
+   "dev_garage_workshop"
+  ],
+  "dev.counseling.form": [
+   "dev_garage_workshop"
+  ],
+  "fleet.parking": [
+   "dev_garage_workshop"
+  ],
+  "fuel.tank": [
+   "dev_garage_workshop"
+  ],
+  "fuel.tank.calibration": [
+   "dev_garage_workshop"
+  ],
+  "fuel.fluid.classification": [
+   "dev_garage_workshop"
+  ],
+  "fuel.fluid.item": [
+   "dev_garage_workshop"
+  ],
+  "vehicle.activity.transaction": [
+   "dev_garage_workshop"
+  ],
+  "client.container.tariff": [
+   "dev_garage_workshop"
+  ],
+  "client.container.tariff.line": [
+   "dev_garage_workshop"
+  ],
+  "fleet.vehicle.rental.contract": [
+   "dev_garage_workshop"
+  ],
+  "fleet.vehicle.rental.line": [
+   "dev_garage_workshop"
+  ],
+  "contract.invoice": [
+   "dev_garage_workshop"
+  ],
+  "contract.invoice.charge": [
+   "dev_garage_workshop"
+  ],
+  "client.project.tariff": [
+   "dev_garage_workshop"
+  ],
+  "client.project.tariff.line": [
+   "dev_garage_workshop"
+  ],
+  "dev.segment": [
+   "dev_garage_workshop"
+  ],
+  "dev.owner": [
+   "dev_garage_workshop"
+  ],
+  "dev.cylinder": [
+   "dev_garage_workshop"
+  ],
+  "dev.vehicle.make": [
+   "dev_garage_workshop"
+  ],
+  "dev.body.size": [
+   "dev_garage_workshop"
+  ],
+  "dev.engine.model": [
+   "dev_garage_workshop"
+  ],
+  "dev.engine.capacity": [
+   "dev_garage_workshop"
+  ],
+  "dev.engine.make": [
+   "dev_garage_workshop"
+  ],
+  "dev.fleet.color": [
+   "dev_garage_workshop"
+  ],
+  "dev.tire.size": [
+   "dev_garage_workshop"
+  ],
+  "dev.transmission.make": [
+   "dev_garage_workshop"
+  ],
+  "dev.transmission.model": [
+   "dev_garage_workshop"
+  ],
+  "dev.fuel.tank.capacity": [
+   "dev_garage_workshop"
+  ],
+  "dev.noofaxles": [
+   "dev_garage_workshop"
+  ],
+  "dev.fly.jib.length": [
+   "dev_garage_workshop"
+  ],
+  "dev.unladen.weight": [
+   "dev_garage_workshop"
+  ],
+  "dev.noof.wheels": [
+   "dev_garage_workshop"
+  ],
+  "dev.department": [
+   "dev_garage_workshop"
+  ],
+  "dev.engine.oil.capacity": [
+   "dev_garage_workshop"
+  ],
+  "dev.tank.size": [
+   "dev_garage_workshop"
+  ],
+  "dev.hydraulic.tank.capacity": [
+   "dev_garage_workshop"
+  ],
+  "dev.registered.weight": [
+   "dev_garage_workshop"
+  ],
+  "boom.length.fly.jib.length": [
+   "dev_garage_workshop"
+  ],
+  "dev.maximum.laden.weight": [
+   "dev_garage_workshop"
+  ],
+  "dev.boom.length": [
+   "dev_garage_workshop"
+  ],
+  "fleet.tyre.brand": [
+   "dev_garage_workshop"
+  ],
+  "dev.trailer.size": [
+   "dev_garage_workshop"
+  ],
+  "dev.trailer.type": [
+   "dev_garage_workshop"
+  ],
+  "qhsc.template": [
+   "dev_garage_workshop"
+  ],
+  "fleet.workshop": [
+   "dev_garage_workshop"
+  ],
+  "contract.type": [
+   "dev_garage_workshop"
+  ],
+  "project.type": [
+   "dev_garage_workshop"
+  ],
+  "document.type": [
+   "dev_garage_workshop"
+  ],
+  "dev.location": [
+   "dev_garage_workshop"
+  ],
+  "report.dev_garage_workshop.dev_drill_report": [
+   "dev_garage_workshop"
+  ],
+  "report.dev_garage_workshop.dev_drill_checklist_report": [
+   "dev_garage_workshop"
+  ],
+  "report.dev_garage_workshop.audit_plan_history_template": [
+   "dev_garage_workshop"
+  ],
+  "report.dev_garage_workshop.dev_meeting_report": [
+   "dev_garage_workshop"
+  ],
+  "report.dev_garage_workshop.invoice_template": [
+   "dev_garage_workshop"
+  ],
+  "report.dev_garage_workshop.counselling_warn_report_template": [
+   "dev_garage_workshop"
+  ],
+  "report.dev_garage_workshop.training_plan_history_template": [
+   "dev_garage_workshop"
+  ],
+  "report.dev_garage_workshop.dev_audit_checklist_report": [
+   "dev_garage_workshop"
+  ],
+  "report.dev_garage_workshop.dev_audit_report": [
+   "dev_garage_workshop"
+  ],
+  "report.dev_garage_workshop.dev_fleet_trainig_report": [
+   "dev_garage_workshop"
+  ],
+  "report.dev_garage_workshop.meeting_plan_history_template": [
+   "dev_garage_workshop"
+  ],
+  "export.payslip.details.xls": [
+   "dev_payslip_report_pdf_xls"
+  ],
+  "report.dev_payslip_report_pdf_xls.print_payslips_template": [
+   "dev_payslip_report_pdf_xls"
+  ],
+  "dev.training.analysis": [
+   "dev_training_analysis_report"
+  ],
+  "compiled.report.type": [
+   "dev_vehicle_incident"
+  ],
+  "compiled.report.wizard": [
+   "dev_vehicle_incident"
+  ],
+  "incident.report.wizard": [
+   "dev_vehicle_incident"
+  ],
+  "waste.disposal.wizard": [
+   "dev_vehicle_incident"
+  ],
+  "medical.examination": [
+   "dev_vehicle_incident"
+  ],
+  "medical.history.name": [
+   "dev_vehicle_incident"
+  ],
+  "medical.examination.history": [
+   "dev_vehicle_incident"
+  ],
+  "medical.physical.element": [
+   "dev_vehicle_incident"
+  ],
+  "medical.examination.physical": [
+   "dev_vehicle_incident"
+  ],
+  "medical.systemic.category": [
+   "dev_vehicle_incident"
+  ],
+  "medical.systemic.line": [
+   "dev_vehicle_incident"
+  ],
+  "medical.examination.systemic.line": [
+   "dev_vehicle_incident"
+  ],
+  "medical.laboratory": [
+   "dev_vehicle_incident"
+  ],
+  "predefined.laboratory": [
+   "dev_vehicle_incident"
+  ],
+  "physical.category": [
+   "dev_vehicle_incident"
+  ],
+  "physical.category.line": [
+   "dev_vehicle_incident"
+  ],
+  "laboratory.category": [
+   "dev_vehicle_incident"
+  ],
+  "laboratory.category.line": [
+   "dev_vehicle_incident"
+  ],
+  "insurance.settlement": [
+   "dev_vehicle_incident"
+  ],
+  "dev.incident": [
+   "dev_vehicle_incident"
+  ],
+  "dev.incident.category": [
+   "dev_vehicle_incident"
+  ],
+  "dev.incident.type": [
+   "dev_vehicle_incident"
+  ],
+  "waste.disposal": [
+   "dev_vehicle_incident"
+  ],
+  "waste.disposal.line": [
+   "dev_vehicle_incident"
+  ],
+  "waste.type": [
+   "dev_vehicle_incident"
+  ],
+  "insurance.claim": [
+   "dev_vehicle_incident"
+  ],
+  "dev.involved.emp": [
+   "dev_vehicle_incident"
+  ],
+  "environmental.testing": [
+   "dev_vehicle_incident"
+  ],
+  "dev.loss.detail": [
+   "dev_vehicle_incident"
+  ],
+  "dev.incident.statement": [
+   "dev_vehicle_incident"
+  ],
+  "calibration.transaction": [
+   "dev_vehicle_incident"
+  ],
+  "dev.incident.checklist.category": [
+   "dev_vehicle_incident"
+  ],
+  "dev.incident.checklist": [
+   "dev_vehicle_incident"
+  ],
+  "dev.incident.checklist.line": [
+   "dev_vehicle_incident"
+  ],
+  "driver.testing.category": [
+   "dev_vehicle_incident"
+  ],
+  "driver.testing.template": [
+   "dev_vehicle_incident"
+  ],
+  "immediate.cause": [
+   "dev_vehicle_incident"
+  ],
+  "dev.immediate.cause": [
+   "dev_vehicle_incident"
+  ],
+  "medical.activity": [
+   "dev_vehicle_incident"
+  ],
+  "medical.activity.category": [
+   "dev_vehicle_incident"
+  ],
+  "medical.activity.type": [
+   "dev_vehicle_incident"
+  ],
+  "medical.activity.participant": [
+   "dev_vehicle_incident"
+  ],
+  "dev.driver.testing": [
+   "dev_vehicle_incident"
+  ],
+  "dev.safety.check": [
+   "dev_vehicle_incident"
+  ],
+  "safety.check.line": [
+   "dev_vehicle_incident"
+  ],
+  "driver.testing.category.line": [
+   "dev_vehicle_incident"
+  ],
+  "qhsc.expense": [
+   "dev_vehicle_incident"
+  ],
+  "qhsc.expense.type": [
+   "dev_vehicle_incident"
+  ],
+  "qhse.line": [
+   "dev_vehicle_incident"
+  ],
+  "dev.recommendation": [
+   "dev_vehicle_incident"
+  ],
+  "report.dev_garage_workshop.dev_qhsc_expense_report": [
+   "dev_vehicle_incident"
+  ],
+  "report.dev_garage_workshop.dev_calibration_transactions_report": [
+   "dev_vehicle_incident"
+  ],
+  "report.dev_vehicle_incident.waste_disposal_report": [
+   "dev_vehicle_incident"
+  ],
+  "report.dev_vehicle_incident.waste_disposal_history_template": [
+   "dev_vehicle_incident"
+  ],
+  "report.dev_vehicle_incident.dev_incident_report": [
+   "dev_vehicle_incident"
+  ],
+  "report.dev_garage_workshop.dev_medicle_activity_report": [
+   "dev_vehicle_incident"
+  ],
+  "report.dev_vehicle_incident.medical_examination_report": [
+   "dev_vehicle_incident"
+  ],
+  "report.dev_garage_workshop.dev_environmental_testing_report": [
+   "dev_vehicle_incident"
+  ],
+  "report.dev_garage_workshop.dev_driver_testing_report": [
+   "dev_vehicle_incident"
+  ],
+  "batch.pdf.generation.wizard": [
+   "dotbd_hr_zk_attendance_suite"
+  ],
+  "org.chart.wizard": [
+   "dotbd_hr_zk_attendance_suite"
+  ],
+  "dotbd.biometric.transfer.wizard": [
+   "dotbd_hr_zk_attendance_suite"
+  ],
+  "dotbd.biometric.transfer.conflict": [
+   "dotbd_hr_zk_attendance_suite"
+  ],
+  "dotbd.roster.generate": [
+   "dotbd_hr_zk_attendance_suite"
+  ],
+  "attendance.download.wizard": [
+   "dotbd_hr_zk_attendance_suite"
+  ],
+  "biometric.template.wizard": [
+   "dotbd_hr_zk_attendance_suite"
+  ],
+  "bulk.template.wizard": [
+   "dotbd_hr_zk_attendance_suite"
+  ],
+  "dotbd.review.report": [
+   "dotbd_hr_zk_attendance_suite"
+  ],
+  "report.dotbd_hr_zk_attendance_suite.report_review_history": [
+   "dotbd_hr_zk_attendance_suite"
+  ],
+  "adms.template.wizard": [
+   "dotbd_hr_zk_attendance_suite"
+  ],
+  "zk.import.users.wizard": [
+   "dotbd_hr_zk_attendance_suite"
+  ],
+  "zk.import.users.wizard.line": [
+   "dotbd_hr_zk_attendance_suite"
+  ],
+  "dotbd.payslip.generator.wizard": [
+   "dotbd_hr_zk_attendance_suite"
+  ],
+  "biometric.device.log": [
+   "dotbd_hr_zk_attendance_suite"
+  ],
+  "dotbd.payslip.batch": [
+   "dotbd_hr_zk_attendance_suite"
+  ],
+  "dotbd.payslip.line": [
+   "dotbd_hr_zk_attendance_suite"
+  ],
+  "dotbd.payslip.payment": [
+   "dotbd_hr_zk_attendance_suite"
+  ],
+  "dotbd.payslip": [
+   "dotbd_hr_zk_attendance_suite"
+  ],
+  "daily.attendance": [
+   "dotbd_hr_zk_attendance_suite"
+  ],
+  "late.check.in": [
+   "dotbd_hr_zk_attendance_suite"
+  ],
+  "zk.machine.attendance": [
+   "dotbd_hr_zk_attendance_suite"
+  ],
+  "employee.attendance.sheet.wizard": [
+   "dotbd_hr_zk_attendance_suite"
+  ],
+  "dotbd.shift.template": [
+   "dotbd_hr_zk_attendance_suite"
+  ],
+  "dotbd.shift.assignment": [
+   "dotbd_hr_zk_attendance_suite"
+  ],
+  "dotbd.shift.template.line": [
+   "dotbd_hr_zk_attendance_suite"
+  ],
+  "dotbd.roster.line": [
+   "dotbd_hr_zk_attendance_suite"
+  ],
+  "report.dotbd_hr_zk_attendance_suite.report_roster_grid": [
+   "dotbd_hr_zk_attendance_suite"
+  ],
+  "dotbd.salary.certificate.line": [
+   "dotbd_hr_zk_attendance_suite"
+  ],
+  "dotbd.salary.certificate": [
+   "dotbd_hr_zk_attendance_suite"
+  ],
+  "dotbd.festive.bonus": [
+   "dotbd_hr_zk_attendance_suite"
+  ],
+  "attendance.anomaly.analysis": [
+   "dotbd_hr_zk_attendance_suite"
+  ],
+  "attendance.summary.analysis": [
+   "dotbd_hr_zk_attendance_suite"
+  ],
+  "dotbd.attendance.statement.wizard": [
+   "dotbd_hr_zk_attendance_suite"
+  ],
+  "dotbd.attendance.statement.line": [
+   "dotbd_hr_zk_attendance_suite"
+  ],
+  "attendance.report.wizard": [
+   "dotbd_hr_zk_attendance_suite"
+  ],
+  "adms.device.command": [
+   "dotbd_hr_zk_attendance_suite"
+  ],
+  "biometric.fp.template": [
+   "dotbd_hr_zk_attendance_suite"
+  ],
+  "dotbd.monthly.statement.rule.line": [
+   "dotbd_hr_zk_attendance_suite"
+  ],
+  "dotbd.monthly.statement.line": [
+   "dotbd_hr_zk_attendance_suite"
+  ],
+  "dotbd.monthly.statement": [
+   "dotbd_hr_zk_attendance_suite"
+  ],
+  "dotbd.salary.template": [
+   "dotbd_hr_zk_attendance_suite"
+  ],
+  "dotbd.salary.component": [
+   "dotbd_hr_zk_attendance_suite"
+  ],
+  "dotbd.fine.rule": [
+   "dotbd_hr_zk_attendance_suite"
+  ],
+  "dotbd.salary.leave.rule": [
+   "dotbd_hr_zk_attendance_suite"
+  ],
+  "biometric.log.cleanup.wizard": [
+   "dotbd_hr_zk_attendance_suite"
+  ],
+  "biometric.device.details": [
+   "dotbd_hr_zk_attendance_suite"
+  ],
+  "dotbd.employee.salary": [
+   "dotbd_hr_zk_attendance_suite"
+  ],
+  "dotbd.contract.wizard": [
+   "dotbd_hr_zk_attendance_suite"
+  ],
+  "report.dotbd_hr_zk_attendance_suite.report_org_chart": [
+   "dotbd_hr_zk_attendance_suite"
+  ]
+ },
+ "extended": {
+  "hr.departure.wizard": [
+   "dev_bi_attendance"
+  ],
+  "hr.employee": [
+   "dev_bi_attendance",
+   "dev_bi_attendance_portal",
+   "dev_employee_promotion",
+   "dev_employee_training",
+   "dev_garage_workshop",
+   "dotbd_hr_zk_attendance_suite"
+  ],
+  "hr.attendance": [
+   "dev_bi_attendance",
+   "dotbd_hr_zk_attendance_suite"
+  ],
+  "resource.calendar": [
+   "dev_bi_attendance"
+  ],
+  "hr.leave": [
+   "dev_bi_attendance"
+  ],
+  "hr.leave.allocation": [
+   "dev_bi_attendance"
+  ],
+  "hr.payslip": [
+   "dev_bi_attendance",
+   "dev_bi_employee_tax_deduction",
+   "dev_bi_hr_bonus",
+   "dotbd_hr_zk_attendance_suite"
+  ],
+  "mail.thread": [
+   "dev_employee_purchase_request",
+   "dev_garage_management",
+   "dev_garage_workshop",
+   "dev_vehicle_incident",
+   "dotbd_hr_zk_attendance_suite"
+  ],
+  "calendar.event": [
+   "dev_garage_management",
+   "dev_garage_workshop"
+  ],
+  "mail.thread.cc": [
+   "dev_garage_management",
+   "dev_garage_workshop",
+   "dev_vehicle_incident"
+  ],
+  "mail.activity.mixin": [
+   "dev_garage_management",
+   "dev_garage_workshop",
+   "dev_vehicle_incident",
+   "dotbd_hr_zk_attendance_suite"
+  ],
+  "rating.mixin": [
+   "dev_garage_management"
+  ],
+  "project.task": [
+   "dev_garage_management"
+  ],
+  "crm.lead": [
+   "dev_garage_management"
+  ],
+  "portal.mixin": [
+   "dev_garage_management",
+   "dev_garage_workshop"
+  ],
+  "utm.mixin": [
+   "dev_garage_management",
+   "dev_garage_workshop"
+  ],
+  "purchase.order": [
+   "dev_garage_management"
+  ],
+  "res.config.settings": [
+   "dev_garage_management",
+   "dev_garage_workshop",
+   "dotbd_hr_zk_attendance_suite"
+  ],
+  "fleet.vehicle.model": [
+   "dev_garage_management",
+   "dev_garage_workshop"
+  ],
+  "account.analytic.line": [
+   "dev_garage_management"
+  ],
+  "product.template": [
+   "dev_garage_management"
+  ],
+  "crm.team": [
+   "dev_garage_management"
+  ],
+  "purchase.request": [
+   "dev_garage_management"
+  ],
+  "res.company": [
+   "dev_garage_management"
+  ],
+  "res.country.state": [
+   "dev_garage_workshop"
+  ],
+  "product.catalog.mixin": [
+   "dev_garage_workshop"
+  ],
+  "res.users": [
+   "dev_garage_workshop",
+   "dotbd_hr_zk_attendance_suite"
+  ],
+  "maintenance.equipment": [
+   "dev_garage_workshop"
+  ],
+  "fleet.vehicle.log.services": [
+   "dev_garage_workshop"
+  ],
+  "sale.order": [
+   "dev_garage_workshop"
+  ],
+  "sale.order.line": [
+   "dev_garage_workshop"
+  ],
+  "account.payment": [
+   "dev_garage_workshop",
+   "dev_payment_approval"
+  ],
+  "project.project.stage": [
+   "dev_garage_workshop"
+  ],
+  "project.project": [
+   "dev_garage_workshop"
+  ],
+  "fleet.vehicle": [
+   "dev_garage_workshop"
+  ],
+  "res.partner": [
+   "dev_garage_workshop"
+  ],
+  "fleet.vehicle.log.contract": [
+   "dev_garage_workshop"
+  ],
+  "account.move": [
+   "dev_garage_workshop"
+  ],
+  "repair.order": [
+   "dev_garage_workshop"
+  ],
+  "account.move.line": [
+   "dev_garage_workshop"
+  ],
+  "hr.leave.type": [
+   "dotbd_hr_zk_attendance_suite"
+  ],
+  "ir.ui.menu": [
+   "dotbd_hr_zk_attendance_suite"
+  ],
+  "hr.employee.public": [
+   "dotbd_hr_zk_attendance_suite"
+  ]
+ },
+ "images": {
+  "dev_bi_attendance_portal": 70,
+  "dev_bi_employee_tax_deduction": 2,
+  "dev_bi_hr_bonus": 46,
+  "dev_employee_promotion": 31,
+  "dev_employee_purchase_request": 33,
+  "dev_employee_training": 33,
+  "dev_fleet_training_analysis_report": 1,
+  "dev_garage_management": 160,
+  "dev_garage_workshop": 26,
+  "dev_payslip_report_pdf_xls": 15,
+  "dev_training_analysis_report": 1,
+  "dev_vehicle_incident": 29,
+  "dotbd_hr_zk_attendance_suite": 82
+ }
+}

@@ -1,6 +1,6 @@
 import 'package:kormi_hr/core/events/workday_refresh_bus.dart';
 import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:kormi_hr/core/design/kormi_person_avatar.dart';
 import '../../core/api/kormi_api.dart';
 import '../../core/design/kormi_widgets.dart';

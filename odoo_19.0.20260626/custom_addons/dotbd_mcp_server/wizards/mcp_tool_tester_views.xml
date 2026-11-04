@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_mcp_tool_tester" model="ir.ui.view">
+        <field name="name">dotbd.mcp.tool.tester.form</field>
+        <field name="model">dotbd.mcp.tool.tester</field>
+        <field name="arch" type="xml">
+            <form>
+                <p class="text-muted">Runs as you, through the same checks an AI client passes. Writes are real, and every run is logged.</p>
+                <group>
+                    <field name="tool"/>
+                    <field name="arguments" widget="ace" options="{'mode': 'json'}"/>
+                    <field name="result" readonly="1" invisible="not result"/>
+                    <field name="is_error" invisible="1"/>
+                </group>
+                <footer>
+                    <button name="action_run" type="object" string="Run" class="btn-primary"/>
+                    <button special="cancel" string="Close" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="action_mcp_tool_tester" model="ir.actions.act_window">
+        <field name="name">Tool Tester</field>
+        <field name="res_model">dotbd.mcp.tool.tester</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

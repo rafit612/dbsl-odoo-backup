@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com  or Skype : devintelle
+ -->
+<odoo>
+    <!-- Tree View -->
+    <record id="view_trailer_type_tree" model="ir.ui.view">
+        <field name="name">dev.trailer.type.tree</field>
+        <field name="model">dev.trailer.type</field>
+        <field name="arch" type="xml">
+            <list string="Trailer type" editable="bottom">
+                <field name="name"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Action -->
+    <record id="action_trailer_type" model="ir.actions.act_window">
+        <field name="name">Trailer type</field>
+        <field name="res_model">dev.trailer.type</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create trailer type to use in transport records.
+            </p>
+        </field>
+    </record>
+
+
+    <menuitem id="menu_trailer_type"
+              name="Trailer type"
+              parent="menu_configuration"
+              action="action_trailer_type"
+              sequence="50"/>
+</odoo>
+
+

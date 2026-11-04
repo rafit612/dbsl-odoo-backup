@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="form_consumed_parts_report" model="ir.ui.view">
+        <field name="name">form.consumed.parts.report</field>
+        <field name="model">consumed.parts.report</field>
+        <field name="arch" type="xml">
+            <form string="Consumed Parts Report">
+                <group>
+                    <group>
+                        <field name="date_from"/>
+                        <field name="date_to"/>
+                        <field name="group_by" widget="radio"/>
+                    </group>
+                    <group>
+                        <field name="vehicle_ids" widget="many2many_tags" options="{'no_create': True}"
+                               placeholder="All vehicles"/>
+                        <field name="job_card_ids" widget="many2many_tags" options="{'no_create': True}"
+                               placeholder="All job cards"/>
+                    </group>
+                </group>
+                <footer>
+                    <button string="Print PDF" name="action_print_pdf" type="object" class="oe_highlight"/>
+                    <button string="Export Excel" name="action_print_excel" type="object" class="btn-secondary"/>
+                    <button string="Close Window" class="oe_link" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_consumed_parts_report_wizard" model="ir.actions.act_window">
+        <field name="name">Consumed Parts Report</field>
+        <field name="res_model">consumed.parts.report</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <menuitem name="Consumed Parts"
+              id="menu_consumed_parts_report"
+              parent="dev_garage_management.menu_dev_garage_reporting"
+              action="action_consumed_parts_report_wizard"
+              sequence="3"/>
+</odoo>

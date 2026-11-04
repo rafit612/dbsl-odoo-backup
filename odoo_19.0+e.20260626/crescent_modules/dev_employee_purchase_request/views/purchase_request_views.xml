@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com  or Skype : devintelle
+ -->
+<odoo>
+	<!--form view-->
+	<record id="form_purchase_request" model="ir.ui.view">
+		<field name="name">form.purchase.request</field>
+		<field name="model">purchase.request</field>
+		<field name="arch" type="xml">
+		    <form string="Purchase Request Form View">
+                <header>
+                    <button name="submit_request"
+                            type="object"
+                            string="Submit"
+                            class="oe_highlight"
+                            invisible="state!='draft'"/>
+                    <button name="department_manager_approves_request"
+                            type="object"
+                            string="Approve"
+                            class="oe_highlight"
+                            invisible = "is_department_manager == False or state != 'department_approval'"/>
+<!--                    <button name="hr_manager_approves_request"-->
+<!--                            type="object"-->
+<!--                            string="Approve"-->
+<!--                            class="oe_highlight"-->
+<!--                            invisible = "is_hr_manager == False or state != 'hr_approval'"/>-->
+                    <button name="create_purchase_order"
+                            type="object"
+                            string="Create Request for Quotation"
+                            class="oe_highlight"
+                            invisible = "is_hr_manager == False or state != 'approved'"/>
+<!--                            hr_approval-->
+                    <field name="state" widget="statusbar" statusbar_visible= 'draft,department_approval,approved'/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="view_purchase_orders"
+                            class="oe_stat_button"
+                            icon="fa-external-link"
+                            type="object"
+                            string="View Request for Quotation"
+                            invisible = "1">
+                        </button>
+                    </div>
+                    <h1 class="hidden-xs">
+                        <field name="name"/>
+                    </h1>
+                    <group>
+                        <group>
+                            <field name="is_department_manager" invisible="1"/>
+                            <field name="is_hr_manager" invisible="1"/>
+                            <field name="employee_id" options="{'no_create': True, 'no_quick_create': True, 'no_create_edit': True}"  readonly = "state != 'draft'"/>
+                            <field name="company_id" options="{'no_create': True, 'no_quick_create': True, 'no_create_edit': True}" readonly = "state != 'draft'" />
+                            <field name="date" readonly = "state != 'draft'"/>
+                        </group>
+                        <group>
+                            <field name="manager_id" options="{'no_create': True, 'no_quick_create': True, 'no_create_edit': True}" readonly = "state != 'draft'"/>
+                            <!-- <field name="user_id" options="{'no_create': True, 'no_quick_create': True, 'no_create_edit': True}" readonly = "state != 'draft'"/> -->
+                            <field name="deadline" readonly = "state != 'draft'"/>
+                            <field name="vehicle_id" invisible="1"/>
+                        </group>
+                     </group>
+                    <notebook>
+                        <page name="products" string="Products">
+                            <field name="product_ids" readonly = "state != 'draft'">
+                                <list editable="bottom">
+                                    <field name="product_id" options="{'no_create': True, 'no_quick_create': True, 'no_open': True, 'no_create_edit': True}"/>
+                                    <field name="description"/>
+                                    <field name="quantity"/>
+                                    <field name="uom_id" options="{'no_create': True, 'no_quick_create': True, 'no_open': True, 'no_create_edit': True}"/>
+                                    <field name="purchase_id" />
+                                </list>
+                            </field>
+                        </page>
+                        <page name="log" string="Log">
+                            <group>
+                                <group>
+                                    <field name="department_approval_user_id"/>
+                                    <field name="department_approval_on"/>
+                                </group>
+                                <group>
+                                    <field name="hr_approval_user_id"/>
+                                    <field name="hr_approval_on"/>
+                                </group>
+                            </group>
+                        </page>
+                    </notebook>
+                    <field name="notes" placeholder="notes goes here . . . " readonly = "state != 'draft'"/>
+                </sheet>
+                <chatter/>
+             </form>
+		</field>
+	</record>
+
+	<!--tree view-->
+	<record id="tree_purchase_request" model="ir.ui.view">
+		<field name="name">list.purchase.request</field>
+		<field name="model">purchase.request</field>
+		<field name="arch" type="xml">
+		    <list string="Purchase Request List View">
+                <field name="is_department_manager" column_invisible="1"/>
+                <field name="is_hr_manager" column_invisible="1"/>
+                <field name="name"/>
+                <field name="employee_id"/>
+                <field name="user_id"/>
+                <field name="company_id"/>
+                <field name="state"/>
+            </list>
+		</field>
+	</record>
+
+	<!--search view-->
+    <record id="search_purchase_request" model="ir.ui.view">
+        <field name="name">Purchase Request - Search</field>
+        <field name="model">purchase.request</field>
+        <field name="arch" type="xml">
+            <search string="Purchase Request Search">
+                <field name="employee_id"/>
+                <field name="user_id"/>
+                <filter string="Draft" name="draft" domain="[('state','=','draft')]"/>
+                <filter string="To Department Approval" name="department_approval" domain="[('state','=','department_approval')]"/>
+                <filter string="To HR Approval" name="hr_approval" domain="[('state','=','hr_approval')]"/>
+                <filter string="Approved" name="approved" domain="[('state','=','approved')]"/>
+                <group>
+		         	<filter name="employee_id" string="Employee" context="{'group_by':'employee_id'}"/>
+		         	<filter name="manager_id" string="Manager" context="{'group_by':'manager_id'}"/>
+		         	<filter name="user_id" string="Responsible" context="{'group_by':'user_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!--Action-->
+	<record id="action_purchase_request" model="ir.actions.act_window">
+        <field name="name">Purchase Request</field>
+        <field name="type">ir.actions.act_window</field>
+        <field name="res_model">purchase.request</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    
+    <!--Menus-->
+<!-- 	<menuitem name ="Purchase Request"-->
+<!--              id="main_menu_purchase_request"-->
+<!--              parent="hr.menu_hr_root"-->
+<!--              sequence="93"-->
+<!--              groups="dev_employee_purchase_request.can_create_purchase_request"/>-->
+<!-- 	<menuitem name ="Purchase Request"-->
+<!--              id="sub_menu_purchase_request"-->
+<!--              parent="main_menu_purchase_request"-->
+<!--              action="action_purchase_request"-->
+<!--              sequence="0"/>-->
+</odoo>

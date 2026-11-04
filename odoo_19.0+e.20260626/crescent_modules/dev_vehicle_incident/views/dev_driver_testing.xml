@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com  or Skype : devintelle
+ -->
+<odoo>
+    <record id="view_driver_testing_list" model="ir.ui.view">
+        <field name="name">dev.driver.testing.list</field>
+        <field name="model">dev.driver.testing</field>
+        <field name="arch" type="xml">
+            <list string="Driver Testing">
+                <field name="test_no"/>
+                <field name="date"/>
+                <field name="driver_id" column_invisible="1"/>
+                <field name="employee_id"/>
+                  <field name="is_passed" column_invisible="1"/>
+                <field name="product_id"/>
+                <field name="location_id"/>
+                <field name="vehicle_id"/>
+                  <field name="result_status"/>
+
+            </list>
+        </field>
+    </record>
+    <record id="view_driver_testing_form" model="ir.ui.view">
+        <field name="name">dev.driver.testing.form</field>
+        <field name="model">dev.driver.testing</field>
+        <field name="arch" type="xml">
+            <form string="Driver Testing">
+            
+                <header>
+                        <button string="Draft"
+                                type="object"
+                                name="draft_state"
+                                class="oe_highlight"
+                                invisible="state in ['draft','in_progress','done']"/>
+                        <button string="In Progress"
+                                type="object"
+                                name="in_progress_state"
+                                class="oe_highlight"
+                                invisible="state != 'draft'"/>
+                        <button string="Pass"
+                                type="object"
+                                name="pass_state"
+                                class="oe_highlight"
+                                invisible="state != 'in_progress'"/>
+                        <button string="Fail"
+                                type="object"
+                                name="fail_state"
+                                class="oe_highlight"
+                                invisible="state != 'in_progress'"/>
+                        <field name="state" widget="statusbar" statusbar_visible="draft,in_progress,done"/>
+                </header>
+                <sheet>
+
+                    <widget name="web_ribbon" title="Failed" bg_color="text-bg-danger" invisible="state != 'done' or is_passed"/>
+                    <widget name="web_ribbon" title="Passed" bg_color="text-bg-success" invisible="state != 'done' or not is_passed"/>
+                    
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_previous_tests"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-history"
+                                invisible="previous_test_count == 0">
+                            <field name="previous_test_count" widget="statinfo" string="Previous Tests"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="test_no" readonly="1"/>
+                        </h1>
+                    </div>
+                    <group string="Driver Details" colspan="2">
+                        <group>
+                            <field name="date" readonly="state == 'done'"/>
+                            <field name="driver_id" readonly="state == 'done'" invisible="1"/>
+                            <field name="employee_id" readonly="state == 'done'"/>
+                            <field name="driver_code" readonly="state == 'done'"/>
+                        </group>
+                        <group>
+
+                            <field name="cnic" readonly="state == 'done'"/>
+                            <field name="license_no" readonly="state == 'done'"/>
+                            <field name='test_conducted_by'/>
+                              <field name="is_passed" invisible="1"/>
+                  <field name="result_status" invisible="1"/>
+
+                        </group>
+                    </group>
+                    <group string="Test Details" colspan="2">
+                        <group>
+                            <field name="business" readonly="state == 'done'"/>
+                            <field name="product_id" readonly="state == 'done'"/>
+                        </group>
+                        <group>
+                            <field name="location_id" readonly="state == 'done'"/>
+                            <field name="type" readonly="state == 'done'"/>
+                            <field name="vehicle_id" readonly="state == 'done'"/>
+                        </group>
+
+                    </group>
+                    <group string="Test Description">
+                        <group>
+                            <field name="current_test_date" readonly="state == 'done'"/>
+                        </group>
+                        <group>
+                            <field name="current_test_points" readonly="state == 'done'"/>
+                        </group>
+                    </group>
+
+                    <!-- ================= TRIP INFORMATION ================= -->
+                    <group string="Test Location/Time" colspan="2">
+                        <group>
+                            <field name="start_location" readonly="state == 'done'"/>
+                            <field name="end_location" readonly="state == 'done'"/>
+                            <field name="template_id" readonly="state == 'done'" widget="many2many_tags"/>
+                        </group>
+                        <group>
+                            <field name="start_time" readonly="state == 'done'"/>
+                            <field name="end_time" readonly="state == 'done'"/>
+                            <field name="approximate_km" readonly="state == 'done'"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Safety Checks">
+                            <group>
+                                <button name="action_load_safety_checks"
+                                        type="object"
+                                        string="Load Safety Checks"
+                                        class="oe_highlight btn-primary"/>
+                            </group>
+                            <field name="safety_check_ids">
+                                <list editable="bottom">
+                                    <field name="safety_check_id"/>
+                                    <field name="value"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Category Lines">
+                            <group>
+                                <button name="action_load_category_lines"
+                                        type="object"
+                                        string="Load Category Lines"
+                                        class="oe_highlight btn-primary"/>
+                            </group>
+                            <field name="category_line_ids">
+                                <list editable="bottom">
+                                    <field name="category_number"/>
+                                    <field name="category_id"/>
+                                    <button name="action_satisfied" string="Satisfied" type="object" class="btn-success"
+                                            icon="fa-check" invisible="status not in ('unsatisfied','reset')"/>
+                                    <button name="action_unsatisfied" string="Unsatisfied" type="object"
+                                            class="btn-danger" icon="fa-times"
+                                            invisible="status not in ('satisfied','reset')"/>
+                                    <button name="action_reset_status" string="Reset" type="object"
+                                            class="btn-secondary" icon="fa-refresh"/>
+                                    <field name="status" readonly="1"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Remarks">
+                            <field name="note"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="action_driver_testing" model="ir.actions.act_window">
+        <field name="name">Driver Testing</field>
+        <field name="res_model">dev.driver.testing</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create your first Driver Testing record
+            </p>
+        </field>
+    </record>
+    <menuitem id="menu_driver_testing_main"
+              name="Driver Testing"
+              parent="dev_garage_workshop.qhsc_main_menu"
+              action="action_driver_testing"
+              sequence="9"/>
+</odoo>

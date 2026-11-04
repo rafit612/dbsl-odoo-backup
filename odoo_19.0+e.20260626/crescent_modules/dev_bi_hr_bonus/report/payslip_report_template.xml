@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com or Skype : devintelle
+ -->
+<odoo>
+    <template id="main_payroll_template" inherit_id="hr_payroll.report_payslip">
+        <xpath expr="//tr[@id='line_display']" position="attributes">
+            <attribute name="t-if">line.code not in ['BONUS_AMOUNT', 'BONUS_PERCENTAGE']</attribute>
+        </xpath>
+    </template>
+</odoo>

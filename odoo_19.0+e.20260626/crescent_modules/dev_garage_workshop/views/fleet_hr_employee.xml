@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com or Skype : devintelle
+ -->
+
+<odoo>
+    <!-- Inherit standard employee tree view to add employee_code and keep the view XML ID backward compatible -->
+    <record id="view_hr_employee_list" model="ir.ui.view">
+        <field name="name">hr.employees.tree.inherited</field>
+        <field name="model">hr.employee</field>
+        <field name="inherit_id" ref="hr.view_employee_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//list//field[@name='name']" position="before">
+                <field name="employee_code" readonly="1"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Clean window action for employees in Fleet/Workshop -->
+    <record id="action_fleet_employee_menu" model="ir.actions.act_window">
+        <field name="name">Employee</field>
+        <field name="type">ir.actions.act_window</field>
+        <field name="res_model">hr.employee</field>
+        <field name="view_mode">kanban,list,activity,graph,pivot,form</field>
+    </record>
+
+    <!-- Menu Items -->
+    <menuitem id="menu_employee_detail"
+              name="Employees"
+              parent="fleet_management_main_menu"
+              groups="dev_garage_workshop.allow_operation_fleet"
+              sequence="7" />
+              
+    <menuitem id="menu_employee"
+              name="Employee"
+              parent="menu_employee_detail"
+              groups="dev_garage_workshop.allow_operation_fleet"
+              sequence="1"
+              action="action_fleet_employee_menu" />
+
+    <!-- Inherit standard employee form view to integrate custom smart buttons, employee code, and workshop fields.
+         Using view_hr_employee_custom_form as ID to preserve compatibility with other custom modules. -->
+    <record id="view_hr_employee_custom_form" model="ir.ui.view">
+        <field name="name">hr.employee.view.form.inheretied.2</field>
+        <field name="model">hr.employee</field>
+        <field name="inherit_id" ref="hr.view_employee_form"/>
+        <field name="arch" type="xml">
+            
+            <!-- Inject custom smart buttons inside standard button box -->
+            <!-- <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_open_trainings"
+                        type="object"
+                        class="oe_stat_button"
+                        icon="fa-graduation-cap">
+                    <field name="training_count" widget="statinfo" string="Trainings"/>
+                </button>
+                <button type="object"
+                        name="action_open_medical_exams"
+                        class="oe_stat_button"
+                        icon="fa-stethoscope">
+                    <field name="medical_exam_count" widget="statinfo" string="Medical Exams"/>
+                </button>
+                <button type="object"
+                        name="action_open_driver_testing"
+                        class="oe_stat_button"
+                        icon="fa-car">
+                    <field name="driver_test_count"
+                           widget="statinfo"
+                           string="Driver Test"/>
+                </button>
+                <button name="action_open_counseling"
+                        type="object"
+                        class="oe_stat_button"
+                        icon="fa-comments">
+                    <field name="counseling_count" widget="statinfo" string="Counselings"/>
+                </button>
+            </xpath> -->
+            
+            <!-- Place Employee Code right before Employee Name in standard view header -->
+            <xpath expr="//h1" position="before">
+                <!-- <group> -->
+                <h1>
+                    <field name="employee_code" readonly="1" placeholder="Employee Number"/>
+                </h1>    
+                <!-- </group> -->
+            </xpath>
+
+            <!-- Create a dedicated Workshop Details notebook tab containing all custom fields structured professionally -->
+            <xpath expr="//notebook" position="inside">
+                <page name="workshop_details" string="Workshop Details">
+                    <group>
+                        <group string="Personal Details">
+                            <field name="employee_type_"/>
+                            <field name="father_name"/>
+                            <field name="religion"/>
+                            <!-- <field name="last_name"/>
+                            <field name="joining_date"/>
+                            <field name="confirmation_date"/> -->
+                        </group>
+                        <!-- <group string="Personal Information">
+                            <field name="father_name"/>
+                            <field name="religion"/>
+                            <field name="punch_code"/>
+                        </group> -->
+                    </group>
+                    
+                    <group>
+                        <group string="License &amp; ID Details">
+                            <field name="license_no"/>
+                            <field name="license_expiry"/>
+                            <field name="cnic_no"/>
+                            <field name="cnic_expiry_date"/>
+                            <field name="cnic_issuance_date"/>
+                        </group>
+                        <!-- <group string="Employment Info">
+                            <field name="hiring_date"/>
+                            <field name="grade"/>
+                            <field name="station"/>
+                            <field name="status"/>
+                            <field name="employee_status"/>
+                            <field name="employee_group"/>
+                            <field name="resign_date"/>
+                            <field name="leaving_date"/>
+                            <field name="leaving_reason"/>
+                        </group> -->
+                    </group>
+                    
+                    <!-- <group string="Emergency &amp; Bank Details">
+                        <group string="Emergency Contact">
+                            <field name="relative_mobile_no"/>
+                            <field name="relationship"/>
+                        </group>
+                        <group string="Bank Information">
+                            <field name="account_code"/>
+                            <field name="account_no"/>
+                            <field name="account_title"/>
+                            <field name="bank"/>
+                            <field name="branch_code"/>
+                            <field name="province"/>
+                        </group>
+                    </group> -->
+                </page>
+            </xpath>
+            
+        </field>
+    </record>
+</odoo>

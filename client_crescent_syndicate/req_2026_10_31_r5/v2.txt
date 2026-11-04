@@ -1,0 +1,7 @@
+**Roman Urdu:**
+"Aur doosra ye point ye hai ke jo aapko maine point... attendance wale kal bheje the, baqi sab to sahi ho gaya, sahi chal raha hai. Iske andar masla ye aa raha hai ke jo hum management ke andar se jaake hum export karte hain na attendance ko, wo... wo wali issue bilkul bhi fix nahi hui hai. Toh usko aap dekh lo agar koi aapko explanation chahiye ho mere end se ya aap samajhna chah rahe ho toh mujhe batana toh main aapko explain bhi kar doonga."
+
+---
+
+**English Translation:**
+"And the second point is that regarding the attendance issues I sent you yesterday, everything else has been fixed and is working fine. The issue here is that when we go into management and export the attendance, that... that specific issue hasn't been fixed at all. So please look into that. If you need any explanation from my end or want to understand it better, let me know and I will explain it to you."

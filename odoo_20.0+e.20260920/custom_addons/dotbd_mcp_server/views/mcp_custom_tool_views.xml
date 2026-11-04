@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_mcp_custom_tool_list" model="ir.ui.view">
+        <field name="name">dotbd.mcp.custom.tool.list</field>
+        <field name="model">dotbd.mcp.custom.tool</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="action_id"/>
+                <field name="is_readonly"/>
+                <field name="group_ids" widget="many2many_tags"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_mcp_custom_tool_form" model="ir.ui.view">
+        <field name="name">dotbd.mcp.custom.tool.form</field>
+        <field name="model">dotbd.mcp.custom.tool</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group>
+                        <field name="name" placeholder="confirm_sale_order"/>
+                        <field name="description"/>
+                        <field name="action_id" options="{'no_create': True}"/>
+                        <field name="group_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                        <field name="is_readonly"/>
+                        <field name="active"/>
+                        <field name="input_schema" widget="ace" options="{'mode': 'json'}"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_mcp_custom_tool" model="ir.actions.act_window">
+        <field name="name">Custom Tools</field>
+        <field name="res_model">dotbd.mcp.custom.tool</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

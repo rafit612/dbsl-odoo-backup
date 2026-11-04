@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com  or Skype : devintelle
+ -->
+
+<odoo>
+    <record id="view_driver_form" model="ir.ui.view">
+        <field name="name">res.partner.driver.form</field>
+        <field name="model">res.partner</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <div name="button_box" position="inside">
+                        <button name="action_open_employees" type="object" class="oe_stat_button" icon="fa-id-card-o"
+                                groups="hr.group_hr_user" invisible="employees_count == 0">
+                            <div class="o_field_widget o_stat_info">
+                                <span class="o_stat_value">
+                                    <field name="employees_count"/>
+                                </span>
+                                <span class="o_stat_text">Employee</span>
+                            </div>
+                        </button>
+                        <button type="object" class="oe_stat_button" icon="fa-pencil-square-o"
+                                name="action_view_partner_invoices"
+                                groups="account.group_account_invoice,account.group_account_readonly"
+                                context="{'default_partner_id': id}">
+                            <div class="o_form_field o_stat_info">
+                                <span class="o_stat_value">
+                                    <field name="currency_id" invisible="1"/>
+                                    <field name="total_invoiced" widget="monetary"
+                                           options="{'currency_field': 'currency_id'}"/>
+                                </span>
+                                <span class="o_stat_text">Invoiced</span>
+                            </div>
+                        </button>
+                        <button class="oe_stat_button" type="action" name="322" groups="account.group_account_invoice"
+                                icon="fa-pencil-square-o" help="Vendor Bills" invisible="supplier_invoice_count == 0">
+                            <field string="Vendor Bills" name="supplier_invoice_count" widget="statinfo"/>
+                        </button>
+               <!---         <button type="object" name="action_view_stock_lots" class="oe_stat_button" icon="fa-bars"
+                                groups="stock.group_production_lot">
+                            <div class="o_stat_info">
+                                <span class="o_stat_text">Lot/Serial Numbers</span>
+                            </div>
+                        </button>-->
+                    </div>
+                    <field name="image_1920" widget="image" class="oe_avatar"
+                           options="{&quot;preview_image&quot;: &quot;avatar_128&quot;}"/>
+                    <div class="oe_title mb24">
+                        <div class="o_row">
+                            <h1>
+                                <field name="name"/>
+                            </h1>
+                        </div>
+
+                        <div class="o_horizontal">
+                            <div>
+                                <label for="is_driver">Is Driver</label>
+                                <field name="is_driver"/>
+                            </div>
+                            <div>
+                                <label for="is_insurer">Is Insurer</label>
+                                <field name="is_insurer"/>
+                            </div>
+                        </div>
+
+                    </div>
+
+
+                    <!--                    <div class="oe_right">-->
+                    <!--                        <field name="image_1920" widget="image" class="oe_avatar"/>-->
+                    <!--                    </div>-->
+                    <!--                    <div>-->
+                    <!--                        <h2>-->
+                    <!--                            <field name="name" readonly="1"/>-->
+                    <!--                        </h2>-->
+                    <!--                    </div>-->
+
+
+                    <group>
+                        <group string="Driver Info">
+                            <field name="employee_code"/>
+                            <field name="function"/>
+                            <field name="account_code"/>
+                            <field name="hiring_date"/>
+                            <field name="birth_date"/>
+                        </group>
+
+                        <group string="Contact Details">
+
+                            <field name="phone"/>
+                          <!--  <field name="mobile"/> -->
+                            <span class="o_form_label o_td_label" name="contact_address">
+                                Address
+                            </span>
+                            <div class="o_address_format">
+                                <field name="street" placeholder="Street..." class="o_address_street"
+                                       readonly="type == 'contact' and parent_id"/>
+                                <field name="street2" placeholder="Street 2..." class="o_address_street"
+                                       readonly="type == 'contact' and parent_id"/>
+                                <field name="city" placeholder="City" class="o_address_city"
+                                       readonly="type == 'contact' and parent_id"/>
+                                <field name="state_id" class="o_address_state" placeholder="State"
+                                       options="{'no_open': True, 'no_quick_create': True}"
+                                       readonly="type == 'contact' and parent_id"
+                                       context="{'country_id': country_id, 'default_country_id': country_id, 'zip': zip}"/>
+                                <field name="zip" placeholder="ZIP" class="o_address_zip"
+                                       readonly="type == 'contact' and parent_id"/>
+                                <div name="partner_address_country" class="d-flex justify-content-between">
+                                    <field name="country_id" placeholder="Country" class="o_address_country"
+                                           options="{&quot;no_open&quot;: True, &quot;no_create&quot;: True}"
+                                           readonly="type == 'contact' and parent_id"/>
+                                </div>
+                            </div>
+                            <field name="bank_ac"/>
+                        </group>
+                    </group>
+
+                    <group string="License And Identity">
+                        <group>
+                            <field name="license_no"/>
+                            <field name="nic_no"/>
+                        </group>
+                        <group>
+                            <field name="license_expire"/>
+                            <field name="nic_expiry"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <!-- Accident Detail Tab -->
+                        <page string="Accident Detail">
+                            <field name="accident_line_ids">
+                                <list editable="bottom">
+                                    <field name="vehicle_id"/>
+                                    <field name="date"/>
+                                    <field name="ref_no"/>
+                                    <field name="notes"/>
+                                </list>
+                            </field>
+                        </page>
+                        <!-- Driven Detail Tab -->
+                        <page string="Driven Detail">
+                            <field name="driven_line_ids">
+                                <list editable="bottom">
+                                    <field name="vehicle_id"/>
+                                    <field name="start_date"/>
+                                    <field name="end_date"/>
+                                    <field name="notes"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="view_driver_list" model="ir.ui.view">
+        <field name="name">view.res.partner.driver.list</field>
+        <field name="model">res.partner</field>
+        <field name="arch" type="xml">
+            <list string="Fleet Driver">
+                <field name="employee_code"/>
+                <field name="account_code"/>
+                <field name="name"/>
+                <field name="street"/>
+                <field name="city"/>
+                <field name="phone"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_fleet_driver_menu" model="ir.actions.act_window">
+        <field name="name">Fleet Drivers</field>
+        <field name="type">ir.actions.act_window</field>
+        <field name="res_model">res.partner</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="view_ids" eval="[(5, 0, 0),
+        (0, 0, {'view_mode': 'kanban', 'view_id': ref('base.res_partner_kanban_view')}),
+      (0, 0, {'view_mode': 'list', 'view_id': ref('dev_garage_workshop.view_driver_list')}),
+      (0, 0, {'view_mode': 'form', 'view_id': ref('dev_garage_workshop.view_driver_form')})
+    ]"/>
+    </record>
+
+    <menuitem id="menu_driver" name="Drivers" parent="menu_employee_detail" sequence="2"
+              action="action_fleet_driver_menu"/>
+</odoo>

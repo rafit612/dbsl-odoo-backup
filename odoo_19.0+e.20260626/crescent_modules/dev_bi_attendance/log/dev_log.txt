@@ -1,0 +1,129 @@
+
+30 January 2026	--	RVO
+---------------------------
+v 19.0.1.0
+
+    * Module Created
+    
+---------------------------
+
+======================================
+
+04 February 2026 : RVO
+---------------------------
+v 19.0.1.1
+
+    * Created entry for late attendance deduction
+    * Added new model leave.allocation.line
+    * Added late attendance history in payslip
+
+    * Created Late history menu 
+    * Added late attendance history in payslip
+
+
+
+-----------------------------------
+
+06 February 2026 : RVO
+---------------------------
+v 19.0.1.2
+
+    * Created wizard menu in attendance
+    * Created wizard for create attendance entry
+
+-----------------------------------
+
+07 February 2026 : RVO
+--------------------------
+v 19.0.1.3
+
+    * Hide salary deduction field in payslip form
+    * Bulk Attendance (Changed menu name) 
+    * Remove widget in wizard and redirect created entry 
+    * late attendance issue solved
+
+-------------------------------------
+
+09 February 2026 : RVO
+--------------------------
+v 19.0.1.4
+
+    * Reset and rejected workflow fixed 
+    * Added reason field in rejected tab
+    * Fixed issue for archive employee
+
+-------------------------
+
+11 February 2026 : RVO
+--------------------------
+v 19.0.1.5
+
+    * employee archive ribbon fixed
+    * set food allowance flow
+
+-------------------------
+
+17 February 2026 : RVO
+--------------------------
+v 19.0.1.6
+
+    * Final
+
+-------------------------
+
+18 February 2026 : RVO
+--------------------------
+v 19.0.1.7
+
+    * Added attendance issue model
+    * Added attendance issue workflow
+    
+-------------------------
+
+07 March 2026 : RVO
+--------------------------
+v 19.0.1.8
+
+    * Manual attendance :
+     - reason : add tex field
+    
+    * Employee Attendance Issue  : 
+     - reason : add tex field
+     - add status in line level
+
+
+----------------------------
+
+30 March 2026 : RVO
+----------------------------
+v 19.0.1.9
+
+    * Attendance Issue : 
+        - Set up form view
+        - Added hr approve, manager and reject for user and time
+
+----------------------------
+
+31 March 2026 : RVO
+----------------------------
+v 19.0.2.0
+
+    * Final
+
+---------------------------
+====================================================
+
+04 june 2026 : RVO
+---------------------------
+v 19.0.2.1
+
+    * Add field : (hr.attendance)
+		- department, job id, work location, late check
+	
+	* Also pass field attendace create time
+
+    * Add filter for all added fields
+	
+--------------------------		
+
+    

@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com  or Skype : devintelle
+ -->
+<odoo>
+    <record id="view_medical_examination_list" model="ir.ui.view">
+        <field name="name">medical.examination.list</field>
+        <field name="model">medical.examination</field>
+        <field name="arch" type="xml">
+            <list string="Medical Examinations">
+                <field name="doc_number"/>
+                <field name="employee_id"/>
+                <field name="date"/>
+                <field name="doctor_name"/>
+                <field name="fit_for_job"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_medical_examination_form" model="ir.ui.view">
+        <field name="name">medical.examination.form</field>
+        <field name="model">medical.examination</field>
+        <field name="arch" type="xml">
+            <form string="Medical Examination">
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_other_examinations"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-stethoscope"
+                                invisible="other_exam_count == 0">
+                            <field name="other_exam_count" widget="statinfo" string="Other Examinations"/>
+                        </button>
+                        <button name="action_view_employee"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-user"
+                                invisible="not employee_id">
+                            <field name="employee_id" widget="statinfo" string="Employee"/>
+                        </button>
+                    </div>
+                    <div class="oe_right">
+                        <field name="image_1920" widget="image" class="oe_avatar"/>
+                    </div>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="doc_number" readonly="1"/>
+                        </h1>
+                    </div>
+
+                    <group>
+                        <group string="Employee Information">
+                            <field name="employee_id" required="1"/>
+                            <field name="employee_code" readonly="1"/>
+                            <field name="father_name"/>
+                            <field name="company_name"/>
+                            <field name="cnic"/>
+                            <field name="age"/>
+                        </group>
+
+                        <group string="Activity Information">
+                            <field name="activity_id" required="1"/>
+                            <field name="type" required="1"/>
+                            <field name="segment_id"/>
+                            <field name="fit_for_job"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Medical Details">
+                            <field name="date" required="1"/>
+                            <field name="expiry_date" readonly="0"/>
+                            <field name="remaining_days" required="1"/>
+                            <field name="doctor_name" required="1"/>
+                            <field name="hospital_name"/>
+                        </group>
+
+                        <group string="Vehicle/Location Info">
+                            <field name="location_id" required="1"/>
+                            <field name="vehicle_id"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Remarks">
+                            <field name="remarks"/>
+                        </page>
+                        <page string="History of Driver">
+                            <field name="history_line_ids">
+                                <list editable="bottom">
+                                    <field name="is_checked"/>
+                                    <field name="history_name_id"/>
+                                    <field name="detail"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Physical Examination">
+                            <group>
+                                <field name="physical_category_id" widget="many2many_tags"/>
+                            </group>
+                            <field name="physical_line_ids">
+                                <list editable="bottom">
+                                    <field name="element_id"/>
+                                    <field name="uom_id"/>
+                                    <field name="value"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Systemic Examination">
+                            <group>
+                                <field name="systemic_category_id" widget="many2many_tags"/>
+                            </group>
+                            <field name="systemic_line_ids">
+                                <list editable="bottom">
+                                    <field name="code"/>
+                                    <field name="systemic_element"/>
+                                    <field name="value"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Laboratory Investigations">
+                            <group>
+                                <field name="laboratory_category_id" widget="many2many_tags"/>
+                            </group>
+                            <field name="laboratory_ids">
+                                <list editable="bottom">
+                                    <field name="laboratory_test_id"/>
+                                    <field name="result"/>
+                                    <field name="doctor_comments"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="action_medical_examination" model="ir.actions.act_window">
+        <field name="name">Medical Examination</field>
+        <field name="type">ir.actions.act_window</field>
+        <field name="res_model">medical.examination</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <menuitem id="menu_medical_examination"
+              name="Medical Examination"
+              parent="main_menu_medical"
+              action="action_medical_examination"
+              sequence="2"/>
+</odoo>

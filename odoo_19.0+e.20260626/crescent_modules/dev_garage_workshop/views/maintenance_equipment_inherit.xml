@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com or Skype : devintelle
+ -->
+<odoo>
+    <record id="view_maintenance_equipment_form_inherit" model="ir.ui.view">
+    <field name="name">maintenance.equipment.form.inherit.vehicle</field>
+    <field name="model">maintenance.equipment</field>
+    <field name="inherit_id" ref="maintenance.hr_equipment_view_form"/>
+    <field name="arch" type="xml">
+        <xpath expr="//field[@name='employee_id']" position="after">
+            <field name="vehicle_id"/>
+        </xpath>
+    </field>
+</record>
+
+</odoo>

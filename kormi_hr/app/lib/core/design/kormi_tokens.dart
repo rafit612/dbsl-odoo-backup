@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Kormi red with cool neutral surfaces and semantic status colours.
 class KormiColors {

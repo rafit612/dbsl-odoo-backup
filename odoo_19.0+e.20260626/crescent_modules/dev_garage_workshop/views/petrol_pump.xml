@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com  or Skype : devintelle
+ -->
+
+<odoo>
+    <record id="view_form_petrol_pump" model="ir.ui.view">
+        <field name="name">petrol.pump.form</field>
+        <field name="model">petrol.pump</field>
+        <field name="arch" type="xml">
+            <form string="Petrol Pump">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="vendor_id" required="1"/>
+                            <field name="sub_code"/>
+                            <field name="name" required="1"/>
+                            <field name="city_id" required="1"/>
+                            <field name="cost_center_id" required="1"/>
+                            <field name="address"/>
+                        </group>
+                        <group>
+                            <field name="phone"/>
+                            <field name="fax"/>
+                            <field name="email"/>
+                            <field name="remarks"/>
+                        </group>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="view_tree_petrol_pump" model="ir.ui.view">
+        <field name="name">petrol.pump.list</field>
+        <field name="model">petrol.pump</field>
+        <field name="arch" type="xml">
+            <list string="Petrol Pump List">
+                <field name="name"/>
+                <field name="sub_code"/>
+                <field name="city_id"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_petrol_pump" model="ir.actions.act_window">
+        <field name="name">Petrol Pumps</field>
+        <field name="res_model">petrol.pump</field>
+        <field name="type">ir.actions.act_window</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem id="menu_petrol_pump_manage" name="Petrol Pumps" parent="fleet_management_main_menu" groups="dev_garage_workshop.allow_operation_fleet" sequence="12"/>
+     <menuitem id="menu_petrol_pump" name="Petrol Pumps" parent="menu_petrol_pump_manage" groups="dev_garage_workshop.allow_operation_fleet" sequence="1"
+              action="action_petrol_pump"/>
+</odoo>

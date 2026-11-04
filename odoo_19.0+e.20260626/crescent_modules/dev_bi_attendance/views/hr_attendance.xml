@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com  or Skype : devintelle
+ -->
+<odoo>
+    <record id="dev_attendance_inherited" model="ir.ui.view">
+        <field name="name">dev.attendance.inherited</field>
+        <field name="model">hr.attendance</field>
+        <field name="inherit_id" ref="hr_attendance.hr_attendance_view_form"/>
+        <field name="arch" type="xml">
+               
+               <xpath expr="//form//header//field[@name='overtime_status']" position="after">
+                <!-- <header> -->
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="draft,late_approve,rejected"
+                           groups="dev_bi_attendance.group_hr_approve_attendance"/>
+
+                    <button name="action_draft" type="object" string="Reset" class="btn-primary"
+                            invisible="state not in ['late_approve','rejected']"
+                            groups="dev_bi_attendance.group_hr_approve_attendance"/>
+
+                    <button name="action_late_approve" type="object" string="Late Approve" class="btn-primary"
+                            invisible="state != 'draft'"
+                            groups="dev_bi_attendance.group_hr_approve_attendance"/>
+
+                    <button name="action_rejected" type="object" string="Rejected" class="btn-primary"
+                            invisible="state != 'draft'"
+                            groups="dev_bi_attendance.group_hr_approve_attendance"/>
+                <!-- </header> -->
+               </xpath>
+
+               <xpath expr="//field[@name='check_in']" position="attributes">
+                   <attribute name="readonly">state != 'draft'</attribute>
+               </xpath>
+               <xpath expr="//field[@name='check_out']" position="attributes">
+                   <attribute name="readonly">state != 'draft'</attribute>
+               </xpath>
+
+               <xpath expr="//form//sheet//group[2]" position="after">
+               <separator string="other information"/>
+               <group>
+                    <group>
+                            <field name="department_id"/>
+                            <field name="job_id"/>
+                            <field name="work_location_id"/>
+                            <field name="late"/>
+                            <!-- <field name="late_check"/> -->
+                    </group>
+                </group> 
+                </xpath>
+
+               <xpath expr="//form//sheet//group[1]" position="after">
+                
+                <group>
+                  <group>
+                        
+                        <field name="half_day" invisible="1"/>
+                        <field name="leave" invisible="1"/>
+                        <!-- <field name="allocation_id" />
+                        <field name="deduction" /> -->
+                        <field name="is_late_counted" invisible="1"/>
+                        <field name="late_hours" widget="float_time"/>
+                     </group>
+                  </group>   
+              </xpath>
+
+                <xpath expr="//sheet" position="inside">
+                    <!-- <widget name="web_ribbon" title="LEAVE" bg_color="text-bg-danger" invisible="not leave"/>
+                    <widget name="web_ribbon" title="HALF DAY" bg_color="text-bg-danger" invisible="not half_day"/>
+                    <widget name="web_ribbon" title="LATE" bg_color="text-bg-danger" invisible="not late"/> -->
+                    <widget name="web_ribbon" title="LEAVE" bg_color="text-bg-danger" invisible="not leave or state == 'rejected'"/>
+                    <widget name="web_ribbon" title="HALF DAY" bg_color="text-bg-danger" invisible="not half_day or state == 'rejected'"/>
+                    <widget name="web_ribbon" title="LATE" bg_color="text-bg-danger" invisible="not late or state == 'rejected'"/>
+                </xpath>
+
+                <xpath expr="//form//sheet" position="inside">
+                    <notebook>
+                        <page string="Reason">
+                            <field name="description" required="state == 'rejected'"/>
+                        </page>
+                    </notebook>
+                </xpath>
+        </field>
+    </record>
+
+    <record id="hr_attendance_list_inherited" model="ir.ui.view">
+        <field name="name">hr.attendance.list.inherited</field>
+        <field name="model">hr.attendance</field>
+        <field name="inherit_id" ref="hr_attendance.view_attendance_tree"/>
+        <field name="arch" type="xml">
+
+                <xpath expr="//list//field[@name='employee_id']" position="after">
+                    <field name="department_id"/>
+                    <field name="job_id"/>
+                    <field name="work_location_id"/>
+                    <field name="late"/>
+                </xpath>
+
+               <xpath expr="//list//field[@name='color']" position="after">
+                    <field name="state"/>
+               </xpath>
+        </field>
+    </record>
+
+    <record id="hr_attendance_filter_inherited" model="ir.ui.view">
+        <field name="name">hr.attendance.filter.inherited</field>
+        <field name="model">hr.attendance</field>
+        <field name="inherit_id" ref="hr_attendance.hr_attendance_management_view_filter"/>
+        <field name="arch" type="xml">
+               <xpath expr="//filter[@name='refused']" position="after">
+                <filter string="Late Approved"
+                name="late_approve"
+                domain="[('state', '=', 'late_approve')]"/>
+               </xpath>
+        </field>
+    </record>
+
+    <record id="hr_attendance_dashboard_filter_inherited" model="ir.ui.view">
+        <field name="name">hr.attendance.dashboard.filter.inherited</field>
+        <field name="model">hr.attendance</field>
+        <field name="inherit_id" ref="hr_attendance.hr_attendance_view_filter"/>
+        <field name="arch" type="xml">
+               <xpath expr="//group//filter[@name='departement']" position="after">
+                    <filter string="Job" name="job_id" context="{'group_by': 'job_id'}"/>
+                    <filter string="Work Location" name="work_location_id" context="{'group_by': 'work_location_id'}"/>
+                    <filter string="Status" name="groupby_state" context="{'group_by': 'state'}"/>
+                    <filter string="Late Approved" name="late_approve" domain="[('state', '=', 'late_approve')]"/>               
+                </xpath>
+        </field>
+    </record>
+</odoo>                                                        

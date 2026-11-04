@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_mcp_log_list" model="ir.ui.view">
+        <field name="name">dotbd.mcp.log.list</field>
+        <field name="model">dotbd.mcp.log</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0" decoration-danger="status in ('error', 'auth_failed')" decoration-warning="status in ('denied', 'rate_limited')">
+                <field name="create_date"/>
+                <field name="user_id"/>
+                <field name="client_name" optional="hide"/>
+                <field name="tool"/>
+                <field name="model_name"/>
+                <field name="result_count"/>
+                <field name="status"/>
+                <field name="duration_ms" optional="show"/>
+                <field name="ip_address" optional="hide"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_mcp_log_form" model="ir.ui.view">
+        <field name="name">dotbd.mcp.log.form</field>
+        <field name="model">dotbd.mcp.log</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0" delete="0">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="create_date"/>
+                            <field name="user_id"/>
+                            <field name="auth_kind"/>
+                            <field name="client_name"/>
+                            <field name="ip_address"/>
+                        </group>
+                        <group>
+                            <field name="tool"/>
+                            <field name="model_name"/>
+                            <field name="method_name"/>
+                            <field name="status"/>
+                            <field name="result_count"/>
+                            <field name="duration_ms"/>
+                        </group>
+                    </group>
+                    <group>
+                        <field name="argument_names"/>
+                        <field name="record_ids"/>
+                        <field name="error" invisible="not error"/>
+                        <field name="old_values" invisible="not old_values"/>
+                        <field name="new_values" invisible="not new_values"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="view_mcp_log_search" model="ir.ui.view">
+        <field name="name">dotbd.mcp.log.search</field>
+        <field name="model">dotbd.mcp.log</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="user_id"/>
+                <field name="tool"/>
+                <field name="model_name"/>
+                <field name="ip_address"/>
+                <filter name="problems" string="Problems" domain="[('status', '!=', 'ok')]"/>
+                <filter name="denied" string="Denied" domain="[('status', '=', 'denied')]"/>
+                <group>
+                    <filter name="group_user" string="User" context="{'group_by': 'user_id'}"/>
+                    <filter name="group_tool" string="Tool" context="{'group_by': 'tool'}"/>
+                    <filter name="group_status" string="Status" context="{'group_by': 'status'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_mcp_log" model="ir.actions.act_window">
+        <field name="name">Audit Log</field>
+        <field name="res_model">dotbd.mcp.log</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

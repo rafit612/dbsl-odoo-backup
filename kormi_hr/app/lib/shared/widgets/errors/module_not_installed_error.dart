@@ -1,5 +1,5 @@
 import 'package:kormi_hr/core/design/kormi_tokens.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Comprehensive error widget for missing Odoo modules
 /// Shows in list views with proper error message and retry functionality

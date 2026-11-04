@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com  or Skype : devintelle
+ -->
+<odoo>
+    <record id="view_dev_drill_list" model="ir.ui.view">
+        <field name="name">dev.drill.list</field>
+        <field name="model">dev.drill</field>
+        <field name="arch" type="xml">
+            <list string="Drills">
+                <field name="drill_number"/>
+                <field name="category_id"/>
+                <field name="drill_type_id"/>
+                <field name="plan_date"/>
+                <field name="actual_date"/>
+                <field name="location"/>
+                <field name="status"/>
+            </list>
+        </field>
+    </record>
+    <!-- Drill Form View -->
+    <record id="view_dev_drill_form" model="ir.ui.view">
+        <field name="name">dev.drill.form</field>
+        <field name="model">dev.drill</field>
+        <field name="arch" type="xml">
+            <form string="Drill">
+                <header>
+                    <button string="Planned"
+                        type="object"
+                        name="planned_state"
+                        class="oe_highlight"
+                        invisible="status != 'draft'"/>
+
+                <button string="In Progress"
+                        type="object"
+                        name="in_progress_state"
+                        class="oe_highlight"
+                        invisible="status != 'planned'"/>
+
+                <button string="Done"
+                        type="object"
+                        name="done_state"
+                        class="oe_highlight"
+                        groups="dev_garage_workshop.group_admin_qhse_id"
+                        invisible="status != 'in_progress'"/>
+
+                <button string="Cancelled"
+                        type="object"
+                        name="cancelled_state"
+                        class="oe_highlight"
+                        invisible="status != 'done'"/>
+
+                <field name="status" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="drill_number" readonly="1"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="category_id" readonly="status not in ['draft','planned','in_progress']"/>
+                            <field name="drill_type_id" domain="[('category_id','=', category_id)]"
+                                   readonly="status not in ['draft','planned','in_progress']"/>
+                            <field name="plan_date" readonly="status not in ['draft','planned','in_progress']"/>
+                            <field name="plan_time" widget="float_time"
+                                   readonly="status not in ['draft','planned','in_progress']"/>
+                        </group>
+                        <group>
+
+                            <field name="actual_date" readonly="status not in ['draft','planned','in_progress']"/>
+                            <field name="expiry_date" readonly="status not in ['draft','planned','in_progress']"/>
+                            <field name="start_time" widget="float_time"
+                                   readonly="status not in ['draft','planned','in_progress']"/>
+                            <field name="completion_time" widget="float_time"
+                                   readonly="status not in ['draft','planned','in_progress']"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group>
+                            <field name="assembly_point" readonly="status not in ['draft','planned','in_progress']"/>
+                            <field name="drill_observed_by" readonly="status not in ['draft','planned','in_progress']"/>
+                            <field name="location" readonly="status not in ['draft','planned','in_progress']"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <!-- Participants Tab -->
+                        <page string="Participants">
+                            <field name="participant_ids" readonly="status not in ['draft','planned','in_progress']">
+                                <list editable="bottom">
+                                    <field name="employee_id"/>
+                                    <field name="observation"/>
+                                    <field name="action"/>
+                                    <field name="remark"/>
+                                </list>
+                            </field>
+                        </page>
+
+                        <!-- Checklist Tab -->
+                        <page string="Checklist">
+                            <field name="checklist_ids" readonly="status not in ['draft','planned','in_progress']">
+                                <list editable="bottom">
+                                    <field name="checklist"/>
+                                    <field name="grading"/>
+                                </list>
+                            </field>
+                        </page>
+
+                        <page string="Action Items">
+                            <field name="drill_action_item_ids" readonly="status not in ['draft','planned','in_progress']">
+                                <list>
+                                    <field name="action_number"/>
+                                    <field name="action_date"/>
+                                    <field name="action_reason"/>
+                                    <field name="initiator_id"/>
+                                    <field name="target_date"/>
+                                    <field name="status"/>
+                                    <field name="action_analysis_date"/>
+                                </list>
+                                <form>
+                                    <header>
+                                        <field name="status" widget="statusbar"
+                                               options="{'clickable': True}"/>
+                                    </header>
+                                    <sheet>
+                                        <div class="oe_title">
+                                            <h1>
+                                                <field name="action_number" readonly="1"/>
+                                            </h1>
+                                        </div>
+                                        <group>
+                                            <group>
+                                                <field name="action_date"/>
+                                                <field name="action_reason"/>
+                                                <field name="initiator_id"/>
+                                                <field name="department_id"/>
+                                            </group>
+                                            <group>
+                                                <field name="followup_id"/>
+
+                                                <field name="action_taken_by_id"/>
+                                                <field name="action_suggested_by"/>
+                                                <field name="action_investigated"/>
+                                            </group>
+                                        </group>
+                                        <group>
+                                            <group>
+                                                <field name="analysis_date"/>
+                                                <field name="target_date"/>
+                                                <field name="action_taken"/>
+                                            </group>
+                                            <group>
+                                                <field name="close_date"/>
+                                                <field name="drill_action_item"/>
+                                                <field name="action_analysis_date"/>
+                                            </group>
+                                        </group>
+                                    </sheet>
+                                </form>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="action_dev_drill" model="ir.actions.act_window">
+        <field name="name">Drills</field>
+        <field name="res_model">dev.drill</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create your first Drill record
+            </p>
+        </field>
+    </record>
+    <menuitem id="config_qhsc_menu" name="Configuration" parent="qhsc_main_menu" sequence="20"/>
+    <menuitem id="menu_dev_drills" name="Drills" parent="qhsc_main_menu" sequence="6" action="action_dev_drill"/>
+</odoo>

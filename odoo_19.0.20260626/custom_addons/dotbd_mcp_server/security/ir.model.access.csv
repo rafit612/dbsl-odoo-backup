@@ -1,0 +1,12 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_mcp_model_admin,mcp model admin,model_dotbd_mcp_model,group_mcp_admin,1,1,1,1
+access_mcp_custom_tool_admin,mcp custom tool admin,model_dotbd_mcp_custom_tool,group_mcp_admin,1,1,1,1
+access_mcp_log_admin,mcp log admin,model_dotbd_mcp_log,group_mcp_admin,1,0,0,0
+access_mcp_oauth_client_admin,mcp oauth client admin,model_dotbd_mcp_oauth_client,group_mcp_admin,1,1,0,0
+access_mcp_oauth_token_user,mcp oauth token user,model_dotbd_mcp_oauth_token,group_mcp_user,1,0,0,0
+access_mcp_setup_wizard,mcp setup wizard,model_dotbd_mcp_setup_wizard,group_mcp_admin,1,1,1,1
+access_mcp_connection_test,mcp connection test,model_dotbd_mcp_connection_test,group_mcp_admin,1,1,1,1
+access_mcp_tool_tester,mcp tool tester,model_dotbd_mcp_tool_tester,group_mcp_user,1,1,1,1
+access_mcp_user_module_admin,mcp user module admin,model_dotbd_mcp_user_module,group_mcp_admin,1,1,1,1
+access_mcp_rate_none,mcp rate internal,model_dotbd_mcp_rate,base.group_system,0,0,0,0
+access_mcp_oauth_code_none,mcp oauth code internal,model_dotbd_mcp_oauth_code,base.group_system,0,0,0,0

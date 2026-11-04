@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="openclaw_model_rule_view_form" model="ir.ui.view">
+        <field name="name">openclaw.model.rule.form</field>
+        <field name="model">openclaw.model.rule</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group>
+                        <group string="Model">
+                            <field name="connection_id" invisible="1"/>
+                            <field name="model_id" options="{'no_create': True}"/>
+                            <field name="model" invisible="1"/>
+                            <field name="max_records"/>
+                        </group>
+                        <group string="Allowed">
+                            <field name="perm_read"/>
+                            <field name="perm_create"/>
+                            <field name="perm_write"/>
+                            <field name="perm_unlink"/>
+                        </group>
+                    </group>
+                    <group string="Which records">
+                        <field name="domain" widget="domain" options="{'model': 'model'}" invisible="not model"/>
+                    </group>
+                    <group string="Fields">
+                        <field name="hidden_field_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                        <field name="readonly_field_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                    </group>
+                    <group>
+                        <group string="Buttons">
+                            <field name="allowed_methods" placeholder="action_confirm, action_cancel"/>
+                        </group>
+                        <group string="Ask a manager first">
+                            <field name="approve_create"/>
+                            <field name="approve_write"/>
+                            <field name="approve_unlink"/>
+                            <field name="approve_action"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+</odoo>

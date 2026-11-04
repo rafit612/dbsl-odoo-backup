@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com  or Skype : devintelle
+ -->
+<odoo>
+    <record id="view_tree_fleet_parts_classification" model="ir.ui.view">
+        <field name="name">fleet.parts.classification.list</field>
+        <field name="model">fleet.parts.classification</field>
+        <field name="arch" type="xml">
+            <list string="Parts Classification">
+                <field name="name"/>
+                <field name="item_type"/>
+                <field name="stock_account_code"/>
+                <field name="consumption_account_code"/>
+                <field name="sales_account_code"/>
+                <field name="sales_account_code_ext"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_form_fleet_parts_classification" model="ir.ui.view">
+        <field name="name">fleet.parts.classification.form</field>
+        <field name="model">fleet.parts.classification</field>
+        <field name="arch" type="xml">
+            <form string="Parts Classification">
+                <sheet>
+                    <group>
+                        <group string="Detail">
+                            <field name="name"/>
+                            <field name="item_type"/>
+                        </group>
+                        <group string="Account Information">
+                            <field name="stock_account_code"/>
+                            <field name="consumption_account_code"/>
+                            <field name="sales_account_code"/>
+                            <field name="sales_account_code_ext"/>
+                        </group>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="action_fleet_parts_classification" model="ir.actions.act_window">
+        <field name="name">Parts Classification</field>
+        <field name="res_model">fleet.parts.classification</field>
+        <field name="type">ir.actions.act_window</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem id="menu_fleet_parts" name="Parts"
+              parent="fleet_management_main_menu" sequence="10" groups="dev_garage_workshop.allow_operation_fleet"/>
+    <menuitem id="menu_fleet_parts_classification" name="Parts Classification"
+              parent="menu_fleet_parts" action="action_fleet_parts_classification" groups="dev_garage_workshop.allow_operation_fleet" sequence="1"/>
+</odoo>

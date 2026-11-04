@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com  or Skype : devintelle
+ -->
+<odoo>
+	<!--form view-->
+	<record id="form_purchase_request_products" model="ir.ui.view">
+		<field name="name">form.purchase.request.products</field>
+		<field name="model">purchase.request.products</field>
+		<field name="arch" type="xml">
+		    <form string="Purchase Request Products Form View">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="product_id"/>
+                            <field name="uom_id"/>
+                        </group>
+                        <group>
+                            <field name="description"/>
+                            <field name="quantity"/>
+                        </group>
+                     </group>
+                </sheet>
+            </form>
+		</field>
+	</record>
+
+	<!--tree view-->
+	<record id="tree_purchase_request_products" model="ir.ui.view">
+		<field name="name">list.purchase.request.products</field>
+		<field name="model">purchase.request.products</field>
+		<field name="arch" type="xml">
+		    <list string="Purchase Request Products List View">
+                <field name="product_id"/>
+                <field name="description"/>
+                <field name="quantity"/>
+                <field name="uom_id"/>
+            </list>
+		</field>
+	</record>
+</odoo>

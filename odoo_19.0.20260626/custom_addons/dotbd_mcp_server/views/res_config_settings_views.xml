@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.dotbd.mcp</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <app data-string="MCP Server" string="MCP Server" name="dotbd_mcp_server" groups="base.group_system">
+                    <block title="Connection">
+                        <setting string="Enable MCP Server" help="Nothing can connect until this is on.">
+                            <field name="mcp_enabled"/>
+                            <div class="mt-2" invisible="not mcp_enabled">
+                                <span class="text-muted">Server URL: </span><field name="mcp_endpoint_url" readonly="1" widget="CopyClipboardChar"/>
+                            </div>
+                        </setting>
+                        <setting string="Allow OAuth Login" help="Lets Claude.ai, ChatGPT and other clients connect by logging in to Odoo.">
+                            <field name="mcp_oauth_enabled"/>
+                            <div class="mt-2" invisible="not mcp_oauth_enabled">
+                                <field name="mcp_dcr_enabled"/>
+                                <label for="mcp_dcr_enabled" class="ms-2"/>
+                            </div>
+                        </setting>
+                        <setting string="Allowed Browser Origins" help="Comma-separated. Only needed for browser-based clients.">
+                            <field name="mcp_allowed_origins" placeholder="https://app.example.com"/>
+                        </setting>
+                    </block>
+                    <block title="Limits">
+                        <setting string="Requests per Minute" help="Per user, shared across workers. 0 turns the limit off.">
+                            <field name="mcp_rate_limit"/>
+                        </setting>
+                        <setting string="Records per Call by Default" help="The AI can ask for more, up to each model's maximum.">
+                            <field name="mcp_limit"/>
+                        </setting>
+                        <setting string="Max Records per Write" help="Largest number of records one call can create, change or delete. Hard limit: 100.">
+                            <field name="mcp_max_batch"/>
+                        </setting>
+                    </block>
+                    <block title="Audit">
+                        <setting string="Log Field Values" help="Off: the log keeps field names and record ids only. On: it also keeps the values the AI writes, and old values on updates. Sensitive fields stay masked, and only MCP Administrators can read them.">
+                            <field name="mcp_log_values"/>
+                        </setting>
+                        <setting string="Keep Logs (days)" help="0 keeps logs forever.">
+                            <field name="mcp_log_retention_days"/>
+                        </setting>
+                    </block>
+                    <block title="AI Safety">
+                        <setting string="Allow Messages That Notify Followers" help="Off: the AI can only post internal notes. On: it can post comments, which may email customers. A customer's email or note could trick the AI into sending your data out this way.">
+                            <field name="mcp_allow_comments"/>
+                        </setting>
+                    </block>
+                    <block title="AI Guidance">
+                        <setting string="Instructions for the AI" help="Business facts every connection receives, such as 'our fiscal year starts in July'.">
+                            <field name="mcp_instructions"/>
+                        </setting>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+    <record id="action_mcp_settings" model="ir.actions.act_window">
+        <field name="name">Settings</field>
+        <field name="res_model">res.config.settings</field>
+        <field name="view_mode">form</field>
+        <field name="context">{'module': 'dotbd_mcp_server', 'bin_size': False}</field>
+    </record>
+</odoo>

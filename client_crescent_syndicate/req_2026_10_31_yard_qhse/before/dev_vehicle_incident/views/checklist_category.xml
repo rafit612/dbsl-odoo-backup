@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com  or Skype : devintelle
+ -->
+<odoo>
+    <record id="view_incident_checklist_category_list" model="ir.ui.view">
+        <field name="name">dev.incident.checklist.category.list</field>
+        <field name="model">dev.incident.checklist.category</field>
+        <field name="arch" type="xml">
+            <list string="Checklist Categories">
+                <field name="name"/>
+            </list>
+        </field>
+    </record>
+<!-- 
+        <record id="view_incident_checklist_form" model="ir.ui.view">
+        <field name="name">incident.checklist.form</field>
+        <field name="model">dev.incident.checklist.category</field>
+        <field name="arch" type="xml">
+            <form string='Checklist'>
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                    </group>
+                     <notebook>
+                        <page string="Checklist Templates" name ='checklist template'>
+                            <field name="checklist_ids">
+                                <list editable="bottom">
+                                    <field name="code"/>
+                                    <field name="question"/>
+                                    <field name="value"/>
+                                    <field name="required"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+               
+            </form>
+        </field>
+    </record> -->
+
+    <record id="view_incident_checklist_form11" model="ir.ui.view">
+        <field name="name">view.incident.checklist.form11</field>
+        <field name="model">dev.incident.checklist.category</field>
+        <field name="arch" type="xml">
+            <form string="Incident Checklist">
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                    </group>
+
+                    <notebook>
+                        <page string="Checklist Templates" name ='checklist template'>
+                            <field name="checklist_ids">
+                                <list editable="bottom">
+                                    <field name="code"/>
+                                    <field name="question"/>
+                                    <field name="value"/>
+                                    <field name="required"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Action -->
+    <record id="action_incident_checklist_category" model="ir.actions.act_window">
+        <field name="name">Incident Checklist</field>
+        <field name="type">ir.actions.act_window</field>
+        <field name="res_model">dev.incident.checklist.category</field>
+        <field name="view_mode">list,form</field>
+    </record>
+     <menuitem id="menu_incident_checklist_category"
+              name="Incident Checklist"
+              parent="dev_garage_workshop.config_qhsc_menu"
+              action="action_incident_checklist_category"
+              sequence="1"/>
+
+</odoo>

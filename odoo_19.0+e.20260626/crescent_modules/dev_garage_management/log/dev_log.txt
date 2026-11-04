@@ -1,0 +1,336 @@
+12 December 2025 : DTH
+---------------------------
+v 19.0.1.0
+
+   * Migrate module 
+-------------------------------
+
+
+
+18 December 2025 : DTH
+---------------------------
+v 19.0.1.1
+
+      
+    - Employee Code not generating     
+    - In QHSE all reports getting same issue 
+    - Driver Testing License and Nic data not fetching form employee record
+    - Driver test code not generating  
+    - Fleet Management Contract number not generating  
+    - Counseling Warning Record number not generating
+    - make some notification for QHSE Requirement
+    - Move Yard Gate in / Out to Gate management
+    - Under Fleet > Fuel Log Account head not showing
+    - how to give rights to custom modules like QHSE, Fleet management       
+
+
+20 December 2025: DTH
+--------------------------
+v 19.0.1.2
+
+    Check & fix Below Issue:
+    
+            - Employee Code not generating     
+            - In QHSE all reports getting same issue 
+            - Driver Testing License and Nic data not fetching form employee record
+            - Driver test code not generating  
+            - Fleet Management Contract number not generating  
+            - Counseling Warning Record number not generating
+            - make some notification for QHSE Requirement
+            - Move Yard Gate in / Out to Gate management
+            - Under Fleet > Fuel Log Account head not showing
+            - how to give rights to custom modules like QHSE, Fleet management      
+    
+ 
+23 December 2025 :DTH
+--------------------------
+ v 19.0.1.3
+ 
+    Fix Below Points:
+    - Set the Project Duration field correctly.
+    - Add the Unit of Measure (UoM) field in the Contract Line.
+    - Add a computed field to calculate the Total Rate in Trip Expenses.
+    - Fix the project_id field issue when creating Trip Expenses.
+    - Add a computed field to calculate the Total Rate in Project Expenses.
+    - Fix the project_id field issue when creating Project Expenses.
+    - Make the “Distribute Amount” button invisible in the Project.
+    - Add an Employee Form View with notebook tabs (Payroll, Personal Information, etc.).
+    - Resolve the Training Report field view issue.
+    - Add a Trip Revenue tab in the Trip Sheet.
+    - Calculate the Grand Total (Profit/Loss) as:
+            Total Revenue – (Trip Expenses + Fuel + Recovery).
+    - In the Project, compute the Amount field to show the Total Revenue of all trips linked to the project.
+    
+ 29 December 2025 - DTH
+------------------------
+ v 19.0.1.4
+ 
+    - Final Updated.   
+    
+    
+ 31 December 2025 
+ ---------------------------
+   v 19.0.1.5 - DTH
+
+    * Final Updated.    
+    
+    
+ 31 December 2025 
+ ---------------------------
+   v 19.0.1.6 - DTH
+
+    * Final Updated. 
+
+
+
+============================================
+
+05 January 2026 : RVO
+-------------------------
+
+v 19.0.1.7
+
+    * About genrate sequence number
+    * Solved :
+             - meeting
+
+-------------------------- 
+
+12 January 2026 : RVO
+--------------------------
+
+v 19.0.1.8
+
+   * Changed from odoo.osv.expression import OR to import package (from odoo.fields import Domain)
+
+--------------------------
+
+22 January 2026 : RVO
+--------------------------
+
+v 19.0.1.9
+
+   * About Meeting Calendar :
+      - Added Yard Meeting Calendar
+   * Dashboard :
+      - show only yard user in dashboard
+    
+--------------------------
+
+23 January 2026 : RVO
+--------------------------
+
+v 19.0.1.10
+
+   * Solved issue when create meeting from yard meetings
+       
+--------------------------
+
+17 February 2026 : RVO
+--------------------------
+v 19.0.2.0
+
+    * Added group for Yard Management
+
+===============================================================
+
+25 February 2025 : RVO
+-------------------------
+v 19.0.2.1
+
+   * Setup hide button of create RFQ and Internal transfer after onetime click
+   * set up warning if location type not Internal
+
+-------------------------
+
+02 March 2026 : RVO
+-------------------------
+v 19.0.2.2
+
+   * Added part issue reports
+   * price invisible for repair estimation :dignosis,
+   * visible menu of estomation (debug mode issue),
+   * stop redirect when create request for purchase
+   * Added job card summary detials page
+   * Added job card report in services and job card summary detials
+
+---------------------------
+
+03 March 2026 : RVO
+-------------------------
+
+v 19.0.2.3
+
+   * changed label name of total part cost (total spare part cost), & add seperate line
+
+---------------------------
+
+07 March 2026 : RVO
+-------------------------
+
+v 19.0.2.4
+
+   * Job Card : 
+      - Added warning for add same vehicle untill job card not close
+   
+   * set up data based on vehicle (part issue)
+
+---------------------------
+
+10 March 2026 : RVO
+-------------------------
+
+v 19.0.2.5
+
+   * Job Card
+      * Vehicle Model : replace to vehical 
+      * Number Plate : base on vehicale
+      * vehicale dignosiy  and work order : 
+         add file vehical : name pass value here 
+
+
+---------------------------
+
+v 19.0.2.6
+
+    * Yard Expense : 
+        - remove required field of vehicle & employee
+    
+-----------------------------
+
+13 March 2026 : RVO
+-----------------------------
+
+v 19.0.2.7
+
+   * Added M2o of job card in the yard expense
+   * Solved issue related yard Expense Sequence
+   * set up readonly line after approved
+    
+-----------------------------  
+
+16 March 2026 : RVO
+----------------------------
+
+v 19.0.2.8
+
+   * Job Card :
+      - Add Employee field in dignosis
+      - Pass employee_id in dignosys
+      
+-----------------------------
+
+17 March 2026 : RVO
+--------------------------
+
+v 19.0.2.9
+
+   * Part Issue :
+      - get vehicle from job card and pass in part issue ,line
+   
+--------------------------  
+
+20 March 2026 : RVO
+--------------------------
+
+v 19.0.3.0
+
+   * Part Issue :
+      - get vehicle with plate no.
+      - set up group as a selection
+   
+--------------------------  
+
+21 March 2026 : RVO
+--------------------------
+
+v 19.0.3.1
+
+   * Solved issue related warning
+
+-------------------------- 
+
+25 March 2026 : RVO
+--------------------------
+v 19.0.3.2
+
+   * Final
+
+--------------------------  
+
+30 March 2026 : RVO
+--------------------------
+
+v 19.0.3.3
+
+   * Part Issue :
+        -  Also set up vehicle based on job card
+
+--------------------------
+
+31 March 2026 : RVO
+--------------------------
+v 19.0.3.4
+
+   * Linked invoice with part issue
+   * Job card : 
+      - Added driver field (also set auto come based on vehicle)
+      - Added location field (also set auto come based on vehicle)
+   * Yard Expense : 
+      - added expense product in selected job card external part issue (job card)
+--------------------------
+
+01 April 2026 : RVO
+--------------------------
+v 19.0.3.5
+
+   * yard Expense : 
+      - Added selection field for purchase & repair
+      - based on selection create line in job card (external part issue & external repair)
+
+--------------------------
+
+02 April 2026 : RVO
+--------------------------
+v 19.0.3.6
+
+   * Yard Dashboard : 
+      - Added Tiles(counter)
+         1. total request
+          
+      - Added Charts : 
+         1. Top repeat vehicles
+         2. Service type frequency
+         3. Top vendors engaged
+         4. Top parts consumed
+         
+         
+-------------------------  
+
+v 19.0.3.7  
+
+-------------------------
+
+04 April 2026 : RVO
+-------------------------
+v 19.0.3.8
+
+   * Added state field in part issue
+   * solved issue related location field in job card 
+      
+------------------------
+
+v 19.0.3.9
+
+-----------------------
+
+26 May 2026 : RVO
+-----------------------
+
+v 19.0.4.0
+
+    * Add start date and expected close date in repair request form (job card)
+    * number plate add into list view (job card )
+    * Add license plate into list view (fleet.vehicle.model)
+--------------------------
+

@@ -1,0 +1,18 @@
+
+29 January 2026 : RVO
+-----------------------
+
+v 19.0.1.0
+
+	* Module Created
+	
+-----------------------
+
+03 February 2026 : RVO
+-----------------------
+
+v 19.0.1.1
+
+	* Fixed (warning - state field in payment approval)  
+
+-----------------------

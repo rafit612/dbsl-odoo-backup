@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com  or Skype : devintelle
+ -->
+
+<odoo>
+    <!-- Party Type Form -->
+    <record id="view_party_type_form" model="ir.ui.view">
+        <field name="name">party.type.form</field>
+        <field name="model">party.type</field>
+        <field name="arch" type="xml">
+            <form string="Party Type">
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="code"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Party Type Tree -->
+    <record id="view_party_type_list" model="ir.ui.view">
+        <field name="name">party.type.list</field>
+        <field name="model">party.type</field>
+        <field name="arch" type="xml">
+            <list string="Party Types">
+                <field name="name"/>
+                <field name="code"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Action -->
+    <record id="action_party_type" model="ir.actions.act_window">
+        <field name="name">Party Types</field>
+        <field name="type">ir.actions.act_window</field>
+        <field name="res_model">party.type</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem id="menu_configuration" name="Configuration"
+              parent="fleet_management_main_menu"
+              groups="dev_garage_workshop.allow_operation_fleet"
+              sequence="25"/>
+    <!-- Menu under Configuration -->
+    <menuitem id="menu_party_type_config" name="Party Types" sequence="1"
+              parent="menu_configuration"
+              groups="dev_garage_workshop.allow_operation_fleet"
+              action="action_party_type"/>
+</odoo>

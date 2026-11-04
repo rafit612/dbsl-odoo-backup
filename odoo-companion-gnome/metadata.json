@@ -1,9 +1,0 @@
-{
-  "uuid": "odoo-companion@dotbdsolutions.com",
-  "name": "Odoo Companion",
-  "description": "Desktop notifications and quick stats from your own Odoo instance — Inbox, Discuss messages and calls, and a no-check-in reminder — directly in the GNOME top bar. Connects directly to the Odoo server you configure; no middleman server.",
-  "version": 1,
-  "shell-version": ["45", "46", "47", "48", "49", "50"],
-  "url": "https://www.dotbdsolutions.com",
-  "settings-schema": "org.gnome.shell.extensions.odoo-companion"
-}

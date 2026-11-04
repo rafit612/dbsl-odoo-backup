@@ -1,0 +1,223 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com  or Skype : devintelle
+ -->
+<odoo>
+    <record id="view_dev_audit_list" model="ir.ui.view">
+        <field name="name">dev.audit.list</field>
+        <field name="model">dev.audit</field>
+        <field name="arch" type="xml">
+            <list string="Audits">
+                <field name="audit_no"/>
+                <field name="category_id"/>
+                <field name="audit_type_id"/>
+                <field name="plan_date"/>
+                <field name="actual_date"/>
+                <field name="auditor_id"/>
+                <field name="status"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_dev_audit_form" model="ir.ui.view">
+        <field name="name">dev.audit.form</field>
+        <field name="model">dev.audit</field>
+        <field name="arch" type="xml">
+            <form string="Audit" create="true" edit="true">
+                <header>
+                    <button string="Draft"
+                        type="object"
+                        name="draft_state"
+                        class="oe_highlight"
+                        invisible="status in ['draft','planned','in_progress']"/>
+                    
+                    <button string="Planned"
+                        type="object"
+                        name="planned_state"
+                        class="oe_highlight"
+                        invisible="status != 'draft'"/>
+
+                <button string="In Progress"
+                        type="object"
+                        name="in_progress_state"
+                        class="oe_highlight"
+                        invisible="status != 'planned'"/>
+
+                <button string="Done"
+                        type="object"
+                        name="done_state"
+                        class="oe_highlight"
+                        groups="dev_garage_workshop.group_admin_qhse_id"
+                        invisible="status != 'in_progress'"/>
+
+                <button string="Cancelled"
+                        type="object"
+                        name="cancelled_state"
+                        class="oe_highlight"
+                        invisible="status != 'draft'"/>
+
+                <button string="Closed"
+                        type="object"
+                        name="closed_state"
+                        class="oe_highlight"
+                        groups="dev_garage_workshop.group_admin_qhse_id"
+                        invisible="status not in ['completed']"/>
+
+                <field name="status" widget="statusbar"/>
+
+                    <!-- <field name="status" widget="statusbar"
+                           options="{'clickable': True}"/> -->
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="audit_no" readonly="1"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="category_id" readonly="status not in ['draft','planned','in_progress']"/>
+                            <field name="audit_type_id" domain="[('category_id','=', category_id)]" readonly="status not in ['draft','planned','in_progress']"/>
+                            <field name="auditee_ids" widget="many2many_tags" readonly="status not in ['draft','planned','in_progress']" invisible="1"/>
+                            <field name="auditees_ids" widget="many2many_tags" readonly="status not in ['draft','planned','in_progress']"/>
+                            <field name="comment" readonly="status not in ['draft','planned','in_progress']"/>
+                            <field name="scope" readonly="status not in ['draft','planned','in_progress']"/>
+                        </group>
+                        <group>
+                            <field name="plan_date" readonly="status not in ['draft','planned','in_progress']"/>
+                            <field name="actual_date" readonly="status not in ['draft','planned','in_progress']"/>
+                            <field name="expiry_date" readonly="status not in ['draft','planned','in_progress']"/>
+                             <field name="location_id" readonly="status not in ['draft','planned','in_progress']"/>
+                            <field name="auditor_id" readonly="status not in ['draft','planned','in_progress']" invisible="1"/>
+                            <field name="auditors_ids" readonly="status not in ['draft','planned','in_progress']"/>
+                            <field name="clause_ref_no" readonly="status not in ['draft','planned','in_progress']"/>
+
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <page string="Audit Finding Summery" >
+                            <field name="notes" widget="html" readonly="status not in ['draft','planned','in_progress']"/>
+                        </page>
+
+                        <page string="Audit Schedule">
+                            <field name="audit_schedule_ids" readonly="status not in ['draft','planned','in_progress']">
+                                <list>
+                                    <field name="schedule_no" readonly="1"/>
+                                    <field name="date"/>
+                                    <field name="time"/>
+                                    <field name="area"/>
+                                    <field name="working_status"/>
+                                </list>
+                                <form>
+                                    <group>
+                                        <group>
+                                            <field name="schedule_no" readonly="1"/>
+                                            <field name="audit_id" invisible="1"/>
+                                            <field name="date"/>
+                                            <field name="time" widget="float_time"/>
+                                        </group>
+                                        <group>
+                                            <field name="area"/>
+                                            <field name="working_status"/>
+                                        </group>
+                                    </group>
+
+                                    <group>
+                                        <field name="ref_clauses"/>
+                                        <field name="remarks"/>
+                                    </group>
+
+                                </form>
+                            </field>
+                        </page>
+
+                        <page string="Checklist">
+                            <field name="audit_checklist_ids" readonly="status not in ['draft','planned','in_progress']">
+                                <list editable="bottom">
+                                    <field name="checklist_no"/>
+                                    <field name="element"/>
+                                    <field name="compliance"/>
+                                    <field name="score"/>
+                                     <field name="comment_observation"/>
+                                </list>
+                            </field>
+                            <group>
+                            <field name='comment' readonly="status not in ['draft','planned','in_progress']"/>
+                            </group>
+                        </page>
+                        <page string="Action Items">
+                            <field name="action_item_ids" readonly="status not in ['draft','planned','in_progress']">
+                                <list>
+                                    <field name="action_number"/>
+                                    <field name="action_date"/>
+                                    <field name="action_reason"/>
+                                    <field name="initiator_id"/>
+                                    <field name="target_date"/>
+                                    <field name="status"/>
+                                    <field name="action_analysis_date"/>
+                                </list>
+                                <form>
+                                    <header>
+                                        <field name="status" widget="statusbar"
+                                               options="{'clickable': True}"/>
+                                    </header>
+                                    <sheet>
+                                        <div class="oe_title">
+                                            <h1>
+                                                <field name="action_number" readonly="1"/>
+                                            </h1>
+                                        </div>
+                                        <group>
+                                            <group>
+                                                <field name="action_date"/>
+                                                <field name="action_reason"/>
+                                                <field name="initiator_id"/>
+                                                <field name="department_id"/>
+                                            </group>
+                                            <group>
+                                                <field name="followup_id"/>
+
+                                                <field name="action_taken_by_id"/>
+                                                <field name="action_suggested_by"/>
+                                                <field name="action_investigated"/>
+                                            </group>
+                                        </group>
+                                        <group>
+                                            <group>
+                                                <field name="analysis_date"/>
+                                                <field name="target_date"/>
+                                                <field name="action_taken"/>
+                                            </group>
+                                            <group>
+                                                <field name="close_date"/>
+                                                <field name="audit_action_item"/>
+                                                <field name="action_analysis_date"/>
+                                            </group>
+                                        </group>
+                                    </sheet>
+                                </form>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_dev_audit" model="ir.actions.act_window">
+        <field name="name">Audits</field>
+        <field name="res_model">dev.audit</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create your first Audit Record
+            </p>
+        </field>
+    </record>
+
+    <menuitem id="menu_dev_audit" name="Audits" parent="qhsc_main_menu" sequence="5" action="action_dev_audit"/>
+
+</odoo>

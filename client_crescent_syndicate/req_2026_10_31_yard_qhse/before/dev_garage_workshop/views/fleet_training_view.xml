@@ -1,0 +1,217 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com  or Skype : devintelle
+ -->
+
+<odoo>
+    <record id="view_fleet_training_list" model="ir.ui.view">
+        <field name="name">fleet.training.list</field>
+        <field name="model">fleet.training</field>
+        <field name="arch" type="xml">
+            <list string="Fleet Trainings">
+                <field name="name"/>
+                <field name="course_title"/>
+                <field name="category"/>
+                <field name="department"/>
+                <field name="trainer_id"/>
+                <field name="plan_date"/>
+                <field name="status"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_fleet_training_form" model="ir.ui.view">
+        <field name="name">fleet.training.form</field>
+        <field name="model">fleet.training</field>
+        <field name="arch" type="xml">
+            <form string="Fleet Training">
+                <header>
+                    <!-- <field name="status" widget="statusbar"
+                           options="{'clickable': True}" statusbar_visible="draft,planned,in_progress,done,cancelled"/> -->
+                    <!-- <button string="Draft" type="object" name="draft_state" class="oe_highlight" invisible="status == 'draft'"/>
+                    <button string="Planned" type="object" name="planned_state" class="oe_highlight" invisible="status != 'draft'"/>
+                    <button string="In Progress" type="object" name="in_progress_state" invisible="status != 'planned'"/>
+                    <button string="Done" type="object" name="done_state" invisible="status not in ['in_progress']"/>
+                    <button string="Cancelled" type="object" name="cancelled_state" invisible="status not in ['in_progress']"/> -->
+                    <button string="Planned"
+                        type="object"
+                        name="planned_state"
+                        class="oe_highlight"
+                        invisible="status != 'draft'"/>
+
+                <button string="In Progress"
+                        type="object"
+                        name="in_progress_state"
+                        class="oe_highlight"
+                        invisible="status != 'planned'"/>
+
+                <button string="Done"
+                        type="object"
+                        name="done_state"
+                        class="oe_highlight"
+                        groups="dev_garage_workshop.group_admin_qhse_id"
+                        invisible="status != 'in_progress'"/>
+
+                <button string="Cancelled"
+                        type="object"
+                        name="cancelled_state"
+                        class="oe_highlight"
+                        invisible="status != 'done'"/>
+
+                <field name="status" widget="statusbar"/>
+
+                
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" readonly="1"/>
+                        </h1>
+                    </div>
+
+                    <group>
+                        <group string="General Information">
+                            <field name="category" readonly="status not in ['draft','planned','in_progress']"/>
+                            <field name="course_title" readonly="status not in ['draft','planned','in_progress']"/>
+                            <field name="type_id" readonly="status not in ['draft','planned','in_progress']"/>
+                            <field name="department" readonly="status not in ['draft','planned','in_progress']"/>
+                            <field name="location_id" readonly="status not in ['draft','planned','in_progress']"/>
+                            <field name="source" readonly="status not in ['draft','planned','in_progress']"/>
+                            <field name="business" readonly="status not in ['draft','planned','in_progress']"/>
+                            <field name="training_compliance" readonly="status not in ['draft','planned','in_progress']"/>
+                            <field name="venue" />
+                            <field name="company_id" />
+                        </group>
+
+                        <group string="Schedule">
+                            <field name="plan_date" readonly="status not in ['draft','planned','in_progress']"/>
+                            <field name="actual_date" readonly="status not in ['draft','planned','in_progress']"/>
+                            <field name="expiry_date" readonly="status not in ['draft','planned','in_progress']"/>
+                            <field name="plan_time" readonly="status not in ['draft','planned','in_progress']"/>
+                            <field name="actual_time" readonly="status not in ['draft','planned','in_progress']"/>
+                            <field name="duration" readonly="status not in ['draft','planned','in_progress']"/>
+                        </group>
+                    </group>
+
+                    <group string="Responsible People">
+                        <field name="trainer_id" readonly="status not in ['draft','planned','in_progress']"/>
+                        <field name="identified_by_id" readonly="status not in ['draft','planned','in_progress']"/>
+                        <field name="re_evaluated_by_id" readonly="status not in ['draft','planned','in_progress']"/>
+                    </group>
+                    <notebook>
+                        <page string="Internal Participants">
+                            <field name="participant_ids">
+                                <list editable="bottom" string="Internal Participants">
+                                    <field name="employee_id"/>
+                                    <field name="training_reason"/>
+                                     <field name="training_result"/>
+                                    <field name="action"/>
+                                     <field name="segment_id"/>
+                                     <field name="vehicle_id"/>
+                                </list>
+                                <form string="Internal Participant">
+                                    <group>
+                                        <field name="employee_id"/>
+                                        <field name="training_reason"/>
+                                        <field name="training_result"/>
+                                        <field name="segment_id"/>
+                                        <field name="vehicle_id"/>
+                                        <field name="action"/>
+                                    </group>
+                                </form>
+                            </field>
+                        </page>
+
+                        <page string="External Participants">
+                            <field name="external_participant_ids">
+                                <list editable="bottom" string="External Participants">
+                                    <field name="company_name"/>
+                                    <field name="training_reason"/>
+                                    <field name="action"/>
+                                    <field name="remark_trainer"/>
+                                    <field name="remark_re_evaluation"/>
+                                    <field name="training_need"/>
+                                </list>
+                                <form string="External Participant">
+                                    <group>
+                                        <field name="company_name"/>
+                                        <field name="training_reason"/>
+                                        <field name="action"/>
+                                        <field name="remark_trainer"/>
+                                        <field name="remark_re_evaluation"/>
+                                        <field name="training_need"/>
+                                    </group>
+                                </form>
+                            </field>
+                        </page>
+
+                        <page string="Action Items">
+                            <field name="training_action_item_ids" readonly="status not in ['draft','planned','in_progress']">
+                                <list>
+                                    <field name="action_number"/>
+                                    <field name="action_date"/>
+                                    <field name="action_reason"/>
+                                    <field name="initiator_id"/>
+                                    <field name="target_date"/>
+                                    <field name="status"/>
+                                    <field name="action_analysis_date"/>
+                                </list>
+                                <form>
+                                    <header>
+                                        <field name="status" widget="statusbar"
+                                               options="{'clickable': True}"/>
+                                    </header>
+                                    <sheet>
+                                        <div class="oe_title">
+                                            <h1>
+                                                <field name="action_number" readonly="1"/>
+                                            </h1>
+                                        </div>
+                                        <group>
+                                            <group>
+                                                <field name="action_date"/>
+                                                <field name="action_reason"/>
+                                                <field name="initiator_id"/>
+                                                <field name="department_id"/>
+                                            </group>
+                                            <group>
+                                                <field name="followup_id"/>
+
+                                                <field name="action_taken_by_id"/>
+                                                <field name="action_suggested_by"/>
+                                                <field name="action_investigated"/>
+                                            </group>
+                                        </group>
+                                        <group>
+                                            <group>
+                                                <field name="analysis_date"/>
+                                                <field name="target_date"/>
+                                                <field name="action_taken"/>
+                                            </group>
+                                            <group>
+                                                <field name="close_date"/>
+                                                <field name="training_action_item"/>
+                                                <field name="action_analysis_date"/>
+                                            </group>
+                                        </group>
+                                    </sheet>
+                                </form>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_fleet_training" model="ir.actions.act_window">
+        <field name="name">Fleet Trainings</field>
+        <field name="type">ir.actions.act_window</field>
+        <field name="res_model">fleet.training</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <menuitem id="menu_fleet_training" name="Trainings" parent="qhsc_main_menu" sequence="4"
+              action="action_fleet_training"/>
+</odoo>

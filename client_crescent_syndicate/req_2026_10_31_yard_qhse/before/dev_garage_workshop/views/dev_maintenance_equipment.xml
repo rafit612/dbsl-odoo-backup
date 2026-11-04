@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com  or Skype : devintelle
+ -->
+<odoo>
+    <!-- Form View -->
+    <record id="view_maintenance_equipment_form_extended" model="ir.ui.view">
+        <field name="name">maintenance.equipment.form.extended</field>
+        <field name="model">dev.maintenance.equipment</field>
+        <field name="arch" type="xml">
+            <form string="Extended Equipment Form">
+                <sheet>
+                    <div class="oe_right">
+                        <field name="image" widget="image" class="oe_avatar"/>
+                    </div>
+                    <group>
+                        <group string="Basic Info">
+                            <field name="vehicle_type" widget="radio"/>
+                            <field name="equipment_id"/>
+                            <field name="job_no" required="1"/>
+                            <field name="vehicle_id"/>
+                            <field name="token_number"/>
+                        </group>
+                        <group string="Transport Details">
+                            <field name="transporter_id"/>
+                            <field name="cost_center_id" required="1"/>
+                            <field name="trailer_type_id"/>
+                            <field name="commodity_id"/>
+                        </group>
+                    </group>
+                    <group string="Trip Info">
+                        <group>
+                            <field name="partner_id" string="Client"/>
+                            <field name="loading"/>
+                            <field name="unloading"/>
+                            <field name="arrival_date"/>
+                            <field name="arrival_time"/>
+                        </group>
+                        <group>
+                            <field name="freight_payable"/>
+                            <field name="freight_receivable"/>
+                            <field name="trip_rate"/>
+                            <field name="no_of_trip"/>
+                        </group>
+                    </group>
+                    <group string="Other Info">
+                        <group>
+                            <field name="mob"/>
+                            <field name="mob_demob_payable"/>
+                            <field name="manual"/>
+                        </group>
+                        <group>
+                            <field name="cnic"/>
+                            <field name="cell_no"/>
+                            <field name="oil_tanker_extended"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page name="receivable" string="Receivable">
+                            <field name="receivable_line_ids">
+                                <list editable="bottom">
+                                    <field name="charges_id"/>
+                                    <field name="particulars"/>
+                                    <field name="qty"/>
+                                    <field name="rate"/>
+                                    <field name="unit_id"/>
+                                    <field name="amount" readonly="1"/>
+                                    <field name="to_pay"/>
+                                    <field name="status"/>
+                                    <field name="approved_log"/>
+                                    <field name="approved_on"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page name="payable" string="Payable">
+                            <field name="payable_line_ids">
+                                <list editable="bottom">
+                                    <field name="charges_id"/>
+                                    <field name="particulars"/>
+                                    <field name="qty"/>
+                                    <field name="rate"/>
+                                    <field name="unit_id"/>
+                                    <field name="amount" readonly="1"/>
+                                    <field name="status"/>
+                                    <field name="approved_log"/>
+                                    <field name="approved_on"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Other Info">
+                            <field name="note"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Tree View -->
+    <record id="view_maintenance_equipment_tree_extended" model="ir.ui.view">
+        <field name="name">maintenance.equipment.tree.extended</field>
+        <field name="model">dev.maintenance.equipment</field>
+        <field name="arch" type="xml">
+            <list string="Extended Equipment Tree">
+                <field name="equipment_id"/>
+                <field name="job_no"/>
+                <field name="vehicle_id"/>
+                <field name="arrival_date"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Action -->
+    <record id="action_maintenance_equipment_extended" model="ir.actions.act_window">
+        <field name="name">Equipment Detail - Project</field>
+        <field name="res_model">dev.maintenance.equipment</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem id="menu_maintenance_equipment_extended"
+              name="Equipment Detail - Project"
+              parent="menu_client_invoice_root"
+              action="action_maintenance_equipment_extended"/>
+</odoo>
+

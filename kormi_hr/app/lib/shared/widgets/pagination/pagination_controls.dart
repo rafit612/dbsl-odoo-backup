@@ -1,5 +1,5 @@
 import 'package:kormi_hr/core/design/kormi_tokens.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Reusable pagination controls widget with prev/next buttons and page info
 class PaginationControls extends StatelessWidget {

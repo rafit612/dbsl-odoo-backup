@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!-- List View -->
+        <record id="view_employee_attendance_issue_tree" model="ir.ui.view">
+            <field name="name">employee.attendance.issue.list</field>
+            <field name="model">employee.attendance.issue</field>
+            <field name="arch" type="xml">
+                <list string="Attendance Technical Issue">
+                    <field name="employee_id"/>
+                    <field name="attendance_date"/>
+                    <field name="check_in"/>
+                    <field name="check_out"/>
+                    <field name="state" widget="badge" 
+                           decoration-info="state == 'draft'" 
+                           decoration-warning="state == 'manager_approved'"
+                           decoration-success="state == 'hr_approved'"
+                           decoration-danger="state == 'rejected'"/>
+                </list>
+            </field>
+        </record>
+
+        <!-- Form View -->
+        <record id="view_employee_attendance_issue_form" model="ir.ui.view">
+            <field name="name">employee.attendance.issue.form</field>
+            <field name="model">employee.attendance.issue</field>
+            <field name="arch" type="xml">
+                <form string="Attendance Technical Issue">
+                    <header>
+                        <button name="action_manager_approve" 
+                                string="Manager Approve" 
+                                type="object" 
+                                class="btn-primary" 
+                                invisible="state != 'draft'"/>
+                        <button name="action_hr_approve" 
+                                string="HR Approve" 
+                                type="object" 
+                                class="btn-primary" 
+                                invisible="state != 'manager_approved'"/>
+                        <button name="action_reject" 
+                                string="Reject" 
+                                type="object" 
+                                class="btn-secondary" 
+                                invisible="state in ['hr_approved','rejected']"/>
+                        <button name="action_draft" 
+                                string="Set to Draft" 
+                                type="object" 
+                                invisible="state != 'rejected'"/>
+                        <field name="state" widget="statusbar" statusbar_visible="draft,manager_approved,hr_approved"/>
+                    </header>
+                    <sheet>
+                        <group>
+                            <group>
+                                <field name="employee_id"/>
+                                <field name="department_id"/>
+                                <field name="manager_id"/>
+                            </group>
+                            <group>
+                                <field name="attendance_date"/>
+                                <field name="check_in"/>
+                                <field name="check_out"/>
+                                <field name="hr_responsible_id"/>
+                                <field name="attendance_id" readonly="1" invisible="not attendance_id"/>
+                            </group>
+                        </group>
+                        <notebook>
+                            <page string="Reason" name="reason">
+                                <field name="reason" placeholder="Explain the reason for this technical issue..."/>
+                            </page>
+                            <page string="Audit Trait" name="audit_trait">
+                                <group>
+                                    <group string="Manager Approval">
+                                        <field name="manager_approved_by_id" widget="many2one_avatar"/>
+                                        <field name="manager_approval_time"/>
+                                    </group>
+                                    <group string="HR Approval">
+                                        <field name="hr_approved_by_id" widget="many2one_avatar"/>
+                                        <field name="hr_approval_time"/>
+                                    </group>
+                                    <group string="Rejection Details" invisible="state != 'rejected'">
+                                        <field name="rejected_by_id" widget="many2one_avatar"/>
+                                        <field name="rejection_time"/>
+                                    </group>
+                                </group>
+                            </page>
+                        </notebook>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+
+        <!-- Action -->
+        <record id="employee_atte_issue_action" model="ir.actions.act_window">
+            <field name="name">Attendance Issue</field>
+            <field name="res_model">employee.attendance.issue</field>
+            <field name="view_mode">list,form</field>
+        </record>
+
+        <!-- Menu -->
+        <menuitem id="action_menu_atte_issue"
+                  name="Attendance Technical Issues"
+                  parent="hr_attendance.menu_hr_attendance_root"
+                  action="employee_atte_issue_action"
+                  sequence="6"/>
+
+    </data>
+</odoo>

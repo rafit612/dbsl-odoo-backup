@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com  or Skype : devintelle
+ -->
+<odoo>
+    <template id="employee_promotion_pdf_template_main">
+        <t t-call="web.external_layout">
+            <div class="page" style="font-size:14px;">
+                <h3>
+                    <center>
+                        <span t-esc="o.name"/>
+                    </center>
+                </h3>
+                <span t-if="o.promotion_date">
+                    <div style="text-align: right;">
+                        <span style="font-weight: bold;font-size: 14px;margin-bottom: 5px;margin-top: 25px;">Promotion Date</span>&#160;:&#160;
+                        <span t-esc="get_promotion_date(o.promotion_date)"/>
+                    </div>
+                </span>
+                <p style="font-weight: bold;font-size: 20px;margin-bottom: 5px;margin-top: 25px;">
+                    Promotion Details
+                </p>
+                <table width="100%" style="font-size: 14px;table-layout: fixed;margin-top: 15px;" class="table table-condensed">
+                    <tr style="word-wrap: break-word;line-height: 12px;">
+                        <th style="border-bottom: 1px solid black;border-top: 1px solid white;">Employee</th>
+                        <th style="border-bottom: 1px solid black;border-top: 1px solid white;">Previous Designation</th>
+                        <th style="border-bottom: 1px solid black;border-top: 1px solid white;">Previous Salary</th>
+                        <th style="border-bottom: 1px solid black;border-top: 1px solid white;">New Designation</th>
+                        <th style="border-bottom: 1px solid black;border-top: 1px solid white;">New Salary</th>
+					</tr>
+                    <tr style="font-size: 12px;word-wrap: break-word;line-height: 10px;">
+                        <td>
+                            <span t-esc="o.name"/>
+                        </td>
+                        <td>
+                            <span t-esc="o.previous_job_id and o.previous_job_id.name or ''"/>
+                        </td>
+                        <td>
+                            <span t-esc="'%.2f'% o.previous_salary"/>
+                        </td>
+                        <td>
+                            <span t-esc="o.new_job_id and o.new_job_id.name or ''"/>
+                        </td>
+                        <td>
+                            <span t-esc="'%.2f'% o.new_salary"/>
+                        </td>
+                    </tr>
+                </table>
+                <p style="font-weight: bold;font-size: 20px;margin-bottom: 5px;margin-top: 20px;">Promotion Description</p>
+                <span t-raw="o.description"/>
+            </div>
+        </t>
+    </template>
+
+    <template id="employee_promotion_pdf_template">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="dev_employee_promotion.employee_promotion_pdf_template_main"/>
+            </t>
+        </t>
+    </template>
+</odoo>

@@ -1,5 +1,5 @@
 import 'package:kormi_hr/features/ai/ai_features.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:lottie/lottie.dart';
 import 'package:kormi_hr/core/services/odoo_session_manager.dart';
 import 'package:kormi_hr/core/const/all_design.dart';

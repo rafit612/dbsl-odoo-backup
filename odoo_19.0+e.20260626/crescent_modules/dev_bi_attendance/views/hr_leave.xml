@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com  or Skype : devintelle
+ -->
+<odoo>
+    <record id="hr_leave_inherited" model="ir.ui.view">
+        <field name="name">hr.leave.inherited</field>
+        <field name="model">hr.leave</field>
+        <field name="inherit_id" ref="hr_holidays.hr_leave_view_form"/>
+        <field name="arch" type="xml">
+               <xpath expr="//form//sheet//group//field[@name='holiday_status_id']" position="before">
+                
+                    <field name="leave" readonly="1"/>
+                        
+              </xpath>
+        </field>
+    </record>
+
+    <record id="hr_leave_allocation_inherited" model="ir.ui.view">
+        <field name="name">hr.leave.allocation.inherited</field>
+        <field name="model">hr.leave.allocation</field>
+        <field name="inherit_id" ref="hr_holidays.hr_leave_allocation_view_form_manager"/>
+        <field name="arch" type="xml">
+               <xpath expr="//form//sheet" position="inside">
+                <notebook>
+                    <page string="Late History">
+                        <field name="leave_ids" readonly="1">
+                            <list>
+                                <field name="employee_id"/>
+                                <field name="date" string="Date"/>
+                                <field name="attendance_id" column_invisible="1"/>
+                                <field name="deduction"/>
+                                <field name="allocation_id" column_invisible="1"/>
+                            </list>
+                        </field>
+                    </page>
+                    <!-- <page string="Reason">
+                        <field name="description" required="state == 'refuse'"/>
+                    </page> -->
+                </notebook>
+              </xpath>
+        </field>
+    </record>
+
+    <record id="leave_allocation_line_view_form" model="ir.ui.view">
+        <field name="name">leave.allocation.line.view.form</field>
+        <field name="model">leave.allocation.line</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group>
+                        <field name="employee_id"/>
+                        <field name="date"/>
+                        <field name="attendance_id"/>
+                        <field name="deduction"/>
+                        <field name="late_deduct_salary_days" invisible="1"/>
+                        <field name="salary_state"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="leave_allocation_line_view_tree" model="ir.ui.view">
+        <field name="name">leave.allocation.line.view.tree</field>
+        <field name="model">leave.allocation.line</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="employee_id"/>
+                <field name="date"/>
+                <field name="attendance_id"/>
+                <field name="deduction"/>
+                <field name="late_deduct_salary_days" column_invisible="1"/>
+                <field name="salary_state"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="leave_allocation_line_view_search" model="ir.ui.view">
+        <field name="name">leave.allocation.line.view.search</field>
+        <field name="model">leave.allocation.line</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="employee_id"/>
+                <field name="date"/>
+                <field name="attendance_id"/>
+                <filter string="Employee" name="employee_id" context="{'group_by':'employee_id'}"/>
+                <filter string="Salary State" name="salary_state" context="{'group_by':'salary_state'}"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="leave_allocation_line_action" model="ir.actions.act_window">
+        <field name="name">Late Attendance History</field>
+        <field name="res_model">leave.allocation.line</field>
+        <field name="view_mode">list,form</field>
+        
+    </record>
+
+    <menuitem id="menu_hr_leave_allocation_line" name="Late history" 
+    action = "leave_allocation_line_action" parent="hr_holidays.menu_hr_holidays_root" sequence="4"/>
+</odoo>                                                        

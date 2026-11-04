@@ -1,0 +1,360 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <template id="dev_incident_report_body">
+        <t t-call="web.external_layout">
+            <div class="page" style="font-size: 11px; font-family: Arial, sans-serif;">
+                <style>
+                    .report-header-info {
+                        width: 100%;
+                        margin-bottom: 10px;
+                    }
+                    .report-header-info td {
+                        padding: 4px 0;
+                        vertical-align: middle;
+                    }
+                    .lbl { font-weight: bold; width: 12%; }
+                    .val { border-bottom: 1pt solid black; width: 20%; padding-left: 5px; }
+                    .sep { width: 1%; }
+
+                    .gray-bar {
+                        background-color: #d9d9d9;
+                        border: 1pt solid black;
+                        padding: 3px 10px;
+                        font-weight: bold;
+                        font-size: 13px;
+                        margin-top: 10px;
+                    }
+
+                    .section-box {
+                        border: 1pt solid black;
+                        border-top: none;
+                        padding: 10px;
+                        min-height: 40px;
+                        margin-bottom: 10px;
+                    }
+
+                    .grid-table {
+                        width: 100%;
+                        border-collapse: collapse;
+                        border: 1pt solid black;
+                    }
+                    .grid-table th, .grid-table td {
+                        border: 1pt solid black;
+                        padding: 3px;
+                        text-align: center;
+                    }
+                    .grid-table th { background-color: #f2f2f2; font-weight: bold; }
+                    .grid-table .left-align { text-align: left; padding-left: 5px; }
+
+                    .investigation-container {
+                        width: 100%;
+                        border: 1pt solid black;
+                        border-top: none;
+                        display: table;
+                    }
+                    .investigation-left {
+                        display: table-cell;
+                        width: 65%;
+                        padding: 10px;
+                        border-right: 1pt solid black;
+                        vertical-align: top;
+                    }
+                    .investigation-right {
+                        display: table-cell;
+                        width: 35%;
+                        vertical-align: top;
+                    }
+                </style>
+
+                <!-- Header Info -->
+                <table class="report-header-info">
+                    <tr>
+                        <td class="lbl">Incident No :</td>
+                        <td class="val"><span t-field="doc.incident_no"/></td>
+                        <td class="sep"></td>
+                        <td class="lbl" style="width: 10%;">Vehicle No :</td>
+                        <td class="val"><span t-field="doc.vehicle_id.name"/></td>
+                        <td class="sep"></td>
+                        <td class="lbl" style="width: 15%;">Report Date / Time :</td>
+                        <td class="val" style="width: 12%; text-align: center;"><span t-field="doc.reporting_date" t-options='{"widget": "date"}'/></td>
+                        <td class="val" style="width: 8%; text-align: center;"><span t-field="doc.reporting_date" t-options='{"widget": "datetime", "format": "hh:mm a"}'/></td>
+                    </tr>
+                    <tr>
+                        <td class="lbl">Location :</td>
+                        <td colspan="4" class="val" style="width: 53%;"><span t-field="doc.location.name"/></td>
+                        <td class="sep"></td>
+                        <td class="lbl">Incident Date / Time :</td>
+                        <td class="val" style="text-align: center;"><span t-field="doc.incident_date" t-options='{"widget": "date"}'/></td>
+                        <td class="val" style="text-align: center;"><span t-field="doc.incident_date" t-options='{"widget": "datetime", "format": "hh:mm a"}'/></td>
+                    </tr>
+                    <tr>
+                        <td class="lbl">Driver Name :</td>
+                        <td colspan="4" class="val">
+                            <t t-if="doc.involved_emp_ids">
+                                <span t-esc="doc.involved_emp_ids[0].internal_driver_id.name or doc.involved_emp_ids[0].external_driver"/>
+                            </t>
+                        </td>
+                        <td class="sep"></td>
+                        <td class="lbl">Segment :</td>
+                        <td colspan="2" class="val"><span t-field="doc.segment"/></td>
+                    </tr>
+                </table>
+
+                <!-- Basic Detail / Loss Detail -->
+                <div class="gray-bar">Incident Basic Detail:</div>
+                <div style="border: 1pt solid black; border-top: none; padding: 0;">
+                    <div style="padding: 5px 10px; font-weight: bold; border-bottom: 1pt solid black;">Loss Detail</div>
+                    <table width="100%" style="border-collapse: collapse;">
+                        <tr>
+                            <td width="30%" style="padding: 10px; border-right: 1pt solid black; vertical-align: top;">
+                                <t t-if="doc.loss_detail_ids">
+                                    <t t-foreach="doc.loss_detail_ids" t-as="loss">
+                                        <div t-field="loss.name"/><br/>
+                                    </t>
+                                </t>
+                                <t t-else="">
+                                    No recordable loss reported.
+                                </t>
+                            </td>
+                            <td width="70%" style="vertical-align: top;">
+                                <table class="grid-table" style="border: none;">
+                                    <thead>
+                                        <tr>
+                                            <th style="width: 10%;"></th>
+                                            <th style="width: 15%;">Loss Type</th>
+                                            <th style="width: 10%;"></th>
+                                            <th style="width: 15%;">Loss Level</th>
+                                            <th style="width: 10%;"></th>
+                                            <th style="width: 15%;">Incident Category</th>
+                                            <th style="width: 10%;"></th>
+                                            <th style="width: 15%;">Incident Type</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <t t-foreach="doc.loss_detail_ids" t-as="loss">
+                                            <tr>
+                                                <td></td>
+
+                                                <td class="left-align">
+                                                    <span t-field="loss.loss_type"/>
+                                                </td>
+
+                                                <td></td>
+
+                                                <td class="left-align">
+                                                    <span t-field="loss.loss_level"/>
+                                                </td>
+
+                                                <td></td>
+
+                                                <td class="left-align">
+                                                    <span t-field="doc.category_id.name"/>
+                                                </td>
+
+                                                <td></td>
+
+                                                <td class="left-align">
+                                                    <span t-field="doc.type_id.name"/>
+                                                </td>
+                                            </tr>
+                                        </t>
+                                    </tbody>
+                                </table>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+
+                <!-- Short Description -->
+                <div class="gray-bar">Incident Short Description</div>
+                <div class="section-box">
+                    <span t-field="doc.incident_description"/>
+                </div>
+
+                <!-- Immediate Action -->
+                <div class="gray-bar">Immediate Action Taken</div>
+                <div class="section-box">
+                    <span t-field="doc.immediate_action"/>
+                </div>
+
+                <!-- Investigation Result -->
+                <div class="gray-bar">Investigation Result</div>
+                <div class="investigation-container">
+                    <div class="investigation-left">
+                        <b>Immediate Cause:</b><br/>
+                        <t t-foreach="doc.immediate_cause_ids" t-as="ic">
+                            <div t-field="ic.investigation_result"/>
+                        </t>
+                        <br/>
+                        <b>Root Cause Analysis:</b><br/>
+                        <div style="min-height: 50px;"></div>
+                    </div>
+                    <div class="investigation-right">
+                        <table class="grid-table" style="border: none;">
+                            <thead>
+                                <tr>
+                                    <th style="width: 80%;">Immediate Cause(s)</th>
+                                    <th style="width: 20%;"></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-set="causes" t-value=""/>
+                                <t t-foreach="causes" t-as="cause_name">
+                                    <tr>
+                                        <td class="left-align"><t t-esc="cause_name"/></td>
+                                        <td>
+                                            <t t-set="is_matched" t-value="False"/>
+                                            <t t-foreach="doc.immediate_cause_ids" t-as="ic_row">
+                                                <t t-foreach="ic_row.immediate_cause_ids" t-as="c">
+                                                    <t t-if="c.name == cause_name">
+                                                        <t t-set="is_matched" t-value="True"/>
+                                                    </t>
+                                                </t>
+                                            </t>
+                                            <t t-if="is_matched">x</t>
+                                        </td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Corrective & Preventive Action -->
+                <div class="gray-bar">Corrective &amp; Preventive Action</div>
+                <table class="grid-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 5%;">Sno</th>
+                            <th style="width: 50%;">Recommendation</th>
+                            <th style="width: 15%;">Target Date</th>
+                            <th style="width: 15%;">Responsibility</th>
+                            <th style="width: 15%;">Current Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <t t-set="rseq" t-value="0"/>
+                        <t t-foreach="doc.recommendation_ids" t-as="rec">
+                            <t t-set="rseq" t-value="rseq + 1"/>
+                            <tr>
+                                <td><span t-esc="rseq"/></td>
+                                <td class="left-align"><span t-field="rec.action_item"/></td>
+                                <td><span t-field="rec.target_date"/></td>
+                                <td><span t-field="rec.responsibility.name"/></td>
+                                <td><span t-field="rec.status"/></td>
+                            </tr>
+                        </t>
+                    </tbody>
+                </table>
+
+                <!-- Statement -->
+                <div class="gray-bar">Statement</div>
+                <table class="grid-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 5%;">Sno</th>
+                            <th style="width: 15%;">Name</th>
+                            <th style="width: 10%;">Code</th>
+                            <th style="width: 15%;">NIC</th>
+                            <th style="width: 15%;">Contact</th>
+                            <th style="width: 40%;">Statement</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <t t-set="sseq" t-value="0"/>
+                        <t t-foreach="doc.statement_ids" t-as="st">
+                            <t t-set="sseq" t-value="sseq + 1"/>
+                            <tr>
+                                <td><span t-esc="sseq"/></td>
+                                <td><span t-field="st.employee_id.name"/></td>
+                                <td><span t-field="st.emp_code"/></td>
+                                <td><span t-field="st.nic"/></td>
+                                <td><span t-field="st.contact_no"/></td>
+                                <td class="left-align"><span t-field="st.statement"/></td>
+                            </tr>
+                        </t>
+                    </tbody>
+                </table>
+
+                <!-- Checklist Section -->
+                <t t-if="doc.checklist_ids">
+                    <div class="gray-bar" style="margin-top: 20px;">Incident Checklist</div>
+                    <table class="grid-table">
+                        <thead>
+                            <tr>
+                                <th colspan="2" style="width: 60%;">Question</th>
+                                <th style="width: 10%;">Value</th>
+                                <th style="width: 10%;">Required</th>
+                                <th style="width: 20%;">Remarks</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <t t-set="categories" t-value="doc.checklist_ids.mapped('category_id')"/>
+                            <t t-foreach="categories" t-as="category">
+                                <tr>
+                                    <td colspan="5" class="left-align" style="font-weight: bold; background-color: #ffffff;"><span t-field="category.name"/></td>
+                                </tr>
+                                <t t-foreach="doc.checklist_ids.filtered(lambda l: l.category_id == category)" t-as="line">
+                                    <tr>
+                                        <td style="width: 7%;"><span t-field="line.code"/></td>
+                                        <td class="left-align" style="width: 53%;"><span t-field="line.question"/></td>
+                                        <td><span t-field="line.value"/></td>
+                                        <td>
+                                            
+                                        </td>
+                                        <td class="left-align"><span t-field="line.remarks"/></td>
+                                    </tr>
+                                </t>
+                            </t>
+                        </tbody>
+                    </table>
+                </t>
+
+                <!-- Photos Section -->
+                <t t-if="doc.attachment_ids">
+                    <div class="gray-bar" style="margin-top: 20px;">INCIDENT TIME EVIDENCE IMAGES</div>
+                    <div style="border: 1pt solid black; border-top: none; padding: 10px; display: flex; flex-wrap: wrap; gap: 10px;">
+                        <t t-foreach="doc.attachment_ids" t-as="attach">
+                            <t t-if="attach.mimetype and 'image' in attach.mimetype">
+                                <div style="width: 31%; border: 1pt solid #ccc; padding: 5px; text-align: center;">
+                                    <img t-att-src="'/web/image/' + str(attach.id)" style="max-width: 100%; max-height: 150px;"/>
+                                </div>
+                            </t>
+                        </t>
+                    </div>
+                </t>
+
+                <!-- Footer Signatures -->
+                <!-- <table width="100%" style="margin-top: 30px; border-collapse: collapse; border: 1.5pt solid black;">
+                    <tr>
+                        <td width="50%" style="border-right: 1.5pt solid black;">
+                            <div style="background-color: #e6e6e6; border-bottom: 1pt solid black; padding: 5px; text-align: center; font-weight: bold;">
+                                Prepared By :
+                            </div>
+                            <div style="padding: 30px 10px 10px 10px; text-align: center;">
+                                <div style="border-bottom: 1pt solid black; width: 70%; margin: 0 auto; margin-bottom: 5px;"></div>
+                                <b>Signature</b>
+                            </div>
+                        </td>
+                        <td width="50%">
+                            <div style="background-color: #e6e6e6; border-bottom: 1pt solid black; padding: 5px; text-align: center; font-weight: bold;">
+                                Approved By :
+                            </div>
+                            <div style="padding: 30px 10px 10px 10px; text-align: center;">
+                                <div style="border-bottom: 1pt solid black; width: 70%; margin: 0 auto; margin-bottom: 5px;"></div>
+                                <b>Signature</b>
+                            </div>
+                        </td>
+                    </tr>
+                </table> -->
+            </div>
+        </t>
+    </template>
+    <template id="dev_incident_report">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-call="dev_vehicle_incident.dev_incident_report_body"/>
+            </t>
+        </t>
+    </template>
+</odoo>

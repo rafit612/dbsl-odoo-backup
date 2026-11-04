@@ -98,14 +98,31 @@ export class SipUserAgent {
                 }
             });
         }
-        await this.registerer.register({
-            requestDelegate: {
-                onReject: (response) => {
-                    const { statusCode, reasonPhrase } = response.message;
-                    this.callbacks.onRegistration("error", `${statusCode} ${reasonPhrase}`);
+        // SIP.js refuses a REGISTER while another one (or an un-REGISTER) waits
+        // for its answer. That happens when several tabs reconnect at once and
+        // the main tab moves: wait for the pending answer, then send ours.
+        const registerer = this.registerer;
+        if (registerer.waiting) {
+            await new Promise((resolve) => registerer.waitingChange.addListener(resolve, { once: true }));
+            if (!this.ua || this.registerer !== registerer) {
+                return;
+            }
+        }
+        try {
+            await registerer.register({
+                requestDelegate: {
+                    onReject: (response) => {
+                        const { statusCode, reasonPhrase } = response.message;
+                        this.callbacks.onRegistration("error", `${statusCode} ${reasonPhrase}`);
+                    },
                 },
-            },
-        });
+            });
+        } catch (error) {
+            if (registerer.waiting) {
+                return; // another register() call won the race; its REGISTER is on the wire
+            }
+            throw error;
+        }
     }
 
     async unregister() {
@@ -124,7 +141,7 @@ export class SipUserAgent {
             try {
                 await this.ua.reconnect();
                 if (this.registerer) {
-                    await this.registerer.register();
+                    await this.register();
                 }
             } catch {
                 this._reconnect(attempt + 1);

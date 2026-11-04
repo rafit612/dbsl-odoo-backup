@@ -1,0 +1,58 @@
+<odoo>
+    <record id="view_dev_doc_iteam_form" model="ir.ui.view">
+        <field name="name">dev.doc.iteam.form</field>
+        <field name="model">dev.doc.iteam</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <field name="status" widget="statusbar" statusbar_visible="draft,in_progress,done"/>
+                    <button name="in_progress_state" string="In Progress" type="object" class="btn-primary" invisible="status != 'draft'"/>
+                    <button name="done_state" string="Done" type="object" class="btn-primary" invisible="status != 'in_progress'"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="point"/>
+                            <field name="corrective_action"/>
+                            <field name="corrective_action_type"/>
+                            <field name="assigned_to"/>
+                            <field name="qhse_remark"/>
+                            <field name="followed_by"/>
+                            <field name="target_date"/>
+                            <field name="close_date"/>
+                            <field name="status" invisible="1"/>
+                            <field name="soc_card_id" invisible="1"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_dev_doc_iteam_tree" model="ir.ui.view">
+        <field name="name">dev.doc.iteam.tree</field>
+        <field name="model">dev.doc.iteam</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="point"/>
+                <field name="corrective_action"/>
+                <field name="corrective_action_type"/>
+                <field name="assigned_to"/>
+                <field name="qhse_remark"/>
+                <field name="followed_by"/>
+                <field name="target_date"/>
+                <field name="close_date"/>
+                <field name="status"/>
+                <field name="soc_card_id"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_dev_doc_iteam" model="ir.actions.act_window">
+        <field name="name">Doc Iteam</field>
+        <field name="res_model">dev.doc.iteam</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- <menuitem id="menu_dev_doc_iteam" name="Doc Iteam" parent="qhsc_main_menu" action="action_dev_doc_iteam" sequence="20"/> -->
+</odoo>

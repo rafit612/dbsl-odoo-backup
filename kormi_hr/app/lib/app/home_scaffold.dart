@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:kormi_hr/core/routing/page_transition.dart';
 import 'package:kormi_hr/core/services/connectivity_service.dart';

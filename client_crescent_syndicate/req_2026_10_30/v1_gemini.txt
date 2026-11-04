@@ -1,0 +1,78 @@
+MODEL: gemini-3.8-flash
+
+### 1. English Translation of Audio
+
+* **[00:00 – 00:10]**: "Hello Rafi, how are you? Okay Rafi bhai, one thing we need to do in this is that, like when we go into Employees and perform Employee Training..."
+* **[00:10 – 00:23]**: *(Navigating to Employees > Employee Training)*
+* **[00:24 – 00:40]**: "When you click 'New'... here when we select an employee, we can only select one employee at a time. We need to be able to select multiple employees here, because a training that is being started is not just for one person, it will be for multiple employees. So please look into this..."
+* **[00:41 – 00:56]**: "For instance, like if we are conducting Soft Skills training, we selected the 'Decision Making' skill. Now, this isn't to be given to just one Abdul Ghafoor, it has to be given to a group of 5 to 6 people. So in this way, we need to be able to select multiple employees."
+* **[00:56 – 01:17]**: "Furthermore, when we generate this Organization Chart, it is currently employee-based. Right? We don't want it employee-based; we need it to be location-based and department-based. Because it cannot just be employee-based—suppose there is a department and we want to generate its chart... and also in the report that is generated, it does not display the department."
+* **[01:17 – 01:34]**: *(Opening the downloaded PDF)* "Like, I am zooming in here. Look, inside this it only displays designations; it does not indicate the department. So please look into this as well, so that it generates department-wise and location-wise."
+* **[01:34 – 02:06]**: "For example, there is Haroon Rauf. Haroon Rauf is based at the Head Office. When we generate it for the Head Office, Haroon Rauf and his entire team should appear underneath him. Right? Then, if we generate it by selecting a department, like Sales Department: now within Sales Department, Mr. Azhar belongs to Sales Department, so it should be structured showing Mr. Azhar and those under him, or Haroon Rauf above Mr. Azhar, and so forth. Right? It should not be strictly person-based; it needs to be department-wise and location-wise."
+
+---
+
+### 2. Step-by-Step On-Screen Walkthrough
+
+* **[00:00 – 00:01]**: A Word document is briefly displayed outlining business requirements titled *"6.1 Current Behavior / 6.2 Expected Behavior"* for employee training assignment (multiple employee selection, duplicate prevention, etc.).
+* **[00:02 – 00:09]**: The user switches to the web browser showing an Odoo database (*Crescent Syndicate*). The initial view is **Attendances > Management > Attendances** list view.
+* **[00:10 – 00:23]**: The user opens the primary navigation menu and selects the **Employees** application. From the Employees top menu bar, he navigates to **Employee Training > Employee Training**.
+* **[00:24 – 00:39]**: 
+  * Clicks the **New** button on the Employee Training list view (`/odoo/action-1366`).
+  * On the new record form, points to the **Employee** field (a single-select Many2one dropdown). 
+  * Selects `[CSN - 1045] ABDUL GHAFOOR` to illustrate that only one employee can currently be assigned to this training session.
+* **[00:40 – 00:55]**: 
+  * Selects **Training Program**: `Soft Skills`.
+  * Selects **Course**: `Decision Making`.
+  * Emphasizes that this training session needs to apply to a group of 5–6 employees simultaneously.
+* **[00:56 – 01:00]**: Navigates back to the main **Employees** list/kanban view and clicks the action button **Org Chart (PDF)** on the control panel.
+* **[01:00 – 01:17]**: The modal wizard **"Print Full Org Chart"** opens with the following configuration options:
+  * **Scope**:
+    * `Start From *`: Many2one field currently populated with employee names (user types `azh` and selects `[CSM-31] Syed Azhar Zaidi`).
+    * `Direction`: Radio options (*"This person and everyone BELOW them"*, *"Only the reporting line ABOVE them"*, *"Both - up/down and team"*).
+    * `Levels to Print *`: `0`.
+    * `Include Archived Employees`: Checkbox.
+  * **Layout**:
+    * `Levels in Boxes *`: `1`.
+    * `Paper`: *All Landscape* / *Letter Landscape*.
+    * `Show Designation`: Checkbox (checked).
+    * `Show Phone`: Checkbox (unchecked).
+* **[01:18 – 01:34]**: 
+  * Clicks **Download PDF**. The browser downloads `Organization Chart 4.pdf`.
+  * Opens the PDF viewer and zooms to 150%.
+  * The chart displays a hierarchical tree starting with Haroon Rauf (*Director Operations*), branching down to Syed Azhar Zaidi (*Manager Contracts and Admin*), and below him Rahil Imran (*Outdoor Assistant*), Ghulam Abbas (*Data Entry Officer*), and Muhammad Rauf Mughal (*Biometric Attendance Officer*).
+* **[01:35 – 02:06]**: Reviews the PDF chart layout, showing that each box only contains the employee's name and job position/designation, completely lacking department names and office location divisions.
+
+---
+
+### 3. Detailed Client Requirements
+
+#### Requirement 1: Multiple Employee Selection in Employee Training
+* **Screen / Model**: `Employees > Employee Training > Employee Training` form view.
+* **Issue**: The current form uses a single-select Many2one field (`employee_id`), requiring separate training entries to be created individually for every participant.
+* **Required Change**:
+  1. Allow selection of multiple employees on a training assignment (e.g., Many2many field or a dynamic employee line item sub-table).
+  2. Submitting/starting the training must either bulk-assign the training program/course to all selected employees simultaneously or generate distinct linked tracking records for each employee in the single action.
+
+---
+
+#### Requirement 2: Organization Chart Wizard Filters (Location & Department Based)
+* **Screen / Model**: `Employees > Org Chart (PDF)` launch wizard (`Print Full Org Chart`).
+* **Issue**: The wizard only allows generating charts rooted from an individual employee (`Start From *` Many2one to Employee). It does not allow generating charts by company branch/location or department.
+* **Required Change**:
+  1. Add filtering/selection options in the wizard to generate the chart based on:
+     * **Work Location** (e.g., Head Office vs. Yard/Site).
+     * **Department** (e.g., Sales, Operations, Contracts & Admin, etc.).
+  2. When filtered by Location or Department, the chart should automatically resolve the top hierarchy/manager of that location/department and display all reporting lines within that scope.
+
+---
+
+#### Requirement 3: Department and Location Visibility in Organization Chart PDF Output
+* **Report**: `Organization Chart (PDF)` generated output.
+* **Issue**:
+  * Node boxes currently show only the employee's Name and Job Title / Designation.
+  * There is no indication of which Department an employee or team belongs to.
+  * The chart structure does not visually segment or group teams by Department or Location.
+* **Required Change**:
+  1. Include the **Department name** inside each node box alongside the employee's name and designation.
+  2. Structure/group the chart hierarchy visually according to Department and Work Location rather than strictly a flat individual person-to-person reporting line.

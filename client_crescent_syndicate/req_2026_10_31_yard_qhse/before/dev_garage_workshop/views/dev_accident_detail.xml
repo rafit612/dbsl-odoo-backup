@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com  or Skype : devintelle
+ -->
+<odoo>
+    <record id="view_form_dev_accident_detail" model="ir.ui.view">
+        <field name="name">dev.accident.detail.form</field>
+        <field name="model">dev.accident.detail</field>
+        <field name="arch" type="xml">
+            <form string="Driver Accident Detail">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="driver_id"/>
+                            <field name="vehicle_id"/>
+                            <field name="date"/>
+                        </group>
+                        <group>
+                            <field name="ref_no"/>
+                            <field name="time"/>
+
+                            <field name="show_insurance" widget="radio"/>
+                        </group>
+                    </group>
+
+                    <group>
+                        <separator string="Insurance Details"/>
+                        <!-- Insurance Details shown only if 'yes' is selected -->
+                        <group invisible="show_insurance == 'no'">
+
+                            <field name="insurance_company_id"/>
+                            <field name="claim_no"/>
+                            <field name="policy_no"/>
+                            <field name="claim_date"/>
+                            <field name="cost_center_id"/>
+                            <field name="claim_amount"/>
+                        </group>
+
+                        <group invisible="show_insurance == 'no'">
+                            <field name="status"/>
+                            <field name="workshop_id"/>
+                            <field name="close_date"/>
+                            <field name="remarks"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Note">
+                                <field name="notes" widget="html"/>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="view_tree_dev_accident_detail" model="ir.ui.view">
+        <field name="name">dev.accident.detail.list</field>
+        <field name="model">dev.accident.detail</field>
+        <field name="arch" type="xml">
+            <list string="Driver Accident Detail">
+                <field name="driver_id"/>
+                <field name="vehicle_id"/>
+                <field name="date"/>
+                <field name="ref_no"/>
+                <field name="time"/>
+            </list>
+        </field>
+    </record>
+     <record id="action_dev_accident_detail" model="ir.actions.act_window">
+        <field name="name">Driver Accident Detail</field>
+        <field name="res_model">dev.accident.detail</field>
+        <field name="view_mode">list,form</field>
+         <field name="type">ir.actions.act_window</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create the first Accident Detail record
+            </p>
+        </field>
+    </record>
+
+
+    <menuitem id="menu_dev_accident_detail"
+              name="Accident"
+              parent="fleet_management_main_menu"
+              groups="dev_garage_workshop.allow_operation_fleet"
+              action="action_dev_accident_detail"
+              sequence="8"/>
+</odoo>

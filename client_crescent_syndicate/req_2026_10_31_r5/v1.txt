@@ -1,0 +1,9 @@
+**Roman Script Transcript:**
+
+"Assalamu alaikum Rafi bhai, kya haal hain aapke? Acha Rafi bhai, ye maine do aapko cheezein bheji hain. Sab se pehla jo video hai, iske andar jo humne analytical account job card ke andar lagaya hai, usme jo bhi hum analytical account set kar rahe hain, woh jab hum purchase pe jaate hain, uski part request pe jaate hain, toh woh purchase order ke andar woh nahi lekar aa raha hai."
+
+---
+
+**English Translation:**
+
+"Assalamu Alaikum Rafi bhai, how are you? Okay Rafi bhai, I have sent you two things. The first one is the video; in this, the analytic account that we have added inside the job card—whichever analytic account we are setting there—when we go to purchase, go to its part request, it is not pulling that into the purchase order."

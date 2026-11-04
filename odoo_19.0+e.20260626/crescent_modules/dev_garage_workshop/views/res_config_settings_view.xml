@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com  or Skype : devintelle
+ -->
+<odoo>
+    <record id="view_dev_fleet_config_form" model="ir.ui.view">
+        <field name="name">view.dev.fleet.config.form</field>
+        <field name="model">res.config.settings</field>
+        <field name="priority" eval="50"/>
+        <field name="inherit_id" ref="fleet.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//app[@id='fleet']" position="inside">
+
+                <block title="Vehicle Document Expiry" id="vehicle_document_expiry_setting">
+                    <setting string="Document Expiry Reminder">
+                        <div class="text-muted content-group mt16">
+                            <span>Send a reminder</span>
+                            <field name="expiry_before_days" class="text-center"
+                                   style="width: 10%; min-width: 4rem;"/>
+                            <span>days before the vehicle document expiry date</span>
+                        </div>
+                    </setting>
+                </block>
+
+            </xpath>
+        </field>
+    </record>
+
+</odoo>

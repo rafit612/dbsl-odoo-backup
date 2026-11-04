@@ -1,7 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+// flutter_markdown_plus still styles from the legacy Material theme, which
+// MaterialUiCompatibilityBridge in main.dart provides.
+import 'package:flutter/material.dart' as legacy show Theme;
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
@@ -138,7 +141,7 @@ class _AiReportPageState extends State<AiReportPage> {
             MarkdownBody(
               data: _markdown!,
               selectable: true,
-              styleSheet: MarkdownStyleSheet.fromTheme(theme).copyWith(
+              styleSheet: MarkdownStyleSheet.fromTheme(legacy.Theme.of(context)).copyWith(
                 tableBorder: TableBorder.all(
                   color: theme.colorScheme.outlineVariant,
                 ),

@@ -1,0 +1,20 @@
+
+
+11 February 2026 : RVO
+---------------------------
+
+v 19.0.1.0
+
+    * Module Migrated
+    * Added condition for bonus amount and bonus percentage (not print pdf report)
+
+---------------------------
+
+17 February 2026 : RVO
+---------------------------
+
+v 19.0.1.1
+
+    * Added Description in hr bonus model & hr bonus employee model
+
+---------------------------

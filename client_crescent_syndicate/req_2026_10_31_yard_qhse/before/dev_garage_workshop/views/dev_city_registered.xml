@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com  or Skype : devintelle
+ -->
+
+<odoo>
+    <!-- Tree View -->
+    <record id="view_dev_city_registered_tree" model="ir.ui.view">
+        <field name="name">dev.city.registered.list</field>
+        <field name="model">dev.city.registered</field>
+        <field name="arch" type="xml">
+            <list string="City Registered">
+                <field name="name"/>
+                <field name="notes"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Form View -->
+    <record id="view_dev_city_registered_form" model="ir.ui.view">
+        <field name="name">dev.city.registered.form</field>
+        <field name="model">dev.city.registered</field>
+        <field name="arch" type="xml">
+            <form string="City Registered">
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="notes"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Action -->
+    <record id="action_dev_city_registered" model="ir.actions.act_window">
+        <field name="name">City Registered</field>
+        <field name="res_model">dev.city.registered</field>
+        <field name="type">ir.actions.act_window</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- Menu Item -->
+    <menuitem id="menu_dev_city_registered" name="City Registered"
+              parent="menu_configuration"
+              sequence="21"
+              action="action_dev_city_registered"/>
+</odoo>

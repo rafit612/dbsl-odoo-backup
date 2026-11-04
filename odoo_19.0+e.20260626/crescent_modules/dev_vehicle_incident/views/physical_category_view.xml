@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_physical_category_form" model="ir.ui.view">
+        <field name="name">physical.category.form</field>
+        <field name="model">physical.category</field>
+        <field name="arch" type="xml">
+            <form string="Physical Examination Category">
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                    </group>
+                    <notebook>
+                        <page string="Physical Elements">
+                            <field name="line_ids" nolabel="1">
+                                <list editable="bottom">
+                                    <field name="element_id"/>
+                                    <field name="uom_id"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_physical_category_list" model="ir.ui.view">
+        <field name="name">physical.category.list</field>
+        <field name="model">physical.category</field>
+        <field name="arch" type="xml">
+            <list string="Physical Examination Categories">
+                <field name="name"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_physical_category" model="ir.actions.act_window">
+        <field name="name">Physical Categories</field>
+        <field name="res_model">physical.category</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem id="menu_physical_category"
+              name="Physical Categories"
+              parent="dev_garage_workshop.config_qhsc_menu"
+              sequence="25"
+              action="action_physical_category"/>
+</odoo>

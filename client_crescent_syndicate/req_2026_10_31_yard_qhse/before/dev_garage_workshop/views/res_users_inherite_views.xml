@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com  or Skype : devintelle
+ -->
+<odoo>
+    <record id="view_res_users_form" model="ir.ui.view">
+         <field name="name">view.res.users.form</field>
+         <field name="model">res.users</field>
+         <field name="inherit_id" ref="base.view_users_form"/>
+         <field name="arch" type="xml">
+            
+            <xpath expr="//header" position="inside">
+                <field name="sale_id" invisible="1"/>
+                <field name="purchase_id" invisible="1"/>
+                <button name="action_create_sale_order" type="object" string='Create Sale' class="oe_highlight"
+                        invisible="task_type != 'diagnosys' or sale_count != 0" groups="base.group_no_one"/>
+                <button name="%(dev_garage_management.action_dev_view_create_purchase)d" type="action" string='Create RFQ' class="oe_highlight"
+                        invisible="task_type != 'diagnosys' or sale_count != 0" groups="base.group_no_one"/>
+            </xpath>
+            
+         </field>
+    </record>
+</odoo>

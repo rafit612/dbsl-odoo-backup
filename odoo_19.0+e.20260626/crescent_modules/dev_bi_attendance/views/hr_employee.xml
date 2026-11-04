@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_employee_form_inherit_ribbon" model="ir.ui.view">
+        <field name="name">hr.employee.form.inherit.ribbon</field>
+        <field name="model">hr.employee</field>
+        <field name="inherit_id" ref="dev_garage_workshop.view_hr_employee_custom_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="inside">
+                <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+            </xpath>
+            <!-- <xpath expr="//field[@name='wage']" position="after">
+                <field name="food_allowance"/>
+                <field name="food_duration" oe_inline/>
+            </xpath> -->
+            <xpath expr="//field[@name='employee_type']" position="before">
+               <label for="food_allowance" string="Food Allowance"/>
+                    <div class="o_row" name="food" >
+                    
+                <field name="food_allowance" string="Food Allowance" class="o_hr_narrow_field me-3"/>
+                
+                <field name="food_duration" string="Food Duration" class="o_hr_narrow_field ms-3"/>
+            </div>
+            </xpath>
+
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,131 @@
+<odoo>
+    <!-- <record id="view_tree_doc_checklist" model="ir.ui.view">
+        <field name="name">doc.checklist.tree</field>
+        <field name="model">doc.checklist</field>
+        <field name="arch" type="xml">
+            <list string="Document Checklist">
+                <field name="element_id" column_invisible="1"/>
+                <field name="value"/>
+                <field name="remarks"/>
+                <field name="assigned_to"/>
+                <field name="status"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_form_doc_checklist" model="ir.ui.view">
+        <field name="name">doc.checklist.form</field>
+        <field name="model">doc.checklist</field>
+        <field name="arch" type="xml">
+            <form string="Document Checklist">
+                <header>
+                    <field name="status" widget="statusbar" statusbar_visible="draft,in_progress,done"/>
+                    <button name="draft_state" string="Draft" type="object" class="btn-primary" invisible="status != 'done'"/>
+                    <button name="in_progress_state" string="In Progress" type="object" class="btn-primary" invisible="status != 'draft'"/>
+                    <button name="done_state" string="Done" type="object" class="btn-primary" invisible="status != 'in_progress'"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="value"/>
+                            <field name="assigned_to"/>
+                            <field name="status" column_invisible="1"/>
+                            <field name="remarks"/>
+                        </group>
+                        <group>
+                            <field name="doc_id"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_doc_checklist" model="ir.actions.act_window">
+        <field name="name">Document Checklist</field>
+        <field name="res_model">doc.checklist</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <menuitem id="menu_doc_checklist" name="Document Checklist" parent="config_qhsc_menu" action="action_doc_checklist" sequence="3"/> -->
+
+
+    <!-- Checklist Template Views -->
+    <record id="view_soc_checklist_template_form" model="ir.ui.view">
+        <field name="name">soc.checklist.template.form</field>
+        <field name="model">soc.checklist.template</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                    </group>
+                    <notebook>
+                        <page string="Lines">
+                            <field name="checklist_ids">
+                                <list editable="bottom">
+                                    <field name="name"/>
+                                    <field name="value"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Specific views for soc.checklist to handle invisibility -->
+    <record id="view_soc_checklist_tree" model="ir.ui.view">
+        <field name="name">soc.checklist.tree</field>
+        <field name="model">soc.checklist</field>
+        <field name="arch" type="xml">
+            <list editable="bottom" string="SOC Checklist Items">
+                <field name="name"/>
+                <field name="value"/>
+                <field name="template_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_soc_checklist_form" model="ir.ui.view">
+        <field name="name">soc.checklist.form</field>
+        <field name="model">soc.checklist</field>
+        <field name="arch" type="xml">
+            <form string="SOC Checklist Item">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="value"/>
+                        </group>
+                        <group>
+                            <field name="template_id" invisible="1"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_soc_checklist_template_tree" model="ir.ui.view">
+        <field name="name">soc.checklist.template.tree</field>
+        <field name="model">soc.checklist.template</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_soc_checklist_template" model="ir.actions.act_window">
+        <field name="name">SOC Checklist Template</field>
+        <field name="res_model">soc.checklist.template</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- <menuitem id="menu_soc_checklist_template" 
+              name="SOC Checklist Template" 
+              parent="config_qhsc_menu" 
+              action="action_soc_checklist_template" 
+              sequence="45"/> -->
+
+</odoo>

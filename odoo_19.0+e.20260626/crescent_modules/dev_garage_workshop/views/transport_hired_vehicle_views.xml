@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com  or Skype : devintelle
+ -->
+
+<odoo>
+    <record id="view_transport_hired_vehicle_tree" model="ir.ui.view">
+        <field name="name">transport.hired.vehicle.list</field>
+        <field name="model">transport.hired.vehicle</field>
+        <field name="arch" type="xml">
+            <list string="Transport Hired Vehicle List">
+                <field name="vehicle_no"/>
+                <field name="city"/>
+                <field name="segment"/>
+                <field name="make"/>
+                <field name="colour"/>
+                <field name="engine_number"/>
+                <field name="chasis_number"/>
+                <field name="driver_id"/>
+                <field name="cell_no"/>
+                <field name="cnic_no"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_transport_hired_vehicle_form" model="ir.ui.view">
+        <field name="name">transport.hired.vehicle.form</field>
+        <field name="model">transport.hired.vehicle</field>
+        <field name="arch" type="xml">
+            <form string="Transport Hired Vehicle">
+                <sheet>
+                <group>
+                    <group>
+                        <field name="vehicle_no"/>
+                        <field name="city"/>
+                        <field name="segment"/>
+                        <field name="make"/>
+                        <field name="colour"/>
+                    </group>
+                    <group>
+                        <field name="engine_number"/>
+                        <field name="chasis_number"/>
+                        <field name="driver_id"/>
+                        <field name="cell_no"/>
+                        <field name="cnic_no"/>
+                    </group>
+                </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_transport_hired_vehicle" model="ir.actions.act_window">
+        <field name="name">Transport Hired Vehicle</field>
+        <field name="res_model">transport.hired.vehicle</field>
+        <field name="type">ir.actions.act_window</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem id="menu_transport_hired_vehicle" name="Transport Hired Vehicle List"
+              parent="menu_client_invoice_root" sequence="11"
+              action="action_transport_hired_vehicle"/>
+</odoo>

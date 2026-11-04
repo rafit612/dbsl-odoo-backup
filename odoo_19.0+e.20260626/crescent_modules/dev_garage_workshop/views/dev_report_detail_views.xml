@@ -1,0 +1,33 @@
+<odoo>
+    <record id="view_dev_report_details_form" model="ir.ui.view">
+        <field name="name">dev.report.details.form</field>
+        <field name="model">dev.report.details</field>
+        <field name="arch" type="xml">
+            <form string="detail">
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="value"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="view_dev_report_details_tree" model="ir.ui.view">
+        <field name="name">dev.report.details.list</field>
+        <field name="model">dev.report.details</field>
+        <field name="arch" type="xml">
+            <list string="detail">
+                <field name="name"/>
+                <field name="value"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_dev_report_details" model="ir.actions.act_window">
+        <field name="name">detail</field>
+        <field name="res_model">dev.report.details</field>
+        <field name="view_mode">list,form</field>
+        <field name="type">ir.actions.act_window</field>
+    </record>
+    <!-- <menuitem id="menu_dev_report_details" name="detailssssss" parent="account.menu_account_config" groups="dev_garage_workshop.allow_operation_fleet" action="action_dev_report_details" sequence="16"/> -->
+</odoo>

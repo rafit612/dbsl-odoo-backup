@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_consumed_parts_report" model="ir.actions.report">
+        <field name="name">Consumed Parts</field>
+        <field name="model">consumed.parts.report</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dev_garage_management.consumed_parts_report_template</field>
+        <field name="report_file">dev_garage_management.consumed_parts_report_template</field>
+        <field name="print_report_name">'Consumed Parts'</field>
+    </record>
+
+    <template id="consumed_parts_report_template">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page" style="font-size:12px;">
+                        <h4 style="text-align:center;">
+                            Consumed Parts by <t t-if="o.group_by == 'vehicle'">Vehicle</t><t t-else="">Job Card</t>
+                        </h4>
+                        <p style="text-align:center;">
+                            <span t-field="o.date_from"/> to <span t-field="o.date_to"/>
+                        </p>
+                        <t t-foreach="groups" t-as="group">
+                            <div t-if="o.group_by == 'vehicle'"
+                                 style="background:#1f4e79;color:#fff;padding:4px 8px;font-size:13px;font-weight:bold;margin-top:14px;">
+                                <t t-esc="group['title']"/>
+                            </div>
+                            <t t-foreach="group['cards']" t-as="card">
+                                <div style="background:#eef4fb;padding:4px 8px;margin-top:10px;font-weight:bold;page-break-after:avoid;">
+                                    <t t-esc="card['name']"/> ·
+                                    <t t-esc="card['date']"/> ·
+                                    <t t-esc="card['status']"/>
+                                    <t t-if="o.group_by == 'job_card' and card['vehicle']"> ·
+                                        <t t-esc="card['vehicle']"/>
+                                    </t>
+                                </div>
+                                <table class="table table-sm" style="width:100%;">
+                                    <thead>
+                                        <tr>
+                                            <th style="width:14%;">Part Code</th>
+                                            <th style="width:32%;">Part</th>
+                                            <th>Description</th>
+                                            <th style="width:9%;text-align:right;">Quantity</th>
+                                            <th style="width:8%;">UOM</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr t-foreach="card['lines']" t-as="line">
+                                            <td><t t-esc="line['code']"/></td>
+                                            <td><t t-esc="line['product']"/></td>
+                                            <td><t t-esc="line['description']"/></td>
+                                            <td style="text-align:right;"><t t-esc="line['quantity']"/></td>
+                                            <td><t t-esc="line['uom']"/></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </t>
+                        </t>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

@@ -1,0 +1,398 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com  or Skype : devintelle
+ -->
+<odoo>
+    <record id="view_fleet_master_form" model="ir.ui.view">
+        <field name="name">fleet.vehicle.master.custom.form</field>
+        <field name="model">fleet.vehicle</field>
+        <field name="arch" type="xml">
+            <form string="Fleet Master">
+                <header>
+                    <field name="state_id" widget="statusbar" options="{'clickable': '1'}"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="open_assignation_logs" type="object" class="oe_stat_button" icon="fa-history">
+                            <field name="history_count" widget="statinfo" string="Drivers History"/>
+                        </button>
+                        <button name="return_action_to_open" type="object" class="oe_stat_button" icon="fa-book"
+                                context="{'xml_id':'fleet_vehicle_log_contract_action', 'search_default_inactive': 0}"
+                                help="Show the contract for this vehicle">
+                            <field name="contract_count" widget="statinfo" string="Contracts"/>
+                        </button>
+                        <button name="action_view_fuel_logs"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-tint"
+                                invisible="fuel_log_count == 0">
+                            <field name="fuel_log_count" widget="statinfo" string="Fuel Logs"/>
+                        </button>
+                        <button name="action_view_vehicle_documents"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-file"
+                                string="Documents"
+                                invisible="documents_count == 0">
+                            <field name="documents_count" widget="statinfo"/>
+                        </button>
+                        <button name="view_equipment"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-cogs"
+                                invisible="equipment_count == 0">
+                            <field name="equipment_count" widget="statinfo" string="Equipment"/>
+                        </button>
+                        <button name="return_action_to_open" type="object" class="oe_stat_button" icon="fa-wrench"
+                                context="{'xml_id':'fleet_vehicle_log_services_action', 'search_default_inactive': 0}"
+                                invisible="service_activity != 'none'"
+                                help="Show the services logs for this vehicle">
+                            <field name="service_count" widget="statinfo" string="Services"/>
+                        </button>
+
+                        <button name="return_action_to_open" type="object" class="oe_stat_button text-danger"
+                                icon="fa-wrench"
+                                context="{'xml_id':'fleet_vehicle_log_services_action', 'search_default_inactive': 0}"
+                                invisible="service_activity != 'overdue'"
+                                help="Show the services logs for this vehicle">
+                            <field name="service_count" widget="statinfo" string="Services"/>
+                        </button>
+
+                        <button name="return_action_to_open" type="object" class="oe_stat_button text-warning"
+                                icon="fa-wrench"
+                                context="{'xml_id':'fleet_vehicle_log_services_action', 'search_default_inactive': 0}"
+                                invisible="service_activity != 'today'"
+                                help="Show the services logs for this vehicle">
+                            <field name="service_count" widget="statinfo" string="Services"/>
+                        </button>
+                        <button name="return_action_to_open" type="object" class="oe_stat_button" icon="fa-tachometer"
+                                context="{'xml_id':'fleet_vehicle_odometer_action'}"
+                                help="show the odometer logs for this vehicle" invisible="vehicle_type != 'car'">
+                            <field name="odometer_count" widget="statinfo" string="Odometer"/>
+                        </button>
+                    </div>
+                    <div class="oe_right">
+                        <field name="image_128" widget="image" class="oe_avatar"/>
+                    </div>
+                    <div>
+                        <h2>
+                            <field name="name" readonly="1"/>
+                        </h2>
+                    </div>
+                    <group col="2" string="Vehicle Info">
+                        <group>
+                            <field name="model_id" string="Model"/>
+                            <field name="license_plate" string="License Plate"/>
+                            <field name="category_id"/>
+                            <field name="model_year" string="Mfg Year"/>
+                            <field name="equipment_owner"/>
+                        </group>
+                        <group>
+                            <field name="state_id" string="Condition"/>
+                          <!--  <field name="first_contract_date" string="Date In Service"/> -->
+                            <field name="acquisition_date" string="Registration Date"/>
+                            <field name="acquisition_date" string="Date of Purchase"/>
+                        </group>
+                    </group>
+                    <separator string=" " colspan="2"/>
+                    <group col="2" string="Registration Info">
+                        <group>
+                            <field name="vin_sn" string="Serial Number"/>
+                            <field name="cell_no"/>
+                            <field name="fuel_type"/>
+                            <field name="tag_ids" string="Leased" widget="many2many_tags"/>
+                        </group>
+                        <group>
+                            <field name="gl_cost_center"/>
+                            <field name="employee_id"/>
+                            <field name="supervisor_id"/>
+                            <field name="salary"/>
+                            <field name="cost_center_id"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Fleet Image">
+                            <field name="gallery_ids" mode="kanban">
+                                <kanban>
+                                    <field name="name"/>
+                                    <field name="id" invisible="1"/>
+                                    <field name="image"/>
+                                    <templates>
+                                        <t t-name="card">
+                                            <div class="oe_kanban_global_click" style="max-width: 200px">
+                                                <div class="o_kanban_record_top">
+                                                    <!-- <img alt="Image Gallery"
+                                                         t-att-src="kanban_image('dev.image.gallery', 'image', record.id.raw_value)"
+                                                         height="100" width="182"
+                                                         class="oe_avatar oe_kanban_avatar_smallbox mb0"/> -->
+                                                    <aside>
+                                                        <field name="image" widget="image" class="o_image_64_cover" alt="Avatar"/>
+                                                    </aside>
+
+                                                    <a t-if="! read_only_mode" type="delete" class="text-danger">
+                                                        <i class="fa fa-times" title="Remove"/>
+                                                    </a>
+                                                </div>
+                                                <div class="oe_kanban_details" style="text-align:center">
+                                                    <h5>
+                                                        <t t-esc="record.name.value"/>
+                                                    </h5>
+                                                </div>
+                                            </div>
+                                        </t>
+                                    </templates>
+                                </kanban>
+                            </field>
+                        </page>
+                        <page string="License/Permits">
+                            <field name="document_ids">
+                                <list>
+                                    <field name="document_sequence"/>
+                                    <field name="name"/>
+                                    <field name="type_id"/>
+                                    <field name="date_issue"/>
+                                    <field name="date_expiry"/>
+                                    <field name="document"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Meters">
+                            <field name="meter_line_ids">
+                                <list editable="bottom">
+                                    <field name="meter_number"/>
+                                    <field name="uom_id" string="Measurement"/>
+                                    <field name="is_primary"/>
+                                    <field name="start_reading"/>
+                                    <field name="start_date"/>
+                                    <field name="current_reading"/>
+                                    <field name="current_date"/>
+                                    <field name="closed_date"/>
+                                    <field name="status"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="PM Opening">
+                            <field name="pm_opening_line_ids" nolabel="1">
+                                <list editable="bottom">
+                                    <field name="pm_item" string="Item"/>
+                                    <field name="last_performed_date" string="Last Performed"/>
+                                    <field name="last_km" string="KM"/>
+                                    <field name="remarks" string="Remarks"/>
+                                </list>
+                            </field>
+                        </page>
+
+                        <page string="Warranty">
+                            <field name="warranty_line_ids">
+                                <list editable="bottom">
+                                    <field name="warranty"/>
+                                    <field name="vendor_id"/>
+                                    <field name="start_date"/>
+                                    <field name="start_reading"/>
+                                    <field name="term"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Insurance">
+                            <field name="insurance_line_ids">
+                                <list editable="bottom">
+                                    <field name="insurer_id"/>
+                                    <field name="policy_no"/>
+                                    <field name="start_date"/>
+                                    <field name="expiry_date"/>
+                                    <field name="sum_insured"/>
+                                    <field name="premium_amt"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Driver History">
+                            <field name="driver_line_ids">
+                                <list editable="bottom">
+                                    <field name="driver_id" widget="many2one_avatar" column_invisible="1"/>
+                                    <field name="employee_id" widget="many2one_avatar"/>
+                                    <field name="start_date"/>
+                                    <field name="end_date"/>
+                                    <field name="notes"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Driver Helper">
+                            <field name="driver_helper_line_ids">
+                                <list editable="bottom">
+                                    <field name="driver_id" widget="many2one_avatar" column_invisible="1"/>
+                                    <field name="employee_id" widget="many2one_avatar"/>
+                                    <field name="start_date"/>
+                                    <field name="end_date"/>
+                                    <field name="notes"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Documents">
+                            <field name="attachment_ids" widget="many2many_binary"/>
+                        </page>
+                        <page string="Accident ">
+                            <field name="accident_line_ids">
+                                <list editable="bottom">
+                                    <field name="vehicle_id"/>
+                                    <field name="date"/>
+                                    <field name="time"/>
+                                    <field name="ref_no"/>
+                                    <field name="notes"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Tracker">
+                            <field name="tracker_line_ids">
+                                <list editable="bottom">
+                                    <field name="tracker_company"/>
+                                    <field name="installed_on"/>
+                                    <field name="status"/>
+                                    <field name="removed_on"/>
+                                    <field name="remark"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Trailer">
+                            <field name="trailer_ids">
+                                <list editable="bottom">
+                                    <field name="unit_no"/>
+                                    <field name="installed_on"/>
+                                    <field name="attached_kms"/>
+                                    <field name="detached_kms"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Tyres" invisible="1">
+                            <field name="tyre_ids">
+                                <list editable="bottom">
+                                    <field name="unit_no"/>
+                                    <field name="position_no"/>
+                                    <field name="installed_on"/>
+                                    <field name="attached_kms"/>
+                                    <field name="detached_kms"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Tyres">
+                            <field name="assigned_tyre_ids">
+                                <list editable="bottom">
+                                    <field name="unit_no"/>
+                                    <field name="purchase_date"/>
+                                    <field name="tyre_brand"/>
+                                    <field name="tyre_size"/>
+                                    <field name="install_date"/>
+                                    <field name="position" column_invisible="1"/>
+                                    <field name="status"/>
+                                    <field name="stock_status"/>
+
+                                    
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Provision/Expences">
+                            <field name="log_services">
+                                <list editable="bottom">
+                                    <field name="description" string="No"/>
+                                    <field name="service_type_id"/>
+                                    <field name="odometer"/>
+                                    <field name="odometer_unit"/>
+                                    <field name="amount"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Fuel Logs">
+                            <field name="fuel_log_ids">
+                                <list editable="bottom">
+                                    <field name="date"/>
+                                    <field name="fuel_type"/>
+                                    <field name="vendor_id"/>
+                                    <field name="liter"/>
+                                    <field name="price_per_liter"/>
+                                    <field name="amount"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Equipment">
+                            <field name="equipment_ids">
+                                <list editable="bottom">
+                                    <field name="name"/>
+                                    <field name="vehicle_id"/>
+                                    <field name="technician_user_id"/>
+                                    <field name="equipment_assign_to"/>
+                                    <field name="category_id"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                    <separator string="Description"/>
+                    <field name="description" widget="html" string="Description"/>
+                </sheet>
+                <chatter>
+
+                </chatter>
+            </form>
+        </field>
+    </record>
+    <record id="view_fleet_master_tree" model="ir.ui.view">
+        <field name="name">fleet.vehicle.master.list</field>
+        <field name="model">fleet.vehicle</field>
+        <field name="arch" type="xml">
+            <list string="Fleet Master">
+                <field name="license_plate" string="Vehicle Number"/>
+                <field name="category_id" string="Category"/>
+                <field name="model_id" string="Main Category"/>
+                <field name="model_year" string="Mfg Year"/>
+              <!---  <field name="first_contract_date" string="Date In Service"/> -->
+                <field name="fuel_type"/>
+                <field name="vin_sn" string="Serial Number"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_fleet_master_menu" model="ir.actions.act_window">
+        <field name="name">Fleet Master</field>
+        <field name="type">ir.actions.act_window</field>
+        <field name="res_model">fleet.vehicle</field>
+        <field name="view_mode">kanban,list,form,pivot,activity</field>
+        <field name="view_ids" eval="[(5, 0, 0),
+        (0, 0, {'view_mode': 'kanban', 'view_id': ref('fleet.fleet_vehicle_view_kanban')}),
+        (0, 0, {'view_mode': 'list', 'view_id': ref('dev_garage_workshop.view_fleet_master_tree')}),
+        (0, 0, {'view_mode': 'pivot', 'view_id': ref('fleet.fleet_vehicle_view_pivot')}),
+        (0, 0, {'view_mode': 'activity', 'view_id': ref('fleet.fleet_vehicle_view_activity')}),
+      (0, 0, {'view_mode': 'form', 'view_id': ref('dev_garage_workshop.view_fleet_master_form')})
+    ]"/>
+    </record>
+
+    <menuitem id="menu_fleet_master_main"
+              name="Fleet"
+              parent="fleet_management_main_menu"
+              groups="dev_garage_workshop.allow_operation_fleet"
+              sequence="5"/>
+    <menuitem id="menu_fleet_master"
+              name="Fleet Master"
+              parent="menu_fleet_master_main"
+              sequence="1"
+              action="action_fleet_master_menu"/>
+    <menuitem id="menu_fleet_odometer_custom"
+              name="Odometer"
+              parent="menu_fleet_master_main"
+              action="fleet.fleet_vehicle_odometer_action"
+              sequence="2"/>
+
+
+    <record id="view_fleet_vehicle_form_inherit_employee" model="ir.ui.view">
+        <field name="name">fleet.vehicle.form.inherit.employee</field>
+        <field name="model">fleet.vehicle</field>
+        <field name="inherit_id" ref="fleet.fleet_vehicle_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='driver_id']" position="before">
+                <field name="employee_id"/>
+            </xpath>
+            <xpath expr="//field[@name='driver_id']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>

@@ -6,7 +6,7 @@ import '../query/attendance_browser_view.dart';
 import '../../../../core/api/kormi_plane.dart';
 import '../../manager_attendance_form/page/attendance_form_page.dart';
 import '../../manager_attendance_form/bloc/attendance_form_bloc.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:kormi_hr/core/const/all_design.dart';
 import 'package:kormi_hr/features/manager/manager_attendance/provider/manager_attendance_provider.dart';

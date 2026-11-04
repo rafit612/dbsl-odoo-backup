@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+	<template id="dev_audit_checklist_report_body">
+		<t t-call="web.external_layout">
+			<div class="page">
+				<h2 style="text-align:center;">
+					Audit CheckList 
+				</h2>
+				<br />
+				
+				
+				
+				<table class="table table-sm table-bordered">
+					<thead style="background-color: #B6D0E2;font-weight: bold;">
+						<tr>
+							<th style="padding-left: 10px;font-weight: bold;">
+								Checklist
+							</th>
+							<th style="padding-left: 10px;font-weight: bold;">
+								Element
+							</th>
+							<th style="padding-left: 10px;font-weight: bold;">
+								Compliance
+							</th>
+							<th style="padding-left: 10px;font-weight: bold;">
+								Score
+							</th>
+						</tr>
+					</thead>
+					<tbody>
+						<t t-foreach="doc.audit_checklist_ids" t-as="c">
+							<tr>
+								<td style="padding-left: 10px;">
+									<span t-esc="c.checklist_no" />
+								</td>
+								<td>
+									<span t-esc="c.element" />
+								</td>
+								<td>
+									<span t-esc="c.compliance" />
+								</td>
+								<td>
+									<span t-esc="c.score" />
+								</td>
+							</tr>
+						</t>
+					</tbody>
+				</table>
+				
+			</div>
+		</t>
+	</template>
+	<template id="dev_audit_checklist_report">
+		<t t-call="web.html_container">
+			<t t-foreach="docs" t-as="doc">
+				<t t-call="dev_garage_workshop.dev_audit_checklist_report_body" />
+			</t>
+		</t>
+	</template>
+</odoo>

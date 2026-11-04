@@ -1,0 +1,11 @@
+id,name,model_id,group_id/id,operation,domain
+access_mcp_model_admin,mcp model admin,dotbd.mcp.model,dotbd_mcp_server.group_mcp_admin,crud,
+access_mcp_custom_tool_admin,mcp custom tool admin,dotbd.mcp.custom.tool,dotbd_mcp_server.group_mcp_admin,crud,
+access_mcp_log_admin,mcp log admin,dotbd.mcp.log,dotbd_mcp_server.group_mcp_admin,r,
+access_mcp_oauth_client_admin,mcp oauth client admin,dotbd.mcp.oauth.client,dotbd_mcp_server.group_mcp_admin,ru,
+access_mcp_oauth_token_user,mcp tokens own connections,dotbd.mcp.oauth.token,dotbd_mcp_server.group_mcp_user,r,"[('user_id', '=', user.id)]"
+access_mcp_oauth_token_admin,mcp tokens every connection,dotbd.mcp.oauth.token,dotbd_mcp_server.group_mcp_admin,r,
+access_mcp_setup_wizard,mcp setup wizard,dotbd.mcp.setup.wizard,dotbd_mcp_server.group_mcp_admin,crud,
+access_mcp_connection_test,mcp connection test,dotbd.mcp.connection.test,dotbd_mcp_server.group_mcp_admin,crud,
+access_mcp_tool_tester,mcp tool tester,dotbd.mcp.tool.tester,dotbd_mcp_server.group_mcp_user,crud,
+access_mcp_user_module_admin,mcp user module admin,dotbd.mcp.user.module,dotbd_mcp_server.group_mcp_admin,crud,

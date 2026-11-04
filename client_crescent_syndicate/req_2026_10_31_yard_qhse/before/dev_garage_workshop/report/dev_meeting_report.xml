@@ -1,0 +1,272 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+	<template id="dev_meeting_report_body">
+		<t t-call="web.external_layout">
+			<div class="page" style="font-size: 13px;">
+				<style>
+					.audit-header-container {
+						width: 100%;
+						margin-bottom: 20px;
+					}
+					
+					.audit-header-line {
+						border-top: 2.5pt solid black;
+						border-bottom: 1.5pt solid black;
+						height: 6px;
+						width: 100%;
+					}
+
+					.audit-header-text {
+						text-align: center;
+						font-weight: bold;
+						font-size: 18px;
+						white-space: nowrap;
+						padding: 0 15px;
+						vertical-align: middle;
+						
+					}
+
+					.meeting-box {
+						border: 1.5pt solid black;
+						padding: 10px;
+						margin-bottom: 15px;
+					}
+
+					.meeting-table {
+						width: 100%;
+						border-collapse: collapse;
+					}
+
+					.meeting-table td {
+						padding: 5px 2px;
+						vertical-align: top;
+					}
+
+					.label-cell {
+						font-weight: bold;
+						width: 12%;
+						white-space: nowrap;
+					}
+
+					.separator-cell {
+						width: 2%;
+						text-align: center;
+					}
+
+					.value-cell {
+						border-bottom: 1.5pt solid black;
+						padding-bottom: 1px;
+					}
+
+					.gray-header {
+						background-color: #e6e6e6;
+						border: 1.5pt solid black;
+						padding: 5px;
+						text-align: center;
+						font-weight: bold;
+						margin-top: 10px;
+					}
+
+					.agenda-table {
+						width: 100%;
+						border-collapse: collapse;
+						border: 1.5pt solid black;
+					}
+
+					.agenda-table td {
+						border: 1pt solid black;
+						padding: 6px;
+					}
+				</style>
+
+				<table class="audit-header-container">
+					<tr>
+						<td style="width: 33%; vertical-align: middle; ">
+							<div class="audit-header-line"></div>
+						</td>
+						<td class="audit-header-text" style="border:none;">
+							Minutes of Meeting
+						</td>
+						<td style="width: 33%; vertical-align: middle;">
+							<div class="audit-header-line"></div>
+						</td>
+					</tr>
+				</table>
+
+				<div class="meeting-box">
+					<table class="meeting-table">
+						<tr>
+							<td class="label-cell">Meeting # :</td>
+							<td class="value-cell" style="width: 18%;">
+								<span t-field="doc.name"/>
+							</td>
+							
+							<td class="label-cell" style="padding-left: 20px; width: 15%;">Date of Meeting :</td>
+							<td class="value-cell" style="width: 18%;">
+								<span t-field="doc.start" t-options='{"widget": "date"}'/>
+							</td>
+							
+							<td class="label-cell" style="padding-left: 20px; width: 10%;">Category :</td>
+							<td class="value-cell">
+								<span t-field="doc.category"/>
+							</td>
+						</tr>
+						<tr>
+							<td class="label-cell" style="padding-top: 15px;">Type :</td>
+							<td class="value-cell" colspan="5" style="padding-top: 15px;">
+								<span t-foreach="doc.categ_ids" t-as="categ">
+									<span t-field="categ.name"/><t t-if="not categ == doc.categ_ids[-1]">, </t>
+								</span>
+							</td>
+						</tr>
+					</table>
+				</div>
+
+				<div class="gray-header">
+					Agenda Point
+				</div>
+				<div style="border: 1.5pt solid black; padding: 10px; min-height: 50px; margin-bottom: 20px;">
+					<span t-field="doc.agenda"/>
+				</div>
+
+				<div class="gray-header">
+					Meeting Critical Points
+				</div>
+				<table class="agenda-table" style="margin-bottom: 20px;">
+					<tbody>
+						<t t-set="seq" t-value="0"/>
+						<t t-foreach="doc.critical_point_ids" t-as="point">
+							<t t-set="seq" t-value="seq + 1"/>
+							<tr>
+								<td style="width: 5%; text-align: center;">
+									<span t-esc="seq"/>
+								</td>
+								<td>
+									<span t-field="point.description"/>
+								</td>
+							</tr>
+						</t>
+					</tbody>
+				</table>
+
+				<div class="gray-header" style="margin-top: 20px;">
+					Minutes of Meeting
+				</div>
+				<div style="border: 1.5pt solid black; padding: 10px; min-height: 100px;">
+					<span t-field="doc.description"/>
+				</div>
+
+				<div class="gray-header" style="margin-top: 20px;">
+					Action Items
+				</div>
+				<table class="agenda-table">
+					<thead>
+						<tr style="background-color: #f2f2f2;">
+							<th style="border: 1pt solid black; padding: 5px; width: 5%;">SNo.</th>
+							<th style="border: 1pt solid black; padding: 5px; width: 35%;">Action Item</th>
+							<th style="border: 1pt solid black; padding: 5px; width: 20%;">Assign To</th>
+							<th style="border: 1pt solid black; padding: 5px; width: 20%;">Target Date</th>
+							<th style="border: 1pt solid black; padding: 5px; width: 20%;">Status</th>
+						</tr>
+					</thead>
+					<tbody>
+						<t t-set="aseq" t-value="0"/>
+						<t t-foreach="doc.action_item_ids" t-as="action">
+							<t t-set="aseq" t-value="aseq + 1"/>
+							<tr>
+								<td style="text-align: center;"><span t-esc="aseq"/></td>
+								<td><span t-field="action.name"/></td>
+								<td><span t-field="action.assign_to.name"/></td>
+								<td style="text-align: center;"><span t-field="action.target_date"/></td>
+								<td style="text-align: center;"><span t-field="action.status"/></td>
+							</tr>
+						</t>
+					</tbody>
+				</table>
+
+				<div class="gray-header" style="margin-top: 20px;">
+					Participants
+				</div>
+				<table class="agenda-table">
+					<thead>
+						<tr style="background-color: #f2f2f2;">
+							<th style="border: 1pt solid black; padding: 5px; width: 5%;">Sno</th>
+							<th style="border: 1pt solid black; padding: 5px; width: 20%;">Employee Code</th>
+							<th style="border: 1pt solid black; padding: 5px; width: 45%;">Employee Name</th>
+							<th style="border: 1pt solid black; padding: 5px; width: 30%;">Signature</th>
+						</tr>
+					</thead>
+					<tbody>
+						<t t-set="pseq" t-value="0"/>
+						<t t-foreach="doc.employee_ids" t-as="emp">
+							<t t-set="pseq" t-value="pseq + 1"/>
+							<tr>
+								<td style="text-align: center;"><span t-esc="pseq"/></td>
+								<td style="text-align: center;"><span t-field="emp.employee_code"/></td>
+								<td><span t-field="emp.name"/></td>
+								<td></td>
+							</tr>
+						</t>
+					</tbody>
+				</table>
+
+				<!-- <div class="gray-header" style="margin-top: 20px;">
+					External Participants
+				</div>
+				<table class="agenda-table">
+					<thead>
+						<tr style="background-color: #f2f2f2;">
+							<th style="border: 1pt solid black; padding: 5px; width: 5%;">Sno</th>
+							<th style="border: 1pt solid black; padding: 5px; width: 30%;">Name</th>
+							<th style="border: 1pt solid black; padding: 5px; width: 30%;">Company</th>
+							<th style="border: 1pt solid black; padding: 5px; width: 35%;">Reason</th>
+						</tr>
+					</thead>
+					<tbody>
+						<t t-set="exseq" t-value="0"/>
+						<t t-foreach="doc.external_participant_ids" t-as="ex">
+							<t t-set="exseq" t-value="exseq + 1"/>
+							<tr>
+								<td style="text-align: center;"><span t-esc="exseq"/></td>
+								<td><span t-field="ex.name"/></td>
+								<td><span t-field="ex.company_name"/></td>
+								<td><span t-field="ex.meeting_reason"/></td>
+							</tr>
+						</t>
+					</tbody>
+				</table> -->
+
+				<table width="100%" style="margin-top: 50px; border-collapse: collapse; border: 1.5pt solid black;">
+					<tr>
+						<td width="50%" style="border-right: 1.5pt solid black;">
+							<div style="background-color: #e6e6e6; border-bottom: 1pt solid black; padding: 5px; text-align: center; font-weight: bold;">
+								Prepared By :
+							</div>
+							<div style="padding: 40px 10px 10px 10px; text-align: center;">
+								<div style="border-bottom: 1pt solid black; width: 70%; margin: 0 auto; margin-bottom: 5px;"></div>
+								<b>Signature</b>
+							</div>
+						</td>
+						<td width="50%">
+							<div style="background-color: #e6e6e6; border-bottom: 1pt solid black; padding: 5px; text-align: center; font-weight: bold;">
+								Approved By :
+							</div>
+							<div style="padding: 40px 10px 10px 10px; text-align: center;">
+								<div style="border-bottom: 1pt solid black; width: 70%; margin: 0 auto; margin-bottom: 5px;"></div>
+								<b>Signature</b>
+							</div>
+						</td>
+					</tr>
+				</table>
+			</div>
+		</t>
+	</template>
+
+	<template id="dev_meeting_report">
+		<t t-call="web.html_container">
+			<t t-foreach="docs" t-as="doc">
+				<t t-call="dev_garage_workshop.dev_meeting_report_body" />
+			</t>
+		</t>
+	</template>
+</odoo>

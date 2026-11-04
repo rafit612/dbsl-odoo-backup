@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com  or Skype : devintelle
+ -->
+<odoo>
+    <template id="main_meeting_plan_history_template">
+        <t t-call="web.external_layout">
+            <div class="page" style="font-size: 12px;">
+              <style>
+    .audit-header-container {
+        width: 100%;
+        margin-bottom: 20px;
+    }
+    
+    .audit-header-line {
+        border-top: 2.5pt solid black;
+        border-bottom: 1.5pt solid black;
+        height: 6px;
+        width: 100%;
+    } 
+
+    .audit-header-text {
+        text-align: center;
+        font-weight: bold;
+        font-size: 18px;
+        white-space: nowrap;
+        padding: 0 15px;
+        vertical-align: middle;
+    } 
+</style>  
+                
+
+            <table width="100%" style="font-size:14px; border-collapse:collapse; margin-top:10px;">
+                <tr>
+                    <td colspan="3" style="padding-bottom: 8px; text-align: left;">
+                        <span>
+                            <b>Status</b> : Detail, 
+                            <b>Date</b> : 
+                            <span t-field="o.start_date" t-options='{"widget": "date", "format":"dd/MM/yyyy"}'/> 
+                            To 
+                            <span t-field="o.end_date" t-options='{"widget": "date", "format":"dd/MM/yyyy"}'/>
+                        </span>
+                    </td>
+                </tr>
+
+                <tr>
+                    <!-- <td style="width:35%; vertical-align: middle;">
+                        <div style="border-top: 1.5pt solid black; border-bottom: 1pt solid black; height: 6px; width: 100%;"></div>
+                    </td>
+                    
+                    <td style="width:30%; text-align:center; font-weight:bold; white-space:nowrap; padding: 0 15px; vertical-align: middle; font-size: 16px; line-height: 1;">
+                        Meeting Plan
+                    </td>
+                    
+                    <td style="width:35%; vertical-align: middle;">
+                        <div style="border-top: 1.5pt solid black; border-bottom: 1pt solid black; height: 6px; width: 100%;"></div>
+                    </td> -->
+                    <td style="width: 35%; vertical-align: middle;">
+                        <div class="audit-header-line"></div>
+                    </td>
+                    <td class="audit-header-text">
+                        Meeting Plan
+                    </td>
+                    <td style="width: 35%; vertical-align: middle;">
+                        <div class="audit-header-line"></div>
+                    </td>
+
+                </tr>
+            </table>
+
+            <div style="margin-top: 10px; font-weight: bold; font-size: 14px;">
+                Year : <span style="border-bottom: 1px solid black; padding: 0 20px;">
+                    <t t-if="o.start_date" t-esc="o.start_date.strftime('%Y')"/>
+                    <t t-else="">2025</t>
+                </span>
+            </div>
+
+
+               <span t-set="get_meeting_plan_details" t-value="get_meeting_plan_details(o)"/>
+                <table width="100%" style="table-layout: fixed;margin-top:20px;" class="table table-condensed">
+                    <tr style="background-color: #f2f2f2; font-size: 14px; font-weight: bold; line-height: 16px;">
+                        <!-- <td width="20%" style="border-bottom: 2px solid black; border-top: 1px solid white; padding: 6px;">
+                            Meeting #
+                        </td>
+                        <td width="20%" style="border-bottom: 2px solid black; border-top: 1px solid white; padding: 6px;">
+                        Start Date
+                        </td>
+                        <td width="20%" style="border-bottom: 2px solid black; border-top: 1px solid white; padding: 6px;">
+                        End Date
+                        </td>
+                        <td width="25%" style="border-bottom: 2px solid black; border-top: 1px solid white; padding: 6px;">
+                            Category
+                        </td>
+                        <td width="25%" style="border-bottom: 2px solid black; border-top: 1px solid white; padding: 6px;">
+                            Type
+                        </td>
+                        <td width="25%" style="border-bottom: 2px solid black; border-top: 1px solid white; padding: 6px;">
+                            Location
+                        </td>
+                        <td width="25%" style="border-bottom: 2px solid black; border-top: 1px solid white; padding: 6px;">
+                            Meeting Agenda
+                        </td>
+                        <td width="25%" style="border-bottom: 2px solid black; border-top: 1px solid white; padding: 6px;">
+                            Status
+                        </td> -->
+                        <td width="10%" style="border-bottom: 2px solid black; border-top: 1px solid white; padding: 6px;">
+                            SNo.
+                        </td>
+                        <td width="20%" style="border-bottom: 2px solid black; border-top: 1px solid white; padding: 6px;">
+                            Meeting #
+                        </td>
+                        
+                        <td width="20%" style="border-bottom: 2px solid black; border-top: 1px solid white; padding: 6px;">
+                        Plan Date
+                        </td>
+                        <!-- <td width="20%" style="border-bottom: 2px solid black; border-top: 1px solid white; padding: 6px;">
+                        End Date
+                        </td> -->
+                        <td width="25%" style="border-bottom: 2px solid black; border-top: 1px solid white; padding: 6px;">
+                            Category
+                        </td>
+                        <td width="25%" style="border-bottom: 2px solid black; border-top: 1px solid white; padding: 6px;">
+                            Type
+                        </td>
+                        <td width="25%" style="border-bottom: 2px solid black; border-top: 1px solid white; padding: 6px;">
+                            Location
+                        </td>
+                        <td width="25%" style="border-bottom: 2px solid black; border-top: 1px solid white; padding: 6px;">
+                            Meeting Agenda
+                        </td>
+                        <td width="25%" style="border-bottom: 2px solid black; border-top: 1px solid white; padding: 6px;">
+                            Actual Date
+                        </td>
+
+                        <td width="25%" style="border-bottom: 2px solid black; border-top: 1px solid white; padding: 6px;">
+                            Status
+                        </td>
+
+                    </tr>
+
+                <t t-set="sequence" t-value="0"/>
+                <tr t-foreach="get_meeting_plan_details" t-as="line" style="word-wrap: break-word;line-height: 12px;">
+                    <t t-set="sequence" t-value="sequence + 1"/>
+                        <td>
+                            <span t-esc="sequence"/>
+                        </td>
+                        <td>
+                            <span t-field="line.ref_name"/>
+                        </td>
+                        <td>
+                            <span t-field="line.start" t-options='{"format": "dd/MM/yyyy"}'/>
+                        </td>
+                         
+                        <td>
+                            <span t-field="line.category"/>
+                        </td>
+                       
+                         <td>
+                            <span t-field="line.categ_ids"/>
+                        </td>
+                        <td>
+                            <span t-field="line.location_id.name"/>
+                        </td>
+                         <td>
+                            <span t-field="line.agenda"/>
+                        </td>
+                        <td>
+                            <span t-field="line.start" t-options='{"format": "dd/MM/yyyy"}'/>
+                        </td>
+                         <td>
+                            <span t-field="line.state"/> 
+                        </td>
+                    </tr> 
+                    
+                </table>
+            </div>
+        </t>
+    </template>
+
+    <template id="meeting_plan_history_template">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="dev_garage_workshop.main_meeting_plan_history_template"/>
+            </t>
+        </t>
+    </template>
+</odoo>

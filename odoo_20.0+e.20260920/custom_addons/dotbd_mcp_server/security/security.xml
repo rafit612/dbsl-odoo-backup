@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="privilege_mcp" model="res.groups.privilege">
+        <field name="name">MCP Server</field>
+        <field name="category_id" ref="base.module_category_administration"/>
+    </record>
+    <record id="group_mcp_user" model="res.groups">
+        <field name="name">MCP User</field>
+        <field name="privilege_id" ref="privilege_mcp"/>
+        <field name="comment">Can connect an AI client to Odoo. Rights are still limited by Odoo access rules and the MCP rules.</field>
+    </record>
+    <record id="group_mcp_admin" model="res.groups">
+        <field name="name">MCP Administrator</field>
+        <field name="privilege_id" ref="privilege_mcp"/>
+        <field name="implied_ids" eval="[(4, ref('group_mcp_user'))]"/>
+        <field name="user_ids" eval="[(4, ref('base.user_admin'))]"/>
+        <field name="comment">Configures MCP rules, reads the audit log and revokes any connection.</field>
+    </record>
+</odoo>

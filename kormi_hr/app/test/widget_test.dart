@@ -2,7 +2,7 @@ import 'package:kormi_hr/core/design/kormi_connection_banner.dart';
 import 'package:kormi_hr/core/services/connectivity_service.dart';
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kormi_hr/core/design/kormi_brand.dart';
 import 'package:kormi_hr/core/design/kormi_navigation.dart';

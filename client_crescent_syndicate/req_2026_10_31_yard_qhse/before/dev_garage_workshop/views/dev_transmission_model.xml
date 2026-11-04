@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com  or Skype : devintelle
+ -->
+<odoo>
+    <!-- Tree View -->
+    <record id="view_dev_transmission_model_tree" model="ir.ui.view">
+        <field name="name">dev.transmission.model.list</field>
+        <field name="model">dev.transmission.model</field>
+        <field name="arch" type="xml">
+            <list string="Transmission Model">
+                <field name="name"/>
+                <field name="notes"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Form View -->
+    <record id="view_dev_transmission_model_form" model="ir.ui.view">
+        <field name="name">dev.transmission.model.form</field>
+        <field name="model">dev.transmission.model</field>
+        <field name="arch" type="xml">
+            <form string="Transmission Model">
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="notes"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Action -->
+    <record id="action_dev_transmission_model" model="ir.actions.act_window">
+        <field name="name">Transmission Model</field>
+        <field name="res_model">dev.transmission.model</field>
+        <field name="type">ir.actions.act_window</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- Menu Item -->
+    <menuitem id="menu_dev_transmission_model" name="Transmission Model"
+              parent="menu_configuration"
+              sequence="15"
+              action="action_dev_transmission_model"/>
+</odoo>

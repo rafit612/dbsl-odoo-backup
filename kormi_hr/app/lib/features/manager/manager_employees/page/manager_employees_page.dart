@@ -1,6 +1,6 @@
 import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'package:kormi_hr/core/const/pagination.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:lottie/lottie.dart';
 import 'package:kormi_hr/core/const/all_design.dart';

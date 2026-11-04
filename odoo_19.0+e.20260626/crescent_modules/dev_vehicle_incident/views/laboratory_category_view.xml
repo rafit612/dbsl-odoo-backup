@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_laboratory_category_form" model="ir.ui.view">
+        <field name="name">laboratory.category.form</field>
+        <field name="model">laboratory.category</field>
+        <field name="arch" type="xml">
+            <form string="Laboratory Investigation Category">
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                    </group>
+                    <notebook>
+                        <page string="Laboratory Tests">
+                            <field name="line_ids" nolabel="1">
+                                <list editable="bottom">
+                                    <field name="laboratory_test_id"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_laboratory_category_list" model="ir.ui.view">
+        <field name="name">laboratory.category.list</field>
+        <field name="model">laboratory.category</field>
+        <field name="arch" type="xml">
+            <list string="Laboratory Investigation Categories">
+                <field name="name"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_laboratory_category" model="ir.actions.act_window">
+        <field name="name">Laboratory Categories</field>
+        <field name="res_model">laboratory.category</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem id="menu_laboratory_category"
+              name="Laboratory Categories"
+              parent="dev_garage_workshop.config_qhsc_menu"
+              sequence="26"
+              action="action_laboratory_category"/>
+</odoo>

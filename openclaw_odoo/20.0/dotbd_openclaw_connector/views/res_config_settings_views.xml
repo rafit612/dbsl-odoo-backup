@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.openclaw</field>
+        <field name="model">res.config.settings</field>
+        <field name="priority" eval="95"/>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <app data-string="OpenClaw" string="OpenClaw" name="dotbd_openclaw_connector"
+                     groups="dotbd_openclaw_connector.group_openclaw_manager">
+                    <block title="Security" name="openclaw_security">
+                        <setting string="Switch Off OpenClaw"
+                                 help="Emergency stop: every OpenClaw call is refused.">
+                            <field name="openclaw_disabled"/>
+                        </setting>
+                    </block>
+                    <block title="Keep History" name="openclaw_history">
+                        <setting string="Audit Log" help="Days to keep the log of OpenClaw calls.">
+                            <field name="openclaw_audit_days"/>
+                        </setting>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="openclaw_settings_action" model="ir.actions.act_window">
+        <field name="name">Settings</field>
+        <field name="res_model">res.config.settings</field>
+        <field name="view_mode">form</field>
+        <field name="context">{'module': 'dotbd_openclaw_connector', 'bin_size': False}</field>
+    </record>
+</odoo>

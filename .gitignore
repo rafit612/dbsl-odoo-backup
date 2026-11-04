@@ -149,3 +149,7 @@ kormi_hr/.checkpoints/
 
 # --- Claude Code local permissions (can hold server passwords) -------------
 .claude/settings.local.json
+
+# client data and raw recordings
+client_crescent_syndicate/testing_restore/filestore/
+**/rec/raw*/

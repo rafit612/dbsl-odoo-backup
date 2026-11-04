@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com  or Skype : devintelle
+ -->
+<odoo>
+    <template id="main_waste_disposal_history_template">
+        <t t-call="web.external_layout">
+            <div class="page" style="font-size: 12px;">
+                <span style="font-size: 18px;font-weight: bold;">
+                    <center>Waste Disposal History</center>
+                </span>
+                <table width="100%" style="font-size: 14px;">
+                    <td>
+                        <b>Start Date</b>&#160;:&#160;
+                        <span t-field="o.start_date" t-options='{"format": "dd/MM/yyyy"}'/>
+                    </td>
+                    <td style="text-align:right;">
+                        <b>End Date</b>&#160;:&#160;
+                        <span t-field="o.end_date" t-options='{"format": "dd/MM/yyyy"}'/>
+                    </td>
+                </table>
+                <span t-set="waste_disposal_details" t-value="get_waste_disposal_details(o)"/>
+                <table width="100%" style="table-layout: fixed;margin-top:20px;" class="table table-condensed">
+                    <tr style="background-color: #f2f2f2; font-size: 14px; font-weight: bold; line-height: 16px;">
+    <td width="20%" style="border-bottom: 2px solid black; border-top: 1px solid white; padding: 6px;">
+        Date
+    </td>
+    <td width="20%" style="border-bottom: 2px solid black; border-top: 1px solid white; padding: 6px;">
+        Vehicle No
+    </td>
+    <td width="20%" style="border-bottom: 2px solid black; border-top: 1px solid white; padding: 6px;">
+        Arrival Time
+    </td>
+    <td width="25%" style="border-bottom: 2px solid black; border-top: 1px solid white; padding: 6px;">
+        Type Of Waste
+    </td>
+    <td width="25%" style="border-bottom: 2px solid black; border-top: 1px solid white; padding: 6px;">
+        Departure Date
+    </td>
+    <td width="25%" style="border-bottom: 2px solid black; border-top: 1px solid white; padding: 6px;">
+        Remark
+    </td>
+</tr>
+
+                 <tr t-foreach="waste_disposal_details" t-as="line" style="word-wrap: break-word;line-height: 12px;">
+                        <td>
+                            <span t-field="line.disposal_date"/>
+                        </td>
+                        <td>
+                            <span t-field="line.vehicle_id.name"/>
+                        </td>
+                        
+                        <td>
+                            <span t-field="line.arrival_time" t-options='{"format": "dd/MM/yyyy HH:mm:ss"}'/>
+                        </td>
+                        <td>
+                            <span t-field="line.waste_type_id.name"/>
+                        </td>
+                       
+                         <td>
+                            <span t-field="line.departure_time" t-options='{"format": "dd/MM/yyyy HH:mm:ss"}'/>
+                        </td>
+                        <td>
+                            <span t-field="line.remarks"/>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+        </t>
+    </template>
+
+    <template id="waste_disposal_history_template">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="dev_vehicle_incident.main_waste_disposal_history_template"/>
+            </t>
+        </t>
+    </template>
+</odoo>

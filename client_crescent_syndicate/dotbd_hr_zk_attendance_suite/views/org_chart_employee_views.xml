@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Print this person and their whole team, straight from their record. -->
+    <record id="view_employee_form_org_chart" model="ir.ui.view">
+        <field name="name">hr.employee.form.org.chart</field>
+        <field name="model">hr.employee</field>
+        <field name="inherit_id" ref="hr.view_employee_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_print_org_chart" type="object"
+                        string="Print Org Chart" icon="fa-sitemap"
+                        groups="hr.group_hr_user"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

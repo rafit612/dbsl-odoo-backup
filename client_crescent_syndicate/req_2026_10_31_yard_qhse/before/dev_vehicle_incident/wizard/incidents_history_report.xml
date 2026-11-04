@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+Copyright (C) 2015 DevIntelle Consulting Service Pvt.Ltd (<http://www.devintellecs.com>).
+
+For Module Support : devintelle@gmail.com  or Skype : devintelle
+ -->
+<odoo>
+    <record id="view_incident_report_wizard" model="ir.ui.view">
+        <field name="name">incident.report.wizard.form</field>
+        <field name="model">incident.report.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Incident Excel Report">
+            <group>
+                <group>
+                    <field name="from_date"/>
+                </group>
+                <group>
+                    <field name="to_date"/>
+                </group>
+                </group>
+                <footer>
+                   
+                    <button name="action_export_incident_excel"
+                        string="Export Incident Report"
+                        type="object"
+                        class="btn-primary"/>
+
+                <button string="Cancel" class="btn-secondary"
+                        special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Menu Action -->
+    <record id="action_incident_report_wizard" model="ir.actions.act_window">
+        <field name="name">Incident Excel Report</field>
+        <field name="res_model">incident.report.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <menuitem id="menu_incident_report"
+              name="Incident Report Excel"
+              parent="dev_garage_workshop.qhse_main_report_menu"
+              action="action_incident_report_wizard"/>
+</odoo>
+
