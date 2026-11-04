@@ -14,22 +14,22 @@
                 </div>
                 <field name="line_ids" nolabel="1">
                     <list editable="bottom" create="false" delete="false">
-                        <field name="product_id" readonly="1"/>
-                        <field name="quantity" readonly="1"/>
-                        <field name="count_qty" readonly="1" optional="show"/>
-                        <field name="count_uom_id" readonly="1" optional="show"/>
+                        <field name="product_id" readonly="1" force_save="1"/>
+                        <field name="quantity" readonly="1" force_save="1"/>
+                        <field name="count_qty" readonly="1" force_save="1" optional="show"/>
+                        <field name="count_uom_id" readonly="1" force_save="1" optional="show"/>
                         <field name="lot_ids" widget="many2many_tags" options="{'no_create': True}"/>
                         <field name="lot_name" column_invisible="not parent.picking_id" placeholder="lot or LC number"/>
-                        <field name="no_lot_qty" column_invisible="not parent.picking_id" optional="show"
+                        <field name="no_lot_qty" column_invisible="not parent.picking_id" optional="show" force_save="1"
                                decoration-danger="no_lot_qty &gt; 0"/>
                         <field name="stock_text" readonly="1" optional="show" string="Where it is"/>
-                        <field name="sale_line_id" column_invisible="True"/>
-                        <field name="move_id" column_invisible="True"/>
+                        <field name="sale_line_id" column_invisible="True" force_save="1"/>
+                        <field name="move_id" column_invisible="True" force_save="1"/>
                     </list>
                 </field>
-                <field name="company_id" invisible="1"/>
-                <field name="sale_order_id" invisible="1"/>
-                <field name="picking_id" invisible="1"/>
+                <field name="company_id" invisible="1" force_save="1"/>
+                <field name="sale_order_id" invisible="1" force_save="1"/>
+                <field name="picking_id" invisible="1" force_save="1"/>
                 <footer>
                     <button name="action_apply" type="object" string="Use these lots" class="btn-primary"/>
                     <button name="action_skip" type="object" string="Skip" class="btn-secondary"/>

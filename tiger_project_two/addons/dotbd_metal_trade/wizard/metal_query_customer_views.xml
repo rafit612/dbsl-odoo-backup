@@ -14,7 +14,7 @@
                         <field name="partner_id" invisible="mode != 'existing'" required="mode == 'existing'"
                                options="{'no_create': True}"
                                context="{'search_default_customer': 1}"/>
-                        <field name="existing_phone" invisible="mode != 'existing' or not partner_id"/>
+                        <field name="existing_phone" invisible="mode != 'existing' or not partner_id" force_save="1"/>
                         <field name="partner_type" widget="radio"/>
                     </group>
                     <group>
@@ -27,7 +27,7 @@
                 <div class="text-muted" invisible="mode != 'existing'">
                     A mobile typed here is saved on the customer when the contact has none yet.
                 </div>
-                <field name="query_id" invisible="1"/>
+                <field name="query_id" invisible="1" force_save="1"/>
                 <field name="decision" invisible="1"/>
                 <footer>
                     <button name="action_confirm" type="object" string="Confirm" class="btn-primary"/>

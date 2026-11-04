@@ -6,7 +6,7 @@
         <field name="arch" type="xml">
             <form string="Get Stock from Another Warehouse">
                 <group>
-                    <field name="picking_id"/>
+                    <field name="picking_id" force_save="1"/>
                     <field name="warehouse_id"/>
                     <field name="mode" widget="radio"/>
                 </group>
@@ -21,10 +21,11 @@
                     <list editable="bottom" create="0" delete="1">
                         <field name="product_id"/>
                         <field name="demand_qty"/>
-                        <field name="missing_qty"/>
+                        <field name="missing_qty" force_save="1"/>
                         <field name="uom_id" string=""/>
                         <field name="stock_hint"/>
                         <field name="company_id" column_invisible="True"/>
+                        <field name="move_id" column_invisible="True" force_save="1"/>
                         <field name="source_warehouse_id" domain="[('id', '!=', parent.warehouse_id), ('company_id', '=', company_id)]"
                                options="{'no_create': True}"/>
                         <field name="source_free_qty"/>

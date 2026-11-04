@@ -1,6 +1,6 @@
 from odoo import Command
 from odoo.exceptions import AccessError, UserError
-from odoo.tests import tagged
+from odoo.tests import Form, tagged
 from odoo.tests.common import new_test_user
 
 from .common import MetalTradeCommon
@@ -145,3 +145,48 @@ class TestDeliveryReservedBeforeTheLots(MetalTradeCommon):
         window.line_ids.lot_name = 'LC-0925-078'
         window.action_apply()
         self.assertEqual((picking.state, picking.move_ids.move_line_ids.lot_id.name), ('done', 'LC-0925-078'))
+
+
+@tagged('post_install', '-at_install')
+class TestWizardsSavedLikeTheBrowser(MetalTradeCommon):
+    """Form saves the way the browser does: read-only fields are not sent unless the view says force_save. The lot window
+    lost its delivery line that way and refused every lot (client 2026-11-04)."""
+
+    def test_the_lot_window_keeps_its_delivery_line(self):
+        self.env['stock.quant']._update_available_quantity(self.alu, self.stock, 500.0)
+        picking = self._sale([(self.alu, 230.2, 0, 330.0)]).picking_ids
+        picking.action_assign()
+        wizard = self.env['metal.lot.generator'].create({'product_ids': [Command.set(self.alu.ids)]})
+        wizard.action_preview()
+        wizard.action_apply()
+        lot = self.env['stock.quant'].search([('product_id', '=', self.alu.id), ('lot_id', '!=', False)]).lot_id
+        form = Form(self.env['metal.lot.choice'].with_context(picking.button_validate()['context']))
+        with form.line_ids.edit(0) as line:
+            line.lot_ids.add(lot)
+        window = form.save()
+        self.assertEqual((window.line_ids.move_id, window.line_ids.product_id), (picking.move_ids, self.alu))
+        window.action_apply()
+        self.assertEqual((picking.state, picking.move_ids.move_line_ids.lot_id), ('done', lot))
+
+    def test_the_other_warehouse_window_keeps_its_moves(self):
+        self._add_stock(self.sheet, 50.0, self.stock, count=10, lot_name='A')
+        self._add_stock(self.sheet, 100.0, self.stock2, count=20, lot_name='B')
+        delivery = self._sale([(self.sheet, 100.0, 20, 370.0)]).picking_ids
+        delivery.action_assign()
+        form = Form(self.env['metal.source.wizard'].with_context(default_picking_id=delivery.id))
+        window = form.save()
+        self.assertEqual(window.line_ids.move_id, delivery.move_ids)
+        self.assertEqual(window.action_confirm()['params']['type'], 'success')
+
+    def test_the_coil_picker_keeps_its_coils(self):
+        lot = self._add_stock(self.alu, 86.0, self.stock, count=1, lot_name='C-77', uom=self.uom_coil)
+        order = self._sale([(self.alu, 82.5, 1, 330.0, self.uom_coil)], confirm=False)
+        form = Form(self.env['metal.coil.picker'].with_context(order.order_line.action_mt_choose_coils()['context']))
+        for index in range(len(form.line_ids)):
+            with form.line_ids.edit(index) as row:
+                if row.lot_id == lot:
+                    row.selected = True
+        window = form.save()
+        self.assertIn(lot, window.line_ids.lot_id)
+        window.action_confirm()
+        self.assertEqual(order.order_line.mt_lot_ids, lot)

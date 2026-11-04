@@ -7,7 +7,7 @@
             <form string="Add Purchase Orders">
                 <div class="text-muted mb-2">Pick the purchase orders opened under this credit. They can also be set from the purchase order itself.</div>
                 <group>
-                    <field name="lc_id" invisible="1"/>
+                    <field name="lc_id" invisible="1" force_save="1"/>
                     <field name="company_id" invisible="1"/>
                     <field name="purchase_ids" widget="many2many" nolabel="1" options="{'no_create': True}">
                         <list>

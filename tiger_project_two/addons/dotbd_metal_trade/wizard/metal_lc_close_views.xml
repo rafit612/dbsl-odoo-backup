@@ -5,7 +5,7 @@
         <field name="model">metal.lc.close</field>
         <field name="arch" type="xml">
             <form string="Close the Letter of Credit">
-                <field name="lc_id" invisible="1"/>
+                <field name="lc_id" invisible="1" force_save="1"/>
                 <div class="alert alert-danger" role="alert" invisible="not blocking">
                     <strong>Must be fixed first</strong>
                     <field name="blocking" readonly="1" nolabel="1"/>
