@@ -3,7 +3,7 @@ import re
 from markupsafe import Markup
 
 from odoo import _, api, fields, models
-from odoo.exceptions import UserError
+from odoo.exceptions import UserError, ValidationError
 
 from . import garment_calc
 
@@ -13,7 +13,7 @@ class SaleOrder(models.Model):
 
     is_export = fields.Boolean('Export Order')
     export_country_id = fields.Many2one('res.country', 'Export Country')
-    export_reference = fields.Char('Export Reference')
+    export_reference = fields.Char('PO #', help="The buyer's purchase order number.")
     export_cost_center = fields.Char('Cost Centre')
     shipment_ref = fields.Char('Shipment / Container Ref.')
     lc_contract_ref = fields.Char('LC / Contract Ref.')
@@ -22,6 +22,59 @@ class SaleOrder(models.Model):
         'garment.plan', 'Garment Plan', compute='_compute_garment_plan_id', store=True)
     is_garment_order = fields.Boolean(compute='_compute_is_garment_order')
     garment_qty_dozen = fields.Float('Dozens', compute='_compute_garment_qty_dozen')
+    # client, 27 October: the order's total garment quantity under the order lines
+    garment_qty_pcs = fields.Float('Total Garment Quantity', compute='_compute_garment_qty_dozen', digits=(12, 0),
+                                   help="Pieces of all the garments on this order.")
+    # The order and its plan drift apart the moment a quantity is edited. Not stored on purpose: it is
+    # recomputed while the line is being typed, so the button shows before the order is even saved.
+    garment_revision_needed = fields.Boolean(
+        'Plan Out of Date', compute='_compute_garment_revision_needed',
+        help="The order no longer matches its garment plan; a new revision is needed.")
+    garment_revision_note = fields.Text('What Changed', compute='_compute_garment_revision_needed')
+
+    @api.depends('state', 'order_line.product_uom_qty', 'order_line.product_id', 'order_line.product_uom_id',
+                 'garment_plan_id.state', 'garment_plan_id.line_ids.qty_pcs')
+    def _compute_garment_revision_needed(self):
+        for order in self:
+            plan = order.garment_plan_id
+            changes = []
+            if plan and plan.state in ('draft', 'running') and order.state == 'sale':
+                changes = order._garment_order_changes(plan)
+            order.garment_revision_needed = bool(changes)
+            order.garment_revision_note = "\n".join(changes) if changes else False
+
+    def _garment_order_changes(self, plan):
+        """Where the order's pieces differ from what `plan` was made for, one readable line each."""
+        self.ensure_one()
+        ordered, planned = {}, {}
+        for sol in self._garment_lines():
+            pcs = sol.product_uom_id._compute_quantity(sol.product_uom_qty, sol.product_id.uom_id, round=False)
+            ordered[sol.product_id] = ordered.get(sol.product_id, 0.0) + pcs
+        for line in plan.line_ids:
+            planned[line.product_id] = planned.get(line.product_id, 0.0) + line.qty_pcs
+        rows = []
+        for product in sorted(set(ordered) | set(planned), key=lambda p: p.display_name):
+            was, now = planned.get(product, 0.0), ordered.get(product, 0.0)
+            if abs(was - now) < 0.001:
+                continue
+            name = product.with_context(display_default_code=False).display_name
+            if not was:
+                rows.append(_("%(item)s: new, %(now).0f pcs", item=name, now=now))
+            elif not now:
+                rows.append(_("%(item)s: %(was).0f → 0 pcs (dropped)", item=name, was=was))
+            else:
+                rows.append(_("%(item)s: %(was).0f → %(now).0f pcs", item=name, was=was, now=now))
+        if rows:
+            rows.append(_("Total: %(was).0f → %(now).0f pcs",
+                          was=sum(planned.values()), now=sum(ordered.values())))
+        return rows
+
+    def action_garment_create_revision(self):
+        """Create New Revision from the order itself, where the change was made."""
+        self.ensure_one()
+        if not self.garment_plan_id:
+            raise UserError(_("%s has no garment plan to revise yet.", self.name))
+        return self.garment_plan_id.action_replan()
 
     @api.depends('garment_plan_ids.state')
     def _compute_garment_plan_id(self):
@@ -34,10 +87,14 @@ class SaleOrder(models.Model):
         for order in self:
             order.is_garment_order = bool(order._garment_lines())
 
-    @api.depends('order_line.garment_qty_dozen')
+    @api.depends('order_line.garment_qty_dozen', 'order_line.product_uom_qty', 'order_line.product_uom_id')
     def _compute_garment_qty_dozen(self):
         for order in self:
-            order.garment_qty_dozen = sum(order._garment_lines().mapped('garment_qty_dozen'))
+            lines = order._garment_lines()
+            order.garment_qty_dozen = sum(lines.mapped('garment_qty_dozen'))
+            order.garment_qty_pcs = sum(
+                l.product_uom_id._compute_quantity(l.product_uom_qty, l.product_id.uom_id, round=False)
+                if l.product_uom_id else l.product_uom_qty for l in lines)
 
     def _garment_lines(self):
         return self.order_line.filtered(
@@ -215,6 +272,9 @@ class SaleOrderLine(models.Model):
     _inherit = 'sale.order.line'
 
     garment_qty_dozen = fields.Float('Dozens', compute='_compute_garment_qty_dozen', store=True)
+    garment_gsm = fields.Float(
+        'GSM', digits=(12, 2),
+        help="Fabric weight the buyer ordered, in grams per square metre. Shown on the garment plan and the reports.")
 
     @api.depends('product_uom_qty', 'product_uom_id', 'product_id')
     def _compute_garment_qty_dozen(self):
@@ -224,3 +284,92 @@ class SaleOrderLine(models.Model):
             else:
                 pcs = line.product_uom_qty
             line.garment_qty_dozen = garment_calc.to_dozen(pcs)
+
+    # client, 27 October: ordered 2,000, 200 rejected at final inspection, 1,800 delivered - the order keeps
+    # its 2,000 while the rejected pieces are not waiting to be delivered
+    garment_rejected_qty = fields.Float(
+        'Rejected', compute='_compute_garment_rejected_qty', digits='Product Unit',
+        help="Garments of this line rejected (and not sent for rework) on a Rejected Goods decision.")
+    garment_deliverable_qty = fields.Float(
+        'Deliverable', compute='_compute_garment_rejected_qty', digits='Product Unit',
+        help="Ordered less rejected: what can still reach the customer.")
+
+    def _compute_garment_rejected_qty(self):
+        rejections = self.env['garment.rejection'].sudo().search([
+            ('plan_id.sale_order_id', 'in', self.order_id.ids), ('product_id', 'in', self.product_id.ids),
+            ('state', 'in', ('decided', 'done')), ('decision', '!=', 'rework')])
+        left = {}
+        for rejection in rejections:
+            key = (rejection.plan_id.sale_order_id, rejection.product_id)
+            left[key] = left.get(key, 0.0) + rejection.qty
+        # several lines of the same garment: the first lines take the rejected pieces first
+        for line in self.sorted(lambda l: (l.order_id.id, l.sequence, l.id)):
+            ordered = line.product_uom_id._compute_quantity(line.product_uom_qty, line.product_id.uom_id, round=False) \
+                if line.product_uom_id and line.product_id else line.product_uom_qty
+            key = (line.order_id, line.product_id)
+            rejected = min(left.get(key, 0.0), ordered) if line.product_id.garment_item_type == 'garment' else 0.0
+            left[key] = left.get(key, 0.0) - rejected
+            line.garment_rejected_qty = rejected
+            line.garment_deliverable_qty = ordered - rejected
+
+    def _garment_open_allowed(self):
+        """Pieces this line may still have waiting on deliveries: deliverable less delivered."""
+        self.ensure_one()
+        uom = self.product_id.uom_id
+        delivered = sum(m.product_uom._compute_quantity(m.quantity, uom, round=False) for m in self.move_ids.filtered(
+            lambda m: m.state == 'done' and m.picking_code == 'outgoing'))
+        returned = sum(m.product_uom._compute_quantity(m.quantity, uom, round=False) for m in self.move_ids.filtered(
+            lambda m: m.state == 'done' and m.picking_code == 'incoming'))
+        return max(self.garment_deliverable_qty - delivered + returned, 0.0)
+
+    def _garment_cap_open_deliveries(self):
+        """Rejected garments are not waiting to be delivered: open delivery moves above what is still
+        deliverable are reduced (the latest first) and cancelled when nothing is left."""
+        for line in self.filtered(lambda l: l.product_id.garment_item_type == 'garment' and l.garment_rejected_qty):
+            uom = line.product_id.uom_id
+            moves = line.move_ids.filtered(
+                lambda m: m.picking_code == 'outgoing' and m.state not in ('done', 'cancel')
+            ).sorted(lambda m: (m.date, m.id), reverse=True)
+            excess = sum(m.product_uom._compute_quantity(m.product_uom_qty, uom, round=False) for m in moves) \
+                - line._garment_open_allowed()
+            for move in moves:
+                if uom.compare(excess, 0.0) <= 0:
+                    break
+                qty = move.product_uom._compute_quantity(move.product_uom_qty, uom, round=False)
+                cut = min(qty, excess)
+                excess -= cut
+                if move.quantity:
+                    move._do_unreserve()
+                if uom.compare(qty - cut, 0.0) <= 0:
+                    move._action_cancel()
+                else:
+                    move.product_uom_qty = uom._compute_quantity(qty - cut, move.product_uom, round=False)
+                    move._action_assign()
+                if move.picking_id:
+                    move.picking_id.message_post(body=_(
+                        "%(qty)s %(product)s rejected at inspection: not to be delivered (%(order)s keeps the "
+                        "ordered quantity).", qty="%g" % cut, product=line.product_id.display_name,
+                        order=line.order_id.name))
+            pickings = moves.picking_id.filtered(lambda p: p.state not in ('done', 'cancel')
+                                                 and all(m.state == 'cancel' for m in p.move_ids))
+            pickings.action_cancel()
+
+    def _garment_allowed_units(self):
+        """Garments are ordered in pieces or dozens only (client, 27 October)."""
+        self.ensure_one()
+        dozen = self.env.ref('uom.product_uom_dozen', raise_if_not_found=False)
+        return self.product_id.uom_id | (dozen or self.env['uom.uom'])
+
+    @api.depends('product_id')
+    def _compute_allowed_uom_ids(self):
+        super()._compute_allowed_uom_ids()
+        for line in self.filtered(lambda l: l.product_id.garment_item_type == 'garment'):
+            line.allowed_uom_ids = line._garment_allowed_units()
+
+    @api.constrains('product_uom_id', 'product_id')
+    def _check_garment_unit(self):
+        for line in self.filtered(lambda l: l.product_id.garment_item_type == 'garment' and l.product_uom_id):
+            if line.product_uom_id not in line._garment_allowed_units():
+                raise ValidationError(_(
+                    "%(garment)s is ordered in %(units)s only.", garment=line.product_id.display_name,
+                    units=_(" or ").join(line._garment_allowed_units().mapped('name'))))

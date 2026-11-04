@@ -132,6 +132,7 @@ class ResCompany(models.Model):
         size = self.env.ref('dotbd_garment_planning.product_attribute_size', raise_if_not_found=False)
         template = self.env.ref('dotbd_garment_planning.project_template_tna', raise_if_not_found=False)
         Formula = self.env['garment.loss.formula'].sudo()
+        self._garment_ensure_piece_capacity()
         for company in self.sudo():
             vals = {}
             if not company.garment_colour_attribute_id and colour:
@@ -162,6 +163,33 @@ class ResCompany(models.Model):
                 company._garment_ensure_quality_points(warehouse, rejected)
                 company._garment_ensure_stage_locations(warehouse)
         return True
+
+    @api.model
+    def _garment_ensure_piece_capacity(self):
+        """The garment work centres make one piece per cycle. Without a capacity Odoo makes the whole BOM
+        quantity (a dozen) one cycle and rounds an order up to whole dozens: 100 pieces would be timed as 108."""
+        unit = self.env.ref('uom.product_uom_unit', raise_if_not_found=False)
+        Capacity = self.env['mrp.workcenter.capacity'].sudo()
+        for xmlid in ('workcenter_cutting', 'workcenter_sewing', 'workcenter_quality', 'workcenter_packing'):
+            workcenter = self.env.ref('dotbd_garment_planning.%s' % xmlid, raise_if_not_found=False)
+            if not workcenter or not unit or workcenter.capacity_ids.filtered(
+                    lambda c: not c.product_id and c.product_uom_id == unit):
+                continue
+            Capacity.create({'workcenter_id': workcenter.id, 'product_uom_id': unit.id, 'capacity': 1.0,
+                             'time_start': workcenter.time_start, 'time_stop': workcenter.time_stop})
+
+    def _garment_apply_average_cost(self):
+        """Garment materials and garments are valued at average cost. With the standard method at a price
+        of 0, the knitted and dyed fabric reach the production order at 0 whatever the yarn, knitting and
+        dyeing cost, so Odoo's production cost never matches the garment cost. Run at install and once by
+        migration, never on every upgrade: a costing method chosen later by the company stays."""
+        root = self.env.ref('dotbd_garment_planning.product_category_garment_root', raise_if_not_found=False)
+        if not root:
+            return
+        categories = self.env['product.category'].sudo().search([('id', 'child_of', root.id)])
+        for company in self.sudo():
+            categories.with_company(company).filtered(
+                lambda c: c.property_cost_method == 'standard').write({'property_cost_method': 'average'})
 
     def _garment_ensure_stage_locations(self, warehouse):
         """One internal location per stage, plus leftover and waste (client spec points 51 and 78).

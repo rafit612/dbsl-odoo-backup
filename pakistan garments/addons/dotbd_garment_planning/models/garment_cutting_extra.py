@@ -16,6 +16,8 @@ class GarmentCuttingMarker(models.Model):
     name = fields.Char('Marker No.', required=True, default=lambda self: _('New'))
     cutting_plan_id = fields.Many2one('garment.cutting.plan', required=True, ondelete='cascade', index=True)
     plan_id = fields.Many2one(related='cutting_plan_id.plan_id', store=True)
+    session_id = fields.Many2one('garment.cutting.session', 'Cutting Session', index='btree_not_null',
+                                 ondelete='set null', domain="[('cutting_plan_id', '=', cutting_plan_id)]")
     company_id = fields.Many2one(related='cutting_plan_id.company_id', store=True)
     state = fields.Selection(related='cutting_plan_id.state')
     colour_value_id = fields.Many2one('product.attribute.value', 'Colour')
@@ -93,6 +95,8 @@ class GarmentCutPiece(models.Model):
     plan_id = fields.Many2one(related='cutting_plan_id.plan_id', store=True)
     company_id = fields.Many2one(related='cutting_plan_id.company_id', store=True)
     marker_id = fields.Many2one('garment.cutting.marker', 'Marker')
+    session_id = fields.Many2one('garment.cutting.session', 'Cutting Session', index='btree_not_null',
+                                 ondelete='set null')
     bundle_no = fields.Char('Bundle No.', required=True)
     colour_value_id = fields.Many2one('product.attribute.value', 'Colour')
     size_value_id = fields.Many2one('product.attribute.value', 'Size')

@@ -5,7 +5,7 @@ which a mill is paid and a buyer claims: each roll carries its own weight, GSM, 
 and result, and can be tied to the stock lot so the garment can be traced back to the roll it was cut from.
 """
 from odoo import _, api, fields, models
-from odoo.exceptions import ValidationError
+from odoo.exceptions import UserError, ValidationError
 
 ROLL_STAGES = [
     ('grey', 'Grey Fabric'),
@@ -40,6 +40,7 @@ class GarmentFabricRoll(models.Model):
     roll_no = fields.Char('Roll No.', required=True)
     lot_id = fields.Many2one('stock.lot', 'Lot / Batch', domain="[('product_id', '=', product_id)]")
     picking_id = fields.Many2one('stock.picking', 'Receipt')
+    challan_no = fields.Char(related='picking_id.garment_challan_no', string='Challan No.', store=True)
     receipt_date = fields.Date('Received On', default=fields.Date.context_today)
     net_kg = fields.Float('Net KG', digits=(12, 3))
     length_m = fields.Float('Length (m)', digits=(12, 2))
@@ -81,6 +82,74 @@ class GarmentFabricRoll(models.Model):
                 raise ValidationError(_("Roll measurements cannot be negative."))
 
     @api.model
+    @api.model
+    def _garment_next_roll_number(self, plan, stage, product):
+        """The next free roll number for this fabric on this order, continuing across challans.
+
+        Counted over every revision of the order: a revision is the same physical order, so the rolls
+        received after it carry on from the ones received before (they were restarting at 001).
+        """
+        plans = plan.sale_order_id.garment_plan_ids or plan
+        taken = self.search([('plan_id', 'in', plans.ids), ('stage', '=', stage),
+                             ('product_id', '=', product.id)]).mapped('roll_no')
+        numbers = [int(number) for number in taken if (number or '').isdigit()]
+        return max(numbers, default=0) + 1
+
+    @api.model
+    def _garment_register_receipt(self, picking, product, quantity, lot=None):
+        """Rolls for one fabric arriving on one challan (requirements 5 and 6).
+
+        Driven by the quantity on this transfer, so a knitter delivering in four lots produces four
+        sets of rolls, each carrying its own challan and lot number, instead of one set sized from the
+        plan that nobody can tie back to a delivery.
+        """
+        stage = 'grey' if product.garment_item_type == 'grey_fabric' else 'dyed'
+        plan_record = self._garment_receipt_stage_record(picking, product, stage)
+        if not plan_record:
+            raise UserError(_(
+                "%(product)s on %(picking)s does not belong to a plan of this order, so there is no "
+                "roll register to add it to.",
+                product=product.display_name, picking=picking.name))
+        plan = plan_record.plan_id
+        company = plan.company_id or self.env.company
+        standard = company.garment_roll_weight_kg or 20.0
+        field = 'fabric_plan_id' if stage == 'grey' else 'dyeing_plan_id'
+        colour = product.product_template_attribute_value_ids.product_attribute_value_id.filtered(
+            lambda value: value.attribute_id == company.garment_colour_attribute_id)
+        number = self._garment_next_roll_number(plan, stage, product)
+        created = self.browse()
+        remaining = quantity
+        while remaining > 0.0001:
+            created |= self.create({
+                'plan_id': plan.id,
+                field: plan_record.id,
+                'stage': stage,
+                'product_id': product.id,
+                'colour_value_id': colour[:1].id,
+                'vendor_id': picking.partner_id.id,
+                'roll_no': str(number).zfill(3),
+                'lot_id': lot.id if lot else False,
+                'picking_id': picking.id,
+                'receipt_date': picking.garment_challan_date or (
+                    picking.date_done and picking.date_done.date()),
+                'net_kg': round(min(standard, remaining), 3),
+            })
+            remaining -= standard
+            number += 1
+        return created
+
+    @api.model
+    def _garment_receipt_stage_record(self, picking, product, stage):
+        """The yarn & fabric plan, or dyeing plan, this received fabric belongs to."""
+        plans = picking.garment_plan_id
+        if not plans:
+            plans = picking.move_ids.purchase_line_id.order_id.garment_plan_id
+        if stage == 'grey':
+            return plans.fabric_plan_ids.filtered(
+                lambda f: f.grey_product_id == product and f.state != 'cancel')[:1]
+        return plans.dyeing_plan_ids.filtered(
+            lambda d: d.state != 'cancel' and product in d.line_ids.dyed_product_id)[:1]
+
     def _garment_open_register(self, plan_record, stage, product, quantity, vendor=None, colour=None):
         """Create the missing rolls of a received quantity and open them.
 

@@ -15,6 +15,8 @@
               action="action_garment_order_status" sequence="20"/>
     <menuitem id="menu_garment_tna" name="Time &amp; Action" parent="menu_garment_planning"
               action="action_garment_tna" sequence="30"/>
+    <menuitem id="menu_garment_challan_register" name="Challan Register" parent="menu_garment_planning"
+              action="action_garment_challan_register" sequence="40"/>
 
     <menuitem id="menu_garment_stage_yarn" name="Yarn" parent="menu_garment_root" sequence="15"/>
     <menuitem id="menu_garment_fabric_plan" name="Yarn &amp; Fabric Plans" parent="menu_garment_stage_yarn"
@@ -25,6 +27,9 @@
               action="action_garment_yarn_allocation" sequence="30"/>
     <menuitem id="menu_garment_yarn_return" name="Yarn Returns" parent="menu_garment_stage_yarn"
               action="action_garment_yarn_return" sequence="40"/>
+
+    <menuitem id="menu_garment_yarn_reassignment" name="Yarn Used on Another Order" parent="menu_garment_stage_yarn"
+              action="action_garment_yarn_reassignment" sequence="40"/>
 
     <menuitem id="menu_garment_stage_knitting" name="Knitting" parent="menu_garment_root" sequence="20"/>
     <menuitem id="menu_garment_fabric_roll" name="Fabric Roll Register" parent="menu_garment_stage_knitting"
@@ -37,6 +42,8 @@
     <menuitem id="menu_garment_stage_cutting" name="Cutting" parent="menu_garment_root" sequence="30"/>
     <menuitem id="menu_garment_cutting_plan" name="Cutting Plans" parent="menu_garment_stage_cutting"
               action="action_garment_cutting_plan" sequence="10"/>
+    <menuitem id="menu_garment_cutting_session" name="Cutting Sessions" parent="menu_garment_stage_cutting"
+              action="action_garment_cutting_session" sequence="15"/>
 
     <menuitem id="menu_garment_stage_embroidery" name="Embroidery / Printing" parent="menu_garment_root" sequence="35"/>
     <menuitem id="menu_garment_embroidery_plan" name="Embroidery / Printing Plans"

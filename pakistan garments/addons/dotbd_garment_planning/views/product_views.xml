@@ -17,6 +17,7 @@
                             <field name="yarn_count"/>
                             <field name="yarn_content"/>
                             <field name="bag_capacity"/>
+                            <field name="garment_bundle_weight_kg"/>
                         </group>
                     </group>
                     <group string="Yarn Composition (per kg of grey fabric)" invisible="garment_item_type != 'grey_fabric'">

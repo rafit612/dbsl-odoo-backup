@@ -26,7 +26,9 @@ class GarmentDyeingPlan(models.Model):
         ('cancel', 'Cancelled'),
     ], default='draft', required=True, tracking=True, copy=False)
     dye_mill_id = fields.Many2one('res.partner', 'Dye Mill', tracking=True,
-                                  domain=[('garment_vendor_role', 'in', ('dye_mill', False))])
+                                  domain=[('garment_vendor_role', 'in', ('dye_mill', False))],
+                                  help="The dye mill for every colour. To dye some colours at another mill, change "
+                                       "Dye Mill on those colour lines: each mill gets its own order.")
     planning_date = fields.Date(default=fields.Date.context_today)
     deadline = fields.Date('Dyeing Deadline', tracking=True)
     loss_formula_id = fields.Many2one(
@@ -79,8 +81,7 @@ class GarmentDyeingPlan(models.Model):
     def action_approve(self):
         self._garment_require_manager()
         for plan in self.filtered(lambda p: p.state == 'draft'):
-            if not plan.dye_mill_id:
-                raise UserError(_("Choose the dye mill for %s.", plan.name))
+            plan._garment_check_mills()
             if not plan.line_ids:
                 raise UserError(_("%s has no colour lines.", plan.name))
             missing = plan.line_ids.filtered(lambda l: not l.lab_dip_id)
@@ -90,6 +91,13 @@ class GarmentDyeingPlan(models.Model):
                     ', '.join(missing.mapped('colour_value_id.name'))))
             plan.state = 'approved'
         return True
+
+    def _garment_check_mills(self):
+        self.ensure_one()
+        missing = self.line_ids.filtered(lambda l: not l.dye_mill_id)
+        if missing or not self.line_ids and not self.dye_mill_id:
+            raise UserError(_("Choose the dye mill for %(plan)s%(colours)s.", plan=self.name, colours=(
+                _(" (colours: %s)", ", ".join(missing.mapped('colour_value_id.name'))) if missing else "")))
 
     def action_reset_draft(self):
         self._garment_require_manager()
@@ -105,8 +113,7 @@ class GarmentDyeingPlan(models.Model):
     def action_generate_boms(self):
         """DYE-06: subcontract BOM per dyed colour variant: grey fabric grossed up by dyeing loss."""
         for plan in self:
-            if not plan.dye_mill_id:
-                raise UserError(_("Choose the dye mill for %s.", plan.name))
+            plan._garment_check_mills()
             for line in plan.line_ids:
                 if not line.grey_product_id:
                     raise UserError(_(
@@ -118,7 +125,7 @@ class GarmentDyeingPlan(models.Model):
                     'product_uom_id': line.dyed_product_id.uom_id.id,
                     'company_id': plan.company_id.id,
                     'type': 'subcontract',
-                    'subcontractor_ids': [fields.Command.set(plan.dye_mill_id.ids)],
+                    'subcontractor_ids': [fields.Command.set(line.dye_mill_id.ids)],
                     'garment_bom_role': 'dyeing',
                     'garment_plan_id': plan.plan_id.id,
                     'code': "%s %s" % (plan.name, line.colour_value_id.name or ''),
@@ -128,7 +135,7 @@ class GarmentDyeingPlan(models.Model):
                         'product_uom_id': line.grey_product_id.uom_id.id,
                     })],
                 }
-                if line.bom_id and not line.purchase_line_ids:
+                if line.bom_id and not line.purchase_line_ids.filtered(lambda p: p.state != 'cancel'):
                     line.bom_id.sudo().bom_line_ids.unlink()
                     line.bom_id.sudo().write(vals)
                 elif not line.bom_id:
@@ -145,7 +152,7 @@ class GarmentDyeingPlan(models.Model):
             ", ".join(orders.partner_id.mapped('name'))))
 
     def _garment_create_dye_orders(self):
-        """DYE-06: one subcontract PO to the dye mill; confirming it sends the grey fabric."""
+        """DYE-06: one subcontract PO per dye mill; confirming it sends the grey fabric."""
         orders = self.env['purchase.order']
         for plan in self:
             if plan.state != 'approved':
@@ -156,22 +163,24 @@ class GarmentDyeingPlan(models.Model):
                 raise UserError(_("Every colour of %s is already ordered.", plan.name))
             if lines.filtered(lambda l: not l.bom_id):
                 plan.action_generate_boms()
-            order = self.env['purchase.order'].create(plan.plan_id._garment_link_document({
-                'partner_id': plan.dye_mill_id.id,
-                'company_id': plan.company_id.id,
-                'origin': "%s / %s / %s" % (plan.plan_id.name, plan.sale_order_id.name, plan.name),
-                'garment_stage': 'dyeing',
-                'garment_dyeing_plan_id': plan.id,
-                'order_line': [fields.Command.create({
-                    'product_id': line.dyed_product_id.id,
-                    'product_qty': line.required_kg,
-                    'product_uom_id': line.dyed_product_id.uom_id.id,
-                    'price_unit': self._garment_purchase_price(line.dyed_product_id, plan.dye_mill_id, line.required_kg),
-                    'date_planned': fields.Datetime.to_datetime(plan.deadline) or fields.Datetime.now(),
-                    'garment_dyeing_line_id': line.id,
-                }) for line in lines],
-            }))
-            orders |= order
+            # one order per dye mill: colours dyed at different mills (client, 17 October)
+            for mill in lines.dye_mill_id:
+                mill_lines = lines.filtered(lambda l: l.dye_mill_id == mill)
+                orders |= self.env['purchase.order'].create(plan.plan_id._garment_link_document({
+                    'partner_id': mill.id,
+                    'company_id': plan.company_id.id,
+                    'origin': "%s / %s / %s" % (plan.plan_id.name, plan.sale_order_id.name, plan.name),
+                    'garment_stage': 'dyeing',
+                    'garment_dyeing_plan_id': plan.id,
+                    'order_line': [fields.Command.create({
+                        'product_id': line.dyed_product_id.id,
+                        'product_qty': line.required_kg,
+                        'product_uom_id': line.dyed_product_id.uom_id.id,
+                        'price_unit': self._garment_purchase_price(line.dyed_product_id, mill, line.required_kg),
+                        'date_planned': fields.Datetime.to_datetime(plan.deadline) or fields.Datetime.now(),
+                        'garment_dyeing_line_id': line.id,
+                    }) for line in mill_lines],
+                }))
         return orders
 
     def _garment_check_grey_approved(self):
@@ -238,7 +247,7 @@ class GarmentDyeingPlan(models.Model):
                 continue
             action = Roll._garment_open_register(
                 self, stage='dyed', product=line.dyed_product_id, quantity=quantity,
-                vendor=self.dye_mill_id, colour=line.colour_value_id)
+                vendor=line.dye_mill_id or self.dye_mill_id, colour=line.colour_value_id)
         if not action:
             return self._garment_notify(_("Nothing to inspect"), _(
                 "Add the colours and their quantities first."), 'info')
@@ -256,7 +265,15 @@ class GarmentDyeingPlanLine(models.Model):
     dyeing_plan_id = fields.Many2one('garment.dyeing.plan', required=True, ondelete='cascade', index=True)
     plan_id = fields.Many2one(related='dyeing_plan_id.plan_id', store=True)
     company_id = fields.Many2one(related='dyeing_plan_id.company_id', store=True)
-    dye_mill_id = fields.Many2one(related='dyeing_plan_id.dye_mill_id', store=True)
+    dye_mill_id = fields.Many2one(
+        'res.partner', 'Dye Mill', compute='_compute_dye_mill_id', store=True, readonly=False,
+        domain=[('garment_vendor_role', 'in', ('dye_mill', False))],
+        help="The mill that dyes this colour. It follows the plan's Dye Mill until the colour is ordered; "
+             "change it here to send this colour to another mill.")
+    wastage_entered_kg = fields.Float(
+        'Wastage (entered)', digits=(12, 2), copy=False,
+        help="The dyeing wastage you record yourself, e.g. from the dye mill's report. When filled it replaces "
+             "the calculated wastage (grey sent less dyed received and rejected).")
     state = fields.Selection(related='dyeing_plan_id.state')
     colour_value_id = fields.Many2one('product.attribute.value', 'Colour', required=True)
     fabric_seq = fields.Integer('Fabric No.', default=1)
@@ -285,23 +302,47 @@ class GarmentDyeingPlanLine(models.Model):
         help="Grey fabric sent, stored when resupply transfers are validated; used by the dye-mill analysis.")
     shortage_kg = fields.Float('Shortage', compute='_compute_tracking', digits=(12, 2))
     wastage_kg = fields.Float('Wastage', compute='_compute_tracking', digits=(12, 2))
+    # The client's dyeing register headlines this figure and it runs at 4-6%. Their own sheet shows
+    # 100% against every lot still out at the dyer, because nothing has come back to divide by yet;
+    # that reads as a disaster rather than as "not in". This stays empty until fabric is actually
+    # received, so the number only ever means what it says.
+    wastage_pct = fields.Float('Wastage (%)', compute='_compute_tracking', digits=(5, 2),
+                               help="Grey sent that came back as neither dyed fabric nor rejection, "
+                                    "as a share of what was sent. Blank until fabric is received.")
+    # Cord and tape go out and come back as a bundle count, which is what the gate pass says
+    bundles_sent = fields.Float('Bundles Sent', compute='_compute_bundles', digits=(12, 2))
+    bundles_received = fields.Float('Bundles Received', compute='_compute_bundles', digits=(12, 2))
+
+    @api.depends('qty_sent', 'qty_received', 'dyed_product_id.garment_bundle_weight_kg')
+    def _compute_bundles(self):
+        for line in self:
+            weight = line.dyed_product_id.garment_bundle_weight_kg
+            line.bundles_sent = (line.qty_sent / weight) if weight else 0.0
+            line.bundles_received = (line.qty_received / weight) if weight else 0.0
     send_date = fields.Date('Send Date', compute='_compute_tracking')
     expected_receipt_date = fields.Date('Expected Receipt', compute='_compute_tracking')
     actual_receipt_date = fields.Date('Actual Receipt', compute='_compute_tracking')
     delay_days = fields.Integer('Delay (days)', compute='_compute_tracking')
+
+    @api.depends('dyeing_plan_id.dye_mill_id')
+    def _compute_dye_mill_id(self):
+        for line in self:
+            # a colour already ordered stays with its mill; the others follow the plan
+            if not line.purchase_line_ids.filtered(lambda p: p.state != 'cancel'):
+                line.dye_mill_id = line.dyeing_plan_id.dye_mill_id or line.dye_mill_id
 
     @api.depends('qty_pcs')
     def _compute_qty_dozen(self):
         for line in self:
             line.qty_dozen = garment_calc.to_dozen(line.qty_pcs)
 
-    @api.depends('qty_dozen', 'kg_per_dozen', 'dyeing_plan_id.loss_formula_id.dyeing_loss_pct',
+    @api.depends('qty_dozen', 'kg_per_dozen', 'dye_mill_id', 'dyeing_plan_id.loss_formula_id.dyeing_loss_pct',
                  'dyeing_plan_id.loss_formula_id.method')
     def _compute_required(self):
         for line in self:
             line.required_kg = line.qty_dozen * line.kg_per_dozen
             line.grey_required_kg = line.dyeing_plan_id.loss_formula_id.gross_up(
-                line.required_kg, 'dyeing', partner=line.dyeing_plan_id.dye_mill_id,
+                line.required_kg, 'dyeing', partner=line.dye_mill_id or line.dyeing_plan_id.dye_mill_id,
                 product_tmpl=line.dyed_product_id.product_tmpl_id)
 
     def _garment_grey_per_base(self):
@@ -311,10 +352,11 @@ class GarmentDyeingPlanLine(models.Model):
         formula = plan.loss_formula_id or plan.company_id.garment_loss_formula_id
         if not formula:
             return BOM_BASE_QTY
-        return formula.gross_up(BOM_BASE_QTY, 'dyeing', partner=plan.dye_mill_id,
+        return formula.gross_up(BOM_BASE_QTY, 'dyeing', partner=self.dye_mill_id or plan.dye_mill_id,
                                 product_tmpl=self.dyed_product_id.product_tmpl_id)
 
-    @api.depends('purchase_line_ids.qty_received', 'purchase_line_ids.state', 'qty_rejected', 'required_kg')
+    @api.depends('purchase_line_ids.qty_received', 'purchase_line_ids.state', 'qty_rejected', 'required_kg',
+                 'wastage_entered_kg')
     def _compute_tracking(self):
         Mixin = self.env['garment.stage.mixin']
         today = fields.Date.context_today(self)
@@ -332,6 +374,11 @@ class GarmentDyeingPlanLine(models.Model):
                 line.wastage_kg = max(line.qty_sent - line.qty_received - line.qty_rejected, 0.0) if receipt_moves else 0.0
             else:
                 line.wastage_kg = 0.0
+            if line.wastage_entered_kg:
+                line.wastage_kg = line.wastage_entered_kg      # what was recorded beats what is calculated
+            # only a lot that has come back has a wastage percentage worth reading
+            line.wastage_pct = (line.wastage_kg / line.qty_sent * 100.0) if (
+                line.qty_sent and (receipt_moves or line.wastage_entered_kg)) else 0.0
             line.send_date = max(sent_moves.mapped('date')).date() if sent_moves else False
             line.actual_receipt_date = max(receipt_moves.mapped('date')).date() if receipt_moves else False
             planned = po_lines.mapped('date_planned')
@@ -356,10 +403,10 @@ class GarmentDyeingPlanLine(models.Model):
                     dip=line.lab_dip_id.name, dip_colour=line.lab_dip_id.colour_value_id.name,
                     colour=line.colour_value_id.name))
 
-    @api.constrains('qty_rejected', 'kg_per_dozen', 'qty_dozen')
+    @api.constrains('qty_rejected', 'kg_per_dozen', 'qty_dozen', 'wastage_entered_kg')
     def _check_quantities(self):
         for line in self:
-            if line.qty_rejected < 0 or line.kg_per_dozen < 0 or line.qty_dozen < 0:
+            if min(line.qty_rejected, line.kg_per_dozen, line.qty_dozen, line.wastage_entered_kg) < 0:
                 raise ValidationError(_("Dyeing quantities cannot be negative."))
 
     def write(self, vals):

@@ -191,24 +191,29 @@ question(7, 'Grey Fabric Quality Failure - the four routes', HAVE,
   'Decision Scrap    -> stock scrap SP/00009, 12.50 kg leaves stock and valuation',
   'Replacement       : 12.50 kg short -> see point 14 for which plan carries it'])
 
-question(8, 'Garment Plan Quantity Increase / Decrease', HAVE,
+question(8, 'Garment Plan Quantity Increase / Decrease', NEW,
  'Use Create New Revision on the plan. The current plan is superseded, a new revision is created on the '
  'same sales order, and every purchase order, transfer and stage plan moves to the new revision, so '
- 'nothing is orphaned and the history stays readable. Regenerating the stage plans recalculates the yarn, '
- 'fabric and cutting figures from the new quantity. Only a Planning Manager may re-plan.',
+ 'nothing is orphaned and the history stays readable. The revision then re-sizes the stage plans it '
+ 'carried over by itself: the dyeing quantities, the grey fabric requirement, every yarn line and the '
+ 'cutting quantities are all recalculated from the new order quantity. Only a Planning Manager may '
+ 're-plan.',
  ['Change the quantity on the sales order line.',
   'On the Garment Plan press Create New Revision (Planning Manager only).',
-  'Press Generate Stage Plans on the new revision to recalculate yarn, fabric, dyeing and cutting.',
+  'The yarn, fabric, dyeing and cutting figures are already recalculated - open the tabs and check them.',
   'If the quantity went down, cancel the surplus purchase order lines and the surplus allocation; the yarn stays in stock for the next order.',
   'If it went up, Check Stock then Create RFQ buys only the extra.'],
  ['GP/2026/0002 rev 0   1,500 pcs -> yarn required 461.30 kg',
   'Buyer raises to      1,800 pcs',
   'Create New Revision  -> GP/2026/0002 rev 1 (rev 0 = Superseded)',
-  'Generate Stage Plans -> yarn required 553.56 kg',
+  '                     -> yarn required 553.56 kg, recalculated by the revision itself',
   'Check Stock          -> free 461.30 kg already bought, procure 92.26 kg',
   'Create RFQ           -> one new RFQ for 92.26 kg only'],
- 'Note: the recalculation is a deliberate button, not automatic. An approved plan that silently '
- 'changed its own figures after purchase orders went out would be worse than one that waits to be told.')
+ 'This was not there before, but has now been added. Until this version the revision carried the stage '
+ 'plans across without re-sizing them, so a revised order still showed the old yarn requirement, and '
+ 'pressing Generate Stage Plans again created a second fabric plan instead of updating the first. Both '
+ 'are fixed. Purchase orders are still never rewritten behind your back: what was already bought stays '
+ 'bought, and only the extra appears through Check Stock.')
 
 question(9, 'Yarn Shortage after calculation', HAVE,
  'This is what Check Stock does. The plan calculates what the order needs, compares it with free stock, '

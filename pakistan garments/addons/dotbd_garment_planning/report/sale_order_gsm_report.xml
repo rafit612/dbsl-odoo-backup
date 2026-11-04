@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- GSM on the quotation / sales order PDF, only when the order has one (client, 17 October) -->
+    <template id="report_saleorder_document_gsm" inherit_id="sale.report_saleorder_document">
+        <xpath expr="//t[@t-set='display_taxes']" position="after">
+            <t t-set="display_gsm" t-value="any(l.garment_gsm for l in lines_to_report)"/>
+        </xpath>
+        <xpath expr="//th[@name='th_quantity']" position="after">
+            <th name="th_garment_gsm" t-if="display_gsm" class="text-end">GSM</th>
+        </xpath>
+        <xpath expr="//td[@name='td_product_quantity']" position="after">
+            <td name="td_garment_gsm" t-if="display_gsm" class="text-end">
+                <span t-if="line.garment_gsm" t-esc="line.garment_gsm" t-options="{'widget': 'float', 'precision': 0}"/>
+            </td>
+        </xpath>
+        <xpath expr="//t[@t-set='section_name_colspan'][1]" position="attributes">
+            <attribute name="t-value">3 + (1 if display_discount else 0) + (1 if display_taxes else 0) + (1 if display_gsm else 0)</attribute>
+        </xpath>
+        <xpath expr="//td[@name='td_combo_name']" position="attributes">
+            <attribute name="t-att-colspan">3 + (1 if display_discount else 0) + (1 if display_taxes else 0) + (1 if display_gsm else 0)</attribute>
+        </xpath>
+    </template>
+
+    <!-- the order's total garment quantity under the lines (client, 27 October) -->
+    <template id="report_saleorder_document_garment_qty" inherit_id="sale.report_saleorder_document">
+        <xpath expr="//div[@name='so_total_summary']" position="before">
+            <p t-if="doc.is_garment_order" name="garment_total_qty" class="text-end mb-1">
+                <strong>Total Garment Quantity:</strong>
+                <span t-esc="doc.garment_qty_pcs" t-options="{'widget': 'float', 'precision': 0}"/> pcs
+                (<span t-esc="doc.garment_qty_dozen" t-options="{'widget': 'float', 'precision': 2}"/> dz)
+            </p>
+        </xpath>
+    </template>
+
+    <!-- the bags a yarn order is for, beside the kg (client, 27 October) -->
+    <template id="report_purchaseorder_document_garment_bags" inherit_id="purchase.report_purchaseorder_document">
+        <xpath expr="//th[@name='th_quantity']" position="after">
+            <th name="th_garment_bags" t-if="any(l.garment_bags for l in o.order_line)" class="text-end"><strong>Bags</strong></th>
+        </xpath>
+        <xpath expr="//td[@id='product']/following-sibling::td[1]" position="after">
+            <td name="td_garment_bags" t-if="any(l.garment_bags for l in o.order_line)" class="text-end">
+                <t t-if="line.garment_bags">
+                    <span t-field="line.garment_bags"/>
+                    <span class="text-muted small"><br/>x <t t-esc="line.garment_bag_size" t-options="{'widget': 'float', 'precision': 2}"/> kg</span>
+                </t>
+            </td>
+        </xpath>
+    </template>
+</odoo>

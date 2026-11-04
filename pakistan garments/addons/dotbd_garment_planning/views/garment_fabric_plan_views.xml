@@ -10,10 +10,13 @@
                     <button name="action_approve" type="object" string="Approve" class="btn-primary" invisible="state != 'submitted'" groups="dotbd_garment_planning.group_garment_manager"/>
                     <button name="action_check_stock" type="object" string="Check Stock" invisible="state not in ('draft', 'submitted', 'approved')" groups="dotbd_garment_planning.group_garment_planner"/>
                     <field name="has_yarn_to_order" invisible="1"/>
-                    <button name="action_create_rfq" type="object" string="Create RFQs" class="btn-primary" invisible="state not in ('approved', 'po_created', 'yarn_received') or not has_yarn_to_order" groups="dotbd_garment_planning.group_garment_planner"/>
+                    <button name="action_create_rfq" type="object" string="Create RFQs" class="btn-primary" invisible="state not in ('approved', 'po_created', 'yarn_received', 'fabric_ready') or not has_yarn_to_order" groups="dotbd_garment_planning.group_garment_planner"/>
+                    <button name="action_garment_split_purchase" type="object" string="Buy from Several Vendors" help="Choose the vendor and the kilos for the yarn still to order: one yarn can be split between several spinners." invisible="state not in ('approved', 'po_created', 'yarn_received', 'fabric_ready') or not has_yarn_to_order" groups="dotbd_garment_planning.group_garment_planner"/>
                     <field name="knitting_started" invisible="1"/>
                     <button name="action_generate_fabric_bom" type="object" string="Generate Fabric BOM" invisible="state in ('done', 'cancel') or knitting_started" groups="dotbd_garment_planning.group_garment_planner"/>
+                    <field name="grey_to_order_kg" invisible="1"/>
                     <button name="action_create_knitting" type="object" string="Start Knitting" class="btn-primary" invisible="state not in ('approved', 'po_created', 'yarn_received') or knitting_started" groups="dotbd_garment_planning.group_garment_planner"/>
+                    <button name="action_create_knitting" type="object" string="Knit Extra Fabric" class="btn-primary" invisible="state not in ('approved', 'po_created', 'yarn_received', 'fabric_ready') or not knitting_started or not is_subcontracted or not grey_to_order_kg" groups="dotbd_garment_planning.group_garment_planner"/>
                     <button name="action_done" type="object" string="Complete" invisible="state not in ('fabric_ready',)" groups="dotbd_garment_planning.group_garment_planner"/>
                     <button name="action_reset_draft" type="object" string="Reset to Draft" invisible="state not in ('submitted', 'approved')" groups="dotbd_garment_planning.group_garment_manager"/>
                     <button name="action_cancel" type="object" string="Cancel" invisible="state in ('done', 'cancel')" groups="dotbd_garment_planning.group_garment_manager"/>
@@ -56,6 +59,10 @@
                                 <field name="fabric_requirement_kg" readonly="not can_edit_locked" class="oe_inline"/>
                                 <field name="uom_id" class="oe_inline ms-1"/>
                             </div>
+                            <field name="extra_fabric_kg" readonly="state in ('done', 'cancel')"
+                                   groups="dotbd_garment_planning.group_garment_planner"/>
+                            <field name="extra_fabric_reason" invisible="not extra_fabric_kg"
+                                   placeholder="e.g. wastage, rejected lot, samples"/>
                             <field name="loss_formula_id" readonly="not can_edit_locked"/>
                             <field name="knitting_loss_pct"/>
                             <field name="yarn_required_kg"/>
@@ -72,6 +79,7 @@
                         <group string="Knitting">
                             <field name="is_subcontracted" readonly="not can_edit_locked"/>
                             <field name="knitter_id" invisible="not is_subcontracted" required="is_subcontracted" readonly="not can_edit_locked"/>
+                            <field name="yarn_transfer_mode" invisible="not is_subcontracted"/>
                             <field name="bom_id"/>
                             <field name="production_id" invisible="is_subcontracted"/>
                         </group>
@@ -121,10 +129,20 @@
                                     <field name="stock_available_kg"/>
                                     <field name="procure_qty" sum="Total"/>
                                     <field name="vendor_id"/>
+                                    <field name="purchase_vendor_summary" optional="show"/>
+                                    <field name="is_added_yarn" optional="show" widget="boolean_toggle" readonly="1"/>
                                     <field name="procurement_date" optional="show"/>
                                     <field name="deadline" optional="show"/>
                                     <field name="qty_ordered" optional="show"/>
+                                    <field name="qty_to_order" sum="Total" optional="show" decoration-danger="qty_to_order &gt; 0"/>
                                     <field name="qty_received" optional="show"/>
+                                    <field name="basis" optional="hide"/>
+                                    <field name="received_bags" sum="Total" optional="show"
+                                           column_invisible="context.get('garment_hide_bags')"/>
+                                    <field name="balance_bags" sum="Total" optional="show"
+                                           decoration-danger="balance_bags &lt; 0"/>
+                                    <field name="balance_kg" sum="Total" optional="show"
+                                           decoration-danger="balance_kg &lt; 0"/>
                                 </list>
                             </field>
                         </page>
@@ -136,13 +154,20 @@
                                     <field name="bag_variance_kg" decoration-danger="bag_variance_kg &lt; 0"/>
                                 </group>
                             </group>
+                            <div class="mb-2">
+                                <button name="action_bulk_bags" type="object" string="Set Actual KG on Many Bags" class="btn-secondary"
+                                        icon="fa-pencil-square-o" groups="dotbd_garment_planning.group_garment_user"
+                                        help="Select all the bags, or some of them, type the actual weight once and apply it."/>
+                            </div>
                             <field name="bag_ids">
                                 <list editable="bottom">
                                     <field name="product_id"/>
                                     <field name="bag_no"/>
+                                    <field name="challan_no" optional="show"/>
                                     <field name="lot_id" optional="show"/>
                                     <field name="vendor_id" optional="hide"/>
                                     <field name="receipt_date" optional="hide"/>
+                                    <field name="issue_challan_no" optional="hide"/>
                                     <field name="standard_kg" sum="Total"/>
                                     <field name="actual_kg" sum="Total"/>
                                     <field name="variance_kg" sum="Total" decoration-danger="variance_kg &lt; 0"/>
@@ -159,10 +184,16 @@
                                     <field name="roll_rejected_kg"/>
                                 </group>
                             </group>
+                            <div class="mb-2">
+                                <button name="action_bulk_rolls" type="object" string="Set Values / Inspect Many Rolls" class="btn-secondary"
+                                        icon="fa-pencil-square-o" groups="dotbd_garment_planning.group_garment_user"
+                                        help="Net KG, GSM, width, shrinkage or length for all the rolls you select, or approve / reject them in one go."/>
+                            </div>
                             <field name="roll_ids" context="{'default_stage': 'grey', 'default_plan_id': plan_id, 'default_product_id': grey_product_id}">
                                 <list editable="bottom" decoration-danger="result == 'fail'">
                                     <field name="product_id"/>
                                     <field name="roll_no"/>
+                                    <field name="challan_no" optional="show"/>
                                     <field name="lot_id" optional="show"/>
                                     <field name="net_kg" sum="Total"/>
                                     <field name="gsm"/>
@@ -188,6 +219,30 @@
                                     <field name="expected_output_kg" sum="Total"/>
                                     <field name="actual_output_kg" sum="Total"/>
                                     <field name="variance_kg" sum="Total"/>
+                                    <field name="state" widget="badge"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Challans" name="challans" invisible="not challan_picking_ids">
+                            <group class="mb-2">
+                                <group string="Yarn to the knitter">
+                                    <field name="qty_sent"/>
+                                    <field name="yarn_returned_kg"/>
+                                </group>
+                                <group string="Fabric back from the knitter">
+                                    <field name="qty_expected"/>
+                                    <field name="qty_received"/>
+                                    <field name="qty_balance" decoration-danger="qty_balance &gt; 0"/>
+                                </group>
+                            </group>
+                            <field name="challan_picking_ids" readonly="1">
+                                <list>
+                                    <field name="garment_challan_no"/>
+                                    <field name="garment_challan_date"/>
+                                    <field name="name"/>
+                                    <field name="partner_id"/>
+                                    <field name="picking_type_code" optional="show"/>
+                                    <field name="date_done" optional="hide"/>
                                     <field name="state" widget="badge"/>
                                 </list>
                             </field>
@@ -305,6 +360,10 @@
                 <field name="purchase_line_ids" widget="many2many_tags" string="PO Lines" optional="show"/>
                 <field name="qty_ordered" sum="Total" optional="show"/>
                 <field name="qty_received" sum="Total" optional="show"/>
+                <field name="basis" optional="hide"/>
+                <field name="received_bags" sum="Total" optional="show"/>
+                <field name="balance_bags" sum="Total" optional="show" decoration-danger="balance_bags &lt; 0"/>
+                <field name="balance_kg" sum="Total" optional="show" decoration-danger="balance_kg &lt; 0"/>
                 <field name="vendor_id"/>
                 <field name="state" widget="badge" optional="show"/>
             </list>

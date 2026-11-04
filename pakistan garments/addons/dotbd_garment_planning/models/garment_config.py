@@ -89,6 +89,7 @@ class GarmentYarnComposition(models.Model):
     _name = 'garment.yarn.composition'
     _description = 'Grey Fabric Yarn Composition'
     _order = 'sequence, id'
+    _rec_names_search = ['fabric_tmpl_id', 'product_id']     # import matches the rows by garment / fabric / item
 
     sequence = fields.Integer(default=10)
     fabric_tmpl_id = fields.Many2one(
@@ -107,6 +108,7 @@ class GarmentSizeConsumption(models.Model):
     _name = 'garment.size.consumption'
     _description = 'Size-wise Fabric Consumption'
     _order = 'product_tmpl_id, fabric_tmpl_id, size_value_id'
+    _rec_names_search = ['product_tmpl_id', 'fabric_tmpl_id']     # import matches the rows by garment / fabric / item
 
     product_tmpl_id = fields.Many2one(
         'product.template', 'Garment', required=True, ondelete='cascade', index=True,
@@ -147,6 +149,7 @@ class GarmentAccessoryRule(models.Model):
     _name = 'garment.accessory.rule'
     _description = 'Garment Accessory Rule'
     _order = 'product_tmpl_id, sequence, id'
+    _rec_names_search = ['product_tmpl_id', 'component_id']     # import matches the rows by garment / fabric / item
 
     sequence = fields.Integer(default=10)
     product_tmpl_id = fields.Many2one(

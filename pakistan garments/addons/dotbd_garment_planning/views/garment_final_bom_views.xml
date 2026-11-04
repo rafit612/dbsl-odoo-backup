@@ -11,10 +11,14 @@
                     <button name="action_approve" type="object" string="Approve" class="btn-primary" invisible="state != 'submitted'" groups="dotbd_garment_planning.group_garment_manager"/>
                     <button name="action_release" type="object" string="Release Production" class="btn-primary" invisible="state != 'approved'" groups="dotbd_garment_planning.group_garment_manager" confirm="Draft production orders take this BOM and are confirmed. Continue?"/>
                     <button name="action_compute_cost" type="object" string="Compute Cost" invisible="not bom_id" groups="dotbd_garment_planning.group_garment_costing"/>
+                    <button name="action_update_odoo_costs" type="object" string="Update Odoo Costs" invisible="not bom_id"
+                            groups="dotbd_garment_planning.group_garment_costing"
+                            confirm="Give Odoo the prices this garment cost uses where Odoo has none: product costs (stock on hand is valued at them), the knitting / dyeing vendor price and the embroidery / printing service. Prices already in Odoo are not changed."/>
                     <button name="action_open_bom_overview" type="object" string="BoM Overview" invisible="not bom_id"/>
                     <button name="action_reset_draft" type="object" string="Reset to Draft" invisible="state not in ('submitted', 'approved')" groups="dotbd_garment_planning.group_garment_manager"/>
                     <button name="action_cancel" type="object" string="Cancel" invisible="state in ('released', 'cancel')" groups="dotbd_garment_planning.group_garment_manager"/>
                     <button name="action_print_pdf" type="object" string="PDF"/>
+                    <button name="action_export_excel" type="object" string="Excel" invisible="not bom_id"/>
                     <field name="state" widget="statusbar" statusbar_visible="draft,submitted,approved,released"/>
                 </header>
                 <sheet>
@@ -38,12 +42,31 @@
                             <field name="final_cost_dozen"/>
                         </group>
                     </group>
+                    <group string="Minutes per Piece (SMV)" name="minutes">
+                        <div class="text-muted small" colspan="2">
+                            Standard minutes to make one garment in each operation. They go on the operations of the
+                            bill of materials and are costed at the work centre's hourly rate. A new final BOM of the
+                            same garment starts with the minutes of the last one.
+                        </div>
+                        <group>
+                            <field name="minutes_cutting" readonly="state == 'cancel'"/>
+                            <field name="minutes_sewing" readonly="state == 'cancel'"/>
+                        </group>
+                        <group>
+                            <field name="minutes_quality" readonly="state == 'cancel'"/>
+                            <field name="minutes_packing" readonly="state == 'cancel'"/>
+                        </group>
+                    </group>
                     <notebook>
                         <page string="BOM Lines" name="bom_lines">
+                            <div class="text-muted small mb-2">Per Piece is the quantity of one garment and Per Dozen of twelve.</div>
                             <field name="bom_line_ids" readonly="1">
                                 <list>
                                     <field name="product_id"/>
-                                    <field name="product_qty"/>
+                                    <field name="garment_qty_per_piece"/>
+                                    <field name="garment_qty_per_dozen"/>
+                                    <field name="garment_order_level" optional="show"/>
+                                    <field name="product_qty" string="BOM Quantity" optional="hide"/>
                                     <field name="product_uom_id"/>
                                     <field name="bom_product_template_attribute_value_ids" widget="many2many_tags" string="Applies to"/>
                                 </list>
@@ -83,6 +106,7 @@
                                     <field name="qty"/>
                                     <field name="uom_id"/>
                                     <field name="unit_cost"/>
+                                    <field name="price_source" optional="show" decoration-danger="price_source in ('No price', 'No minutes on the operation')"/>
                                     <field name="total" sum="Total"/>
                                     <field name="currency_id" column_invisible="1"/>
                                     <field name="is_header" column_invisible="1"/>

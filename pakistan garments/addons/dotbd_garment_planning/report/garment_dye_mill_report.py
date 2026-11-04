@@ -49,7 +49,8 @@ class GarmentDyeMillReport(models.Model):
                 pol.qty_received AS received_kg,
                 COALESCE(dl.qty_rejected, 0) AS rejected_kg,
                 COALESCE(dl.qty_sent_recorded, 0) AS sent_kg,
-                CASE WHEN COALESCE(dl.qty_sent_recorded, 0) > 0 AND pol.qty_received > 0
+                CASE WHEN COALESCE(dl.wastage_entered_kg, 0) > 0 THEN dl.wastage_entered_kg
+                     WHEN COALESCE(dl.qty_sent_recorded, 0) > 0 AND pol.qty_received > 0
                      THEN GREATEST(dl.qty_sent_recorded - pol.qty_received - COALESCE(dl.qty_rejected, 0), 0)
                      ELSE 0 END AS wastage_kg,
                 GREATEST(pol.product_qty - pol.qty_received - COALESCE(dl.qty_rejected, 0), 0) AS pending_kg,

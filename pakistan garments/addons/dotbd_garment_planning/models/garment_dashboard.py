@@ -74,7 +74,8 @@ class GarmentDashboard(models.Model):
             production_status = 'done' if p.fg_status == 'done' else ('progress' if p.mo_status != 'none' else 'none')
             values_by_key = {'yarn': p.yarn_status, 'fabric': p.fabric_status, 'dyeing': p.dyeing_status,
                              'bom': p.bom_status, 'cutting': p.cutting_status, 'embroidery': p.embroidery_status,
-                             'production': production_status, 'delivery': p.delivery_status}
+                             'production': production_status, 'packing': p.packing_status,
+                             'delivery': p.delivery_status}
             pipeline = [{'key': key, 'label': stages[key], 'status': values_by_key[key] or 'none',
                          'status_label': status_label.get(values_by_key[key]) or _('Not set')}
                         for key in PIPELINE_KEYS]

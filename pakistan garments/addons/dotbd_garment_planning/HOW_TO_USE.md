@@ -652,7 +652,7 @@ Hands-on: **Part 3, Step 6**.
 > carton 20 pcs) · §29 p.19–20 (8 calculation properties, configurable) · §30 p.20 (hierarchy) · §31 p.20–21 (multi-level
 > cost report: material + subcontracting + manufacturing + other) · §32 p.21 (main MO uses the final approved BOM) ·
 > §37 p.25–26 (Draft → Submitted → Approved → MO Released).
-> **Implemented as:** `garment.final.bom` generating a standard variant BOM per 100 pieces, accessory rule engine with
+> **Implemented as:** `garment.final.bom` generating a standard variant BOM per dozen, accessory rule engine with
 > order-level components, cost structure, release confirming the draft MOs (BOM-01…05, MO-01).
 
 ### Business
@@ -675,8 +675,8 @@ cartons are whole cartons per order (1,000 ÷ 20 = 50), thread comes in 5,000 m 
 | **A CEO asks** | "What does this style actually cost me, and is the quoted price still profitable?" |
 
 ### Scenario (GP/2026/0007 → GFB/2026/0006)
-BOM per 100 pieces: Navy S 35 kg / M 38 kg / L 42 kg dyed pique (same for Red), buttons 300, main label 100,
-care label 100, polybag 100, **Size Label M 100 only for size M**. Order-level: **50 cartons**, **30 thread cones**
+BOM per dozen: Navy S 4.2 kg / M 4.56 kg / L 5.04 kg dyed pique (same for Red), buttons 36, main label 12,
+care label 12, polybag 12, **Size Label M 12 only for size M**. Order-level: **50 cartons**, **30 thread cones**
 (1,000 × 150 m ÷ 5,000 m).
 Cost per piece: material $1.45 + subcontracting $0.44 + labour $0.00 (no operation times yet) + other $0.40 =
 **$2.29** (= **$27.48 per dozen**).
@@ -853,17 +853,58 @@ to lose, and the hardest to prove.
 1. **Configuration → Yarn Packaging**: *Cotton bag 100 lbs*, weight **100**, unit **lb** (pick it from the list —
    installing the module activates lb and oz, which Odoo ships archived) → the module shows **45.36 kg**.
    Put the packaging on the yarn line of the plan: the bag size and the bag count follow.
-2. On the Yarn & Fabric plan, press **Bag Register**: one row per expected bag with its standard weight.
-   The store types the **actual kg**; the *Difference* column and the plan's *Bag Difference* total are the claim.
+2. When a yarn delivery arrives, validate the receipt in **Inventory**, write its **Challan No.**, then
+   press **Register Yarn Bags** on that receipt. The bags of *that* delivery appear, stamped with its
+   challan, date, spinner and lot. The store types the **actual kg**; the *Difference* column and the
+   plan's *Bag Difference* total are the claim against the spinner.
+   The next part-delivery gets its own challan and its own bags — numbering carries on from where the
+   last one stopped, so bag 005 is always a different bag from bag 001.
+   (The plan's own **Bag Register** button still exists for a plan where the paperwork came before the
+   goods: it lays out the bags the plan *expects*.)
 3. Press **Allocate Yarn**: a Yarn Allocation (GYA/2026/xxxx) with every yarn of the plan, the **allowed wastage** of
-   the knitting rule and the **expected fabric**. Issue it, and type the actual fabric when it comes back: the
-   **variance** per yarn is the knitter's real performance.
-4. Press **Yarn Return** for leftover or bad yarn: reason, yarn, quantity, lot → **Create Transfer** makes the real
+   the knitting rule and the **expected fabric**. Press **Select Bags** and tick the bags that are
+   physically going — that is what ties the knitter's output back to a spinner and a challan. Then
+   **Issue to Knitter**: the ticked bags go out with it.
+   You do **not** type the actual fabric. When the knitter's receipt is validated, **Actual Fabric**
+   fills itself from what that knitter sent back, shared over the yarns in proportion to the kilos
+   issued, and the **variance** per yarn is the knitter's real performance. If the figure needs
+   correcting, type over it — the correction stays until more fabric arrives.
+4. When fabric comes back, validate the receipt, write the knitter's **Challan No.**, and press
+   **Register Fabric Rolls**: one set of rolls for that challan, each with its lot number.
+5. Press **Yarn Return** for leftover or bad yarn: reason, yarn, quantity, lot → **Create Transfer** makes the real
    receipt from the knitter's location; validate it in Inventory and the yarn is back in stock.
+
+### Writing the challan number
+Every movement arrives or leaves on a challan, and that number is how the store, the spinner and the
+knitter all refer to the same goods. Type it on the transfer:
+
+1. Open the receipt in **Inventory** and fill **Challan No.** and **Challan Date** — the spinner's own
+   number, exactly as written on the paper that came with the yarn.
+2. If you have already recorded that number against the same supplier, Odoo refuses it: *"This challan
+   number is already recorded against this partner."* That is almost always the same delivery entered
+   twice. Two *different* suppliers may use the same number — small series like 2, 51, 16 are common —
+   and that is allowed. If you typed a number on the wrong transfer, cancel that transfer and the
+   number is free again.
+3. When you send that yarn on to the knitter, do **not** type a new number. On the transfer, pick the
+   receipt it came in on under **From Receipt** - the **Challan No.** fills in with the same number. The
+   number is a trace key: it follows the yarn from the spinner to the knitter. If you send one receipt's
+   yarn in two trips, both trips carry that number.
+4. The transfer's smart buttons show what hangs off that challan — **Yarn Bags**, **Fabric Rolls**,
+   **Allocations**, and **Onward** for the transfers that draw on it.
+5. *Garments → Planning → **Challan Register*** lists every transfer that has a challan. Type a number
+   in the search box and it shows every step that yarn took - the receipt and each transfer onward.
+6. The yarn & fabric plan's **Challans** tab is the one screen for a part-delivered plan: yarn sent and
+   returned, fabric expected, received and still outstanding, over a list of every delivery in and out
+   with its challan number.
+
+> A partial delivery is two movements, so it needs two challans. When Odoo splits a transfer the
+> backorder starts with an empty challan number on purpose — fill in the number on the second paper.
 
 ### What happens in Odoo
 The registers are planning documents; the stock stays standard. The return creates a normal incoming
-`stock.picking` from the subcontractor location, carrying the garment plan and the order project.
+`stock.picking` from the subcontractor location, carrying the garment plan and the order project. The
+challan number lives on that transfer, not on a document of its own, because one challan is one
+movement — so nothing can drift out of step with what actually arrived.
 
 ---
 
@@ -1538,15 +1579,15 @@ style of the order, in state **Draft**, still empty (no *Bill of Materials*, *Fi
      courier samples, export documents, agent commission — are known per dozen in garment costing. 4.80 per dozen
      = **0.40 per piece**, which appears as *Other Cost / pc* after Compute Cost (step 4).
    - Only users with **Garments Planning: Costing** see this group and the *Cost Structure* tab (the administrator has it).
-3. Click **Generate BOM** → green message **"BOM generated"**; field *Bill of Materials* is now filled. **Check** tab *BOM Lines* (per 100 pieces):
+3. Click **Generate BOM** → green message **"BOM generated"**; field *Bill of Materials* is now filled. **Check** tab *BOM Lines* (Per Dozen column):
 
    | Component | Qty | Applies to |
    |---|---|---|
-   | Dyed Pique 220 GSM (Black) | 35 / 38 / 42 | Black + S / M / L |
-   | Dyed Pique 220 GSM (White) | 35 / 38 / 42 | White + S / M / L |
-   | Button 18L | 300 | all |
-   | Main Label, Care Label, Polybag | 100 each | all |
-   | Size Label S / M / L | 100 | S / M / L only |
+   | Dyed Pique 220 GSM (Black) | 4.2 / 4.56 / 5.04 | Black + S / M / L |
+   | Dyed Pique 220 GSM (White) | 4.2 / 4.56 / 5.04 | White + S / M / L |
+   | Button 18L | 36 | all |
+   | Main Label, Care Label, Polybag | 12 each | all |
+   | Size Label S / M / L | 12 | S / M / L only |
 
    Tab *Order-level Components*: **Export Carton 5-ply 50**, **Sewing Thread 5000 m Cone 30**.
 4. Click **Compute Cost** → green message **"Cost computed"** with the cost per piece and per dozen → **Material 1.45 · Subcontracting 0.44 · Manufacturing 0.00 · Other 0.40 ·
@@ -1675,7 +1716,7 @@ started and finished a Cutting work order, and the production order moved to *In
 
 | Item | Today | Consequence | Who sets it |
 |---|---|---|---|
-| Operation times on the BOM (minutes per 100 pieces for Cutting, Sewing, QC, Packing) | **0** | Work orders show no expected duration, so scheduling, capacity planning and the OEE figures mean nothing yet, and **labour cost stays 0.00** in the BOM cost | The factory, per style: Manufacturing → Products → Bills of Materials → the style's BOM → tab *Operations* |
+| Minutes per piece on the final BOM (Cutting, Sewing, QC, Packing) | **0** | Work orders show no expected duration, so scheduling, capacity planning and the OEE figures mean nothing yet, and **labour cost stays 0.00** in the BOM cost | The factory, per style: Manufacturing → Products → Bills of Materials → the style's BOM → tab *Operations* |
 | Work-centre hourly cost | **0** on a fresh install (the demo data sets 4.00 / 3.50 / 3.00 / 2.50 so costs are not zero on screen) | Labour cost per garment is 0 until entered | The factory: Manufacturing → Configuration → Work Centers |
 
 Until those two numbers are entered, work orders still **work** — operators can start and finish them and the quality

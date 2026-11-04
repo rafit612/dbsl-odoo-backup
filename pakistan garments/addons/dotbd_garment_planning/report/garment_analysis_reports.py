@@ -122,17 +122,18 @@ class GarmentWastageReport(models.Model):
                 COALESCE(sent.qty, 0) AS base_kg,
                 COALESCE(dp.dyeing_loss_pct, lf.dyeing_loss_pct, 0) AS allowed_pct,
                 COALESCE(sent.qty, 0) * COALESCE(dp.dyeing_loss_pct, lf.dyeing_loss_pct, 0) / 100.0 AS expected_kg,
-                GREATEST(COALESCE(sent.qty, 0) - COALESCE(rec.qty, 0) - COALESCE(sent.rejected, 0), 0) AS actual_kg,
-                GREATEST(COALESCE(sent.qty, 0) - COALESCE(rec.qty, 0) - COALESCE(sent.rejected, 0), 0)
+                (CASE WHEN COALESCE(sent.entered, 0) > 0 THEN sent.entered ELSE GREATEST(COALESCE(sent.qty, 0) - COALESCE(rec.qty, 0) - COALESCE(sent.rejected, 0), 0) END) AS actual_kg,
+                (CASE WHEN COALESCE(sent.entered, 0) > 0 THEN sent.entered ELSE GREATEST(COALESCE(sent.qty, 0) - COALESCE(rec.qty, 0) - COALESCE(sent.rejected, 0), 0) END)
                     - COALESCE(sent.qty, 0) * COALESCE(dp.dyeing_loss_pct, lf.dyeing_loss_pct, 0) / 100.0 AS variance_kg,
                 CASE WHEN COALESCE(sent.qty, 0) > 0
-                     THEN GREATEST(COALESCE(sent.qty, 0) - COALESCE(rec.qty, 0) - COALESCE(sent.rejected, 0), 0)
+                     THEN (CASE WHEN COALESCE(sent.entered, 0) > 0 THEN sent.entered ELSE GREATEST(COALESCE(sent.qty, 0) - COALESCE(rec.qty, 0) - COALESCE(sent.rejected, 0), 0) END)
                           / sent.qty * 100.0 ELSE 0 END AS actual_pct
             FROM garment_dyeing_plan dp
             LEFT JOIN garment_loss_formula lf ON lf.id = dp.loss_formula_id
             LEFT JOIN (
                 SELECT dyeing_plan_id, SUM(COALESCE(qty_sent_recorded, 0)) AS qty,
-                       SUM(COALESCE(qty_rejected, 0)) AS rejected
+                       SUM(COALESCE(qty_rejected, 0)) AS rejected,
+                       SUM(COALESCE(wastage_entered_kg, 0)) AS entered
                 FROM garment_dyeing_plan_line GROUP BY dyeing_plan_id
             ) sent ON sent.dyeing_plan_id = dp.id
             LEFT JOIN (

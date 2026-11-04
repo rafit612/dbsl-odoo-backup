@@ -35,7 +35,7 @@
                     <table class="table table-sm o_main_table">
                         <thead><tr>
                             <th>Sales Order</th><th>Customer</th><th>Product / Variant</th><th>Colour</th><th>Size</th>
-                            <th class="text-end">Qty</th><th>Current Stage</th><th>Planned Completion</th>
+                            <th class="text-end">GSM</th><th class="text-end">Qty</th><th>Current Stage</th><th>Planned Completion</th>
                             <th>Actual Completion</th><th class="text-end">Delay (days)</th>
                         </tr></thead>
                         <tbody>
@@ -45,6 +45,7 @@
                                 <td><span t-field="line.product_id"/></td>
                                 <td><span t-esc="line.colour_value_id.name"/></td>
                                 <td><span t-esc="line.size_value_id.name"/></td>
+                                <td class="text-end"><span t-if="line.gsm" t-esc="line.gsm" t-options="{'widget': 'float', 'precision': 0}"/></td>
                                 <td class="text-end"><span t-esc="line.qty_pcs" t-options="{'widget': 'float', 'precision': 2}"/></td>
                                 <td><span t-field="line.current_stage"/></td>
                                 <td><span t-field="line.planned_completion_date"/></td>
@@ -53,7 +54,7 @@
                             </tr>
                         </tbody>
                         <tfoot><tr class="fw-bold">
-                            <td colspan="5">Total</td>
+                            <td colspan="6">Total</td>
                             <td class="text-end"><t t-esc="sum(docs.mapped('qty_pcs'))" t-options="{'widget': 'float', 'precision': 0}"/></td>
                             <td colspan="4"/>
                         </tr></tfoot>
@@ -533,8 +534,8 @@
                     <table class="table table-sm o_main_table">
                         <thead><tr>
                             <th>Sales Order</th><th>Customer</th><th class="text-end">Pcs</th>
-                            <th>Yarn</th><th>Fabric</th><th>Dyeing</th><th>Final BOM</th><th>Cutting</th>
-                            <th>Production</th><th>Finished Goods</th><th>Delivery</th>
+                            <th>Yarn</th><th>Fabric</th><th>Dyeing</th><th>Cutting</th><th>Embroidery</th><th>Final BOM</th>
+                            <th>Production</th><th>Finished Goods</th><th>Packing</th><th>Delivery</th>
                             <th>Current Stage</th><th>Delivery Date</th><th class="text-end">Delay</th>
                         </tr></thead>
                         <tbody>
@@ -545,10 +546,12 @@
                                 <td><span t-field="plan.yarn_status"/></td>
                                 <td><span t-field="plan.fabric_status"/></td>
                                 <td><span t-field="plan.dyeing_status"/></td>
-                                <td><span t-field="plan.bom_status"/></td>
                                 <td><span t-field="plan.cutting_status"/></td>
+                                <td><span t-field="plan.embroidery_status"/></td>
+                                <td><span t-field="plan.bom_status"/></td>
                                 <td><span t-field="plan.mo_status"/></td>
                                 <td><span t-field="plan.fg_status"/></td>
+                                <td><span t-field="plan.packing_status"/></td>
                                 <td><span t-field="plan.delivery_status"/></td>
                                 <td class="fw-bold"><span t-field="plan.current_stage"/></td>
                                 <td><span t-field="plan.commitment_date" t-options="{'widget': 'date'}"/></td>

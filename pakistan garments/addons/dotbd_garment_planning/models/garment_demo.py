@@ -68,6 +68,9 @@ YARNS = {
     'polyester': ('Polyester 150D/48F', '150D', '100% Polyester', 20, 1.90),
 }
 
+# fabric weight the buyer orders per style, shown on the order, the plan and the reports
+DEMO_GSM = {'GDEMO-STYLE-polo': 220.0, 'GDEMO-STYLE-tshirt': 160.0, 'GDEMO-STYLE-hoodie': 280.0}
+
 COLOURS = [('Black', '#111111'), ('White', '#FFFFFF'), ('Navy', '#1F2A44'), ('Red', '#B3202A')]
 
 CUSTOMERS = [
@@ -105,6 +108,24 @@ class GarmentDemoWizard(models.TransientModel):
                                      help="Record some rejected knitting, dyeing and cutting quantities.")
     with_delays = fields.Boolean('Late Orders', default=True,
                                  help="Back-date some orders so T&A activities are late and delay activities appear.")
+    partial_deliveries = fields.Boolean(
+        'Deliveries in Parts', default=True,
+        help="Subcontracted orders run the real way: yarn arrives on two challans, bags are registered per "
+             "challan, yarn goes to the knitter in two trips on the same challan numbers, and the fabric "
+             "comes back in two lots with rolls registered per delivery.")
+    with_revision = fields.Boolean(
+        'Order Revision', default=True,
+        help="One knitted order is increased afterwards: a revision buys only the extra yarn and knits "
+             "only the extra fabric, received on their own challans.")
+    with_vendor_split = fields.Boolean(
+        'Two Spinners and a Challan Correction', default=True,
+        help="The first subcontracted order buys its cotton from two spinners (Buy from Several Vendors), and "
+             "a challan typed wrong is corrected afterwards by a Planning Manager (kept in the chatter).")
+    with_extra_fabric = fields.Boolean(
+        'Extra Fabric', default=True,
+        help="Extra fabric without changing the sales order: on the revised order the whole cycle (extra yarn "
+             "from the second spinner, Knit Extra Fabric, Allocate Yarn from the Garment Plan, fabric back); on "
+             "the order waiting at the yarn stage a shortage left open, so it shows Partially Completed.")
     set_loss_formula = fields.Boolean('Demo Loss % and Work-Centre Costs', default=True,
                                       help="Knitting 3%, dyeing 8%, and hourly work-centre costs when they are still 0.")
     create_demo_users = fields.Boolean('Demo Users per Role',
@@ -164,6 +185,10 @@ class GarmentDemoWizard(models.TransientModel):
             'with_rejections': self.with_rejections,
             'with_delays': self.with_delays,
             'set_loss_formula': self.set_loss_formula,
+            'partial_deliveries': self.partial_deliveries,
+            'with_revision': self.with_revision,
+            'with_vendor_split': self.with_vendor_split,
+            'with_extra_fabric': self.with_extra_fabric,
             'create_demo_users': self.create_demo_users,
         }
         plans = self.env['garment.demo.data'].sudo().with_company(self.env.company)._demo_load(options)
@@ -228,7 +253,13 @@ class GarmentDemoData(models.AbstractModel):
         if vals.get('attribute_line_ids') and not template.attribute_line_ids:
             repair['attribute_line_ids'] = vals['attribute_line_ids']
         if repair:
-            template.write(repair)
+            categ = repair.pop('categ_id', None)
+            # variants first: a new category recomputes the average cost of the variants it finds
+            if repair:
+                template.write(repair)
+            if categ:
+                template.write({'categ_id': categ})
+                repair['categ_id'] = categ
             _logger.info("Demo data: repaired %s on existing product %s (%s)",
                          ", ".join(sorted(repair)), template.display_name, template.default_code)
         return template
@@ -266,6 +297,7 @@ class GarmentDemoData(models.AbstractModel):
             for i, (name, country, export) in enumerate(CUSTOMERS)]
         vendor = lambda key, name, role: self._demo_partner(key, {'name': name, 'garment_vendor_role': role})
         md['yarn_vendor'] = vendor('YARN', 'Premier Yarn Traders', 'yarn_supplier')
+        md['yarn_vendor2'] = vendor('YARN2', 'Gul Ahmed Spinning', 'yarn_supplier')
         md['knitter'] = vendor('KNIT', 'Knit Line Mills', 'knitter')
         md['dye_mills'] = [vendor('DYE1', 'ABC Dyeing', 'dye_mill'), vendor('DYE2', 'Coastal Dye House', 'dye_mill')]
         md['trims'] = vendor('TRIM', 'Trims & Packaging Co', 'accessory_supplier')
@@ -498,6 +530,7 @@ class GarmentDemoData(models.AbstractModel):
                 lines.append(fields.Command.create({
                     'product_id': self._demo_variant(template, colour, size).id,
                     'product_uom_qty': round(qty),
+                    'garment_gsm': DEMO_GSM.get(template.default_code or '', 0.0),
                 }))
         order = self.env['sale.order'].create({
             'partner_id': customer.id,
@@ -549,7 +582,7 @@ class GarmentDemoData(models.AbstractModel):
             self._demo_rejection(md, options, plan, index)
         if stage == 'produced':
             self._demo_step_delivery(md, options, plan, index, stage, partial=True)
-        return plan
+        return plan.sale_order_id.garment_plan_id or plan   # a revised order returns its current plan
 
     # ------------------------------------------------------------------
     # Stage steps
@@ -587,8 +620,12 @@ class GarmentDemoData(models.AbstractModel):
     def _demo_step_yarn(self, md, options, plan, index, stage):
         today = fields.Date.context_today(self)
         for f_index, fabric in enumerate(plan.fabric_plan_ids):
+            # in mixed mode the order that is revised goes to the knitter, so the revision and the extra
+            # fabric show their challans, allotments and extra knitting orders
+            showcase = stage == 'knitted' and not options.get('_revised') and (
+                options.get('with_revision') or options.get('with_extra_fabric'))
             subcontract = options['knitting_mode'] == 'subcontract' or (
-                options['knitting_mode'] == 'mixed' and (index + f_index) % 2 == 0)
+                options['knitting_mode'] == 'mixed' and ((index + f_index) % 2 == 0 or showcase))
             fabric.write({
                 'is_subcontracted': subcontract, 'knitter_id': md['knitter'].id if subcontract else False,
                 'yarn_procurement_date': today, 'procurement_deadline': today + timedelta(days=7),
@@ -605,9 +642,31 @@ class GarmentDemoData(models.AbstractModel):
             if not fabric.purchase_order_ids:
                 fabric.action_check_stock()
                 fabric.action_create_rfq()
+            split = options.get('with_vendor_split') and fabric.is_subcontracted and not options.get('_split')
+            if split:
+                options['_split'] = True        # one order is enough to show it
+                self._demo_split_vendors(md, fabric)
             orders = fabric.purchase_order_ids.filtered(lambda po: po.garment_stage == 'yarn' and po.state != 'cancel')
             orders.filtered(lambda po: po.state in ('draft', 'sent')).button_confirm()
-            self._demo_validate(orders.picking_ids)
+            if options.get('partial_deliveries') and fabric.is_subcontracted:
+                self._demo_yarn_in_parts(fabric, orders, today, typo=split)
+                # a second spinner delivers on its own challan
+                for s_index, receipt in enumerate(orders.picking_ids.filtered(
+                        lambda p: p.state not in ('done', 'cancel') and p.picking_type_code == 'incoming')):
+                    self._demo_receive_part(receipt, None, self._demo_challan('GA', fabric, s_index + 1),
+                                            today + timedelta(days=2))
+                    receipt.action_garment_register_bags()
+            else:
+                self._demo_validate(orders.picking_ids)
+        if options.get('with_extra_fabric') and stage == 'yarn' and not options.get('_shortage'):
+            fabric = plan.fabric_plan_ids.filtered(lambda f: f.state != 'cancel')[:1]
+            if fabric:
+                options['_shortage'] = True
+                fabric.write({'extra_fabric_kg': 15.0, 'extra_fabric_reason': 'Demo: samples for the buyer'})
+                plan.message_post(body=_(
+                    "Demo: 15 kg Extra Fabric was added for samples without changing the sales order. The extra "
+                    "yarn is not bought yet, so the yarn is Partially Completed: try Buy Extra Yarn or Buy from "
+                    "Several Vendors."))
 
     def _demo_step_knitting(self, md, options, plan, index, stage):
         rejections = options.get('with_rejections')
@@ -617,7 +676,12 @@ class GarmentDemoData(models.AbstractModel):
             fabric.action_create_knitting()
             requirement = fabric.fabric_requirement_kg
             received = round(requirement * (0.985 if rejections else 1.0), 2)
-            if fabric.is_subcontracted:
+            partial = options.get('partial_deliveries') and fabric.is_subcontracted
+            if partial:
+                knit_po = fabric.purchase_order_ids.filtered(lambda po: po.garment_stage == 'knitting')
+                knit_po.button_confirm()
+                self._demo_knit_in_parts(md, options, fabric, knit_po, received)
+            elif fabric.is_subcontracted:
                 knit_po = fabric.purchase_order_ids.filtered(lambda po: po.garment_stage == 'knitting')
                 knit_po.button_confirm()
                 productions = knit_po._garment_subcontract_productions()
@@ -629,12 +693,24 @@ class GarmentDemoData(models.AbstractModel):
             if rejections:
                 fabric.rejected_qty = max(fabric.qty_expected - fabric.qty_received, 0.0) if fabric.is_subcontracted else 0.0
                 fabric.wastage_qty = round(requirement * 0.005, 2)
-            self._demo_yarn_accountability(md, options, fabric, index)
-            self._demo_rolls(md, options, fabric, 'grey', fabric.grey_product_id,
-                             fabric.qty_received or fabric.fabric_requirement_kg, fabric.knitter_id)
+            if not partial:     # in parts, bags, allotments and rolls were made per delivery above
+                self._demo_yarn_accountability(md, options, fabric, index)
+                self._demo_rolls(md, options, fabric, 'grey', fabric.grey_product_id,
+                                 fabric.qty_received or fabric.fabric_requirement_kg, fabric.knitter_id)
             fabric._garment_update_progress_state()
-            if fabric.state == 'fabric_ready':
+            showcase = stage == 'knitted' and (
+                (options.get('with_revision') and not options.get('_revised'))
+                or (options.get('with_extra_fabric') and not options.get('_extra')))
+            if fabric.state == 'fabric_ready' and not showcase:
                 fabric.action_done()
+        if options.get('with_revision') and stage == 'knitted' and not options.get('_revised'):
+            options['_revised'] = True          # one revised order is enough to show it
+            new_plan = self._demo_revision(md, options, plan, index)
+            if new_plan and options.get('with_extra_fabric'):
+                self._demo_extra_fabric_cycle(md, options, new_plan)
+        elif options.get('with_extra_fabric') and stage == 'knitted' and not options.get('_extra'):
+            options['_extra'] = True
+            self._demo_extra_fabric_cycle(md, options, plan)
 
     def _demo_step_dyeing(self, md, options, plan, index, stage):
         rejections = options.get('with_rejections')
@@ -645,12 +721,15 @@ class GarmentDemoData(models.AbstractModel):
             })
             for line in dyeing.line_ids:
                 line.lab_dip_id = md['lab_dips'].get(line.colour_value_id)
+            if len(dyeing.line_ids) > 1 and index % 2 == 0:
+                # the last colour goes to the other dye mill: one order per mill
+                dyeing.line_ids[-1:].dye_mill_id = md['dye_mills'][(index + 1) % len(md['dye_mills'])]
             dyeing.action_approve()
             for grey in dyeing.line_ids.grey_product_id:   # top up rounding differences of the knitting receipt
                 need = sum(dyeing.line_ids.filtered(lambda l: l.grey_product_id == grey).mapped('grey_required_kg'))
                 self._demo_stock(grey, round(need * 0.03, 2) + 1.0)
             order = dyeing._garment_create_dye_orders()
-            order.button_confirm()
+            order.button_confirm()        # one order per dye mill
             productions = order._garment_subcontract_productions()
             self._demo_validate(productions.move_raw_ids.move_orig_ids.picking_id)
             quantities = {}
@@ -661,6 +740,10 @@ class GarmentDemoData(models.AbstractModel):
             if rejections:
                 for line in dyeing.line_ids:
                     line.qty_rejected = max(line.required_kg - line.qty_received, 0.0)
+                # the dye mill's report gives its own wastage figure for the first colour
+                first = dyeing.line_ids[:1]
+                if first.qty_sent:
+                    first.wastage_entered_kg = round(first.qty_sent * 0.05, 2)
             for line in dyeing.line_ids:
                 self._demo_rolls(md, options, dyeing, 'dyed', line.dyed_product_id,
                                  line.qty_received or line.required_kg, dyeing.dye_mill_id,
@@ -682,12 +765,19 @@ class GarmentDemoData(models.AbstractModel):
         rejections = options.get('with_rejections')
         for cutting in plan.cutting_plan_ids:
             cutting.action_approve()
-            for l_index, line in enumerate(cutting.line_ids):
-                extra = 2 + (l_index % 3)
-                line.write({
-                    'actual_cut_qty': line.so_qty + extra,
-                    'rejected_qty': 1 if rejections and l_index % 2 else 0,
-                })
+            # the cutting floor works in daily sessions: about 60% the first day, the rest the next day
+            totals = {line: (line.so_qty + 2 + (l_index % 3), 1 if rejections and l_index % 2 else 0)
+                      for l_index, line in enumerate(cutting.line_ids)}
+            today = fields.Date.context_today(self)
+            for day in (0, 1):
+                session = self.env['garment.cutting.session'].create({
+                    'cutting_plan_id': cutting.id, 'session_date': today - timedelta(days=1 - day)})
+                for sline in session.line_ids:
+                    cut, rejected = totals[sline.cutting_line_id]
+                    first = round(cut * 0.6)
+                    sline.write({'actual_cut_qty': first if day == 0 else cut - first,
+                                 'rejected_qty': 0 if day == 0 else rejected})
+                session.action_close()
             dyed_needed = {}
             for production in plan.production_ids:
                 for move in production.move_raw_ids.filtered(lambda m: m.product_id.garment_item_type == 'dyed_fabric'):
@@ -701,6 +791,252 @@ class GarmentDemoData(models.AbstractModel):
             cutting.action_post_to_production()
             cutting.action_reconcile()
             cutting.action_generate_cut_pieces()
+
+    # ------------------------------------------------------------------
+    # Deliveries in parts: the client's real flow (requirements 3 to 6)
+    # ------------------------------------------------------------------
+    def _demo_challan(self, prefix, fabric, part):
+        """A challan number unique per supplier: the plan's id keeps reloads from repeating numbers."""
+        return '%s%05d-%s' % (prefix, fabric.id, part)
+
+    def _demo_receive_part(self, picking, quantities, challan, date, lot=None):
+        """Validate `picking` for these quantities only, on its own challan; the rest stays as a backorder."""
+        picking.action_assign()
+        for check in picking.check_ids.filtered(lambda c: c.quality_state == 'none'):
+            check.do_pass()
+        vals = {'garment_challan_no': challan, 'garment_challan_date': date}
+        if lot and picking.garment_needs_lot:
+            vals['garment_lot_no'] = lot
+        picking.write(vals)
+        for move in picking.move_ids:
+            move.quantity = quantities.get(move.product_id, 0.0) if quantities is not None else move.product_uom_qty
+            move.picked = bool(move.quantity)
+        picking._garment_apply_lot_no()
+        picking.with_context(cancel_backorder=False)._action_done()
+        warehouse = picking.picking_type_id.warehouse_id
+        self._demo_validate(picking.move_ids.move_dest_ids.picking_id.filtered(
+            lambda p: p.picking_type_id in (warehouse.qc_type_id | warehouse.store_type_id)))
+        return self.env['stock.picking'].search([('backorder_id', '=', picking.id),
+                                                 ('state', 'not in', ('done', 'cancel'))], limit=1)
+
+    def _demo_yarn_in_parts(self, fabric, orders, today, typo=False):
+        """Yarn arrives on two challans; bags are registered for what each one brought.
+
+        With `typo`, the first challan is typed wrong at Validate and corrected afterwards by a Planning
+        Manager: the chatter keeps the wrong number and the bags follow the correction."""
+        receipt = orders.picking_ids.filtered(lambda p: p.state not in ('done', 'cancel'))[:1]
+        if not receipt:
+            return
+        first = {m.product_id: round(m.product_uom_qty * 0.6, 2) for m in receipt.move_ids}
+        challan = self._demo_challan('SP', fabric, 1)
+        rest = self._demo_receive_part(receipt, first, challan + '0' if typo else challan, today)
+        receipt.action_garment_register_bags()
+        if typo:
+            receipt.garment_challan_no = challan
+            receipt.message_post(body=_("Demo: challan %(wrong)s was typed at Validate; the paper says %(right)s. "
+                                        "Corrected by a Planning Manager.", wrong=challan + '0', right=challan))
+        if rest:
+            self._demo_receive_part(rest, None, self._demo_challan('SP', fabric, 2), today + timedelta(days=3))
+            rest.action_garment_register_bags()
+        for b_index, bag in enumerate(fabric.bag_ids):
+            bag.actual_kg = round(bag.standard_kg - (0.4 if b_index % 6 == 5 else 0.0), 3)
+
+    def _demo_open_delivery(self, fabric):
+        return self.env['stock.picking'].search([
+            ('garment_plan_id', '=', fabric.plan_id.id), ('partner_id', '=', fabric.knitter_id.id),
+            ('picking_type_code', '!=', 'incoming'), ('state', 'not in', ('done', 'cancel'))], order='id', limit=1)
+
+    def _demo_knit_in_parts(self, md, options, fabric, knit_po, received):
+        """Yarn to the knitter in one trip per yarn challan, fabric back in two lots, rolls per delivery."""
+        today = fields.Date.context_today(self)
+        Allocation = self.env['garment.yarn.allocation']
+        receipts = fabric.bag_ids.picking_id.sorted('id')
+        for r_index, receipt in enumerate(receipts):
+            delivery = self._demo_open_delivery(fabric)
+            if not delivery:
+                break
+            bags = fabric.bag_ids.filtered(lambda b: b.picking_id == receipt and b.state == 'received')
+            sent = {}
+            for move in receipt.move_ids.filtered(lambda m: m.state == 'done'):
+                sent[move.product_id] = sent.get(move.product_id, 0.0) + move.quantity
+            allocation = Allocation.create({'plan_id': fabric.plan_id.id, 'fabric_plan_id': fabric.id,
+                                            'knitter_id': fabric.knitter_id.id, 'picking_id': delivery.id,
+                                            'allocation_date': today + timedelta(days=r_index * 3)})
+            allocation.action_generate_lines()
+            for line in allocation.line_ids:
+                if line.product_id in sent:
+                    line.allocated_kg = sent[line.product_id]
+                else:
+                    line.unlink()
+            bags.with_context(garment_issue_allocation_id=allocation.id).action_garment_issue_to_allocation()
+            allocation.action_issue()
+            delivery.action_assign()
+            delivery.write({'garment_source_picking_id': receipt.id,
+                            'garment_challan_date': today + timedelta(days=r_index * 3)})
+            for move in delivery.move_ids:
+                move.quantity = min(sent.get(move.product_id, 0.0), move.product_uom_qty)
+                move.picked = bool(move.quantity)
+            if any(delivery.move_ids.mapped('quantity')):
+                delivery.with_context(cancel_backorder=False)._action_done()
+        # whatever the knitting order still lacks (rounding) goes from stock on the last challan
+        leftover = self._demo_open_delivery(fabric)
+        if leftover and receipts:
+            leftover.action_assign()
+            leftover.write({'garment_source_picking_id': receipts[-1].id})
+            for move in leftover.move_ids:
+                move.quantity = move.product_uom_qty
+                move.picked = True
+            leftover.with_context(cancel_backorder=True)._action_done()
+        grey = fabric.grey_product_id
+        receipt = knit_po.picking_ids.filtered(lambda p: p.state not in ('done', 'cancel'))[:1]
+        part = round(received * 0.55, 2)
+        rest = self._demo_receive_part(receipt, {grey: part}, self._demo_challan('KN', fabric, 1),
+                                       today + timedelta(days=10), lot=self._demo_challan('LOT', fabric, 1))
+        receipt.action_garment_register_rolls()
+        if rest:
+            self._demo_receive_part(rest, {grey: round(received - part, 2)}, self._demo_challan('KN', fabric, 2),
+                                    today + timedelta(days=14), lot=self._demo_challan('LOT', fabric, 2))
+            rest.action_garment_register_rolls()
+            # the knitter is not sending more: close what is left open
+            more = self.env['stock.picking'].search([('backorder_id', '=', rest.id), ('state', 'not in', ('done', 'cancel'))])
+            more.action_cancel()
+        rolls = self.env['garment.fabric.roll'].search([('plan_id', '=', fabric.plan_id.id), ('stage', '=', 'grey'),
+                                                        ('product_id', '=', grey.id)])
+        self._demo_measure_rolls(md, options, rolls)
+
+    def _demo_measure_rolls(self, md, options, rolls, colour=None):
+        for r_index, roll in enumerate(rolls):
+            bad = options.get('with_rejections') and r_index and r_index % 7 == 0
+            roll.write({
+                'gsm': 200.0 if bad else 178.0 + r_index % 5,
+                'width_inch': 60.0 + (r_index % 3) * 0.25,
+                'shrinkage_pct': 3.0 + (r_index % 2),
+                'shade': ('Shade %s' % colour.name) if colour else False,
+                'result': 'fail' if bad else 'pass',
+                'defect_ids': [fields.Command.set(md['defects']['Hole'].ids)] if bad else False,
+            })
+
+    def _demo_revision(self, md, options, plan, index):
+        """The buyer raises the order after knitting: only the extra yarn and fabric are raised."""
+        order = plan.sale_order_id
+        line = order.order_line.filtered(lambda l: l.product_id.garment_item_type == 'garment')[:1]
+        if not line:
+            return False
+        line.product_uom_qty = round(line.product_uom_qty * 1.5)
+        order.action_garment_create_revision()
+        new_plan = order.garment_plan_id
+        today = fields.Date.context_today(self)
+        if new_plan.yarn_to_order:
+            new_plan.action_garment_buy_extra_yarn()
+        for fabric in new_plan.fabric_plan_ids.filtered(lambda f: f.state != 'cancel' and f.is_subcontracted):
+            yarn_orders = fabric.purchase_order_ids.filtered(lambda po: po.garment_stage == 'yarn' and po.state != 'cancel')
+            yarn_orders.filtered(lambda po: po.state in ('draft', 'sent')).button_confirm()
+            receipt = yarn_orders.picking_ids.filtered(lambda p: p.state not in ('done', 'cancel'))[:1]
+            if receipt:
+                self._demo_receive_part(receipt, None, self._demo_challan('SP', fabric, 3), today + timedelta(days=16))
+                receipt.action_garment_register_bags()
+            if not fabric.grey_to_order_kg:
+                continue
+            before = fabric.purchase_order_ids.filtered(lambda po: po.garment_stage == 'knitting')
+            fabric.action_create_knitting()
+            knit_extra = fabric.purchase_order_ids.filtered(lambda po: po.garment_stage == 'knitting') - before
+            knit_extra.button_confirm()
+            delivery = self._demo_open_delivery(fabric)
+            if delivery and receipt:
+                allocation = self.env['garment.yarn.allocation'].create({
+                    'plan_id': new_plan.id, 'fabric_plan_id': fabric.id, 'knitter_id': fabric.knitter_id.id,
+                    'picking_id': delivery.id})
+                allocation.action_generate_lines()
+                fabric.bag_ids.filtered(lambda b: b.picking_id == receipt).with_context(
+                    garment_issue_allocation_id=allocation.id).action_garment_issue_to_allocation()
+                allocation.action_issue()
+                delivery.action_assign()
+                delivery.write({'garment_source_picking_id': receipt.id})
+                for move in delivery.move_ids:
+                    move.quantity = move.product_uom_qty
+                    move.picked = True
+                delivery.with_context(cancel_backorder=True)._action_done()
+            back = knit_extra.picking_ids.filtered(lambda p: p.state not in ('done', 'cancel'))[:1]
+            if back:
+                self._demo_receive_part(back, None, self._demo_challan('KN', fabric, 3), today + timedelta(days=24),
+                                        lot=self._demo_challan('LOT', fabric, 3))
+                back.action_garment_register_rolls()
+            fabric._garment_update_progress_state()
+        new_plan.message_post(body=_("Demo: the buyer raised the order after knitting. Only the extra yarn and "
+                                     "the extra fabric were ordered, received and sent to the knitter."))
+        return new_plan
+
+    def _demo_split_vendors(self, md, fabric):
+        """Half the first yarn from the second spinner: lower it on the RFQ, Buy from Several Vendors for the rest."""
+        rfq = fabric.purchase_order_ids.filtered(lambda po: po.garment_stage == 'yarn' and po.state in ('draft', 'sent'))[:1]
+        yarn = fabric.yarn_line_ids[:1]
+        line = rfq.order_line.filtered(lambda l: l.product_id == yarn.product_id)[:1]
+        if not line:
+            return
+        line.product_qty = round(line.product_qty / 2, 2)
+        wizard = self.env['garment.yarn.purchase.wizard'].browse(fabric.action_garment_split_purchase()['res_id'])
+        wizard.line_ids.filtered(lambda r: r.yarn_line_id == yarn).vendor_id = md['yarn_vendor2']
+        wizard.action_create_rfqs()
+        fabric.message_post(body=_("Demo: %s is bought from two spinners, half each (Buy from Several Vendors).",
+                                   yarn.product_id.display_name))
+
+    def _demo_extra_fabric_cycle(self, md, options, plan):
+        """Extra fabric for a production problem, the sales order unchanged: the whole cycle."""
+        today = fields.Date.context_today(self)
+        fabric = plan.fabric_plan_ids.filtered(lambda f: f.state not in ('cancel', 'done') and f.is_subcontracted)[:1]
+        if not fabric:
+            return False
+        fabric.write({'extra_fabric_kg': 10.0, 'extra_fabric_reason': 'Demo: rejected lot at the knitter'})
+        if not fabric.has_yarn_to_order:
+            return False
+        # the extra cotton from the second spinner, the rest from the vendor on the yarn line
+        wizard = self.env['garment.yarn.purchase.wizard'].browse(fabric.action_garment_split_purchase()['res_id'])
+        wizard.line_ids.filtered(lambda r: r.yarn_line_id == fabric.yarn_line_ids[:1]).vendor_id = md['yarn_vendor2']
+        yarn_orders = lambda: fabric.purchase_order_ids.filtered(lambda po: po.garment_stage == 'yarn')
+        before = yarn_orders()
+        wizard.action_create_rfqs()
+        orders = yarn_orders() - before
+        orders.button_confirm()
+        receipts = orders.picking_ids.filtered(lambda p: p.state not in ('done', 'cancel') and p.picking_type_code == 'incoming')
+        for r_index, receipt in enumerate(receipts):
+            self._demo_receive_part(receipt, None, self._demo_challan('EX', fabric, r_index + 1), today + timedelta(days=18))
+            receipt.action_garment_register_bags()
+        if fabric.grey_to_order_kg:
+            before = fabric.purchase_order_ids.filtered(lambda po: po.garment_stage == 'knitting')
+            fabric.action_create_knitting()
+            knit_extra = fabric.purchase_order_ids.filtered(lambda po: po.garment_stage == 'knitting') - before
+            knit_extra.button_confirm()
+        else:
+            knit_extra = self.env['purchase.order']
+        # the extra yarn goes to the knitter from the Garment Plan, tab Yarn Allotted to Knitter
+        action = plan.action_garment_allocate_yarn()
+        allocation = self.env['garment.yarn.allocation'].browse(action.get('res_id')) if action.get('res_id') \
+            else self.env['garment.yarn.allocation'].browse(fabric.action_create_allocation()['res_id'])
+        bags = fabric.bag_ids.filtered(lambda b: b.picking_id in receipts and b.state == 'received')
+        delivery = allocation.picking_id
+        if bags and delivery:
+            bags.with_context(garment_issue_allocation_id=allocation.id).action_garment_issue_to_allocation()
+            allocation.action_issue()
+            delivery.action_assign()
+            delivery.write({'garment_challan_no': self._demo_challan('DL', fabric, 9),
+                            'garment_challan_date': today + timedelta(days=19)})
+            for move in delivery.move_ids:
+                move.quantity = move.product_uom_qty
+                move.picked = True
+            delivery.with_context(cancel_backorder=True)._action_done()
+        back = knit_extra.picking_ids.filtered(lambda p: p.state not in ('done', 'cancel'))[:1]
+        if back:
+            self._demo_receive_part(back, None, self._demo_challan('KN', fabric, 9), today + timedelta(days=26),
+                                    lot=self._demo_challan('LOT', fabric, 9))
+            back.action_garment_register_rolls()
+        fabric._garment_update_progress_state()
+        if fabric.state == 'fabric_ready':      # the extra fabric is back too: the fabric plan is complete
+            fabric.action_done()
+        plan.message_post(body=_(
+            "Demo: 10 kg Extra Fabric for a rejected lot, the sales order unchanged. The extra cotton came from "
+            "a second spinner (Buy from Several Vendors), the knitter got an extra order (Knit Extra Fabric), "
+            "and the yarn went from the Garment Plan (Allocate Yarn)."))
+        return fabric
 
     def _demo_yarn_accountability(self, md, options, fabric, index):
         """Bag register with one short bag, and a yarn allocation with the knitter's real output."""
@@ -788,10 +1124,17 @@ class GarmentDemoData(models.AbstractModel):
             'plan_id': plan.id, 'carton_type_id': md['carton_type'].id,
             'shipment_date': fields.Date.context_today(self) + timedelta(days=3),
         })
+        if index % 2 == 0 and len(plan.line_ids) > 1:
+            # assorted cartons: one tenth of every colour and size in each carton, one weight for all cartons
+            packing.packing_method = 'ratio'
+            packing.action_load_ratio_lines()
+            for row in packing.ratio_line_ids:
+                row.qty_pieces = row.plan_line_id.qty_pcs // 10
+            packing.carton_net_kg = round(packing.ratio_pieces * 0.21, 3)
         packing.action_generate_cartons()
         for c_index, carton in enumerate(packing.carton_ids):
             carton.write({
-                'net_kg': round(carton.qty_pieces * 0.21, 3),
+                'net_kg': carton.net_kg or round(carton.qty_pieces * 0.21, 3),
                 'shipping_mark': '%s / %s' % (plan.partner_id.name, plan.sale_order_id.name),
             })
         packing.action_packed()

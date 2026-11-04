@@ -34,6 +34,10 @@
         <field name="model">garment.yarn.bag</field>
         <field name="arch" type="xml">
             <list string="Yarn Bag Register" editable="bottom" multi_edit="1" class="gp-garment-list">
+                <header>
+                    <button name="action_bulk_values" type="object" string="Set Values" class="btn-secondary"
+                            groups="dotbd_garment_planning.group_garment_user"/>
+                </header>
                 <field name="fabric_plan_id" optional="show"/>
                 <field name="plan_id" optional="hide"/>
                 <field name="product_id"/>
@@ -47,10 +51,59 @@
                 <field name="variance_kg" sum="Total" decoration-danger="variance_kg &lt; 0"/>
                 <field name="variance_pct" optional="hide"/>
                 <field name="picking_id" optional="hide"/>
+                <field name="challan_no" optional="show"/>
+                <field name="allocation_id" optional="hide"/>
+                <field name="issue_challan_no" optional="hide"/>
                 <field name="state" widget="badge"/>
                 <field name="note" optional="hide"/>
                 <field name="company_id" column_invisible="1"/>
             </list>
+        </field>
+    </record>
+
+    <!-- Select Bags on an allotment: tick and press a button. Deliberately NOT editable - in the
+         register a click on a row opens it for typing the weight, and here that looked like the screen
+         had broken (Save/Discard appearing instead of a tick). -->
+    <record id="garment_yarn_bag_view_list_select" model="ir.ui.view">
+        <field name="name">garment.yarn.bag.list.select</field>
+        <field name="model">garment.yarn.bag</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <list string="Select Bags" create="0" delete="0" open_form_view="0" class="gp-garment-list"
+                  decoration-muted="state != 'received'">
+                <header>
+                    <button name="action_garment_issue_to_allocation" type="object"
+                            string="Issue to this Allocation" class="btn-primary"/>
+                    <button name="action_garment_take_back" type="object" string="Take Back"/>
+                </header>
+                <field name="product_id"/>
+                <field name="bag_no"/>
+                <field name="challan_no"/>
+                <field name="lot_id" optional="show"/>
+                <field name="vendor_id" optional="show"/>
+                <field name="receipt_date" optional="show"/>
+                <field name="standard_kg" sum="Total"/>
+                <field name="actual_kg" sum="Total" optional="show"/>
+                <field name="allocation_id" string="Allotment" optional="show"/>
+                <field name="state" widget="badge" decoration-success="state == 'received'"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Opened from the allotment's Select Bags button. Everything it needs comes from active_id, so
+         reloading the browser on this screen brings back the same screen for the same allotment. -->
+    <record id="action_garment_yarn_bag_select" model="ir.actions.act_window">
+        <field name="name">Select Bags</field>
+        <field name="res_model">garment.yarn.bag</field>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="garment_yarn_bag_view_list_select"/>
+        <field name="domain">[('fabric_plan_id.allocation_ids', 'in', active_id),
+                              '|', ('allocation_id', '=', False), ('allocation_id', '=', active_id)]</field>
+        <field name="context">{'garment_issue_allocation_id': active_id}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No bag of this yarn is in store</p>
+            <p>Register the bags on the yarn receipt first: open the receipt and press
+               Register Yarn Bags.</p>
         </field>
     </record>
 
@@ -63,6 +116,7 @@
                 <field name="product_id"/>
                 <field name="plan_id"/>
                 <field name="lot_id"/>
+                <field name="challan_no"/>
                 <filter name="short" string="Short Weight" domain="[('variance_kg', '&lt;', 0)]"/>
                 <filter name="in_store" string="In Store" domain="[('state', '=', 'received')]"/>
                 <group>
@@ -92,6 +146,7 @@
             <form string="Yarn Allocation" class="gp-garment-form">
                 <header>
                     <button name="action_generate_lines" type="object" string="Add Plan Yarn" invisible="state != 'draft'" groups="dotbd_garment_planning.group_garment_planner"/>
+                    <button name="%(action_garment_yarn_bag_select)d" type="action" string="Select Bags" invisible="state == 'cancel'" groups="dotbd_garment_planning.group_garment_user"/>
                     <button name="action_issue" type="object" string="Issue to Knitter" class="btn-primary" invisible="state != 'draft'" groups="dotbd_garment_planning.group_garment_planner"/>
                     <button name="action_done" type="object" string="Close" invisible="state != 'issued'" groups="dotbd_garment_planning.group_garment_planner"/>
                     <button name="action_reset_draft" type="object" string="Reset to Draft" invisible="state not in ('issued', 'done')" groups="dotbd_garment_planning.group_garment_manager"/>
@@ -108,6 +163,8 @@
                             <field name="plan_id" readonly="1"/>
                             <field name="knitter_id" readonly="not can_edit_locked"/>
                             <field name="allocation_date"/>
+                            <field name="picking_id" options="{'no_create': True}"/>
+                            <field name="challan_no" readonly="1" invisible="not challan_no"/>
                         </group>
                         <group>
                             <field name="allocated_kg"/>
@@ -131,7 +188,10 @@
                                 <list editable="bottom">
                                     <field name="product_id"/>
                                     <field name="yarn_line_id" optional="hide"/>
+                                    <field name="required_kg" sum="Total" optional="show"/>
+                                    <field name="issued_before_kg" sum="Total" optional="show"/>
                                     <field name="allocated_kg" sum="Total"/>
+                                    <field name="remaining_kg" sum="Total" optional="show" decoration-danger="remaining_kg &lt; 0"/>
                                     <field name="allowed_wastage_pct"/>
                                     <field name="expected_output_kg" sum="Total"/>
                                     <field name="actual_output_kg" sum="Total"/>
@@ -139,6 +199,26 @@
                                     <field name="actual_wastage_pct" optional="show"/>
                                     <field name="variance_kg" sum="Total" decoration-danger="variance_kg &lt; 0"/>
                                     <field name="note" optional="hide"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Bags Issued" name="bags" invisible="not bag_ids">
+                            <group class="mb-2">
+                                <group>
+                                    <field name="bag_count"/>
+                                    <field name="bag_issued_kg"/>
+                                </group>
+                            </group>
+                            <field name="bag_ids" readonly="1">
+                                <list>
+                                    <field name="product_id"/>
+                                    <field name="bag_no"/>
+                                    <field name="challan_no"/>
+                                    <field name="lot_id" optional="show"/>
+                                    <field name="vendor_id" optional="show"/>
+                                    <field name="standard_kg" sum="Total"/>
+                                    <field name="actual_kg" sum="Total"/>
+                                    <field name="state" widget="badge"/>
                                 </list>
                             </field>
                         </page>
@@ -159,6 +239,7 @@
                 <field name="fabric_plan_id"/>
                 <field name="knitter_id"/>
                 <field name="allocation_date"/>
+                <field name="challan_no" optional="show"/>
                 <field name="allocated_kg" sum="Total"/>
                 <field name="expected_output_kg" sum="Total"/>
                 <field name="actual_output_kg" sum="Total"/>
@@ -256,5 +337,95 @@
         <field name="name">Yarn Returns</field>
         <field name="res_model">garment.yarn.return</field>
         <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- Surplus yarn used on another order (the shortage/surplus answer, points 10-14) -->
+    <record id="garment_yarn_reassignment_view_form" model="ir.ui.view">
+        <field name="name">garment.yarn.reassignment.form</field>
+        <field name="model">garment.yarn.reassignment</field>
+        <field name="arch" type="xml">
+            <form string="Yarn Reassignment" class="gp-garment-form">
+                <header>
+                    <button name="action_confirm" type="object" string="Confirm" class="btn-primary"
+                            invisible="state != 'draft'" groups="dotbd_garment_planning.group_garment_planner"/>
+                    <button name="action_cancel" type="object" string="Cancel"
+                            invisible="state in ('cancel',)" groups="dotbd_garment_planning.group_garment_manager"/>
+                    <button name="action_reset_draft" type="object" string="Reset to Draft"
+                            invisible="state == 'draft'" groups="dotbd_garment_planning.group_garment_manager"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,confirmed"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name" readonly="1"/></h1></div>
+                    <field name="can_edit_locked" invisible="1"/>
+                    <group>
+                        <group>
+                            <field name="fabric_plan_id" readonly="not can_edit_locked"/>
+                            <field name="plan_id" readonly="1"/>
+                            <field name="target_plan_id" readonly="not can_edit_locked"/>
+                            <field name="reassignment_date"/>
+                        </group>
+                        <group>
+                            <field name="reason" placeholder="e.g. 90 spare bags used on the FILA order"/>
+                            <field name="total_kg"/>
+                            <field name="total_bags"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Yarn" name="lines">
+                            <field name="line_ids" readonly="not can_edit_locked">
+                                <list editable="bottom">
+                                    <field name="product_id"/>
+                                    <field name="qty_kg" sum="Total"/>
+                                    <field name="qty_bags" sum="Total"/>
+                                    <field name="note"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Bags" name="bags" invisible="not bag_ids">
+                            <field name="bag_ids" readonly="1">
+                                <list>
+                                    <field name="product_id"/>
+                                    <field name="bag_no"/>
+                                    <field name="challan_no"/>
+                                    <field name="standard_kg" sum="Total"/>
+                                    <field name="actual_kg" sum="Total"/>
+                                    <field name="state" widget="badge"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="garment_yarn_reassignment_view_list" model="ir.ui.view">
+        <field name="name">garment.yarn.reassignment.list</field>
+        <field name="model">garment.yarn.reassignment</field>
+        <field name="arch" type="xml">
+            <list string="Yarn Reassignments" class="gp-garment-list">
+                <field name="name"/>
+                <field name="plan_id"/>
+                <field name="fabric_plan_id" optional="hide"/>
+                <field name="target_plan_id"/>
+                <field name="reassignment_date"/>
+                <field name="total_kg" sum="Total"/>
+                <field name="total_bags" sum="Total"/>
+                <field name="reason"/>
+                <field name="state" widget="badge"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_garment_yarn_reassignment" model="ir.actions.act_window">
+        <field name="name">Yarn Used on Another Order</field>
+        <field name="res_model">garment.yarn.reassignment</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No yarn has been moved between orders yet</p>
+            <p>When an order over-receives yarn and the surplus is used on a different order, record it
+               here so the first order stops carrying yarn it no longer has.</p>
+        </field>
     </record>
 </odoo>

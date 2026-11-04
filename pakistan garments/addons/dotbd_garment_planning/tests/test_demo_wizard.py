@@ -60,7 +60,7 @@ class TestDemoWizard(TransactionCase):
         self.assertEqual(set(quality.mapped('state')), {'done'})
 
     def test_load_every_stage(self):
-        action = self._wizard(create_demo_users=True).action_load()
+        action = self._wizard(create_demo_users=True, with_revision=False).action_load()
         self.assertEqual(action['tag'], 'display_notification')
         plans = self.env['garment.plan'].search([('sale_order_id.client_order_ref', 'like', 'DEMO-PO-')], order='id')
         self.assertEqual(len(plans), 9)
@@ -69,7 +69,8 @@ class TestDemoWizard(TransactionCase):
         self.assertEqual(len(confirmed.production_ids), len(confirmed.line_ids))
         self.assertFalse(confirmed.dyeing_plan_ids)
         self.assertTrue(planned.dyeing_plan_ids and planned.fabric_plan_ids and planned.final_bom_ids)
-        self.assertEqual(yarn.yarn_status, 'done')
+        self.assertEqual(yarn.yarn_status, 'partial', "the yarn-stage order is left with Extra Fabric still to buy")
+        self.assertTrue(yarn.yarn_to_order)
         self.assertEqual(knitted.fabric_status, 'done')
         self.assertEqual(set(knitted.fabric_plan_ids.mapped('state')), {'done'})
         self.assertEqual(dyed.dyeing_status, 'done')
@@ -86,7 +87,8 @@ class TestDemoWizard(TransactionCase):
         self.assertEqual(delivered.delivery_status, 'done')
         self.assertEqual(delivered.current_stage, 'done')
         self.assertEqual(plans.mapped('current_stage'), [
-            'yarn', 'yarn', 'fabric', 'dyeing', 'bom', 'cutting', 'production', 'delivery', 'done'])
+            'yarn', 'yarn', 'yarn', 'dyeing', 'bom', 'cutting', 'production', 'delivery', 'done'],
+            "the yarn-stage order waits at Yarn until its extra yarn is bought")
         self.assertEqual(planned.bom_status, 'planning', "a draft final BOM is in Planning, not in progress")
 
         hoodie_plans = plans.filtered(lambda p: 'Hoodie' in p.line_ids.product_id.product_tmpl_id.name)
@@ -100,7 +102,73 @@ class TestDemoWizard(TransactionCase):
         self.assertTrue(self.env['res.users'].search_count([('login', '=', 'garment.planner')]))
 
         products = self.env['product.template'].search_count([('default_code', 'like', 'GDEMO-')])
-        self._wizard(order_count=2).action_load()
+        self._wizard(order_count=2, with_revision=False).action_load()
         self.assertEqual(self.env['product.template'].search_count([('default_code', 'like', 'GDEMO-')]), products,
                          "master data is reused")
         self.assertEqual(self.env['garment.plan'].search_count([('sale_order_id.client_order_ref', 'like', 'DEMO-PO-')]), 11)
+
+    def test_deliveries_in_parts_and_a_revision(self):
+        """The demo runs the client's real flow: two challans each way, bags and rolls per delivery, a revision."""
+        self._wizard(order_count=4, stage_mode='same', target_stage='knitted', knitting_mode='subcontract',
+                     include_hoodie=False, include_tshirt=False, with_rejections=False,
+                     with_vendor_split=False, with_extra_fabric=False).action_load()
+        plans = self.env['garment.plan'].search([('sale_order_id.client_order_ref', 'like', 'DEMO-PO-'),
+                                                 ('state', '=', 'running')], order='id')
+        self.assertEqual(len(plans), 4)
+        fabric = plans.filtered(lambda p: not p.revision)[:1].fabric_plan_ids[:1]
+        receipts = fabric.bag_ids.picking_id
+        self.assertEqual(len(receipts), 2, "yarn arrived on two challans")
+        self.assertEqual(len(set(receipts.mapped('garment_challan_no'))), 2)
+        sent = fabric.allocation_ids.picking_id
+        self.assertTrue(set(sent.mapped('garment_challan_no')) <= set(receipts.mapped('garment_challan_no')),
+                        "the yarn went to the knitter on the challans it arrived on")
+        self.assertEqual(len(fabric.allocation_ids), 2)
+        self.assertTrue(all(fabric.allocation_ids.mapped('bag_ids')), "every allotment has its bags")
+        rolls = self.env['garment.fabric.roll'].search([('plan_id', '=', fabric.plan_id.id), ('stage', '=', 'grey')])
+        self.assertEqual(len(set(rolls.picking_id.ids)), 2, "fabric came back in two deliveries")
+        self.assertTrue(all(fabric.allocation_ids.mapped('actual_output_kg')), "Actual Fabric filled by itself")
+        self.assertAlmostEqual(fabric.qty_balance, 0.0, 1)
+        revised = plans.filtered(lambda p: p.revision)
+        self.assertEqual(len(revised), 1, "one order was revised")
+        rf = revised.fabric_plan_ids[:1]
+        yarn_orders = rf.purchase_order_ids.filtered(lambda po: po.garment_stage == 'yarn' and po.state != 'cancel')
+        knit_orders = rf.purchase_order_ids.filtered(lambda po: po.garment_stage == 'knitting' and po.state != 'cancel')
+        self.assertEqual(len(yarn_orders), 2, "the first purchase and one for the extra only")
+        self.assertEqual(len(knit_orders), 2, "the first knitting order and one for the extra only")
+        self.assertFalse(revised.yarn_to_order)
+        self.assertGreater(len(rf.allocation_ids), 2, "earlier allotments stay on the revised plan")
+
+    def test_two_spinners_challan_correction_and_extra_fabric(self):
+        """Client, 14 October: the demo shows a yarn from two spinners, a corrected challan and extra fabric."""
+        self._wizard(order_count=2, stage_mode='same', target_stage='knitted', knitting_mode='subcontract',
+                     include_hoodie=False, include_tshirt=False, with_rejections=False).action_load()
+        plans = self.env['garment.plan'].search([('sale_order_id.client_order_ref', 'like', 'DEMO-PO-'),
+                                                 ('state', '=', 'running')], order='id')
+        revised = plans.filtered(lambda p: p.revision)
+        self.assertEqual(len(revised), 1)
+        fabric = revised.fabric_plan_ids[:1]
+        cotton = fabric.yarn_line_ids[:1]
+        spinners = cotton.purchase_line_ids.filtered(lambda l: l.state != 'cancel').order_id.partner_id
+        self.assertIn('Gul Ahmed Spinning', spinners.mapped('name'), "one yarn from two spinners")
+        self.assertIn('Premier Yarn Traders', spinners.mapped('name'))
+        # the challan typed wrong was corrected, and the bags follow
+        challan = 'SP%05d-1' % fabric.id
+        receipt = self.env['stock.picking'].search([('garment_challan_no', '=', challan), ('picking_type_code', '=', 'incoming')])
+        self.assertEqual(len(receipt), 1)
+        self.assertFalse(self.env['garment.yarn.bag'].search_count([('challan_no', '=', challan + '0')]),
+                         "no bag keeps the wrong number")
+        self.assertTrue(any('Corrected' in (m.body or '') for m in receipt.message_ids))
+        # the extra fabric went round the whole cycle, the sales order unchanged by it
+        self.assertEqual(fabric.extra_fabric_kg, 10.0)
+        knit = fabric.purchase_order_ids.filtered(lambda po: po.garment_stage == 'knitting' and po.state != 'cancel')
+        self.assertEqual(len(knit), 3, "the first knitting order, the revision's extra, the extra fabric")
+        self.assertFalse(revised.yarn_to_order, "the extra yarn was bought")
+        self.assertGreater(len(revised.allocation_ids), 3)
+
+    def test_an_open_shortage_shows_partially_completed(self):
+        self._wizard(order_count=1, stage_mode='same', target_stage='yarn', knitting_mode='subcontract',
+                     include_hoodie=False, include_tshirt=False).action_load()
+        plan = self.env['garment.plan'].search([('sale_order_id.client_order_ref', 'like', 'DEMO-PO-')], limit=1)
+        self.assertEqual(plan.fabric_plan_ids[:1].extra_fabric_kg, 15.0)
+        self.assertTrue(plan.yarn_to_order)
+        self.assertEqual(plan.yarn_status, 'partial')

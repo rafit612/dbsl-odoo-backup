@@ -5,6 +5,25 @@
         <field name="model">sale.order</field>
         <field name="inherit_id" ref="sale.view_order_form"/>
         <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_garment_create_revision" type="object" string="Create New Revision"
+                        class="btn-primary" invisible="not garment_revision_needed"
+                        groups="dotbd_garment_planning.group_garment_manager"
+                        help="The order changed after its garment plan was made. This re-plans it."/>
+            </xpath>
+            <xpath expr="//sheet" position="before">
+                <field name="garment_revision_needed" invisible="1"/>
+                <div class="alert alert-warning mb-0" role="alert" invisible="not garment_revision_needed">
+                    <strong>This order no longer matches its garment plan.</strong>
+                    Press <strong>Create New Revision</strong> so the yarn, fabric, dyeing and cutting
+                    follow the new quantities.
+                    <span groups="!dotbd_garment_planning.group_garment_manager">
+                        Only a <strong>Garments Planning: Planning Manager</strong> has this button: ask one, or ask
+                        your administrator to give you that role (Settings → Users).
+                    </span>
+                    <field name="garment_revision_note" readonly="1" class="d-block mt-1 mb-0"/>
+                </div>
+            </xpath>
             <xpath expr="//div[@name='button_box']" position="inside">
                 <field name="garment_plan_id" invisible="1"/>
                 <button name="action_view_garment_plan" type="object" class="oe_stat_button" icon="fa-industry"
@@ -15,7 +34,21 @@
                 </button>
             </xpath>
             <xpath expr="//field[@name='order_line']/list/field[@name='product_uom_qty']" position="after">
+                <field name="garment_gsm" optional="show"/>
                 <field name="garment_qty_dozen" optional="show" string="Dozens"/>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/list/field[@name='qty_delivered']" position="before">
+                <field name="garment_rejected_qty" optional="show" decoration-danger="garment_rejected_qty &gt; 0"
+                       invisible="not garment_rejected_qty"/>
+                <field name="garment_deliverable_qty" optional="hide"/>
+            </xpath>
+            <xpath expr="//group[@name='sale_total']/field[@name='tax_totals']" position="before">
+                <field name="is_garment_order" invisible="1"/>
+                <div class="d-flex justify-content-end gap-2 fs-6" name="garment_total_qty" invisible="not is_garment_order">
+                    <span class="fw-bold">Total Garment Quantity:</span>
+                    <span><field name="garment_qty_pcs" class="oe_inline" nolabel="1"/> pcs</span>
+                    <span class="text-muted">(<field name="garment_qty_dozen" class="oe_inline" nolabel="1"/> dz)</span>
+                </div>
             </xpath>
             <xpath expr="//page[@name='other_information']" position="before">
                 <page string="Export" name="garment_export">

@@ -16,6 +16,7 @@
                 <field name="team_id" optional="hide"/>
                 <field name="user_id" optional="show" string="Checked by"/>
                 <field name="control_date" optional="show" string="Checked on"/>
+                <field name="additional_note" string="Remarks" optional="show"/>
                 <field name="quality_state" widget="badge"
                        decoration-success="quality_state == 'pass'" decoration-danger="quality_state == 'fail'"/>
                 <button name="do_pass" type="object" icon="fa-check" title="Pass this check"
@@ -23,6 +24,32 @@
                 <button name="do_fail" type="object" icon="fa-times" title="Fail this check"
                         invisible="quality_state == 'fail'" groups="dotbd_garment_planning.group_garment_user"/>
             </list>
+        </field>
+    </record>
+
+    <!-- client, 27 October: Notes is called Remarks on an inspection -->
+    <record id="quality_check_view_form_garment_remarks" model="ir.ui.view">
+        <field name="name">quality.check.form.garment.remarks</field>
+        <field name="model">quality.check</field>
+        <field name="inherit_id" ref="quality_control.quality_check_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='notes']" position="attributes">
+                <attribute name="string">Remarks</attribute>
+            </xpath>
+            <xpath expr="//field[@name='additional_note']" position="attributes">
+                <attribute name="string">Remarks</attribute>
+                <attribute name="placeholder">Findings, defects and observations of the inspection</attribute>
+            </xpath>
+        </field>
+    </record>
+    <record id="quality_check_view_tree_garment_remarks" model="ir.ui.view">
+        <field name="name">quality.check.list.garment.remarks</field>
+        <field name="model">quality.check</field>
+        <field name="inherit_id" ref="quality_control.quality_check_view_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='quality_state']" position="before">
+                <field name="additional_note" string="Remarks" optional="show"/>
+            </xpath>
         </field>
     </record>
 

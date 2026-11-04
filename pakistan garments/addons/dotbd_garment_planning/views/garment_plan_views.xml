@@ -9,6 +9,10 @@
                     <field name="has_stage_plans" invisible="1"/>
                     <button name="action_generate_stage_plans" type="object" string="Generate Stage Plans" class="btn-primary" invisible="state != 'running' or has_stage_plans" groups="dotbd_garment_planning.group_garment_planner"/>
                     <button name="action_reschedule_tna" type="object" string="Reschedule T&amp;A" help="Recalculate task dates from the current delivery commitment." invisible="state != 'running' or not project_id" groups="dotbd_garment_planning.group_garment_planner"/>
+                    <button name="action_garment_buy_extra_yarn" type="object" string="Buy Extra Yarn" class="btn-primary" invisible="not yarn_to_order" groups="dotbd_garment_planning.group_garment_planner"/>
+                    <field name="missing_production_note" invisible="1"/>
+                    <button name="action_garment_recreate_productions" type="object" string="Recreate Production Orders" class="btn-primary" invisible="not missing_production_note" groups="dotbd_garment_planning.group_garment_planner"/>
+                    <button name="action_garment_split_purchase" type="object" string="Buy from Several Vendors" help="Choose the vendor and the kilos for the extra yarn: one yarn can be split between several spinners." invisible="not yarn_to_order" groups="dotbd_garment_planning.group_garment_planner"/>
                     <button name="action_replan" type="object" string="Create New Revision" help="Supersede this plan and create a fresh revision for the same sales order." invisible="state not in ('draft', 'running')" groups="dotbd_garment_planning.group_garment_manager" confirm="This supersedes the plan and starts a new revision on the same sales order. Continue?"/>
                     <button name="action_done" type="object" string="Close Plan" help="Close this planning record after reviewing production and delivery." invisible="state != 'running'" groups="dotbd_garment_planning.group_garment_manager"/>
                     <button name="action_reopen" type="object" string="Reopen Plan" class="btn-primary" invisible="state not in ('done', 'cancel')" groups="dotbd_garment_planning.group_garment_manager"/>
@@ -17,6 +21,36 @@
                     <button name="action_print_tna_pdf" type="object" string="T&amp;A PDF" invisible="not project_id"/>
                     <field name="state" widget="statusbar" statusbar_visible="running,done"/>
                 </header>
+                <field name="order_changed" invisible="1"/>
+                <div class="alert alert-warning mb-0" role="alert" invisible="not order_changed">
+                    <strong>The sales order has changed since this plan was made.</strong>
+                    Press <strong>Create New Revision</strong> so the yarn, fabric, dyeing and cutting
+                    follow the new quantities.
+                    <field name="order_change_note" readonly="1" class="d-block mt-1 mb-0"/>
+                </div>
+                <div class="alert alert-danger mb-0" role="alert" invisible="not missing_production_note">
+                    <strong>These order lines have no production order</strong> (deleted or cancelled).
+                    Press <strong>Recreate Production Orders</strong> to make them again.
+                    <field name="missing_production_note" readonly="1" class="d-block mt-1 mb-0"/>
+                </div>
+                <field name="yarn_to_order" invisible="1"/>
+                <div class="alert alert-info mb-0" role="alert" invisible="not yarn_to_order">
+                    <strong>This plan needs more yarn than was bought.</strong>
+                    Press <strong>Buy Extra Yarn</strong>: a purchase order is made for the difference only, to the vendor on each yarn line. To choose other vendors or split a yarn between them, press <strong>Buy from Several Vendors</strong>.
+                    Purchase orders already placed are not changed.
+                    <field name="yarn_to_order_note" readonly="1" class="d-block mt-1 mb-0"/>
+                </div>
+                <div class="alert alert-info mb-0" role="alert" invisible="not fabric_to_knit_note">
+                    <strong>This plan needs more grey fabric than the knitter was ordered.</strong>
+                    Open the Yarn &amp; Fabric Plan and press <strong>Knit Extra Fabric</strong>.
+                    <field name="fabric_to_knit_note" readonly="1" class="d-block mt-1 mb-0"/>
+                </div>
+                <div class="alert alert-danger mb-0" role="alert" invisible="not missing_grey_note">
+                    <strong>No grey fabric is set for:</strong>
+                    <field name="missing_grey_note" readonly="1" class="d-inline"/>.
+                    Their yarn is not planned, and a revision of these colours changes nothing. Set the
+                    Grey Fabric on the dyed fabric product, then press Create New Revision.
+                </div>
                 <sheet>
                     <div class="oe_button_box" name="button_box">
                         <button name="action_view_sale_order" type="object" class="oe_stat_button" icon="fa-dollar">
@@ -45,17 +79,18 @@
                         <h1><field name="name" readonly="1"/></h1>
                     </div>
                     <div class="d-flex flex-wrap gap-1 mb-3" name="stage_strip">
+                        <!-- client, 27 October: the stages in the order the work is done -->
                         <span class="badge rounded-pill text-bg-light">Order</span>
-                        <span class="d-inline-flex align-items-center gap-1 me-2"><span class="text-muted small">Yarn</span><field name="yarn_status" widget="badge" decoration-success="yarn_status == 'done'" decoration-warning="yarn_status == 'progress'"/></span>
-                        <span class="d-inline-flex align-items-center gap-1 me-2"><span class="text-muted small">Grey Fabric</span><field name="fabric_status" widget="badge" decoration-success="fabric_status == 'done'" decoration-warning="fabric_status == 'progress'"/></span>
                         <span class="d-inline-flex align-items-center gap-1 me-2"><span class="text-muted small">T&amp;A</span><field name="tna_status" widget="badge" decoration-success="tna_status == 'done'" decoration-warning="tna_status == 'progress'"/></span>
+                        <span class="d-inline-flex align-items-center gap-1 me-2"><span class="text-muted small">Yarn</span><field name="yarn_status" widget="badge" decoration-success="yarn_status == 'done'" decoration-warning="yarn_status == 'progress'" decoration-danger="yarn_status == 'partial'"/></span>
+                        <span class="d-inline-flex align-items-center gap-1 me-2"><span class="text-muted small">Grey Fabric</span><field name="fabric_status" widget="badge" decoration-success="fabric_status == 'done'" decoration-warning="fabric_status == 'progress'" decoration-danger="fabric_status == 'partial'"/></span>
                         <span class="d-inline-flex align-items-center gap-1 me-2"><span class="text-muted small">Dyeing</span><field name="dyeing_status" widget="badge" decoration-success="dyeing_status == 'done'" decoration-warning="dyeing_status == 'progress'"/></span>
+                        <span class="d-inline-flex align-items-center gap-1 me-2"><span class="text-muted small">Cutting</span><field name="cutting_status" widget="badge" decoration-success="cutting_status == 'done'" decoration-warning="cutting_status == 'progress'"/></span>
+                        <span class="d-inline-flex align-items-center gap-1 me-2"><span class="text-muted small">Embroidery</span><field name="embroidery_status" widget="badge" decoration-success="embroidery_status == 'done'" decoration-warning="embroidery_status == 'progress'"/></span>
                         <span class="d-inline-flex align-items-center gap-1 me-2"><span class="text-muted small">Final BOM</span><field name="bom_status" widget="badge" decoration-success="bom_status == 'done'" decoration-warning="bom_status == 'progress'"/></span>
-                        <span class="d-inline-flex align-items-center gap-1 me-2"><span class="text-muted small">Cutting</span><field name="cutting_status" widget="badge" decoration-success="cutting_status == 'done'" decoration-warning="cutting_status == 'progress'"/>
-</span><span class="d-inline-flex align-items-center gap-1 me-2"><span class="text-muted small">Embroidery</span><field name="embroidery_status" widget="badge" decoration-success="embroidery_status == 'done'" decoration-warning="embroidery_status == 'progress'"/>
-</span><span class="d-inline-flex align-items-center gap-1 me-2"><span class="text-muted small">Packing</span><field name="packing_status" widget="badge" decoration-success="packing_status == 'done'" decoration-warning="packing_status == 'progress'"/></span>
                         <span class="d-inline-flex align-items-center gap-1 me-2"><span class="text-muted small">Production</span><field name="mo_status" widget="badge" decoration-success="mo_status == 'done'" decoration-warning="mo_status == 'progress'"/></span>
                         <span class="d-inline-flex align-items-center gap-1 me-2"><span class="text-muted small">Finished Goods</span><field name="fg_status" widget="badge" decoration-success="fg_status == 'done'" decoration-warning="fg_status == 'progress'"/></span>
+                        <span class="d-inline-flex align-items-center gap-1 me-2"><span class="text-muted small">Packing</span><field name="packing_status" widget="badge" decoration-success="packing_status == 'done'" decoration-warning="packing_status == 'progress'"/></span>
                         <span class="d-inline-flex align-items-center gap-1 me-2"><span class="text-muted small">Delivery</span><field name="delivery_status" widget="badge" decoration-success="delivery_status == 'done'" decoration-warning="delivery_status == 'progress'"/></span>
                     </div>
                     <group>
@@ -92,6 +127,7 @@
                                     <field name="product_id"/>
                                     <field name="colour_value_id"/>
                                     <field name="size_value_id"/>
+                                    <field name="gsm" optional="show"/>
                                     <field name="qty_pcs" sum="Total"/>
                                     <field name="qty_dozen" sum="Total"/>
                                     <field name="production_id"/>
@@ -115,6 +151,52 @@
                                     <field name="knitter_id"/>
                                     <field name="qty_received"/>
                                     <field name="qty_balance"/>
+                                    <field name="state" widget="badge"/>
+                                </list>
+                            </field>
+                            <separator string="Yarn needed for these fabrics"/>
+                            <field name="yarn_line_ids" readonly="1">
+                                <list>
+                                    <field name="fabric_plan_id" string="Fabric Plan" optional="show"/>
+                                    <field name="product_id"/>
+                                    <field name="yarn_count" optional="hide"/>
+                                    <field name="share_pct" optional="show"/>
+                                    <field name="required_kg" sum="Total"/>
+                                    <field name="bags" sum="Total"/>
+                                    <field name="qty_received" string="Received KG" optional="show"/>
+                                    <field name="received_bags" optional="show"/>
+                                    <field name="balance_bags" optional="show"
+                                           decoration-danger="balance_bags &lt; 0"/>
+                                    <field name="balance_kg" optional="hide"
+                                           decoration-danger="balance_kg &lt; 0"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Yarn Allotted to Knitter" name="allocations"
+                              invisible="not allocation_ids and not fabric_plan_ids">
+                            <button name="action_garment_allocate_yarn" type="object" string="Allocate Yarn"
+                                    class="btn-primary mb-2" icon="fa-share"
+                                    groups="dotbd_garment_planning.group_garment_planner"
+                                    help="Allot yarn in the store to the knitter, including extra yarn bought after a revision."/>
+                            <group class="mb-2">
+                                <group>
+                                    <field name="allocation_count"/>
+                                    <field name="allocated_kg"/>
+                                    <field name="allocated_bags"/>
+                                </group>
+                            </group>
+                            <field name="allocation_ids" readonly="1">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="fabric_plan_id"/>
+                                    <field name="knitter_id"/>
+                                    <field name="allocation_date"/>
+                                    <field name="challan_no"/>
+                                    <field name="bag_count" string="Bags"/>
+                                    <field name="allocated_kg" sum="Total"/>
+                                    <field name="expected_output_kg" sum="Total"/>
+                                    <field name="actual_output_kg" sum="Total"/>
+                                    <field name="variance_kg" sum="Total" decoration-danger="variance_kg &lt; 0"/>
                                     <field name="state" widget="badge"/>
                                 </list>
                             </field>
@@ -184,8 +266,8 @@
                 <field name="qty_dozen" sum="Total" optional="hide"/>
                 <field name="commitment_date"/>
                 <field name="current_stage" widget="badge"/>
-                <field name="yarn_status" optional="show" widget="badge" decoration-success="yarn_status == 'done'" decoration-warning="yarn_status == 'progress'"/>
-                <field name="fabric_status" optional="show" widget="badge" decoration-success="fabric_status == 'done'" decoration-warning="fabric_status == 'progress'"/>
+                <field name="yarn_status" optional="show" widget="badge" decoration-success="yarn_status == 'done'" decoration-warning="yarn_status == 'progress'" decoration-danger="yarn_status == 'partial'"/>
+                <field name="fabric_status" optional="show" widget="badge" decoration-success="fabric_status == 'done'" decoration-warning="fabric_status == 'progress'" decoration-danger="fabric_status == 'partial'"/>
                 <field name="dyeing_status" optional="show" widget="badge" decoration-success="dyeing_status == 'done'" decoration-warning="dyeing_status == 'progress'"/>
                 <field name="bom_status" optional="show" widget="badge" decoration-success="bom_status == 'done'" decoration-warning="bom_status == 'progress'"/>
                 <field name="cutting_status" optional="show" widget="badge" decoration-success="cutting_status == 'done'" decoration-warning="cutting_status == 'progress'"/>

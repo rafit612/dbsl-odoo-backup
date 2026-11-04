@@ -1,6 +1,6 @@
 # Garments Planning & Production — Features
 
-Module `dotbd_garment_planning` · Odoo 19 Enterprise · version 19.0.3.2.0
+Module `dotbd_garment_planning` · Odoo 19 Enterprise · version 19.0.3.46.0
 
 A planning and control layer for knit garment manufacturers. A confirmed sales order drives eight planning
 stages (yarn, knitting, dyeing, cutting, embroidery / printing, production, packing and export), and every stage creates or follows **standard Odoo documents** (purchase orders, subcontracting,
@@ -153,7 +153,7 @@ Client spec §27 p.18 (fabric, accessories, packing) · §28 p.18–19 (consumpt
 properties) · §30 p.20 (hierarchy) · §32 p.21 (main MO with the approved BOM) · §33 p.21–22 (production, QC,
 packing, FG per colour/size) — BOM-01…04, MO-01…03.
 
-- **Generate BOM** (per 100 pieces) for the garment style:
+- **Generate BOM** (per dozen; per 100 pieces before 19.0.3.69) for the garment style:
   - dyed fabric lines per colour (and per size when consumption is size-specific), cutting allowance included
   - accessory and packing lines limited to colours or sizes where set
   - operations Cutting, Sewing, Quality Check, Packing on the garment work centres
@@ -178,6 +178,91 @@ Client blueprint points 9, 11, 13, 14, 18.
   give back, the actual output and the variance per yarn.
 - **Yarn Return (GYR)**: leftover, excess or bad yarn coming back, with the reason, the lots and the bags;
   one button creates the real incoming transfer from the knitter's location.
+
+### Challan — the paper number everything hangs off
+
+Every physical movement travels on a challan, and the number written on that paper is the number the
+storekeeper, the knitter and the spinner all argue about. The module records it on the transfer itself,
+because one challan *is* one movement:
+
+- **Challan No.** and **Challan Date** on every receipt and delivery, typed in by hand. On a receipt it
+  is the supplier's number; on a delivery it is yours.
+- **Entered once per supplier.** The same challan number against the same partner is refused, which
+  is the mistake that double-counts a delivery. Two different suppliers *may* use the same number —
+  their numbering is theirs, not yours — so that is allowed. Cancelling a transfer frees the number
+  again, so a typo does not burn a number for good.
+- **The same number follows the goods.** Yarn that came in on challan 58450 goes on to the knitter on
+  challan 58450 - not a new number. On the transfer sending it on, pick the receipt under **From
+  Receipt** and the challan number is filled in. One search then finds the yarn at every step. The same
+  receipt may go to the knitter in more than one trip.
+- **A partial delivery gets its own number.** When a transfer is split, the backorder starts blank
+  rather than claiming the first half's challan.
+- **Smart buttons** on the transfer show what is connected to that challan: the yarn bags registered
+  against it, the fabric rolls, the allocations, and the onward transfers that draw on it.
+- **Challan Register** (*Planning → Challan Register*) lists every transfer that has a challan. One
+  search box finds a number at every step it travelled.
+- The number prints on the bag register, the roll register and the yarn allocation PDF.
+
+### Bags and rolls follow the delivery, not the plan
+
+A spinner delivers yarn in part-loads and a knitter sends fabric back the same way, so the registers
+are built from what each delivery actually brought:
+
+- **Register Yarn Bags** on a validated receipt creates the bags for *that* challan, at the received
+  quantity, stamped with the challan, its date, the spinner and the stock lot. Bag numbers continue
+  across challans, so bag 005 is always a different physical bag from bag 001.
+- **Register Fabric Rolls** does the same for grey or dyed fabric coming back: one set of rolls per
+  challan, each carrying its lot number.
+- **Select Bags** on a yarn allocation lets the storekeeper tick the bags that physically go to the
+  knitter, instead of retyping kilos. Issuing the allocation sends those bags with it, and the
+  allocation shows how many bags and what they weighed.
+- A bag cannot go out on two allocations, and can be taken back if the wrong one was ticked.
+
+### Actual fabric fills itself
+
+The **Actual Fabric** on an allocation is worked out from the fabric that knitter actually sent back,
+shared over the yarns in proportion to the kilos issued. Two knitters on one plan each get their own
+share and never each other's. A supervisor can still correct the figure, and the correction stays
+until more fabric arrives.
+
+### Counted the way the yarn is actually bought
+
+Cotton is bought in bags, filament in kilos, and the factory argues in whichever unit the delivery
+came in. Every yarn line carries **both**: bags required, bags received, bags balance, and the same
+in kilos. Received bags come from the register when the store has entered them, and are deliberately
+**fractional** — rounding a part-bag up would hide a shortfall. A negative balance is still owed; a
+positive one is over-received.
+
+### Surplus yarn going to another order
+
+An order that over-receives does not send the yarn back; the next order needing that count takes it.
+**Yarn Used on Another Order** (GYX) records which order took what, and why, so the first order stops
+carrying yarn it no longer has. An order cannot give away yarn it still needs — otherwise the shortage
+turns up later as a stalled knitter instead of as a decision somebody took.
+
+### Yarn that never reaches your store
+
+A **Yarn Delivery Route** of *direct from the spinner to the knitter* says the spinner's challan
+travels with the yarn and no delivery challan of yours exists for it — so nobody hunts for a gate pass
+that was never raised.
+
+### Rework that has to come back
+
+A rework decision on rejected goods now records the whole cycle: who reworked it, the challan it went
+out on, the weight sent, the **new lot** it came back under, the weight returned, and the loss in kg
+and per cent. A lot sent for rework can no longer quietly never return, and the loss percentage stays
+blank until it does.
+
+### Cord and tape in bundles
+
+Drawstring and tape are issued as a bundle count, not a weight. A **Bundle Weight** on the product
+turns kilos into bundles and back, so the gate pass and the plan agree.
+
+### Both directions on one screen
+
+The yarn & fabric plan has a **Challans** tab: yarn sent and returned on one side, fabric expected,
+received and still outstanding on the other, over a list of every delivery in and out with the
+challan number each travelled on. A part-delivered plan shows every part, which is the point.
 
 ## 8c. Roll and lot tracking
 
@@ -244,6 +329,32 @@ Client blueprint points 52, 53.
 - **Nine quality checkpoints** are created at install: yarn, grey fabric and dyed fabric receipts, cutting,
   embroidery, printing, sewing, final garment and packing.
 
+## 8b. After a revision: extra only, dates, challan lock (19.0.3.45–3.46)
+
+- **Buy Extra Yarn** on the Garment Plan: one purchase order for the shortage only (requirement less what is already ordered). Earlier purchase orders are never changed. A blue bar lists the shortage per yarn.
+- **Still to Order** column on the yarn lines; **Create RFQs** buys only this quantity.
+- **Knit Extra Fabric** on the Yarn & Fabric Plan: a knitting order for the extra grey fabric only. Its yarn goes to the knitter on its own transfer and challan.
+- **Grey fabric warning**: a dyed fabric with no Grey Fabric is named in a red bar on the Garment Plan instead of being skipped silently.
+- **Removed colours** (quantity 0) drop their dyeing line on the next revision.
+- **Dates**: Yarn Procurement Date and Procurement Deadline on the Yarn & Fabric Plan go to every yarn line (a line with its own date keeps it) and to the T&A *Yarn Procurement* activity. Fabric Production and Required Completion dates go to the T&A *Knitting* activity.
+- **Challan lock**: Challan No., Challan Date and From Receipt are read-only once a transfer is Done.
+- **Lot No.** on lot-tracked receipts: typed once, put on every fabric line.
+- **Yarn allotment**: Delivery to Knitter fills itself with the open transfer to that knitter and lists only that knitter's transfers. Each yarn shows Required, Already Issued, Allocated and Remaining. A new allotment proposes only what is still to go. The bag column *Issued On* is renamed *Allotment*.
+
+- **Check Stock** does not count yarn that was received for another open order and has not gone to its knitter yet.
+- **Allotment Required** is what the knitting order consumes (the requirement rounded up as bought), so sending everything bought ends at Remaining 0.
+
+## 8c. Points of 14 October (19.0.3.47–3.57)
+
+- **Purchase orders from a plan stay RFQs** until Confirm Order (unless *Confirm Yarn Purchase Orders* is ticked).
+- **Buy from Several Vendors** (Yarn & Fabric Plan and Garment Plan): one row per yarn and vendor for what is still to order; one RFQ per vendor. Splits one yarn between spinners and chooses the spinner for extra yarn. It does not buy more than is still to order. A yarn stays on a plan once (unique per plan).
+- **Extra Fabric** and **Reason for Extra Fabric** on the Yarn & Fabric Plan: grey fabric on top of the order (wastage, a rejected lot) without changing the sales order. The yarn recalculates; a revision keeps it. Tracked in the chatter.
+- **Challan correction**: a Garments Planning Planning Manager can change Challan No. and Date on a Done transfer; the chatter keeps the old value and the yarn bags follow.
+- **Partially Completed** (red on the plan) when the plan needs more yarn or fabric than was bought, after a revision or Extra Fabric.
+- **Allocate Yarn** on the Garment Plan, tab *Yarn Allotted to Knitter*.
+- **Demo data** (Load Demo Data): one order buys its cotton from two spinners and has a challan corrected by a Planning Manager; the revised order adds Extra Fabric and runs the whole extra cycle; the order at the yarn stage keeps an open Extra Fabric shortage (Partially Completed).
+- **Demo data**: *Deliveries in Parts* (default on) runs subcontracted orders the real way — yarn on two challans with bags per challan, yarn to the knitter in two trips on the same challans, fabric back in two lots with rolls per delivery, Actual Fabric filled by itself. *Order Revision* (default on) raises one knitted order afterwards and buys and knits only the extra.
+
 ## 9. Costing and profitability
 
 Client spec §30 p.20 (production cost branch) · §31 p.20–21 (multi-level BOM cost report, final cost formula) ·
@@ -253,6 +364,21 @@ Client spec §30 p.20 (production cost branch) · §31 p.20–21 (multi-level BO
   subcontracting charges (dye mill, knitter), labour from work-centre hourly costs, accessories and packing.
 - Totals per piece and per dozen: **material + subcontracting + manufacturing + other = final cost**.
 - Link to the standard BoM Overview; MO cost analysis from Manufacturing (Enterprise).
+- **Odoo's own BOM Overview and MO cost match the garment cost** (19.0.3.68, client 23 October):
+  - minutes per piece go on the BOM operations; the garment work centres make one piece per cycle (a capacity
+    line set up by the module, 19.0.3.69), so Odoo times an order by its pieces - 100 pieces at 12 minutes are
+    1,200 minutes, not 9 whole dozens;
+  - order-level components (cartons, thread cones, per colour / size / order) are on the BOM as *Order-level*
+    lines at the order's quantity per dozen; production orders still get the order's whole units;
+  - garment material categories use **Average cost**, so received yarn and the knitting / dyeing receipts carry
+    their cost into the fabric and the production order (with a standard price of 0 they reached it at 0).
+    Stock already valued at 0 keeps that value until new receipts average it out.
+  - **Update Odoo Costs** (Costing group) gives Odoo the prices the garment cost uses, where Odoo has none:
+    the order's purchase price as product cost (stock on hand is revalued at it, so fabric or yarn sitting at 0
+    gets its value), the order's knitting / dyeing price on the vendor price list, knitted / dyed fabric at
+    Odoo's own BOM price, and embroidery / printing as a service line on the BOM at the order's rate
+    (production orders skip services). A price already in Odoo is never changed; the list goes in the chatter.
+  - Finished production orders keep the value they were closed with (Odoo does not revalue them).
 - **Profitability**: every purchase, subcontract, transfer and production order of the plan carries the order
   project, so the standard project dashboard shows revenue and costs per order.
 
@@ -427,3 +553,84 @@ Not in the client document: added for training and acceptance testing (section 1
 | §37 p.25–26 | Generic Draft → **Prepared** → Submitted → … | Stage-specific workflows as in the document's examples; no separate *Prepared* state | 01 §5 |
 | §42 p.33 | Optional analytic plan with several dimensions | One analytic account per order (`EXPORT/<CUSTOMER>/<ORDER>`); dimensions deferred | 03 G-15, AD-11 |
 | §4 p.3–4 | Main MO created on confirmation | One draft MO per colour/size, confirmed only when the final BOM is released (§32 p.21 "use the final approved BOM") | AD-4a |
+
+## 8d. Requirements of 17 October (19.0.3.61)
+
+- **GSM** on the sales order line (column after Quantity), carried to the Garment Plan's Order Lines and printed on
+  the quotation / sales order PDF (only when the order has a GSM), the Garment Plan PDF and Production Planning.
+- **Several dye mills**: each colour line of a Dyeing Plan has its own **Dye Mill**. It follows the plan's Dye Mill
+  until the colour is ordered; change it to dye that colour elsewhere. Create Dye-Mill Order makes one order per mill,
+  and each dyeing BOM names its own mill.
+- **Dyeing wastage entered by hand**: column *Wastage (entered)* on the colour lines. When filled it replaces the
+  calculated wastage (grey sent less dyed received and rejected) on the plan, the dye-mill analysis and the wastage
+  analysis.
+- **Challans to and from the dye mill**: the grey fabric's transfer to the dye mill picks the knitter's receipt in
+  *From Receipt* and carries its challan; the dyed fabric receipt takes the dye mill's own challan number.
+- **Cutting sessions** (Cutting → Cutting Sessions): on an approved cutting plan, **New Cutting Session** opens a
+  session with its number (CS/year/nnnn), date and cutter. Choose the garment; the colours and sizes appear with
+  Required, Good Before (earlier sessions) and Still to Cut. Record Cut Today and Rejected (Good, Excess and Short
+  follow), add the marker in the session, and **Close Session**: its pieces are added to the cutting plan. One open
+  session per cutting plan at a time; a closed session is locked (a Planning Manager can **Reopen** it, which takes
+  its pieces off the plan again). **Register Cut Pieces** on a closed session makes bundles numbered with the session.
+  Once a plan has sessions, its Actual Cut and Rejected are filled by the sessions only.
+- **Demo data**: orders carry GSM, cutting runs in two daily sessions, one colour is dyed at a second mill and the
+  first colour has an entered dyeing wastage.
+
+## 8e. Production orders deleted by mistake (19.0.3.62, client 20 October)
+
+- Only a **Garments Planning Manager** can delete a garment production order; other users are told to cancel it.
+  A deletion is noted in the garment plan's chatter.
+- The Garment Plan shows a red bar listing order lines with no production order (deleted or cancelled), and
+  **Recreate Production Orders** makes them again: same variant and pieces, plan, project and sales order line,
+  and the customer delivery waits for it again. Before the final BOM is released it waits in draft; after release
+  it takes the released BOM and its share of the order-level components, and is confirmed.
+
+## 8f. Assorted cartons by size and colour ratio (19.0.3.63, client 21 October)
+
+- **Packing Method** on the packing list: *One colour and size per carton* (as before) or *Assorted by ratio*.
+- **Carton Ratio** tab: Load Order Lines, then type the pieces of each article, colour and size in one carton
+  (e.g. Black S 20, M 20, L 10, XL 10 and White S 20, M 10, L 20, XL 10). Number the Cartons makes as many ratio
+  cartons as the order fills; the pieces left over are packed one colour and size per carton.
+- Any carton's contents can be changed by hand (it is then marked *Changed by Hand*); **Apply Ratio to Cartons**
+  puts a changed ratio into every carton not changed by hand.
+- **Net Weight per Carton**: typed once, it goes to every carton (a part carton gets its share by pieces); a carton
+  weighed or changed by hand keeps its own weight. Gross weight adds the empty carton as before.
+- **Size & Colour Ratio PDF**: carton number (identical consecutive cartons as one range, e.g. 0001 - 0010),
+  cartons, article, colour, one column per size, pieces per carton, total pieces, net and gross weight per carton
+  and in total, and CBM, with a summary by article, colour and size.
+- **Carton-wise PDF** (19.0.3.65): every carton on its own row - carton number, article, colour, one column per
+  size, total pieces, net and gross weight and CBM. A carton holding several articles or colours shows one row per
+  article and colour, with its carton number, total, weights and CBM once. Totals per size at the bottom. The
+  Packing List and Size & Colour Ratio reports stay as they were.
+
+## 8h. Enhancement requirements of 27 October (19.0.3.69)
+
+- **PO #**: the order's Export Reference is called PO # on the order, the packing lists and their PDF / Excel.
+- **Stages in working order** on the garment plan and its PDFs: T&A, Yarn, Grey Fabric, Dyeing, Cutting,
+  Embroidery, Final BOM, Production, Finished Goods, Packing, Delivery. Packing is a stage of its own before
+  Delivery (current stage and the kanban columns).
+- **Per dozen**: a new final BOM is written for 12 pieces; the BOM Lines show Per Piece and Per Dozen (also for
+  BOMs written per 100 pieces before). Garments are ordered in pieces or dozens only.
+- **Remarks** on quality inspections (Notes renamed), in the inspection list, and a **Quality Inspection Report**
+  PDF (Print menu of the inspections).
+- **Ratio cartons, one colour per carton** (default): each colour's sizes make one carton (Black S 4, M 8, L 8,
+  XL 4 = 24 pieces). *All colours in one carton* keeps the earlier way. A ratio carton above the carton type's
+  pieces is refused. Lists numbered before keep the earlier way.
+- Carton-wise and Size & Colour Ratio PDFs: the second row of a carton no longer shifts its columns.
+- **Final BOM Excel**: components per piece, per dozen and for the order, operations, and the cost structure
+  (Costing group) with formulas.
+- **Total Garment Quantity** (pieces and dozens) under the order lines and on the order PDF.
+- **Subcontract Knitting** is ticked on a new Yarn & Fabric Plan; unticking it warns that knitting is in house.
+- **No. of Bags** on yarn purchase lines (kg ÷ bag size, rounded up), with the total kg, also on the printed PO.
+- **Set values on many bags or rolls**: Set Actual KG on Many Bags / Set a Value on Many Rolls (and Set Values on
+  the register lists) — Select All or some, type the value once, Apply to Selected. Rolls are also inspected in one
+  go: **Approve Selected** / **Reject Selected** (19.0.3.70, client voice note of 27 October).
+- **Ready to Pack**: export-ready garments (produced, in the store, in no carton yet) on the packing list, the
+  ratio rows and the carton contents; numbering more than is ready warns.
+- **Rejected at final inspection**: the order keeps the ordered pieces, the line shows Rejected and Deliverable,
+  the open delivery is reduced to what is deliverable, and a delivery short only by rejected pieces makes no
+  backorder (2,000 ordered, 200 rejected, 900 + 900 delivered).
+- **Cutting session**: Required, Cut Today, Rejected, Total Cut (good pieces of all sessions) and Still to Cut =
+  Required − Total Cut. Cutting above the planned cut needs a Garment Planning Manager.
+- **Rejected Goods report** in PDF and Excel (selected records, or all), with totals by stage and decision; pivot
+  and graph views.

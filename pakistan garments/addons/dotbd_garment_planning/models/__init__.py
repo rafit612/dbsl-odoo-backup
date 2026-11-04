@@ -6,10 +6,12 @@ from . import res_company
 from . import garment_plan
 from . import garment_fabric_plan
 from . import garment_yarn
+from . import garment_yarn_purchase_wizard
 from . import garment_roll
 from . import garment_dyeing_plan
 from . import garment_cutting_plan
 from . import garment_cutting_extra
+from . import garment_cutting_session
 from . import garment_embroidery_plan
 from . import garment_packing_plan
 from . import garment_rejection
@@ -20,3 +22,4 @@ from . import project_task
 from . import import_templates
 from . import garment_demo
 from . import garment_dashboard
+from . import garment_bulk_value

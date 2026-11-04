@@ -20,7 +20,7 @@
                     <table class="table table-sm o_main_table">
                         <thead><tr>
                             <th>Garment Plan</th><th>Stage</th><th>Fabric</th><th>Colour</th><th>Roll</th>
-                            <th>Lot</th><th class="text-end">Net KG</th><th class="text-end">GSM</th>
+                            <th>Challan</th><th>Lot</th><th class="text-end">Net KG</th><th class="text-end">GSM</th>
                             <th class="text-end">Width</th><th class="text-end">Shrinkage %</th>
                             <th>Shade</th><th>Defects</th><th>Result</th>
                         </tr></thead>
@@ -31,6 +31,7 @@
                                 <td><span t-field="roll.product_id"/></td>
                                 <td><span t-field="roll.colour_value_id"/></td>
                                 <td><span t-field="roll.roll_no"/></td>
+                                <td><span t-field="roll.challan_no"/></td>
                                 <td><span t-field="roll.lot_id"/></td>
                                 <td class="text-end"><span t-field="roll.net_kg"/></td>
                                 <td class="text-end"><span t-field="roll.gsm"/></td>
@@ -42,7 +43,7 @@
                             </tr>
                         </tbody>
                         <tfoot><tr class="fw-bold">
-                            <td colspan="6">Total</td>
+                            <td colspan="7">Total</td>
                             <td class="text-end"><t t-esc="sum(docs.mapped('net_kg'))" t-options="{'widget': 'float', 'precision': 2}"/></td>
                             <td colspan="6"/>
                         </tr></tfoot>

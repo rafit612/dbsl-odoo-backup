@@ -171,6 +171,15 @@ class GarmentFabricPlan(models.Model):
     fabric_type_id = fields.Many2one(related='grey_product_id.garment_fabric_type_id', string='Fabric Type')
     uom_id = fields.Many2one(related='grey_product_id.uom_id', string='Unit')
     fabric_requirement_kg = fields.Float('Fabric Requirement', tracking=True)
+    # Client, 14 October: extra fabric for any reason (wastage, a rejected lot, samples) without
+    # changing the sales order. It is added on top of what the order needs, so the yarn, Buy Extra
+    # Yarn, Knit Extra Fabric and the yarn to the knitter all follow, and a revision keeps it.
+    extra_fabric_kg = fields.Float(
+        'Extra Fabric', tracking=True, digits=(12, 2), copy=False,
+        help="Grey fabric needed on top of the order (wastage, a rejected lot, samples). The yarn is "
+             "recalculated; then Create RFQs (or Buy Extra Yarn on the Garment Plan) buys only the extra "
+             "yarn and Knit Extra Fabric orders only the extra fabric. The sales order is not changed.")
+    extra_fabric_reason = fields.Char('Reason for Extra Fabric', tracking=True)
     loss_formula_id = fields.Many2one('garment.loss.formula', 'Loss Formula', compute='_compute_loss_formula',
                                       store=True, readonly=False, check_company=True)
     knitting_loss_pct = fields.Float('Knitting Loss (%)', compute='_compute_knitting_loss_pct', store=True,
@@ -182,7 +191,11 @@ class GarmentFabricPlan(models.Model):
     procurement_deadline = fields.Date('Procurement Deadline')
     fabric_production_date = fields.Date('Fabric Production Date')
     required_completion_date = fields.Date('Required Completion Date')
-    is_subcontracted = fields.Boolean('Subcontract Knitting', tracking=True)
+    # client, 27 October: yarn goes to a knitter unless the factory knits it itself
+    is_subcontracted = fields.Boolean(
+        'Subcontract Knitting', default=True, tracking=True,
+        help="Ticked: the yarn goes to a knitter (subcontracting). Unticked: the grey fabric is knitted in "
+             "house, on a production order of your own.")
     knitter_id = fields.Many2one('res.partner', 'Knitter', tracking=True,
                                  domain=[('garment_vendor_role', 'in', ('knitter', False))])
     bom_id = fields.Many2one('mrp.bom', 'Fabric BOM', readonly=True, copy=False)
@@ -195,6 +208,10 @@ class GarmentFabricPlan(models.Model):
     knitting_started = fields.Boolean(
         compute='_compute_knitting_started',
         help="A knitting order or knitter purchase order exists: hides Generate Fabric BOM and Start Knitting.")
+    grey_to_order_kg = fields.Float(
+        'Fabric Still to Order', compute='_compute_grey_to_order', digits=(12, 2),
+        help="Grey fabric the requirement asks for and no knitting order covers yet. After a revision "
+             "raises the order this is the extra only: what is already with the knitter stays as it is.")
     yarn_line_ids = fields.One2many('garment.fabric.plan.yarn', 'fabric_plan_id', 'Yarn Lines', copy=True)
     qty_sent = fields.Float('Yarn Sent to Knitter', compute='_compute_tracking', digits=(12, 2))
     qty_expected = fields.Float('Fabric Expected', compute='_compute_tracking', digits=(12, 2))
@@ -221,6 +238,50 @@ class GarmentFabricPlan(models.Model):
     yarn_return_ids = fields.One2many('garment.yarn.return', 'fabric_plan_id', 'Yarn Returns')
     yarn_return_count = fields.Integer(compute='_compute_yarn_documents')
     yarn_returned_kg = fields.Float('Yarn Returned', compute='_compute_yarn_documents', digits=(12, 2))
+    # The client's knitting register has a TRANSFER column reading "Direct Knitting House" on every
+    # row: the spinner delivers straight to the knitter and the yarn never reaches their own store.
+    # That is why the spinner's challan is the one the knitter signs for — there is no second document
+    # to raise. Recording it stops anybody hunting for a gate pass that was never issued.
+    yarn_transfer_mode = fields.Selection(
+        [('via_store', 'Into our store, then out to the knitter'),
+         ('direct', 'Direct from the spinner to the knitter')],
+        'Yarn Delivery Route', default='via_store', tracking=True,
+        help="Direct means the spinner's challan travels with the yarn to the knitter, so no separate "
+             "delivery challan of ours exists for it.")
+    challan_picking_ids = fields.Many2many(
+        'stock.picking', string='Challans', compute='_compute_challan_pickings',
+        help="Every delivery in and out for this plan, with the challan number each travelled on.")
+    challan_count = fields.Integer('Number of Challans', compute='_compute_challan_pickings')
+
+    @api.depends('purchase_order_ids.picking_ids', 'plan_id.picking_ids', 'allocation_ids.picking_id',
+                 'production_id.picking_ids')
+    def _compute_challan_pickings(self):
+        """Requirement 6: both directions of a partially delivered plan, on one screen.
+
+        A plan is rarely one delivery each way. This gathers every transfer that belongs to it — yarn
+        coming in, yarn going to the knitter, fabric coming back — so the challans can be read against
+        the sent / received / balance figures above them instead of hunting through Inventory.
+        """
+        for plan in self:
+            pickings = plan.purchase_order_ids.picking_ids | plan.allocation_ids.picking_id
+            if plan.production_id:
+                pickings |= plan.production_id.picking_ids
+            products = plan.yarn_line_ids.product_id | plan.grey_product_id
+            pickings |= plan.plan_id.picking_ids.filtered(
+                lambda p: products & p.move_ids.product_id)
+            pickings = pickings.filtered(lambda p: p.state != 'cancel')
+            plan.challan_picking_ids = pickings
+            plan.challan_count = len(pickings)
+
+    def action_view_challans(self):
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _("Challans for %s", self.name),
+            'res_model': 'stock.picking',
+            'view_mode': 'list,form',
+            'domain': [('id', 'in', self.challan_picking_ids.ids)],
+        }
 
     @api.depends('grey_product_id', 'plan_id.company_id')
     def _compute_loss_formula(self):
@@ -230,13 +291,44 @@ class GarmentFabricPlan(models.Model):
                 plan.loss_formula_id = Formula._garment_find(
                     plan.plan_id.company_id or self.env.company, plan.grey_product_id.garment_fabric_type_id)
 
-    @api.depends('yarn_line_ids.procure_qty', 'yarn_line_ids.purchase_line_ids.state')
+    @api.depends('yarn_line_ids.qty_to_order')
     def _compute_has_yarn_to_order(self):
         for plan in self:
             plan.has_yarn_to_order = any(
-                not line.purchase_line_ids.filtered(lambda p: p.state != 'cancel')
-                and line.product_id.uom_id.compare(line.procure_qty, 0) > 0
+                line.product_id and line.product_id.uom_id.compare(line.qty_to_order, 0) > 0
                 for line in plan.yarn_line_ids)
+
+    def _garment_knitting_orders(self):
+        self.ensure_one()
+        return self.purchase_order_ids.filtered(lambda po: po.garment_stage == 'knitting' and po.state != 'cancel')
+
+    @api.onchange('is_subcontracted')
+    def _onchange_is_subcontracted(self):
+        if not self.is_subcontracted:
+            return {'warning': {
+                'title': _("Knitting in house"),
+                'message': _("Subcontract Knitting is off: the grey fabric will be knitted in house, on a "
+                             "production order of your own, and the yarn will not go to a knitter. Tick it "
+                             "again if a knitter makes this fabric."),
+            }}
+
+    @api.depends('fabric_requirement_kg', 'grey_product_id', 'is_subcontracted', 'production_id.state',
+                 'production_id.product_qty', 'purchase_order_ids.state', 'purchase_order_ids.garment_stage',
+                 'purchase_order_ids.order_line.product_qty')
+    def _compute_grey_to_order(self):
+        """The grey fabric no knitting order covers yet: the whole requirement at first, the extra after a revision."""
+        for plan in self:
+            product = plan.grey_product_id
+            if not product or plan.state == 'cancel':
+                plan.grey_to_order_kg = 0.0
+                continue
+            if plan.is_subcontracted:
+                lines = plan._garment_knitting_orders().order_line.filtered(lambda l: l.product_id == product)
+                ordered = plan._garment_po_qty(lines, product)
+            else:
+                ordered = plan.production_id.product_qty if plan.production_id.state not in (False, 'cancel') else 0.0
+            to_order = plan._garment_grey_to_order() - ordered
+            plan.grey_to_order_kg = to_order if product.uom_id.compare(to_order, 0) > 0 else 0.0
 
     @api.depends('production_id.state', 'purchase_order_ids.state', 'purchase_order_ids.garment_stage')
     def _compute_knitting_started(self):
@@ -286,10 +378,53 @@ class GarmentFabricPlan(models.Model):
                 plan.production_id.date_finished.date() if plan.production_id.date_finished else False)
 
     def write(self, vals):
+        if 'extra_fabric_kg' in vals:
+            if vals['extra_fabric_kg'] < 0:
+                raise UserError(_("Extra Fabric cannot be negative."))
+            for plan in self:
+                delta = vals['extra_fabric_kg'] - plan.extra_fabric_kg
+                if delta and plan.state in ('done', 'cancel'):
+                    raise UserError(_("%s is closed: open a new Yarn & Fabric Plan for more fabric.", plan.name))
+                # the requirement moves with the extra; written as superuser because the requirement
+                # field is locked after approval, while extra fabric is exactly an after-approval change
+                super(GarmentFabricPlan, plan.sudo()).write({
+                    'fabric_requirement_kg': max(plan.fabric_requirement_kg + delta, 0.0)})
+            res = super().write(vals)
+            self.filtered(lambda p: p.yarn_line_ids).sudo().action_generate_yarn_lines()
+            self.plan_id.invalidate_recordset()
+            return res
+        dates = {'yarn_procurement_date': 'procurement_date', 'procurement_deadline': 'deadline'}
+        old = {plan.id: {f: plan[f] for f in dates} for plan in self} if set(dates) & set(vals) else {}
         res = super().write(vals)
         if 'rejected_qty' in vals:
             self._garment_update_progress_state()   # a rejection can complete the receipt
+        if old:
+            self._garment_sync_yarn_dates(old)
+        elif {'fabric_production_date', 'required_completion_date'} & set(vals):
+            self.plan_id._garment_sync_yarn_tna()
         return res
+
+    def _garment_sync_yarn_dates(self, old):
+        """Point 4 (12 October): the plan's yarn dates show on its yarn lines and on the T&A.
+
+        A yarn line follows the plan's date unless somebody gave that line a date of its own: a line
+        whose date is empty, or still the plan's previous date, takes the new one.
+        """
+        for plan in self:
+            before = old.get(plan.id, {})
+            for line in plan.yarn_line_ids:
+                vals = {}
+                start = fields.Datetime.to_datetime(plan.yarn_procurement_date)
+                if 'yarn_procurement_date' in before and (
+                        not line.procurement_date
+                        or line.procurement_date.date() == before['yarn_procurement_date']):
+                    vals['procurement_date'] = start
+                if 'procurement_deadline' in before and (
+                        not line.deadline or line.deadline == before['procurement_deadline']):
+                    vals['deadline'] = plan.procurement_deadline
+                if vals:
+                    super(GarmentFabricPlanYarn, line).write(vals)   # dates only: no planning lock
+            plan.plan_id._garment_sync_yarn_tna()
 
     @api.constrains('rejected_qty', 'wastage_qty', 'fabric_requirement_kg')
     def _check_quantities(self):
@@ -312,23 +447,60 @@ class GarmentFabricPlan(models.Model):
                 plan.fabric_requirement_kg, 'knitting', fabric_type=plan.fabric_type_id,
                 partner=plan.knitter_id, product_tmpl=plan.grey_product_id.product_tmpl_id)
             qty_dozen = plan.plan_id.qty_dozen
-            plan.yarn_line_ids.filtered(lambda l: not l.purchase_line_ids).unlink()
+            # A line already on a purchase order is re-sized, not skipped: the requirement changing
+            # (a revision raised the order) is not the same as the purchase changing. The purchase
+            # order itself is untouched, so what was bought stays bought and the extra still to buy
+            # shows up through Check Stock.
+            existing = {line.product_id: line for line in plan.yarn_line_ids}
+            composed = composition.product_id
+            # a yarn the composition no longer has goes; a yarn added by hand stays (client, 15 October)
+            plan.yarn_line_ids.filtered(
+                lambda l: l.product_id not in composed and l.from_composition and not l.purchase_line_ids).unlink()
             values = []
             for comp in composition:
-                if plan.yarn_line_ids.filtered(lambda l: l.product_id == comp.product_id):
-                    continue
                 share_kg = yarn_total * comp.share_pct / 100.0
-                values.append(fields.Command.create({
-                    'product_id': comp.product_id.id,
+                sizing = {
                     'share_pct': comp.share_pct,
                     'qty_dozen': qty_dozen,
                     'kg_per_dozen': share_kg / qty_dozen if qty_dozen else 0.0,
-                    'vendor_id': self._garment_default_vendor(comp.product_id).id,
-                    'procurement_date': plan.yarn_procurement_date,
-                    'deadline': plan.procurement_deadline,
-                }))
+                }
+                line = existing.get(comp.product_id)
+                if line:
+                    values.append(fields.Command.update(line.id, dict(sizing, from_composition=True)))
+                else:
+                    values.append(fields.Command.create({
+                        **sizing,
+                        'from_composition': True,
+                        'product_id': comp.product_id.id,
+                        'vendor_id': plan._garment_default_vendor(comp.product_id).id,
+                        'procurement_date': plan.yarn_procurement_date,
+                        'deadline': plan.procurement_deadline,
+                    }))
             plan.yarn_line_ids = values
         return True
+
+    def _garment_yarn_kept_for_other_orders(self, product):
+        """Yarn in the store that was bought for another open order and has not gone to its knitter yet.
+
+        Odoo counts it as free stock until it moves, so without this a second order's Check Stock would
+        plan on yarn the first order is still waiting to send, and both would come up short.
+        """
+        self.ensure_one()
+        others = self.env['garment.fabric.plan.yarn'].search([
+            ('product_id', '=', product.id), ('fabric_plan_id', '!=', self.id),
+            ('fabric_plan_id.state', 'not in', ('draft', 'submitted', 'done', 'cancel')),
+            ('fabric_plan_id.company_id', '=', self.company_id.id)])
+        kept = 0.0
+        for fabric in others.fabric_plan_id:
+            received = sum(others.filtered(lambda l: l.fabric_plan_id == fabric).mapped('qty_received'))
+            knit_lines = fabric.purchase_order_ids.filtered(
+                lambda po: po.garment_stage == 'knitting').order_line
+            sent = fabric.production_id.move_raw_ids.filtered(lambda m: m.state == 'done') if fabric.production_id \
+                else self._garment_sent_moves(knit_lines)
+            sent_kg = sum(m.product_uom._compute_quantity(m.quantity, product.uom_id, round=False)
+                          for m in sent if m.product_id == product)
+            kept += max(received - sent_kg, 0.0)
+        return kept
 
     def action_check_stock(self):
         """YRN-04: snapshot free stock per yarn; procurement quantity = required - free."""
@@ -336,7 +508,8 @@ class GarmentFabricPlan(models.Model):
             warehouse = plan.sale_order_id.warehouse_id
             for line in plan.yarn_line_ids:
                 product = line.product_id.with_context(warehouse_id=warehouse.id) if warehouse else line.product_id
-                line.stock_available_kg = max(product.free_qty, 0.0)
+                kept = plan._garment_yarn_kept_for_other_orders(line.product_id)
+                line.stock_available_kg = max(product.free_qty - kept, 0.0)
         lines = self.yarn_line_ids
         # notification text is escaped: separate yarns with " · " rather than line breaks;
         # env._ because _() cannot find the language inside a generator expression
@@ -399,39 +572,54 @@ class GarmentFabricPlan(models.Model):
         """YRN-05: one RFQ per vendor for the yarn still to procure, with plan / SO references."""
         purchase_orders = self.env['purchase.order']
         for plan in self:
-            if plan.state not in ('approved', 'po_created', 'yarn_received'):
+            if plan.state not in ('approved', 'po_created', 'yarn_received', 'fabric_ready'):
                 raise UserError(_("Approve %s before creating RFQs.", plan.name))
+            # qty_to_order is the whole procurement quantity for a yarn never ordered, and only the
+            # extra for one already on a purchase order: a revision that raises the order buys the
+            # difference, and what was bought before stays on its own purchase order.
             lines = plan.yarn_line_ids.filtered(
-                lambda l: not l.purchase_line_ids.filtered(lambda p: p.state != 'cancel')
-                and l.product_id.uom_id.compare(l.procure_qty, 0) > 0)
+                lambda l: l.product_id and l.product_id.uom_id.compare(l.qty_to_order, 0) > 0)
             missing_vendor = lines.filtered(lambda l: not l.vendor_id)
             if missing_vendor:
                 raise UserError(_("Set a vendor on yarn lines: %s", ', '.join(missing_vendor.product_id.mapped('display_name'))))
-            by_vendor = defaultdict(lambda: self.env['garment.fabric.plan.yarn'])
-            for line in lines:
-                by_vendor[line.vendor_id] |= line
-            for vendor, vendor_lines in by_vendor.items():
-                order = self.env['purchase.order'].create(plan.plan_id._garment_link_document({
-                    'partner_id': vendor.id,
-                    'company_id': plan.company_id.id,
-                    'origin': "%s / %s / %s" % (plan.plan_id.name, plan.sale_order_id.name, plan.name),
-                    'garment_stage': 'yarn',
-                    'garment_fabric_plan_id': plan.id,
-                    'order_line': [fields.Command.create({
-                        'product_id': line.product_id.id,
-                        'product_qty': line.procure_qty,
-                        'product_uom_id': line.product_id.uom_id.id,
-                        'price_unit': self._garment_purchase_price(line.product_id, vendor, line.procure_qty),
-                        # date_planned is when the yarn must ARRIVE (Odoo's expected date), not when it is ordered
-                        'date_planned': fields.Datetime.to_datetime(line.deadline or plan.procurement_deadline)
-                                        or line.procurement_date or fields.Datetime.now(),
-                        'garment_yarn_line_id': line.id,
-                    }) for line in vendor_lines],
-                }))
-                purchase_orders |= order
-            if lines and plan.state == 'approved':
-                plan.state = 'po_created'
+            purchase_orders |= plan._garment_create_rfq_orders([(line, line.vendor_id, line.qty_to_order) for line in lines])
         return purchase_orders
+
+    def _garment_create_rfq_orders(self, rows):
+        """One RFQ per vendor from (yarn line, vendor, kg) rows. The vendor is per row, not per yarn line,
+        so one yarn can be bought from several spinners (client, 14 October)."""
+        self.ensure_one()
+        plan = self
+        purchase_orders = self.env['purchase.order']
+        by_vendor = defaultdict(list)
+        for line, vendor, qty in rows:
+            by_vendor[vendor].append((line, qty))
+        for vendor, vendor_rows in by_vendor.items():
+            order = self.env['purchase.order'].create(plan.plan_id._garment_link_document({
+                'partner_id': vendor.id,
+                'company_id': plan.company_id.id,
+                'origin': "%s / %s / %s" % (plan.plan_id.name, plan.sale_order_id.name, plan.name),
+                'garment_stage': 'yarn',
+                'garment_fabric_plan_id': plan.id,
+                'order_line': [fields.Command.create({
+                    'product_id': line.product_id.id,
+                    'product_qty': qty,
+                    'product_uom_id': line.product_id.uom_id.id,
+                    'price_unit': self._garment_purchase_price(line.product_id, vendor, qty),
+                    # date_planned is when the yarn must ARRIVE (Odoo's expected date), not when it is ordered
+                    'date_planned': fields.Datetime.to_datetime(line.deadline or plan.procurement_deadline)
+                                    or line.procurement_date or fields.Datetime.now(),
+                    'garment_yarn_line_id': line.id,
+                }) for line, qty in vendor_rows],
+            }))
+            purchase_orders |= order
+        if rows and plan.state in ('approved', 'yarn_received', 'fabric_ready'):
+            plan.state = 'po_created'      # more yarn is on order again: not all of it has arrived
+        return purchase_orders
+
+    def action_garment_split_purchase(self):
+        """Open the wizard that buys the yarn still to order from one or several vendors."""
+        return self.env['garment.yarn.purchase.wizard']._garment_open(self)
 
     def action_generate_fabric_bom(self):
         """YRN-06: grey fabric BOM with yarn components per kg (share grossed up by knitting loss)."""
@@ -447,7 +635,7 @@ class GarmentFabricPlan(models.Model):
             per_unit = plan.loss_formula_id.gross_up(
                 1.0, 'knitting', fabric_type=plan.fabric_type_id, partner=plan.knitter_id,
                 product_tmpl=plan.grey_product_id.product_tmpl_id)
-            total_share = sum(plan.yarn_line_ids.mapped('share_pct')) or 100.0
+            total_share = plan._garment_composition_share()
             vals = {
                 'product_tmpl_id': product.product_tmpl_id.id,
                 'product_id': product.id,
@@ -473,6 +661,12 @@ class GarmentFabricPlan(models.Model):
             else:
                 plan.bom_id = Bom.create(vals)
         return self._garment_notify(_("Fabric BOM ready"), ", ".join(self.bom_id.mapped('display_name')))
+
+    def _garment_composition_share(self):
+        """Total share of the yarns of the fabric's composition. A yarn added by hand is bought for its own
+        kilos and must not thin out the share of the others."""
+        self.ensure_one()
+        return sum(self.yarn_line_ids.filtered(lambda l: not l.is_added_yarn).mapped('share_pct')) or 100.0
 
     def _garment_grey_to_order(self):
         """Grey fabric to knit: enough for every dyeing lot.
@@ -502,8 +696,14 @@ class GarmentFabricPlan(models.Model):
                 plan.action_generate_fabric_bom()
             product = plan.grey_product_id
             if plan.is_subcontracted:
-                if plan.purchase_order_ids.filtered(lambda po: po.garment_stage == 'knitting' and po.state != 'cancel'):
-                    raise UserError(_("A knitting purchase order already exists for %s.", plan.name))
+                # A second order is for the extra only: a revision raised the requirement after the
+                # first order went to the knitter, and that order (yarn sent, fabric received) stays as it is.
+                earlier = plan._garment_knitting_orders()
+                to_order = plan.grey_to_order_kg
+                if earlier and product.uom_id.compare(to_order, 0) <= 0:
+                    raise UserError(_(
+                        "%(orders)s already covers the whole fabric requirement of %(plan)s. There is nothing extra to knit.",
+                        orders=", ".join(earlier.mapped('name')), plan=plan.name))
                 knit_order = self.env['purchase.order'].create(plan.plan_id._garment_link_document({
                     'partner_id': plan.knitter_id.id,
                     'company_id': plan.company_id.id,
@@ -512,14 +712,19 @@ class GarmentFabricPlan(models.Model):
                     'garment_fabric_plan_id': plan.id,
                     'order_line': [fields.Command.create({
                         'product_id': product.id,
-                        'product_qty': plan._garment_grey_to_order(),
+                        'product_qty': to_order,
                         'product_uom_id': product.uom_id.id,
-                        'price_unit': self._garment_purchase_price(product, plan.knitter_id, plan.fabric_requirement_kg),
+                        'price_unit': self._garment_purchase_price(product, plan.knitter_id, to_order),
                         'date_planned': plan.fabric_production_date or plan.required_completion_date or fields.Datetime.now(),
                     })],
                 }))
-                started.append(_("purchase order %(po)s to %(knitter)s — confirm it to send the yarn",
-                                 po=knit_order.name, knitter=plan.knitter_id.name))
+                if earlier:
+                    started.append(_(
+                        "purchase order %(po)s to %(knitter)s for the extra %(qty).2f kg only — confirm it to send the yarn",
+                        po=knit_order.name, knitter=plan.knitter_id.name, qty=to_order))
+                else:
+                    started.append(_("purchase order %(po)s to %(knitter)s — confirm it to send the yarn",
+                                     po=knit_order.name, knitter=plan.knitter_id.name))
             else:
                 if plan.production_id and plan.production_id.state != 'cancel':
                     raise UserError(_("A knitting order already exists for %s.", plan.name))
@@ -688,6 +893,7 @@ class GarmentFabricPlanYarn(models.Model):
     _name = 'garment.fabric.plan.yarn'
     _description = 'Yarn Plan Line'
     _order = 'fabric_plan_id, sequence, id'
+    _rec_names_search = ['product_id', 'fabric_plan_id']
 
     sequence = fields.Integer(default=10)
     fabric_plan_id = fields.Many2one('garment.fabric.plan', required=True, ondelete='cascade', index=True)
@@ -700,6 +906,17 @@ class GarmentFabricPlanYarn(models.Model):
     yarn_count = fields.Char(related='product_id.yarn_count', string='Count')
     yarn_content = fields.Char(related='product_id.yarn_content', string='Content')
     share_pct = fields.Float('Share (%)', digits=(5, 2), default=100.0)
+    from_composition = fields.Boolean(
+        'From Composition', copy=False,
+        help="Made by Recalculate from Yarn Composition. Recalculate removes such a line when the composition "
+             "no longer has its yarn; a line added by hand is never removed.")
+    is_added_yarn = fields.Boolean(
+        'Added Yarn', compute='_compute_is_added_yarn',
+        help="A yarn the fabric's yarn composition does not have: bought for its Required KG as typed, "
+             "and its share does not change the other yarns.")
+    purchase_vendor_summary = fields.Char(
+        'Bought From', compute='_compute_purchase_vendor_summary',
+        help="Every vendor this yarn is on order from, with the kilos of each.")
     yield_pct = fields.Float('Yield (%)', digits=(5, 2), default=100.0)
     kg_per_dozen = fields.Float('KG/DZN')
     qty_dozen = fields.Float('Qty DZN')
@@ -721,9 +938,70 @@ class GarmentFabricPlanYarn(models.Model):
     deadline = fields.Date('Deadline')
     purchase_line_ids = fields.One2many('purchase.order.line', 'garment_yarn_line_id', 'PO Lines')
     qty_ordered = fields.Float('Ordered', compute='_compute_po_quantities', digits=(12, 2))
+    qty_to_order = fields.Float(
+        'Still to Order', compute='_compute_po_quantities', digits=(12, 2),
+        help="Procurement quantity less what is already on purchase orders. After a revision raises "
+             "the order this is the extra yarn only.")
     qty_received = fields.Float('Received', compute='_compute_po_quantities', digits=(12, 2))
+    # The client's yarn register counts cotton in bags and filament in kilos, side by side, and the
+    # balance is what is still owed or over-received. Both are kept so neither has to be worked out by
+    # hand, and bags are fractional because a part-bag is what actually turns up.
+    basis = fields.Selection(
+        [('bags', 'Bags'), ('kg', 'Kilos')], 'Counted In', compute='_compute_basis', store=True,
+        help="Yarn with a bag size is counted in bags; yarn without one is counted in kilos.")
+    received_bags = fields.Float('Bags Received', compute='_compute_balance', store=True, digits=(12, 2))
+    balance_bags = fields.Float('Bags Balance', compute='_compute_balance', store=True, digits=(12, 2),
+                                help="Bags received less bags required: negative is still owed, "
+                                     "positive is over-received.")
+    balance_kg = fields.Float('KG Balance', compute='_compute_balance', store=True, digits=(12, 2),
+                              help="Kilos received less kilos required.")
 
     _yarn_uniq = models.Constraint('UNIQUE(fabric_plan_id, product_id)', 'Each yarn appears once per fabric plan.')
+
+    @api.depends('product_id', 'fabric_plan_id.grey_product_id.product_tmpl_id.garment_yarn_composition_ids.product_id')
+    def _compute_is_added_yarn(self):
+        for line in self:
+            composition = line.fabric_plan_id.grey_product_id.product_tmpl_id.garment_yarn_composition_ids
+            line.is_added_yarn = bool(line.product_id and composition and line.product_id not in composition.product_id)
+
+    @api.depends('purchase_line_ids.order_id.partner_id', 'purchase_line_ids.product_qty', 'purchase_line_ids.state')
+    def _compute_purchase_vendor_summary(self):
+        for line in self:
+            by_vendor = {}
+            for pol in line.purchase_line_ids.filtered(lambda l: l.state != 'cancel' and l.product_qty):
+                vendor = pol.order_id.partner_id
+                by_vendor[vendor] = by_vendor.get(vendor, 0.0) + pol.product_uom_id._compute_quantity(
+                    pol.product_qty, line.product_id.uom_id or pol.product_uom_id, round=False)
+            line.purchase_vendor_summary = " · ".join(
+                "%s %.2f" % (vendor.name, qty) for vendor, qty in by_vendor.items()) or False
+
+    @api.depends('product_id', 'fabric_plan_id.name')
+    def _compute_display_name(self):
+        for line in self:
+            line.display_name = "%s (%s)" % (line.product_id.display_name, line.fabric_plan_id.name) \
+                if line.product_id and line.fabric_plan_id.name else line.product_id.display_name or ''
+
+    @api.depends('bag_capacity')
+    def _compute_basis(self):
+        for line in self:
+            line.basis = 'bags' if line.bag_capacity else 'kg'
+
+    @api.depends('qty_received', 'required_kg', 'bags', 'bag_capacity', 'bag_ids')
+    def _compute_balance(self):
+        """What is still owed on this yarn, in whichever unit it is bought in.
+
+        Bags come from the register when the store has entered them, because that is the real count of
+        what turned up; otherwise they are worked back from the kilos received, which is why the figure
+        is fractional rather than rounded up — rounding up here would hide a part-bag shortfall.
+        """
+        for line in self:
+            registered = len(line.bag_ids)
+            if line.bag_capacity:
+                line.received_bags = registered or (line.qty_received / line.bag_capacity)
+            else:
+                line.received_bags = 0.0
+            line.balance_bags = line.received_bags - line.bags
+            line.balance_kg = line.qty_received - line.required_kg
 
     @api.depends('product_id.bag_capacity', 'packaging_id.weight_kg', 'company_id.garment_bag_capacity_kg')
     def _compute_bag_capacity(self):
@@ -749,39 +1027,57 @@ class GarmentFabricPlanYarn(models.Model):
             line.required_with_wastage_kg = line.required_kg * (1 + (line.allowed_wastage_pct or 0.0) / 100.0)
             line.bags = garment_calc.units_needed(line.required_kg, line.bag_capacity)
 
-    @api.depends('required_kg', 'stock_available_kg', 'share_pct',
+    @api.depends('required_kg', 'stock_available_kg', 'share_pct', 'product_id',
                  'fabric_plan_id.fabric_requirement_kg', 'fabric_plan_id.loss_formula_id',
-                 'fabric_plan_id.yarn_line_ids.share_pct')
+                 'fabric_plan_id.yarn_line_ids.share_pct', 'fabric_plan_id.yarn_line_ids.product_id')
     def _compute_procure_qty(self):
         for line in self:
             line.procure_qty = max(line._garment_qty_to_cover() - line.stock_available_kg, 0.0)
 
+    def _garment_issued_kg(self, exclude=None):
+        """Yarn of this line already allotted to the knitter on issued or closed allotments."""
+        self.ensure_one()
+        lines = self.env['garment.yarn.allocation.line'].search([
+            ('yarn_line_id', '=', self.id), ('allocation_id.state', 'in', ('issued', 'done'))])
+        if exclude:
+            lines = lines.filtered(lambda l: l.allocation_id not in exclude)
+        return sum(lines.mapped('allocated_kg'))
+
     def _garment_bom_per_base(self, per_unit, total_share):
         """This yarn's quantity per BOM_BASE_QTY of grey fabric — the figure the fabric BOM stores."""
         self.ensure_one()
+        if self.is_added_yarn:
+            # a yarn added by hand: its own kilos per kilo of grey fabric, without the knitting loss
+            grey = self.fabric_plan_id.fabric_requirement_kg
+            return BOM_BASE_QTY * self.required_kg / grey if grey else 0.0
         return BOM_BASE_QTY * per_unit * self.share_pct / (total_share or 100.0)
 
     def _garment_qty_to_cover(self):
         """The yarn to have: the plan requirement, or what the knitting BOM will ask for if that is more."""
         self.ensure_one()
         plan = self.fabric_plan_id
-        if not plan or not plan.fabric_requirement_kg or not plan.grey_product_id:
-            return self.required_kg
+        if not plan or not plan.fabric_requirement_kg or not plan.grey_product_id or not self.product_id \
+                or self.is_added_yarn:
+            return self.required_kg       # a yarn added by hand is bought for the kilos typed
         formula = plan.loss_formula_id or plan.company_id.garment_loss_formula_id
         if not formula:
             return self.required_kg
         per_unit = formula.gross_up(1.0, 'knitting', fabric_type=plan.fabric_type_id, partner=plan.knitter_id,
                                     product_tmpl=plan.grey_product_id.product_tmpl_id)
-        total_share = sum(plan.yarn_line_ids.mapped('share_pct')) or 100.0
+        total_share = plan._garment_composition_share()
         demand = bom_demand_qty(self._garment_bom_per_base(per_unit, total_share),
                                 plan._garment_grey_to_order(), self.product_id.uom_id, self.env)
         return max(self.required_kg, demand)
 
-    @api.depends('purchase_line_ids.product_qty', 'purchase_line_ids.qty_received', 'purchase_line_ids.state')
+    @api.depends('procure_qty', 'purchase_line_ids.product_qty', 'purchase_line_ids.qty_received',
+                 'purchase_line_ids.state')
     def _compute_po_quantities(self):
         Mixin = self.env['garment.stage.mixin']
         for line in self:
             line.qty_ordered = Mixin._garment_po_qty(line.purchase_line_ids, line.product_id)
+            to_order = line.procure_qty - line.qty_ordered
+            # a line just added has no yarn yet, so no unit to compare in: nothing to order
+            line.qty_to_order = to_order if line.product_id and line.product_id.uom_id.compare(to_order, 0) > 0 else 0.0
             line.qty_received = Mixin._garment_po_received(line.purchase_line_ids, line.product_id)
 
     @api.constrains('yield_pct', 'kg_per_dozen', 'qty_dozen', 'share_pct')
@@ -795,4 +1091,7 @@ class GarmentFabricPlanYarn(models.Model):
     def write(self, vals):
         if {'kg_per_dozen', 'qty_dozen', 'yield_pct', 'share_pct', 'product_id'} & set(vals):
             self.fabric_plan_id._garment_check_unlocked()
-        return super().write(vals)
+        res = super().write(vals)
+        if {'procurement_date', 'deadline'} & set(vals):
+            self.fabric_plan_id.plan_id._garment_sync_yarn_tna()
+        return res

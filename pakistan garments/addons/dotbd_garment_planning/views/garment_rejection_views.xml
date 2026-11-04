@@ -45,6 +45,22 @@
                             <field name="note"/>
                         </group>
                     </group>
+                    <group string="Rework: sent out and come back" name="garment_reprocess"
+                           invisible="decision != 'rework'">
+                        <group>
+                            <field name="reprocess_partner_id"/>
+                            <field name="reprocess_challan_no" placeholder="e.g. 8406"/>
+                            <field name="reprocess_issue_date"/>
+                            <field name="reprocess_issued_kg"/>
+                        </group>
+                        <group>
+                            <field name="reprocess_lot_ref" placeholder="e.g. RP-61/26"/>
+                            <field name="reprocess_received_kg"/>
+                            <field name="reprocess_receipt_date"/>
+                            <field name="reprocess_loss_kg"/>
+                            <field name="reprocess_loss_pct"/>
+                        </group>
+                    </group>
                 </sheet>
                 <chatter/>
             </form>
@@ -56,6 +72,12 @@
         <field name="model">garment.rejection</field>
         <field name="arch" type="xml">
             <list string="Rejected Goods" class="gp-garment-list">
+                <header>
+                    <button name="action_print_report_pdf" type="object" string="PDF Report" display="always"
+                            help="The selected rejected goods, or all of them when none is selected."/>
+                    <button name="action_export_report_excel" type="object" string="Excel Report" display="always"
+                            help="The selected rejected goods, or all of them when none is selected."/>
+                </header>
                 <field name="name"/>
                 <field name="plan_id"/>
                 <field name="stage"/>
@@ -90,10 +112,32 @@
         </field>
     </record>
 
+    <record id="garment_rejection_view_pivot" model="ir.ui.view">
+        <field name="name">garment.rejection.pivot</field>
+        <field name="model">garment.rejection</field>
+        <field name="arch" type="xml">
+            <pivot string="Rejected Goods" sample="1">
+                <field name="stage" type="row"/>
+                <field name="decision" type="col"/>
+                <field name="qty" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="garment_rejection_view_graph" model="ir.ui.view">
+        <field name="name">garment.rejection.graph</field>
+        <field name="model">garment.rejection</field>
+        <field name="arch" type="xml">
+            <graph string="Rejected Goods" type="bar" sample="1">
+                <field name="stage"/>
+                <field name="qty" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
     <record id="action_garment_rejection" model="ir.actions.act_window">
         <field name="name">Rejected Goods</field>
         <field name="res_model">garment.rejection</field>
-        <field name="view_mode">list,form</field>
+        <field name="view_mode">list,form,pivot,graph</field>
         <field name="context">{'search_default_to_decide': 1}</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Nothing is waiting for a decision</p>

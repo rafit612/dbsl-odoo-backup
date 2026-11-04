@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- client, 27 October: the inspections with their remarks, on paper -->
+    <record id="action_report_garment_quality_inspection" model="ir.actions.report">
+        <field name="name">Quality Inspection Report</field>
+        <field name="model">quality.check</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dotbd_garment_planning.report_gp_quality_inspection</field>
+        <field name="report_file">dotbd_garment_planning.report_gp_quality_inspection</field>
+        <field name="print_report_name">'Quality Inspection Report'</field>
+        <field name="paperformat_id" ref="paperformat_garment_landscape"/>
+        <field name="binding_model_id" ref="quality.model_quality_check"/>
+        <field name="binding_type">report</field>
+    </record>
+    <template id="report_gp_quality_inspection">
+        <t t-call="web.html_container">
+            <t t-set="o" t-value="docs[:1]"/>
+            <t t-call="web.external_layout">
+                <div class="page gp-report">
+                    <h3 class="text-center">QUALITY INSPECTION REPORT</h3>
+                    <table class="table table-sm table-bordered" style="font-size: 11px;">
+                        <thead><tr>
+                            <th style="width: 11%;">Order</th><th style="width: 16%;">Inspection</th>
+                            <th style="width: 18%;">Product</th><th style="width: 9%;">Checked by</th>
+                            <th style="width: 10%;">Checked on</th><th style="width: 7%;">Status</th><th>Remarks</th>
+                        </tr></thead>
+                        <tbody>
+                            <tr t-foreach="docs.sorted(lambda c: ((c.production_id.name or c.picking_id.name or ''), c.id))" t-as="check">
+                                <td><t t-esc="check.production_id.name or check.picking_id.name or ''"/></td>
+                                <td><span t-field="check.title"/></td>
+                                <td><span t-field="check.product_id"/></td>
+                                <td><span t-field="check.user_id"/></td>
+                                <td><span t-field="check.control_date"/></td>
+                                <td t-att-class="'text-danger fw-bold' if check.quality_state == 'fail' else None"><span t-field="check.quality_state"/></td>
+                                <td style="white-space: pre-wrap;"><span t-field="check.additional_note"/></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <p class="small">
+                        Passed: <t t-esc="len(docs.filtered(lambda c: c.quality_state == 'pass'))"/> ·
+                        Failed: <t t-esc="len(docs.filtered(lambda c: c.quality_state == 'fail'))"/> ·
+                        To do: <t t-esc="len(docs.filtered(lambda c: c.quality_state == 'none'))"/>
+                    </p>
+                </div>
+            </t>
+        </t>
+    </template>
+
+    <!-- client, 27 October: rejected goods on paper, with the totals by stage and decision -->
+    <record id="action_report_garment_rejection" model="ir.actions.report">
+        <field name="name">Rejected Goods Report</field>
+        <field name="model">garment.rejection</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">dotbd_garment_planning.report_gp_rejection</field>
+        <field name="report_file">dotbd_garment_planning.report_gp_rejection</field>
+        <field name="print_report_name">'Rejected Goods Report'</field>
+        <field name="paperformat_id" ref="paperformat_garment_landscape"/>
+        <field name="binding_model_id" ref="model_garment_rejection"/>
+        <field name="binding_type">report</field>
+    </record>
+    <template id="report_gp_rejection">
+        <t t-call="web.html_container">
+            <t t-set="o" t-value="docs[:1]"/>
+            <t t-call="web.external_layout">
+                <div class="page gp-report">
+                    <h3 class="text-center">REJECTED GOODS REPORT</h3>
+                    <table class="table table-sm table-bordered" style="font-size: 10px;">
+                        <thead><tr>
+                            <th>Reference</th><th>Garment Plan</th><th>Stage</th><th style="width: 20%;">Item</th>
+                            <th class="text-end">Quantity</th><th>Supplier</th><th>Defects</th><th>Detected On</th>
+                            <th>Decision</th><th>Decided by</th><th>Status</th><th>Remarks</th>
+                        </tr></thead>
+                        <tbody>
+                            <tr t-foreach="docs" t-as="rec">
+                                <td><span t-field="rec.name"/></td>
+                                <td><span t-field="rec.plan_id"/></td>
+                                <td><span t-field="rec.stage"/></td>
+                                <td><span t-field="rec.product_id"/></td>
+                                <td class="text-end"><span t-field="rec.qty"/> <span t-field="rec.uom_id"/></td>
+                                <td><span t-field="rec.vendor_id"/></td>
+                                <td><t t-esc="', '.join(rec.defect_ids.mapped('name'))"/></td>
+                                <td><span t-field="rec.detected_on"/></td>
+                                <td><span t-field="rec.decision"/></td>
+                                <td><span t-field="rec.decided_by_id"/></td>
+                                <td><span t-field="rec.state"/></td>
+                                <td><span t-field="rec.note"/></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <h5 class="mt-3">By stage and decision</h5>
+                    <table class="table table-sm table-bordered w-75" style="font-size: 11px;">
+                        <thead><tr><th>Stage</th><th>Decision</th><th class="text-end">Records</th><th class="text-end">Quantity</th></tr></thead>
+                        <tbody>
+                            <tr t-foreach="docs._garment_report_summary()" t-as="item">
+                                <td><t t-esc="item['stage']"/></td>
+                                <td><t t-esc="item['decision']"/></td>
+                                <td class="text-end"><t t-esc="item['count']"/></td>
+                                <td class="text-end"><t t-esc="item['qty']" t-options="{'widget': 'float', 'precision': 3}"/> <t t-esc="item['uom']"/></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </t>
+        </t>
+    </template>
+</odoo>

@@ -1,0 +1,178 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo>
+    <record id="garment_cutting_session_view_form" model="ir.ui.view">
+        <field name="name">garment.cutting.session.form</field>
+        <field name="model">garment.cutting.session</field>
+        <field name="arch" type="xml">
+            <form string="Cutting Session">
+                <header>
+                    <button name="action_close" type="object" string="Close Session" class="btn-primary"
+                            invisible="state != 'open'" groups="dotbd_garment_planning.group_garment_user"
+                            confirm="Close this session? Its pieces are added to the cutting plan."/>
+                    <button name="action_generate_cut_pieces" type="object" string="Register Cut Pieces"
+                            invisible="state != 'closed'" groups="dotbd_garment_planning.group_garment_user"/>
+                    <button name="action_reopen" type="object" string="Reopen" invisible="state != 'closed'"
+                            groups="dotbd_garment_planning.group_garment_manager"
+                            confirm="Reopen this session? Its pieces are taken off the cutting plan until it is closed again."/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name"/></h1></div>
+                    <field name="garment_tmpl_ids" invisible="1"/>
+                    <group>
+                        <group>
+                            <field name="cutting_plan_id"/>
+                            <field name="plan_id"/>
+                            <field name="product_tmpl_id" readonly="state != 'open'"
+                                   options="{'no_create': True, 'no_open': True}"/>
+                        </group>
+                        <group>
+                            <field name="session_date" readonly="state != 'open'"/>
+                            <field name="cutter_id" readonly="state != 'open'" options="{'no_create': True}"/>
+                            <field name="opened_at"/>
+                            <field name="closed_at" invisible="state != 'closed'"/>
+                        </group>
+                    </group>
+                    <group string="This Session (pieces)">
+                        <group>
+                            <field name="total_cut"/>
+                            <field name="total_rejected"/>
+                            <field name="total_good"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Colour x Size" name="lines">
+                            <div class="text-muted small mb-2" invisible="state != 'open'">
+                                Type only what was cut in this session (Cut Today). Total Cut is the good pieces of all
+                                sessions, this one included; Still to Cut = Required - Total Cut. Close Session adds these
+                                pieces to the cutting plan and its production order.
+                            </div>
+                            <field name="line_ids" readonly="state != 'open'">
+                                <list editable="bottom" create="false">
+                                    <field name="product_id" optional="hide"/>
+                                    <field name="colour_value_id"/>
+                                    <field name="size_value_id"/>
+                                    <field name="required_qty" sum="Total"/>
+                                    <field name="good_before_qty" sum="Total" optional="hide"/>
+                                    <field name="to_cut_qty" sum="Total" optional="hide"/>
+                                    <field name="actual_cut_qty" sum="Total"/>
+                                    <field name="rejected_qty" sum="Total"/>
+                                    <field name="good_qty" sum="Total" optional="hide"/>
+                                    <field name="total_cut_qty" sum="Total"/>
+                                    <field name="balance_qty" sum="Total" decoration-danger="balance_qty &lt; 0"
+                                           decoration-success="balance_qty == 0"/>
+                                    <field name="excess_qty" sum="Total" optional="hide"/>
+                                    <field name="short_qty" sum="Total" optional="hide"/>
+                                    <field name="cutting_line_id" column_invisible="1"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Markers" name="markers">
+                            <field name="marker_ids" readonly="state != 'open'"
+                                   context="{'default_cutting_plan_id': cutting_plan_id}">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="colour_value_id"/>
+                                    <field name="ratio_summary"/>
+                                    <field name="marker_length_m"/>
+                                    <field name="layers"/>
+                                    <field name="total_pieces" sum="Total"/>
+                                    <field name="fabric_kg" sum="Total"/>
+                                </list>
+                                <form string="Marker">
+                                    <group>
+                                        <group>
+                                            <field name="cutting_plan_id" invisible="1"/>
+                                            <field name="name"/>
+                                            <field name="colour_value_id"/>
+                                            <field name="fabric_product_id"/>
+                                            <field name="marker_length_m"/>
+                                            <field name="marker_width_inch"/>
+                                        </group>
+                                        <group>
+                                            <field name="layers"/>
+                                            <field name="marker_efficiency"/>
+                                            <field name="pieces_per_layer"/>
+                                            <field name="total_pieces"/>
+                                            <field name="fabric_kg"/>
+                                        </group>
+                                    </group>
+                                    <label for="ratio_line_ids" string="Size Ratio of One Layer"/>
+                                    <field name="ratio_line_ids">
+                                        <list editable="bottom">
+                                            <field name="size_value_id"/>
+                                            <field name="pieces" sum="Pieces per Layer"/>
+                                        </list>
+                                    </field>
+                                </form>
+                            </field>
+                        </page>
+                        <page string="Cut Pieces" name="bundles" invisible="not cut_piece_ids">
+                            <field name="cut_piece_ids" readonly="1">
+                                <list>
+                                    <field name="bundle_no"/>
+                                    <field name="colour_value_id"/>
+                                    <field name="size_value_id"/>
+                                    <field name="qty_pieces" sum="Total"/>
+                                    <field name="location_id" optional="show"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Remarks" name="note">
+                            <field name="note" placeholder="Anything the next shift should know"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="garment_cutting_session_view_list" model="ir.ui.view">
+        <field name="name">garment.cutting.session.list</field>
+        <field name="model">garment.cutting.session</field>
+        <field name="arch" type="xml">
+            <list string="Cutting Sessions" decoration-info="state == 'open'">
+                <field name="name"/>
+                <field name="session_date"/>
+                <field name="cutting_plan_id"/>
+                <field name="plan_id" optional="show"/>
+                <field name="product_tmpl_id" optional="show"/>
+                <field name="cutter_id" optional="show"/>
+                <field name="total_cut" sum="Total"/>
+                <field name="total_rejected" sum="Total"/>
+                <field name="total_good" sum="Total"/>
+                <field name="state" widget="badge" decoration-info="state == 'open'" decoration-success="state == 'closed'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="garment_cutting_session_view_search" model="ir.ui.view">
+        <field name="name">garment.cutting.session.search</field>
+        <field name="model">garment.cutting.session</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="cutting_plan_id"/>
+                <field name="plan_id"/>
+                <field name="cutter_id"/>
+                <filter name="open" string="Open" domain="[('state', '=', 'open')]"/>
+                <filter name="today" string="Today" domain="[('session_date', '=', context_today().strftime('%Y-%m-%d'))]"/>
+                <filter name="group_date" string="Date" context="{'group_by': 'session_date'}"/>
+                <filter name="group_plan" string="Cutting Plan" context="{'group_by': 'cutting_plan_id'}"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_garment_cutting_session" model="ir.actions.act_window">
+        <field name="name">Cutting Sessions</field>
+        <field name="res_model">garment.cutting.session</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'create': False}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No cutting session yet</p>
+            <p>Open an approved Cutting Plan and press <strong>New Cutting Session</strong>: one session per day,
+                with its date and number, recording only that day's cutting.</p>
+        </field>
+    </record>
+</odoo>

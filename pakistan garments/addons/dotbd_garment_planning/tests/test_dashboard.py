@@ -1,4 +1,3 @@
-from odoo import fields
 from odoo.exceptions import AccessError, ValidationError
 from odoo.tests import tagged
 from .common import GarmentCommon
@@ -58,7 +57,7 @@ class TestManagementDashboard(GarmentCommon):
         self.assertLess(row['margin'], row['untaxed'])
 
     def test_order_status_board_pipeline_matches_the_plan(self):
-        """Each dashboard row carries the same 8-stage status pipeline as the order's own stage strip,
+        """Each dashboard row carries the same 9-stage status pipeline as the order's own stage strip,
         so the board's pills and the order's form never disagree."""
         data = self.env['garment.plan'].get_management_dashboard({'partner_id': self.customer.id})
         # the columns are the stages of current_stage itself, minus its terminal 'Delivered' marker,
@@ -67,7 +66,8 @@ class TestManagementDashboard(GarmentCommon):
         self.assertEqual(data['pipeline_stages'], [label for key, label in stages.items() if key != 'done'])
         self.assertNotIn(stages['done'], data['pipeline_stages'])
         row = data['rows'][0]
-        self.assertEqual(len(row['pipeline']), 8)
+        self.assertEqual(len(row['pipeline']), 9, "packing is a stage of its own (client, 27 October)")
+        self.assertEqual(row['pipeline'][-2]['key'], 'packing', "packing comes before delivery")
         by_key = {cell['key']: cell for cell in row['pipeline']}
         self.assertEqual(by_key['yarn']['status'], self.plan.yarn_status)
         self.assertEqual(by_key['delivery']['status'], self.plan.delivery_status)

@@ -1,6 +1,5 @@
 from datetime import date, datetime, timedelta
 
-from odoo import Command
 from odoo.exceptions import UserError, ValidationError
 from odoo.tools import float_round
 from odoo.tests import tagged
@@ -51,6 +50,7 @@ class TestStages(GarmentCommon):
         # nothing left to order: an info message, not an error and not a silent no-op
         message = self._assert_feedback(self.fabric.action_create_rfq(), "No RFQs needed", 'info')
         self.assertEqual(len(self.fabric.purchase_order_ids), 1, "nothing left to order")
+        self.fabric.is_subcontracted = False            # this test knits in house
         self._assert_feedback(self.fabric.action_generate_fabric_bom(), "Fabric BOM")
         self.assertIn(self.fabric.bom_id.display_name.split(':')[0], self.fabric.action_generate_fabric_bom()['params']['message'])
         self.assertFalse(self.fabric.knitting_started)
@@ -240,6 +240,7 @@ class TestStages(GarmentCommon):
                                     "the knitting order does not cover every dyeing lot")
 
     def test_inhouse_knitting(self):
+        self.fabric.is_subcontracted = False            # knitting is subcontracted unless unticked
         self.fabric.action_submit()
         self.company.garment_auto_rfq_on_approval = False
         self.fabric.action_approve()

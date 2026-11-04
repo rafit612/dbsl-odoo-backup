@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- What a revision changed. A subtype of its own so the notes can be found again and carried
+         onto the next revision: each revision is a new plan, and without that its chatter would
+         start empty and the earlier changes would look as if they had been overwritten. -->
+    <record id="mt_garment_revision" model="mail.message.subtype">
+        <field name="name">Order Revised</field>
+        <field name="res_model">garment.plan</field>
+        <field name="default" eval="False"/>
+        <field name="internal" eval="True"/>
+        <field name="description">Order revised</field>
+    </record>
+</odoo>

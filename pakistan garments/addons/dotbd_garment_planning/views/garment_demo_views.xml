@@ -33,6 +33,10 @@
                         <field name="export_orders"/>
                         <field name="with_rejections"/>
                         <field name="with_delays"/>
+                        <field name="partial_deliveries"/>
+                        <field name="with_revision"/>
+                        <field name="with_vendor_split"/>
+                        <field name="with_extra_fabric"/>
                         <field name="set_loss_formula"/>
                         <field name="create_demo_users"/>
                     </group>

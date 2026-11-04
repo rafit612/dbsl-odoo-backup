@@ -1,5 +1,8 @@
+from psycopg2.errors import UniqueViolation
+
 from odoo.exceptions import UserError, ValidationError
 from odoo.tests import tagged
+from odoo.tools import mute_logger
 
 from .common import GarmentCommon
 
@@ -203,3 +206,111 @@ class TestYarnAccountability(GarmentCommon):
         self.assertEqual(record.line_ids.product_id, allocation.line_ids.product_id,
                          "the allocation's yarn is proposed, and only that yarn")
         self.assertEqual(record.vendor_id, allocation.knitter_id)
+
+    # ------------------------------------------------------------------
+    # Challan (client update requirement 3)
+    # ------------------------------------------------------------------
+    def _challan_picking(self, code='incoming', **vals):
+        picking_type = self.env['stock.picking.type'].search(
+            [('code', '=', code), ('company_id', '=', self.company.id)], limit=1)
+        return self.env['stock.picking'].create(dict({
+            'picking_type_id': picking_type.id,
+            'partner_id': self.yarn_vendor.id,
+            'location_id': picking_type.default_location_src_id.id or self.stock_location.id,
+            'location_dest_id': picking_type.default_location_dest_id.id or self.stock_location.id,
+        }, **vals))
+
+    def test_the_same_supplier_cannot_send_one_challan_number_twice(self):
+        """Requirement 3: the number is keyed in by hand, so the register has to catch a repeat.
+
+        The database refuses it; Odoo turns that into the constraint's own wording at the service
+        layer (odoo/service/model.py:213 -> _sql_error_to_message), which is what the storekeeper
+        actually reads, so the message is asserted too rather than only the refusal.
+        """
+        self._challan_picking(garment_challan_no='SP-4471')
+        self.env.flush_all()
+        with self.assertRaises(UniqueViolation) as caught:
+            # the savepoint leaves the cursor usable afterwards, so the message can be read back
+            with mute_logger('odoo.sql_db'), self.env.cr.savepoint():
+                self._challan_picking(garment_challan_no='SP-4471')
+                self.env.flush_all()
+        self.assertIn(
+            "already recorded against this partner",
+            self.env['stock.picking']._sql_error_to_message(caught.exception),
+            "the storekeeper must be told the delivery looks entered twice, not shown a database error")
+
+    def test_two_suppliers_may_use_the_same_challan_number(self):
+        """An incoming challan number is the supplier's, not ours, and small series collide.
+
+        The client's own yarn register has one spinner numbering challans 2, 51 and 16 beside another
+        numbering them 1356485, so a company-wide unique number would refuse their real paperwork.
+        """
+        other_spinner = self.env['res.partner'].create({'name': 'Second Spinner'})
+        self._challan_picking(garment_challan_no='51')
+        self._challan_picking(garment_challan_no='51', partner_id=other_spinner.id)
+        self.env.flush_all()
+        self.assertEqual(
+            self.env['stock.picking'].search_count([('garment_challan_no', '=', '51')]), 2)
+
+    def test_a_challan_can_be_reused_once_its_transfer_is_cancelled(self):
+        """A mistyped challan must not burn the number for good."""
+        first = self._challan_picking(garment_challan_no='SP-4472')
+        first.action_cancel()
+        self.env.flush_all()
+        second = self._challan_picking(garment_challan_no='SP-4472')
+        self.env.flush_all()
+        self.assertEqual(second.garment_challan_no, 'SP-4472')
+
+    def test_yarn_sent_on_keeps_the_challan_number_it_arrived_on(self):
+        """The challan number is a trace key: the same number follows the yarn to the knitter.
+
+        Client, 10 October 2026: "eikhane challan number ek thakbe, no new challan number" - and their
+        register's TRANSFER column reads Direct Knitting House, the spinner's challan going straight on.
+        """
+        receipt = self._challan_picking(garment_challan_no='58450')
+        onward = self._challan_picking(code='outgoing', partner_id=self.knitter.id,
+                                       garment_source_picking_id=receipt.id)
+        self.assertEqual(onward.garment_challan_no, '58450', "the same number, not a new one")
+        self.assertEqual(receipt.garment_next_challan_count, 1, "the receipt shows where it went")
+
+        receipt.garment_challan_no = '58451'               # the storekeeper corrects a typo
+        self.assertEqual(onward.garment_challan_no, '58451', "and the correction follows the yarn")
+
+        with self.assertRaises(ValidationError):
+            onward.garment_source_picking_id = onward
+
+    def test_one_receipt_may_go_to_the_knitter_in_two_trips(self):
+        """Five bags today, three tomorrow, both off challan 58452: the number repeats on purpose."""
+        receipt = self._challan_picking(garment_challan_no='58452')
+        first = self._challan_picking(code='outgoing', partner_id=self.knitter.id,
+                                      garment_source_picking_id=receipt.id)
+        second = self._challan_picking(code='outgoing', partner_id=self.knitter.id,
+                                       garment_source_picking_id=receipt.id)
+        self.env.flush_all()
+        self.assertEqual((first | second).mapped('garment_challan_no'), ['58452', '58452'],
+                         "carrying a challan onward is not the double entry the unique rule is for")
+
+    def test_one_search_finds_the_yarn_at_every_step(self):
+        """Tracing: type the number once, get the receipt and what was sent on."""
+        receipt = self._challan_picking(garment_challan_no='58453')
+        onward = self._challan_picking(code='outgoing', partner_id=self.knitter.id,
+                                       garment_source_picking_id=receipt.id)
+        found = self.env['stock.picking'].search([('garment_challan_no', '=', '58453')])
+        self.assertEqual(found, receipt | onward)
+
+    def test_a_backorder_does_not_inherit_the_challan_number(self):
+        """A partial receipt splits in two; both halves claiming one challan would be a lie on paper."""
+        receipt = self._challan_picking(garment_challan_no='SP-4474')
+        backorder = receipt._create_backorder_picking()
+        self.assertFalse(backorder.garment_challan_no,
+                         "the second half of a partial delivery needs its own challan")
+        self.assertFalse(backorder.garment_challan_date)
+
+    def test_a_backorder_stays_on_the_garment_plan(self):
+        """Requirement 6: the second part of a delivery is still the same order's delivery."""
+        receipt = self._challan_picking(garment_challan_no='SP-4475', garment_plan_id=self.plan.id)
+        backorder = receipt._create_backorder_picking()
+        self.assertEqual(backorder.garment_plan_id, self.plan,
+                         "otherwise every part-delivery after the first vanishes from the plan")
+        self.assertIn(backorder, self.plan.picking_ids)
+        self.assertFalse(backorder.garment_challan_no, "while the challan still starts blank")

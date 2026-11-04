@@ -34,20 +34,21 @@
                         <table class="table table-sm o_main_table">
                             <thead>
                                 <tr>
-                                    <th>Yarn</th><th>Grey Fabric</th><th>T&amp;A</th><th>Dyeing</th><th>Final BOM</th>
-                                    <th>Cutting</th><th>Production</th><th>Finished Goods</th><th>Delivery</th>
+                                    <th>T&amp;A</th><th>Yarn</th><th>Grey Fabric</th><th>Dyeing</th><th>Cutting</th><th>Embroidery</th><th>Final BOM</th><th>Production</th><th>Finished Goods</th><th>Packing</th><th>Delivery</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 <tr>
+                                    <td><span t-field="plan.tna_status"/></td>
                                     <td><span t-field="plan.yarn_status"/></td>
                                     <td><span t-field="plan.fabric_status"/></td>
-                                    <td><span t-field="plan.tna_status"/></td>
                                     <td><span t-field="plan.dyeing_status"/></td>
-                                    <td><span t-field="plan.bom_status"/></td>
                                     <td><span t-field="plan.cutting_status"/></td>
+                                    <td><span t-field="plan.embroidery_status"/></td>
+                                    <td><span t-field="plan.bom_status"/></td>
                                     <td><span t-field="plan.mo_status"/></td>
                                     <td><span t-field="plan.fg_status"/></td>
+                                    <td><span t-field="plan.packing_status"/></td>
                                     <td><span t-field="plan.delivery_status"/></td>
                                 </tr>
                             </tbody>
@@ -57,7 +58,7 @@
                         <table class="table table-sm o_main_table">
                             <thead>
                                 <tr>
-                                    <th>Variant</th><th>Colour</th><th>Size</th>
+                                    <th>Variant</th><th>Colour</th><th>Size</th><th class="text-end">GSM</th>
                                     <th class="text-end">Pieces</th><th class="text-end">Dozens</th>
                                     <th class="text-end">Cut</th><th class="text-end">Produced</th><th class="text-end">Delivered</th>
                                 </tr>
@@ -67,6 +68,7 @@
                                     <td><span t-field="line.product_id"/></td>
                                     <td><span t-esc="line.colour_value_id.name"/></td>
                                     <td><span t-esc="line.size_value_id.name"/></td>
+                                    <td class="text-end"><span t-if="line.gsm" t-esc="line.gsm" t-options="{'widget': 'float', 'precision': 0}"/></td>
                                     <td class="text-end"><span t-esc="line.qty_pcs" t-options="{'widget': 'float', 'precision': 2}"/></td>
                                     <td class="text-end"><span t-esc="line.qty_dozen" t-options="{'widget': 'float', 'precision': 2}"/></td>
                                     <td class="text-end"><span t-field="line.qty_cut"/></td>

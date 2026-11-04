@@ -10,6 +10,7 @@ from . import test_reports
 from . import test_import_templates
 from . import test_demo_wizard
 from . import test_masters
+from . import test_challan_delivery
 from . import test_yarn_accountability
 from . import test_rolls
 from . import test_cutting_detail
@@ -18,3 +19,7 @@ from . import test_packing
 from . import test_rejection
 from . import test_analysis
 from . import test_dashboard
+from . import test_requirements_17_october
+from . import test_production_orders_20_october
+from . import test_packing_ratio
+from . import test_requirements_27_october

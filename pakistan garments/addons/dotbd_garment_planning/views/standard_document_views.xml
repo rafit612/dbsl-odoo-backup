@@ -27,6 +27,11 @@
                 <field name="garment_gsm" optional="hide"/>
                 <field name="garment_width_inch" optional="hide"/>
             </xpath>
+            <xpath expr="//field[@name='order_line']/list/field[@name='product_qty']" position="after">
+                <field name="garment_bags" optional="show" sum="Bags"/>
+                <field name="garment_bag_size" optional="hide"/>
+                <field name="garment_qty_kg" optional="hide" sum="KG"/>
+            </xpath>
         </field>
     </record>
 
@@ -48,7 +53,84 @@
         <field name="arch" type="xml">
             <xpath expr="//field[@name='origin']" position="after">
                 <field name="garment_plan_id" invisible="not garment_plan_id" readonly="1"/>
+                <field name="garment_source_picking_id"
+                       invisible="picking_type_code == 'incoming' and not garment_source_picking_id"
+                       options="{'no_create': True}" readonly="garment_challan_locked"
+                       placeholder="The receipt this yarn came in on"/>
+                <field name="garment_challan_no" placeholder="e.g. 1356485"
+                       readonly="garment_source_picking_id or garment_challan_locked"/>
+                <field name="garment_challan_locked" invisible="1"/>
+                <field name="garment_challan_date_locked" invisible="1"/>
+                <field name="garment_challan_date" readonly="garment_challan_date_locked"/>
+                <field name="garment_needs_lot" invisible="1"/>
+                <field name="garment_lot_no" placeholder="e.g. KLM-1301" invisible="not garment_needs_lot"
+                       readonly="state in ('done', 'cancel')"/>
             </xpath>
+            <xpath expr="//button[@name='button_validate']" position="after">
+                <button name="action_garment_register_bags" type="object" string="Register Yarn Bags"
+                        groups="dotbd_garment_planning.group_garment_user"
+                        invisible="state != 'done' or picking_type_code != 'incoming' or garment_bag_count"/>
+                <button name="action_garment_register_rolls" type="object" string="Register Fabric Rolls"
+                        groups="dotbd_garment_planning.group_garment_user"
+                        invisible="state != 'done' or picking_type_code != 'incoming' or garment_roll_count"/>
+            </xpath>
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_garment_bags" type="object" class="oe_stat_button"
+                        icon="fa-archive" invisible="not garment_bag_count">
+                    <field name="garment_bag_count" widget="statinfo" string="Yarn Bags"/>
+                </button>
+                <button name="action_garment_rolls" type="object" class="oe_stat_button"
+                        icon="fa-circle-o-notch" invisible="not garment_roll_count">
+                    <field name="garment_roll_count" widget="statinfo" string="Fabric Rolls"/>
+                </button>
+                <button name="action_garment_allocations" type="object" class="oe_stat_button"
+                        icon="fa-share-square-o" invisible="not garment_allocation_count">
+                    <field name="garment_allocation_count" widget="statinfo" string="Allocations"/>
+                </button>
+                <button name="action_garment_next_challans" type="object" class="oe_stat_button"
+                        icon="fa-long-arrow-right" invisible="not garment_next_challan_count">
+                    <field name="garment_next_challan_count" widget="statinfo" string="Onward"/>
+                </button>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Challan register: every garment transfer, found by the number written on its paperwork -->
+    <record id="view_picking_tree_garment_challan" model="ir.ui.view">
+        <field name="name">stock.picking.list.garment.challan</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.vpicktree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='name']" position="after">
+                <field name="garment_challan_no" optional="show"/>
+                <field name="garment_challan_date" optional="hide"/>
+                <field name="garment_plan_id" optional="hide"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_picking_search_garment_challan" model="ir.ui.view">
+        <field name="name">stock.picking.search.garment.challan</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_internal_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='origin']" position="after">
+                <field name="garment_challan_no" string="Challan No."
+                       filter_domain="[('garment_challan_no', 'ilike', self)]"/>
+                <field name="garment_plan_id"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_garment_challan_register" model="ir.actions.act_window">
+        <field name="name">Challan Register</field>
+        <field name="res_model">stock.picking</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('garment_challan_no', '!=', False)]</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No challan has been recorded yet</p>
+            <p>Write the challan number on a receipt or a delivery and it appears here, with
+               everything that came in or went out on it.</p>
         </field>
     </record>
 

@@ -43,6 +43,9 @@ class GarmentCuttingPlan(models.Model):
     marker_ids = fields.One2many('garment.cutting.marker', 'cutting_plan_id', 'Markers', copy=True)
     marker_count = fields.Integer(compute='_compute_cut_documents')
     cut_piece_ids = fields.One2many('garment.cut.piece', 'cutting_plan_id', 'Cut Pieces', copy=False)
+    session_ids = fields.One2many('garment.cutting.session', 'cutting_plan_id', 'Cutting Sessions', copy=False)
+    session_count = fields.Integer(compute='_compute_cut_documents')
+    has_open_session = fields.Boolean(compute='_compute_cut_documents')
     cut_piece_count = fields.Integer(compute='_compute_cut_documents')
     cut_piece_qty = fields.Float('Pieces in Bundles', compute='_compute_cut_documents', digits=(12, 2))
     remaining_kg = fields.Float('Remaining', compute='_compute_reconciliation', digits=(12, 2))
@@ -89,9 +92,11 @@ class GarmentCuttingPlan(models.Model):
             plan.expected_wastage_kg = base * plan.allowed_wastage_pct / 100.0
             plan.wastage_variance_kg = plan.wastage_kg - plan.expected_wastage_kg
 
-    @api.depends('marker_ids', 'cut_piece_ids.qty_pieces')
+    @api.depends('marker_ids', 'cut_piece_ids.qty_pieces', 'session_ids.state')
     def _compute_cut_documents(self):
         for plan in self:
+            plan.session_count = len(plan.session_ids)
+            plan.has_open_session = bool(plan.session_ids.filtered(lambda s: s.state == 'open'))
             plan.marker_count = len(plan.marker_ids)
             plan.cut_piece_count = len(plan.cut_piece_ids)
             plan.cut_piece_qty = sum(plan.cut_piece_ids.mapped('qty_pieces'))
@@ -131,6 +136,25 @@ class GarmentCuttingPlan(models.Model):
             "%(count)s bundles of cut panels are in %(location)s. Move them to embroidery or sewing from the "
             "Cut Pieces tab.", count=len(created), location=location.display_name if location else _("the cutting floor")))
 
+    def action_new_session(self):
+        """Open today's cutting session: choose the garment, make the marker, record what is cut."""
+        self.ensure_one()
+        if self.state not in ('approved', 'started'):
+            raise UserError(_("Approve %s before cutting.", self.name))
+        open_session = self.session_ids.filtered(lambda s: s.state == 'open')
+        if open_session:
+            raise UserError(_("Session %s is still open. Close it before opening a new one.", open_session[0].name))
+        garments = self.line_ids.product_id.product_tmpl_id
+        session = self.env['garment.cutting.session'].create({
+            'cutting_plan_id': self.id,
+            'product_tmpl_id': garments.id if len(garments) == 1 else False,
+        })
+        return {'type': 'ir.actions.act_window', 'res_model': 'garment.cutting.session', 'res_id': session.id,
+                'view_mode': 'form', 'name': session.name}
+
+    def action_view_sessions(self):
+        return self.plan_id._garment_action('garment.cutting.session', self.session_ids, _('Cutting Sessions'))
+
     def action_view_cut_pieces(self):
         return self.plan_id._garment_action('garment.cut.piece', self.cut_piece_ids, _('Cut Pieces'))
 
@@ -153,6 +177,30 @@ class GarmentCuttingPlan(models.Model):
             plan.line_ids = values
         return True
 
+    def _garment_resync_lines(self):
+        """Re-point the carried lines at the revision's own order lines and re-size them.
+
+        A re-planned order gets fresh garment.plan.line records, so a cutting line carried over
+        still points at the superseded plan's line. Left alone it would keep the old quantity and
+        _garment_generate_lines would add a second row for the same colour and size.
+        """
+        for plan in self:
+            order_lines = {(l.product_id, l.size_value_id): l for l in plan.plan_id.line_ids}
+            for line in plan.line_ids:
+                order_line = order_lines.get((line.plan_line_id.product_id, line.plan_line_id.size_value_id))
+                if not order_line or order_line == line.plan_line_id:
+                    continue
+                allowance = plan.company_id.garment_loss_formula_id.garment_loss_pct(
+                    'cutting', product_tmpl=order_line.product_id.product_tmpl_id)
+                line.write({
+                    'plan_line_id': order_line.id,
+                    'so_qty': order_line.qty_pcs,
+                    'planned_cut_qty': garment_calc.units_needed(
+                        order_line.qty_pcs * (1 + allowance / 100.0), 1),
+                })
+            plan._garment_generate_lines()
+        return True
+
     def action_approve(self):
         self._garment_require_manager()
         self.filtered(lambda p: p.state == 'draft').write({'state': 'approved'})
@@ -168,6 +216,8 @@ class GarmentCuttingPlan(models.Model):
         for plan in self:
             if plan.state not in ('approved', 'started'):
                 raise UserError(_("Approve %s and record cutting first.", plan.name))
+            if plan.has_open_session:
+                raise UserError(_("Close the open cutting session of %s first.", plan.name))
             if plan.line_ids.filtered(lambda l: not l.actual_cut_qty):
                 raise UserError(_("Record the actual cut quantity on every colour and size."))
             plan.state = 'completed'

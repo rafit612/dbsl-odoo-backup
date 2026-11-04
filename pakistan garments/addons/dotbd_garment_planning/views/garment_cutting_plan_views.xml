@@ -7,7 +7,10 @@
             <form string="Cutting Plan" class="gp-garment-form">
                 <header>
                     <button name="action_approve" type="object" string="Approve" class="btn-primary" invisible="state != 'draft'" groups="dotbd_garment_planning.group_garment_manager"/>
-                    <button name="action_complete" type="object" string="Complete Cutting" class="btn-primary" invisible="state not in ('approved', 'started')" groups="dotbd_garment_planning.group_garment_user"/>
+                    <field name="has_open_session" invisible="1"/>
+                    <button name="action_new_session" type="object" string="New Cutting Session" class="btn-primary" invisible="state not in ('approved', 'started') or has_open_session" groups="dotbd_garment_planning.group_garment_user"/>
+                    <button name="action_view_sessions" type="object" string="Open Session" class="btn-primary" invisible="not has_open_session" groups="dotbd_garment_planning.group_garment_user"/>
+                    <button name="action_complete" type="object" string="Complete Cutting" invisible="state not in ('approved', 'started') or has_open_session" groups="dotbd_garment_planning.group_garment_user"/>
                     <button name="action_post_to_production" type="object" string="Post to Production Orders" invisible="state not in ('started', 'completed')" groups="dotbd_garment_planning.group_garment_planner"/>
                     <button name="action_reconcile" type="object" string="Reconcile" invisible="state != 'completed'" groups="dotbd_garment_planning.group_garment_manager"/>
                     <button name="action_reset_draft" type="object" string="Reset to Draft" invisible="state != 'approved'" groups="dotbd_garment_planning.group_garment_manager"/>
@@ -17,6 +20,12 @@
                     <field name="state" widget="statusbar" statusbar_visible="draft,approved,started,completed,reconciled"/>
                 </header>
                 <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_sessions" type="object" class="oe_stat_button" icon="fa-scissors"
+                                invisible="not session_count">
+                            <field name="session_count" widget="statinfo" string="Sessions"/>
+                        </button>
+                    </div>
                     <div class="oe_title"><h1><field name="name" readonly="1"/></h1></div>
                     <field name="can_edit_locked" invisible="1"/>
                     <group>
@@ -76,14 +85,32 @@
                                     <field name="production_id" optional="show"/>
                                     <field name="so_qty" sum="Total" readonly="not parent.can_edit_locked"/>
                                     <field name="planned_cut_qty" sum="Total" readonly="not parent.can_edit_locked"/>
-                                    <field name="actual_cut_qty" sum="Total" readonly="posted or parent.state == 'draft'"/>
-                                    <field name="rejected_qty" sum="Total" readonly="posted or parent.state == 'draft'"/>
+                                    <field name="actual_cut_qty" sum="Total" readonly="posted or parent.state == 'draft' or parent.session_count"/>
+                                    <field name="rejected_qty" sum="Total" readonly="posted or parent.state == 'draft' or parent.session_count"/>
                                     <field name="good_qty" sum="Total"/>
                                     <field name="excess_qty" sum="Total"/>
                                     <field name="short_qty" sum="Total" optional="show"/>
                                     <field name="kg_per_piece" readonly="posted or not parent.can_edit_locked"/>
                                     <field name="fabric_consumed_kg" sum="Total"/>
                                     <field name="posted"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Cutting Sessions" name="sessions" invisible="not session_ids">
+                            <div class="text-muted small mb-2">
+                                Each session is one day's cutting, with its own number and date. Closed sessions add up
+                                to the Actual Cut and Rejected of the Colour x Size tab.
+                            </div>
+                            <field name="session_ids" readonly="1">
+                                <list decoration-info="state == 'open'">
+                                    <field name="name"/>
+                                    <field name="session_date"/>
+                                    <field name="product_tmpl_id"/>
+                                    <field name="cutter_id"/>
+                                    <field name="total_cut" sum="Total"/>
+                                    <field name="total_rejected" sum="Total"/>
+                                    <field name="total_good" sum="Total"/>
+                                    <field name="state" widget="badge" decoration-info="state == 'open'" decoration-success="state == 'closed'"/>
                                 </list>
                             </field>
                         </page>

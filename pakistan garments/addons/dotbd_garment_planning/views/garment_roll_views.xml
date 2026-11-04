@@ -5,11 +5,16 @@
         <field name="model">garment.fabric.roll</field>
         <field name="arch" type="xml">
             <list string="Fabric Rolls" editable="bottom" multi_edit="1" decoration-danger="result == 'fail'" decoration-warning="result == 'hold'" class="gp-garment-list">
+                <header>
+                    <button name="action_bulk_values" type="object" string="Set Values / Inspect" class="btn-secondary"
+                            groups="dotbd_garment_planning.group_garment_user"/>
+                </header>
                 <field name="plan_id" optional="show"/>
                 <field name="stage"/>
                 <field name="product_id"/>
                 <field name="colour_value_id" optional="show"/>
                 <field name="roll_no"/>
+                <field name="challan_no" optional="show"/>
                 <field name="lot_id" optional="show"/>
                 <field name="vendor_id" optional="hide"/>
                 <field name="receipt_date" optional="hide"/>

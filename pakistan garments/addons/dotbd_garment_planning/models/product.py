@@ -31,6 +31,13 @@ class ProductTemplate(models.Model):
         'Bag or Cone Size (kg)', digits=(12, 3),
         help="Yarn is bought in bags or cones of this weight; bags are always rounded up. "
              "Empty uses the company default.")
+    # Cord and tape (the client's "Dori") are counted in bundles, not kilos: their register issues
+    # "135-Bundle" and "280-Bundel" and the weight loss on dyeing runs near half, so a bundle count
+    # that cannot be worked back from kilos is the only way the issue matches the paperwork.
+    garment_bundle_weight_kg = fields.Float(
+        'Bundle Weight (kg)', digits=(12, 4),
+        help="For cord, tape or drawstring issued in bundles: the weight of one bundle, so a weight "
+             "can be read as a bundle count and back again.")
     garment_grey_fabric_id = fields.Many2one(
         'product.product', 'Grey Fabric', domain=[('garment_item_type', '=', 'grey_fabric')],
         help="Grey fabric this dyed fabric is dyed from.")

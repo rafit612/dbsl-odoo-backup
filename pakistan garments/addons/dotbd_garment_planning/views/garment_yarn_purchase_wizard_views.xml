@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_garment_yarn_purchase_wizard_form" model="ir.ui.view">
+        <field name="name">garment.yarn.purchase.wizard.form</field>
+        <field name="model">garment.yarn.purchase.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Buy Yarn from Several Vendors">
+                <div class="alert alert-info" role="alert">
+                    One row per yarn and vendor. To buy one yarn from two spinners, lower the kilos on its row,
+                    then <strong>Add a line</strong> for the same yarn with the other vendor and the rest of the kilos.
+                    Each vendor gets one RFQ.
+                    <field name="summary" readonly="1" class="d-block mt-2 mb-0"/>
+                </div>
+                <field name="fabric_plan_ids" invisible="1"/>
+                <field name="line_ids">
+                    <list editable="bottom">
+                        <field name="fabric_plan_id" optional="hide"/>
+                        <field name="yarn_line_id" options="{'no_create': True, 'no_open': True}"/>
+                        <field name="vendor_id" domain="['|', ('company_id', '=', False), ('company_id', 'in', allowed_company_ids)]"
+                               context="{'res_partner_search_mode': 'supplier'}"/>
+                        <field name="qty" sum="Total"/>
+                    </list>
+                </field>
+                <footer>
+                    <button name="action_create_rfqs" type="object" string="Create RFQs" class="btn-primary"/>
+                    <button string="Cancel" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

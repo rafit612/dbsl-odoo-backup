@@ -25,10 +25,11 @@ CURRENT_STAGES = [
     ('yarn', 'Yarn'),
     ('fabric', 'Grey Fabric'),
     ('dyeing', 'Dyeing'),
-    ('bom', 'Final BOM'),
     ('cutting', 'Cutting'),
     ('embroidery', 'Embroidery / Printing'),
+    ('bom', 'Final BOM'),
     ('production', 'Production'),
+    ('packing', 'Packing'),
     ('delivery', 'Delivery'),
     ('done', 'Delivered'),
 ]
@@ -83,6 +84,159 @@ class GarmentPlan(models.Model):
         'account.analytic.account', related='project_id.account_id', string='Analytic Account')
     task_ids = fields.One2many(related='project_id.task_ids', string='T&A Tasks')
     fabric_plan_ids = fields.One2many('garment.fabric.plan', 'plan_id', 'Yarn & Fabric Plans')
+    # The merchandiser looks for the yarn that went to the knitter on the *order*, not by opening each
+    # yarn & fabric plan in turn — the client asked for it as "Garment Plan > Yarn Allotted to Knitter".
+    order_changed = fields.Boolean(compute='_compute_order_changed')
+    order_change_note = fields.Text('What Changed on the Order', compute='_compute_order_changed')
+
+    @api.depends('sale_order_id.garment_revision_needed', 'sale_order_id.garment_plan_id')
+    def _compute_order_changed(self):
+        for plan in self:
+            order = plan.sale_order_id
+            changed = order.garment_plan_id == plan and order.garment_revision_needed
+            plan.order_changed = changed
+            plan.order_change_note = order.garment_revision_note if changed else False
+
+    # Point 1 (12 October): after a revision the extra yarn is bought from the garment plan itself.
+    yarn_to_order = fields.Boolean(compute='_compute_yarn_to_order')
+    yarn_to_order_note = fields.Text('Yarn Still to Buy', compute='_compute_yarn_to_order')
+    fabric_to_knit_note = fields.Text('Fabric Still to Knit', compute='_compute_yarn_to_order')
+    # A colour whose dyed fabric names no grey fabric gets no Yarn & Fabric Plan, so its yarn is never
+    # planned and a revision of that colour changes nothing. Said on the plan instead of silently.
+    missing_grey_note = fields.Text('Fabric Without Grey Fabric', compute='_compute_yarn_to_order')
+
+    @api.depends('fabric_plan_ids.has_yarn_to_order', 'fabric_plan_ids.yarn_line_ids.qty_to_order',
+                 'fabric_plan_ids.grey_to_order_kg', 'dyeing_plan_ids.line_ids.grey_product_id')
+    def _compute_yarn_to_order(self):
+        for plan in self:
+            fabrics = plan.fabric_plan_ids.filtered(
+                lambda f: f.state in ('approved', 'po_created', 'yarn_received', 'fabric_ready'))
+            lines = fabrics.yarn_line_ids.filtered(
+                lambda l: l.product_id and l.product_id.uom_id.compare(l.qty_to_order, 0) > 0)
+            plan.yarn_to_order = bool(lines)
+            plan.yarn_to_order_note = "\n".join(
+                "%s: %.2f kg (%s)" % (l.product_id.name, l.qty_to_order, l.fabric_plan_id.name) for l in lines) or False
+            knit = fabrics.filtered(lambda f: f.knitting_started and f.grey_to_order_kg)
+            plan.fabric_to_knit_note = "\n".join(
+                "%s: %.2f kg (%s)" % (f.grey_product_id.name, f.grey_to_order_kg, f.name) for f in knit) or False
+            missing = plan.dyeing_plan_ids.filtered(lambda d: d.state != 'cancel').line_ids.filtered(
+                lambda l: not l.grey_product_id)
+            plan.missing_grey_note = ", ".join(missing.dyed_product_id.mapped('display_name')) or False
+
+    def action_garment_allocate_yarn(self):
+        """Allot yarn to the knitter from the garment plan (client, 14 October: the extra yarn of a revision)."""
+        self.ensure_one()
+        fabrics = self.fabric_plan_ids.filtered(lambda f: f.state in (
+            'approved', 'po_created', 'yarn_received', 'fabric_ready'))
+        if not fabrics:
+            raise UserError(_("Approve the Yarn & Fabric Plan of %s before allotting yarn to the knitter.", self.name))
+        if len(fabrics) == 1:
+            return fabrics.action_create_allocation()
+        return {
+            'type': 'ir.actions.act_window', 'res_model': 'garment.fabric.plan', 'name': _('Choose the fabric'),
+            'domain': [('id', 'in', fabrics.ids)], 'view_mode': 'list,form', 'context': {'create': False},
+            'help': _("Open the fabric the yarn is for and press Allocate Yarn."),
+        }
+
+    def action_garment_buy_extra_yarn(self):
+        """Create the purchase order for the yarn a revision added — the extra only (point 1)."""
+        self.ensure_one()
+        fabrics = self.fabric_plan_ids.filtered(lambda f: f.has_yarn_to_order and f.state in (
+            'approved', 'po_created', 'yarn_received', 'fabric_ready'))
+        if not fabrics:
+            raise UserError(_("No yarn is left to buy on %s.", self.name))
+        orders = fabrics._garment_create_rfqs()
+        message = _("%(orders)s for the extra yarn only. Earlier purchase orders were not changed.",
+                    orders=", ".join(orders.mapped('name')))
+        self.message_post(body=message)
+        return self.env['garment.fabric.plan']._garment_notify(_("Purchase order created"), message)
+
+    missing_production_note = fields.Text(compute='_compute_missing_production')
+
+    @api.depends('line_ids.production_id.state', 'state')
+    def _compute_missing_production(self):
+        for plan in self:
+            lines = plan._garment_lines_without_production() if plan.state == 'running' else plan.line_ids.browse()
+            plan.missing_production_note = "\n".join(
+                "%s: %g pcs" % (line.product_id.display_name, line.qty_pcs) for line in lines) or False
+
+    def _garment_lines_without_production(self):
+        self.ensure_one()
+        return self.line_ids.filtered(lambda l: l.qty_pcs > 0 and (
+            not l.production_id or l.production_id.state == 'cancel'))
+
+    def action_garment_recreate_productions(self):
+        """Make again the production orders that were deleted or cancelled by mistake (client, 20 October):
+        same variant and pieces, the plan, project and sales order line, and the customer delivery waiting
+        for them. Once the final BOM is released they take it and are confirmed, otherwise they wait in
+        draft for the release like the others."""
+        self.ensure_one()
+        lines = self._garment_lines_without_production()
+        if not lines:
+            raise UserError(_("Every order line of %s has its production order.", self.name))
+        Production = self.env['mrp.production'].sudo()
+        created = Production
+        for line in lines:
+            product = line.product_id
+            sol = line.sale_line_id
+            # the first step of the customer delivery waits for this order (make-to-order link)
+            chain = frontier = sol.move_ids
+            while frontier:
+                frontier = frontier.move_orig_ids - chain
+                chain |= frontier
+            # deleting the order turned that step to 'from stock'; it goes back to waiting for production
+            waiting = chain.filtered(lambda m: not m.move_orig_ids and m.state not in ('done', 'cancel'))
+            final = self.final_bom_ids.filtered(
+                lambda b: b.state == 'released' and b.product_tmpl_id == product.product_tmpl_id)[:1]
+            skeleton = self.env['mrp.bom'].sudo().search([
+                ('product_tmpl_id', '=', product.product_tmpl_id.id), ('garment_bom_role', '=', 'skeleton'),
+                ('company_id', 'in', (self.company_id.id, False))], limit=1)
+            bom = final.bom_id or skeleton
+            vals = self._garment_link_document({
+                'product_id': product.id,
+                'product_qty': line.qty_pcs,
+                'product_uom_id': product.uom_id.id,
+                'company_id': self.company_id.id,
+                'origin': self.sale_order_id.name,
+                'sale_line_id': sol.id,
+                'garment_plan_line_id': line.id,
+            })
+            if bom:
+                vals['bom_id'] = bom.id
+            if waiting:
+                waiting.write({'procure_method': 'make_to_order'})
+                vals['move_dest_ids'] = [fields.Command.set(waiting.ids)]
+            production = Production.with_context(garment_release=True).create(vals)
+            line.production_id = production
+            if final:
+                final._garment_apply_recreated_extras(production, line)
+                production.with_context(garment_release=True).action_confirm()
+            created |= production
+        message = _("Production orders made again: %s.", ", ".join(created.mapped('name')))
+        self.message_post(body=message)
+        return self.env['garment.fabric.plan']._garment_notify(_("Production orders recreated"), message)
+
+    def action_garment_split_purchase(self):
+        """Buy the yarn still to order from the vendors the planner chooses, several per yarn if needed."""
+        self.ensure_one()
+        return self.env['garment.yarn.purchase.wizard']._garment_open(self.fabric_plan_ids)
+
+    # The yarn of every fabric of the order, on the order itself: a merchandiser checking a revision
+    # looks for "cotton, how many kilos, how many bags" here, not inside each yarn & fabric plan.
+    yarn_line_ids = fields.One2many('garment.fabric.plan.yarn', 'plan_id', 'Yarn',
+                                    domain=[('fabric_plan_id.state', '!=', 'cancel')])
+    allocation_ids = fields.One2many('garment.yarn.allocation', 'plan_id', 'Yarn Allotted to Knitter')
+    allocation_count = fields.Integer('Allotments', compute='_compute_allocation_totals')
+    allocated_kg = fields.Float('Yarn Allotted', compute='_compute_allocation_totals', digits=(12, 2))
+    allocated_bags = fields.Float('Bags Allotted', compute='_compute_allocation_totals', digits=(12, 2))
+
+    @api.depends('allocation_ids.allocated_kg', 'allocation_ids.bag_count', 'allocation_ids.state')
+    def _compute_allocation_totals(self):
+        for plan in self:
+            live = plan.allocation_ids.filtered(lambda a: a.state != 'cancel')
+            plan.allocation_count = len(live)
+            plan.allocated_kg = sum(live.mapped('allocated_kg'))
+            plan.allocated_bags = sum(live.mapped('bag_count'))
     dyeing_plan_ids = fields.One2many('garment.dyeing.plan', 'plan_id', 'Dyeing Plans')
     cutting_plan_ids = fields.One2many('garment.cutting.plan', 'plan_id', 'Cutting Plans')
     embroidery_plan_ids = fields.One2many('garment.embroidery.plan', 'plan_id', 'Embroidery / Printing Plans')
@@ -175,12 +329,26 @@ class GarmentPlan(models.Model):
         'final_bom_ids.state',
         'project_id.task_ids.state', 'project_id.task_ids.tna_actual_start', 'production_ids.state', 'production_ids.qty_produced',
         'line_ids.qty_pcs', 'line_ids.sale_line_id.qty_delivered', 'sale_order_id.picking_ids.date_done',
+        'fabric_plan_ids.fabric_requirement_kg', 'fabric_plan_ids.yarn_line_ids.procure_qty',
+        'fabric_plan_ids.yarn_line_ids.purchase_line_ids.qty_received',
+        'fabric_plan_ids.purchase_order_ids.order_line.qty_received', 'fabric_plan_ids.rejected_qty',
     )
     def _compute_stage_status(self):
         for plan in self:
             fabric = plan.fabric_plan_ids
             plan.yarn_status = _status(fabric, ('yarn_received', 'fabric_ready', 'done'), ('po_created', 'yarn_received', 'fabric_ready', 'done'))
             plan.fabric_status = _status(fabric, ('fabric_ready', 'done'), ('yarn_received', 'fabric_ready', 'done'))
+            # Client, 14 October: when the order is raised after the yarn or fabric was complete, the
+            # stage is not complete any more - it is partly done until the extra has arrived too.
+            live = fabric.filtered(lambda f: f.state not in ('cancel', 'done'))
+            if plan.yarn_status == 'done' and any(
+                    l.product_id and l.product_id.uom_id.compare(l.procure_qty, l.qty_received) > 0
+                    for l in live.yarn_line_ids):
+                plan.yarn_status = 'partial'
+            if plan.fabric_status == 'done' and any(
+                    f.grey_product_id and f.grey_product_id.uom_id.compare(
+                        f._garment_grey_to_order(), f.qty_received + f.rejected_qty) > 0 for f in live):
+                plan.fabric_status = 'partial'
             plan.dyeing_status = _status(plan.dyeing_plan_ids, ('received', 'done'), ('fabric_sent', 'processing', 'received', 'done'))
             plan.cutting_status = _status(plan.cutting_plan_ids, ('completed', 'reconciled'), ('started', 'completed', 'reconciled'))
             plan.embroidery_status = _status(plan.embroidery_plan_ids, ('received', 'done'),
@@ -228,6 +396,8 @@ class GarmentPlan(models.Model):
             ('bom', self.bom_status), ('cutting', self.cutting_status),
             ('embroidery', self.embroidery_status),
             ('production', 'done' if self.fg_status == 'done' else ('progress' if self.mo_status != 'none' else 'none')),
+            # packing comes before delivery (client, 27 October)
+            ('packing', self.packing_status),
             ('delivery', self.delivery_status),
         ]
         # 'planning' and 'waiting' are statuses of documents that exist but have not started work yet
@@ -290,7 +460,9 @@ class GarmentPlan(models.Model):
         self.ensure_one()
         Consumption = self.env['garment.size.consumption']
         result = {}
-        for line in self.line_ids:
+        # a line cut to 0 (a colour the buyer dropped) needs no fabric: leaving it in would keep a 0 kg
+        # dyeing line for a colour that is no longer on the order
+        for line in self.line_ids.filtered(lambda l: l.qty_pcs > 0):
             for fabric_tmpl, (kg_pc, role) in Consumption._garment_lookup(
                     line.product_id.product_tmpl_id, line.size_value_id).items():
                 key = (fabric_tmpl, line.colour_value_id)
@@ -298,6 +470,39 @@ class GarmentPlan(models.Model):
                 entry['kg'] += line.qty_pcs * kg_pc
                 entry['pcs'] += line.qty_pcs
         return result
+
+    def _garment_sync_yarn_tna(self):
+        """The Yarn Procurement activity of the T&A runs from the earliest yarn date to the latest deadline.
+
+        Read from the yarn lines (which follow the Yarn & Fabric Plan's dates), so what the planner types
+        on the plan is what the T&A shows, without typing it twice.
+        """
+        for plan in self.filtered('project_id'):
+            lines = plan.fabric_plan_ids.filtered(lambda f: f.state != 'cancel').yarn_line_ids
+            starts = [d.date() for d in lines.mapped('procurement_date') if d]
+            ends = [d for d in lines.mapped('deadline') if d]
+            task = plan.project_id.task_ids.filtered(
+                lambda t: t.is_tna_activity and t.tna_qty_source == 'yarn_kg').sorted('sequence')[:1]
+            vals = {}
+            if starts:
+                vals['tna_planned_start'] = min(starts)
+            if ends:
+                vals['tna_planned_end'] = max(ends)
+            if task and vals:
+                task.write(vals)
+            # and knitting runs from the Fabric Production Date to the Required Completion Date
+            fabrics = plan.fabric_plan_ids.filtered(lambda f: f.state != 'cancel')
+            knit_start = [d for d in fabrics.mapped('fabric_production_date') if d]
+            knit_end = [d for d in fabrics.mapped('required_completion_date') if d]
+            knitting = plan.project_id.task_ids.filtered(
+                lambda t: t.is_tna_activity and t.tna_qty_source == 'grey_kg').sorted('sequence')[:1]
+            vals = {}
+            if knit_start:
+                vals['tna_planned_start'] = min(knit_start)
+            if knit_end:
+                vals['tna_planned_end'] = max(knit_end)
+            if knitting and vals:
+                knitting.write(vals)
 
     def _garment_tna_quantities(self):
         """Quantities T&A activities can take as their required quantity."""
@@ -331,6 +536,7 @@ class GarmentPlan(models.Model):
     def action_reschedule_tna(self):
         for plan in self.filtered('project_id'):
             plan.project_id.task_ids._garment_schedule_tna(plan)
+            plan._garment_sync_yarn_tna()
         return {
             'type': 'ir.actions.client',
             'tag': 'display_notification',
@@ -353,9 +559,12 @@ class GarmentPlan(models.Model):
                 raise UserError(_(
                     "No fabric consumption is configured for the garments of %(plan)s. "
                     "Add size-wise consumption on the garment product first.", plan=plan.name))
-            if not plan.dyeing_plan_ids.filtered(lambda d: d.state != 'cancel'):
+            if plan.dyeing_plan_ids.filtered(lambda d: d.state != 'cancel'):
+                # re-run on a plan that already has its stages (a revision, or a corrected order):
+                # re-size what is there rather than create a second set
+                plan._garment_resync_stage_plans(requirements)
+            else:
                 plan._garment_create_dyeing_plan(requirements)
-            if not plan.fabric_plan_ids.filtered(lambda f: f.state != 'cancel'):
                 plan._garment_create_fabric_plans()
             if not plan.cutting_plan_ids.filtered(lambda c: c.state != 'cancel'):
                 self.env['garment.cutting.plan'].create({'plan_id': plan.id})._garment_generate_lines()
@@ -381,11 +590,16 @@ class GarmentPlan(models.Model):
             },
         }
 
-    def _garment_create_dyeing_plan(self, requirements):
+    def _garment_dyeing_line_values(self, requirements):
+        """Dyeing line values keyed by (dyed variant, colour), one per fabric x colour.
+
+        Shared by the first generation and by the re-sync a revision needs, so a revised order
+        is sized by exactly the same rules as a new one.
+        """
         self.ensure_one()
-        line_vals = []
         role_order = {'main': 0, 'secondary': 1, 'other': 2}
         fabric_seq = {}
+        values = {}
         for (fabric_tmpl, colour), data in sorted(
                 requirements.items(),
                 key=lambda item: (item[0][1].sequence, item[0][1].id, role_order.get(item[1]['role'], 3), item[0][0].id)):
@@ -396,31 +610,87 @@ class GarmentPlan(models.Model):
                 raise UserError(_(
                     "Dyed fabric %(fabric)s has no variant for colour %(colour)s.",
                     fabric=fabric_tmpl.display_name, colour=colour.name))
-            line_vals.append(fields.Command.create({
+            # keyed by fabric AND colour: a dyed fabric with no colour variants is one product for every
+            # colour, and keyed by product alone each colour replaced the one before it, so only the
+            # last colour of the order was planned
+            values[(dyed, colour)] = {
                 'colour_value_id': colour.id,
                 'fabric_seq': fabric_seq[colour],
                 'fabric_role': data['role'],
                 'dyed_product_id': dyed.id,
                 'qty_pcs': data['pcs'],
                 'kg_per_dozen': data['kg'] / garment_calc.to_dozen(data['pcs']) if data['pcs'] else 0.0,
-            }))
-        return self.env['garment.dyeing.plan'].create({'plan_id': self.id, 'line_ids': line_vals})
+            }
+        return values
+
+    def _garment_create_dyeing_plan(self, requirements):
+        self.ensure_one()
+        return self.env['garment.dyeing.plan'].create({
+            'plan_id': self.id,
+            'line_ids': [fields.Command.create(vals)
+                         for vals in self._garment_dyeing_line_values(requirements).values()],
+        })
 
     def _garment_create_fabric_plans(self):
-        """One yarn & grey fabric plan per grey fabric, sized from the dyeing plan's grey requirement."""
+        """One yarn & grey fabric plan per grey fabric, sized from the dyeing plan's grey requirement.
+
+        Safe to re-run: a grey fabric that already has a plan gets that plan re-sized, never a
+        second one. That is what makes a revision update the plans it carried over instead of
+        duplicating them.
+        """
         self.ensure_one()
         dyeing_lines = self.dyeing_plan_ids.filtered(lambda d: d.state != 'cancel').line_ids
         plans = self.env['garment.fabric.plan']
         for grey in dyeing_lines.grey_product_id:
             grey_lines = dyeing_lines.filtered(lambda l: l.grey_product_id == grey)
-            plan = plans.create({
-                'plan_id': self.id,
-                'grey_product_id': grey.id,
-                'fabric_requirement_kg': sum(grey_lines.mapped('grey_required_kg')),
-            })
+            requirement = sum(grey_lines.mapped('grey_required_kg'))
+            plan = self.fabric_plan_ids.filtered(
+                lambda f: f.grey_product_id == grey and f.state != 'cancel')[:1]
+            if plan:
+                plan.fabric_requirement_kg = requirement + plan.extra_fabric_kg   # extra fabric stays
+            else:
+                plan = plans.create({
+                    'plan_id': self.id,
+                    'grey_product_id': grey.id,
+                    'fabric_requirement_kg': requirement,
+                })
             plan.action_generate_yarn_lines()
             plans |= plan
         return plans
+
+    def _garment_resync_stage_plans(self, requirements=None):
+        """Re-size the stage plans this plan already has to its own current quantities.
+
+        Called when an order is re-planned: the revision carries the stage plans over, and without
+        this they would still hold the quantities of the order as it was before the change.
+
+        Only the *requirement* side is touched. Purchase orders, receipts, bags, rolls and anything
+        else recording what physically happened are left exactly as they are: what was already
+        bought stays bought, and the extra still to buy surfaces through Check Stock as usual.
+        """
+        self.ensure_one()
+        requirements = requirements if requirements is not None else self._garment_fabric_requirements()
+        if not requirements:
+            return
+        wanted = self._garment_dyeing_line_values(requirements)
+        dyeing = self.dyeing_plan_ids.filtered(lambda d: d.state != 'cancel')[:1]
+        if dyeing:
+            commands = []
+            kept = self.env['garment.dyeing.plan.line']
+            for (dyed, colour), vals in wanted.items():
+                line = (dyeing.line_ids - kept).filtered(
+                    lambda l: l.dyed_product_id == dyed and l.colour_value_id == colour)[:1]
+                kept |= line
+                commands.append(fields.Command.update(line.id, vals) if line
+                                else fields.Command.create(vals))
+            for line in dyeing.line_ids - kept:
+                # a colour the revision dropped goes, unless it was already ordered or has a BOM —
+                # those record a commitment the revision does not undo
+                if not (line.purchase_line_ids or line.bom_id):
+                    commands.append(fields.Command.delete(line.id))
+            dyeing.line_ids = commands
+        self._garment_create_fabric_plans()
+        self.cutting_plan_ids.filtered(lambda c: c.state != 'cancel')._garment_resync_lines()
 
     # ------------------------------------------------------------------
     # Actions
@@ -431,6 +701,7 @@ class GarmentPlan(models.Model):
             raise UserError(_("Only a Garment Planning Manager can re-plan an order."))
         new_plans = self.browse()
         for plan in self.filtered(lambda p: p.state in ('draft', 'running')):
+            before = plan._garment_requirement_snapshot()   # taken before the stage plans move away
             plan.state = 'superseded'
             plan.flush_recordset(['state'])   # the unique index must see it before the new plan is inserted
             new_plan = plan.sale_order_id._garment_create_plan(revision=plan.revision + 1, project=plan.project_id)
@@ -438,9 +709,123 @@ class GarmentPlan(models.Model):
                 documents.sudo().write({'garment_plan_id': new_plan.id})
             for stage in ('fabric_plan_ids', 'dyeing_plan_ids', 'cutting_plan_ids', 'final_bom_ids'):
                 plan[stage].filtered(lambda r: r.state not in ('cancel',)).write({'plan_id': new_plan.id})
-            plan.message_post(body=_("Superseded by %s.", new_plan._get_html_link()))
+            # what physically happened goes with the order too: yarn allotted to the knitter, yarn
+            # returned, rolls, rejections and yarn moved between orders. Left behind, the revision's
+            # "Yarn Allotted to Knitter" tab would miss every allotment made before the change.
+            for model in ('garment.yarn.allocation', 'garment.yarn.return', 'garment.fabric.roll',
+                          'garment.rejection', 'garment.yarn.reassignment'):
+                self.env[model].sudo().search([('plan_id', '=', plan.id)]).write({'plan_id': new_plan.id})
+            self.env['garment.yarn.reassignment'].sudo().search(
+                [('target_plan_id', '=', plan.id)]).write({'target_plan_id': new_plan.id})
+            # the carried plans still hold the old order's quantities — size them to the revision
+            new_plan._garment_resync_stage_plans()
+            # the revision re-schedules T&A from the template; the dates typed on the yarn & fabric
+            # plans are what the planner agreed, so they win again
+            new_plan._garment_sync_yarn_tna()
+            changes = new_plan._garment_revision_message(plan, before, new_plan._garment_requirement_snapshot())
+            # Each revision is a new plan with an empty chatter. Bring the earlier revisions' notes
+            # along first, oldest first, so the plan in front of the user tells the whole story -
+            # an increase followed by a decrease shows both, not only the last one.
+            revision_subtype = self.env.ref('dotbd_garment_planning.mt_garment_revision')
+            earlier = self.env['mail.message'].sudo().search([
+                ('model', '=', 'garment.plan'), ('res_id', '=', plan.id),
+                ('subtype_id', '=', revision_subtype.id)], order='id')
+            for message in earlier:
+                message.copy({'res_id': new_plan.id})
+            new_plan.message_post(body=changes, subtype_xmlid='dotbd_garment_planning.mt_garment_revision')
+            # the order is the one record that stays the same through every revision
+            plan.sale_order_id.message_post(body=Markup("%s %s") % (
+                _("Garment plan revised: %s.", new_plan._get_html_link()), changes))
+            plan.message_post(body=Markup("%s<br/>%s") % (
+                _("Superseded by %(plan)s (revision %(rev)s).",
+                  plan=new_plan._get_html_link(), rev=new_plan.revision), changes))
             new_plans |= new_plan
         return new_plans._garment_open_form()
+
+    def _garment_requirement_snapshot(self):
+        """What the order asks for and what that needs, at this moment — for the revision's record."""
+        self.ensure_one()
+        snap = {'lines': {}, 'fabric': {}, 'yarn': {}, 'dyeing': {}}
+        for line in self.line_ids:
+            snap['lines'][line.product_id] = snap['lines'].get(line.product_id, 0.0) + line.qty_pcs
+        for fabric in self.fabric_plan_ids.filtered(lambda f: f.state != 'cancel'):
+            snap['fabric'][fabric.grey_product_id] = fabric.fabric_requirement_kg
+            for yarn in fabric.yarn_line_ids:
+                key = (fabric.grey_product_id, yarn.product_id)
+                snap['yarn'][key] = (yarn.required_kg, yarn.bags)
+        for line in self.dyeing_plan_ids.filtered(lambda d: d.state != 'cancel').line_ids:
+            key = (line.dyed_product_id, line.colour_value_id)
+            snap['dyeing'][key] = snap['dyeing'].get(key, 0.0) + line.qty_pcs
+        return snap
+
+    def _garment_revision_message(self, previous, before, after):
+        """Chatter record of what a revision changed: the order, then the requirement that follows it.
+
+        Without it the revision only says it was created, and nobody can see afterwards that 360 pieces
+        became 600, or that the cotton went from 7 bags to 10 — which is the first thing a merchandiser
+        is asked when the yarn doesn't match the order.
+        """
+        self.ensure_one()
+
+        def kg(value):
+            return f"{value:,.2f} kg"
+
+        def label(product):
+            # the internal reference is noise in a message people read; colour and size stay
+            return product.with_context(display_default_code=False).display_name
+
+        order_rows, need_rows = [], []
+        for product in sorted(set(before['lines']) | set(after['lines']), key=lambda p: p.display_name):
+            old, new = before['lines'].get(product, 0.0), after['lines'].get(product, 0.0)
+            if abs(old - new) < 0.001:
+                continue
+            if not old:
+                order_rows.append(_("%(item)s: added, %(new).0f pcs", item=label(product), new=new))
+            elif not new:
+                order_rows.append(_("%(item)s: %(old).0f → 0 pcs (dropped)", item=label(product), old=old))
+            else:
+                order_rows.append(_("%(item)s: %(old).0f → %(new).0f pcs",
+                                    item=label(product), old=old, new=new))
+        old_total, new_total = sum(before['lines'].values()), sum(after['lines'].values())
+        for grey in sorted(set(before['fabric']) | set(after['fabric']), key=lambda p: p.display_name):
+            old, new = before['fabric'].get(grey, 0.0), after['fabric'].get(grey, 0.0)
+            if abs(old - new) >= 0.005:
+                need_rows.append(_("%(fabric)s: %(old)s → %(new)s",
+                                   fabric=label(grey), old=kg(old), new=kg(new)))
+        for key in sorted(set(before['yarn']) | set(after['yarn']), key=lambda k: k[1].display_name):
+            (old_kg, old_bags), (new_kg, new_bags) = before['yarn'].get(key, (0.0, 0)), after['yarn'].get(key, (0.0, 0))
+            if abs(old_kg - new_kg) < 0.005 and old_bags == new_bags:
+                continue
+            if old_bags or new_bags:
+                need_rows.append(_("%(yarn)s: %(old)s → %(new)s (%(ob)s → %(nb)s bags)",
+                                   yarn=label(key[1]), old=kg(old_kg), new=kg(new_kg),
+                                   ob=old_bags, nb=new_bags))
+            else:
+                need_rows.append(_("%(yarn)s: %(old)s → %(new)s",
+                                   yarn=label(key[1]), old=kg(old_kg), new=kg(new_kg)))
+        for dyed, colour in sorted(set(after['dyeing']) - set(before['dyeing']),
+                                   key=lambda k: (k[0].display_name, k[1].name or '')):
+            name = label(dyed)
+            if colour and colour.name not in name:      # a fabric with colour variants already names it
+                name = "%s (%s)" % (name, colour.name)
+            need_rows.append(_("Dyeing: %s added", name))
+
+        def block(title, rows):
+            if not rows:
+                return Markup("")
+            return Markup("<p><b>%s</b></p><ul>%s</ul>") % (
+                title, Markup("").join(Markup("<li>%s</li>") % row for row in rows))
+
+        head = Markup("<p><b>%s</b></p>") % _(
+            "Revision %(rev)s replaces %(old)s — order %(was).0f → %(now).0f pcs.",
+            rev=self.revision, old=previous.name, was=old_total, now=new_total)
+        if not order_rows and not need_rows:
+            return head + Markup("<p>%s</p>") % _("No quantity changed; the requirement is the same.")
+        return (head + block(_("Order changed"), order_rows)
+                + block(_("Requirement recalculated"), need_rows)
+                + Markup("<p><i>%s</i></p>") % _(
+                    "Purchase orders already placed were not changed. On the Yarn & Fabric Plan, Create RFQs "
+                    "buys only the extra yarn and Knit Extra Fabric orders only the extra fabric."))
 
     def action_cancel(self):
         self.filtered(lambda p: p.state in ('draft', 'running')).write({'state': 'cancel'})
@@ -494,11 +879,25 @@ class GarmentPlan(models.Model):
     def action_view_productions(self):
         return self._garment_action('mrp.production', self.production_ids, _('Production Orders'))
 
+    def _garment_live_action(self, model, name):
+        """A list that follows the plan, not a fixed set of records.
+
+        A list opened on a fixed set of ids goes stale the moment a part delivery creates its backorder:
+        coming back to it through the breadcrumb, the new transfer is not there and the storekeeper
+        cannot find the delivery still to come.
+        """
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window', 'res_model': model, 'name': name,
+            'domain': [('garment_plan_id', '=', self.id)], 'view_mode': 'list,form',
+            'context': {'create': False},
+        }
+
     def action_view_purchases(self):
-        return self._garment_action('purchase.order', self.purchase_order_ids, _('Purchase Orders'))
+        return self._garment_live_action('purchase.order', _('Purchase Orders'))
 
     def action_view_pickings(self):
-        return self._garment_action('stock.picking', self.picking_ids, _('Transfers'))
+        return self._garment_live_action('stock.picking', _('Transfers'))
 
     def action_view_tasks(self):
         self.ensure_one()
@@ -548,6 +947,7 @@ class GarmentPlanLine(models.Model):
     colour_value_id = fields.Many2one('product.attribute.value', 'Colour', compute='_compute_attributes', store=True)
     size_value_id = fields.Many2one('product.attribute.value', 'Size', compute='_compute_attributes', store=True)
     qty_pcs = fields.Float('Pieces', digits='Product Unit', readonly=True)
+    gsm = fields.Float(related='sale_line_id.garment_gsm', store=True, string='GSM')
     qty_dozen = fields.Float('Dozens', compute='_compute_qty_dozen', store=True)
     production_id = fields.Many2one('mrp.production', 'Production Order', readonly=True)
     qty_cut = fields.Float('Cut (good)', compute='_compute_quantities', digits='Product Unit')
@@ -556,6 +956,15 @@ class GarmentPlanLine(models.Model):
     qty_packed = fields.Float('Packed', compute='_compute_quantities', digits='Product Unit')
     qty_delivered = fields.Float(related='sale_line_id.qty_delivered', string='Delivered')
     qty_balance = fields.Float('Balance to Deliver', compute='_compute_quantities', digits='Product Unit')
+    # client, 27 October: what packing can really take - finished, in the store and in no carton yet
+    qty_ready = fields.Float(
+        'Ready to Pack', compute='_compute_quantities', digits='Product Unit',
+        help="Garments produced for this line that are in the store and not in a carton yet.")
+
+    @api.depends('product_id', 'plan_id.name')
+    def _compute_display_name(self):
+        for line in self:
+            line.display_name = line.product_id.display_name or line.plan_id.name or ''
 
     @api.depends('product_id', 'plan_id.company_id.garment_colour_attribute_id',
                  'plan_id.company_id.garment_size_attribute_id')
@@ -589,3 +998,8 @@ class GarmentPlanLine(models.Model):
                 embroidery_lines.filtered(lambda e: e.plan_line_id == line).mapped('qty_received'))
             line.qty_packed = sum(carton_lines.filtered(lambda c: c.plan_line_id == line).mapped('qty_pieces'))
             line.qty_balance = max(line.qty_pcs - line.qty_delivered, 0.0)
+            warehouse = self.env['stock.warehouse'].search(
+                [('company_id', '=', (line.plan_id.company_id or self.env.company).id)], limit=1)
+            on_hand = line.product_id.with_context(warehouse_id=warehouse.id).qty_available \
+                if line.product_id and warehouse else 0.0
+            line.qty_ready = max(min(line.qty_produced - line.qty_packed, on_hand), 0.0)

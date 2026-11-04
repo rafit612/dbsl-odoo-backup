@@ -73,6 +73,7 @@
                                     <field name="fabric_seq" readonly="not parent.can_edit_locked"/>
                                     <field name="fabric_role" optional="show"/>
                                     <field name="dyed_product_id" readonly="not parent.can_edit_locked"/>
+                                    <field name="dye_mill_id" readonly="not parent.can_edit_locked and parent.state not in ('draft', 'approved')"/>
                                     <field name="grey_product_id" optional="show"/>
                                     <field name="lab_dip_id" readonly="not parent.can_edit_locked" context="{'default_colour_value_id': colour_value_id}"/>
                                     <field name="qty_dozen" readonly="not parent.can_edit_locked"/>
@@ -84,7 +85,12 @@
                                     <field name="qty_received" sum="Total"/>
                                     <field name="qty_rejected" sum="Total"/>
                                     <field name="shortage_kg" sum="Total"/>
+                                    <field name="wastage_entered_kg" sum="Total" optional="show"
+                                           readonly="parent.state in ('done', 'cancel')"/>
                                     <field name="wastage_kg" sum="Total"/>
+                                    <field name="wastage_pct" optional="show"/>
+                                    <field name="bundles_sent" optional="hide"/>
+                                    <field name="bundles_received" optional="hide"/>
                                     <field name="send_date" optional="show"/>
                                     <field name="expected_receipt_date" optional="show"/>
                                     <field name="actual_receipt_date" optional="show"/>
@@ -100,6 +106,11 @@
                                     <field name="roll_rejected_kg"/>
                                 </group>
                             </group>
+                            <div class="mb-2">
+                                <button name="action_bulk_rolls" type="object" string="Set Values / Inspect Many Rolls" class="btn-secondary"
+                                        icon="fa-pencil-square-o" groups="dotbd_garment_planning.group_garment_user"
+                                        help="Net KG, GSM, width, shrinkage or length for all the rolls you select, or approve / reject them in one go."/>
+                            </div>
                             <field name="roll_ids" context="{'default_stage': 'dyed', 'default_plan_id': plan_id}">
                                 <list editable="bottom" decoration-danger="result == 'fail'">
                                     <field name="product_id"/>
@@ -200,6 +211,7 @@
                 <field name="qty_rejected" sum="Total"/>
                 <field name="shortage_kg" string="Balance" sum="Total"/>
                 <field name="wastage_kg" sum="Total" optional="show"/>
+                <field name="wastage_pct" optional="hide"/>
                 <field name="expected_receipt_date" string="Deadline"/>
                 <field name="delay_days"/>
                 <field name="state" widget="badge" optional="show"/>

@@ -25,6 +25,14 @@
                             <strong>Issued On:</strong> <span t-field="o.allocation_date"/> ·
                             <strong>Status:</strong> <span t-field="o.state"/>
                         </p>
+                        <p t-if="o.bag_count">
+                            <strong>Bags Issued:</strong> <span t-field="o.bag_count"/> ·
+                            <strong>Weight of those bags:</strong>
+                            <span t-field="o.bag_issued_kg"/> kg
+                        </p>
+                        <p t-if="o.challan_no">
+                            <strong>Challan No.:</strong> <span t-field="o.challan_no"/>
+                        </p>
                         <table class="table table-sm o_main_table">
                             <thead><tr>
                                 <th>Yarn</th><th class="text-end">Allocated KG</th>
@@ -55,6 +63,33 @@
                                 <td/>
                             </tr></tfoot>
                         </table>
+                        <t t-if="o.bag_ids">
+                            <h4 class="mt-3">Bags issued</h4>
+                            <table class="table table-sm o_main_table">
+                                <thead><tr>
+                                    <th>Yarn</th><th>Bag No.</th><th>Challan No.</th>
+                                    <th>Lot / Batch</th><th>Spinner</th>
+                                    <th class="text-end">Weight KG</th>
+                                </tr></thead>
+                                <tbody>
+                                    <tr t-foreach="o.bag_ids" t-as="bag">
+                                        <td><span t-field="bag.product_id"/></td>
+                                        <td><span t-field="bag.bag_no"/></td>
+                                        <td><span t-field="bag.challan_no"/></td>
+                                        <td><span t-field="bag.lot_id"/></td>
+                                        <td><span t-field="bag.vendor_id"/></td>
+                                        <td class="text-end">
+                                            <span t-esc="bag.actual_kg or bag.standard_kg"
+                                                  t-options="{'widget': 'float', 'precision': 3}"/>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                                <tfoot><tr class="fw-bold">
+                                    <td colspan="5">Total bags: <span t-field="o.bag_count"/></td>
+                                    <td class="text-end"><span t-field="o.bag_issued_kg"/></td>
+                                </tr></tfoot>
+                            </table>
+                        </t>
                     </div>
                 </t>
             </t>
@@ -133,7 +168,7 @@
                         </p>
                         <table class="table table-sm o_main_table">
                             <thead><tr>
-                                <th>Yarn</th><th>Bag No.</th><th>Lot / Batch</th><th>Spinner</th>
+                                <th>Yarn</th><th>Bag No.</th><th>Challan No.</th><th>Lot / Batch</th><th>Spinner</th>
                                 <th class="text-end">Standard KG</th><th class="text-end">Actual KG</th>
                                 <th class="text-end">Difference</th><th>Status</th>
                             </tr></thead>
@@ -141,6 +176,7 @@
                                 <tr t-foreach="o.bag_ids" t-as="bag">
                                     <td><span t-field="bag.product_id"/></td>
                                     <td><span t-field="bag.bag_no"/></td>
+                                    <td><span t-field="bag.challan_no"/></td>
                                     <td><span t-field="bag.lot_id"/></td>
                                     <td><span t-field="bag.vendor_id"/></td>
                                     <td class="text-end"><span t-field="bag.standard_kg"/></td>
@@ -150,7 +186,7 @@
                                 </tr>
                             </tbody>
                             <tfoot><tr class="fw-bold">
-                                <td colspan="4">Total</td>
+                                <td colspan="5">Total</td>
                                 <td class="text-end"><t t-esc="sum(o.bag_ids.mapped('standard_kg'))" t-options="{'widget': 'float', 'precision': 2}"/></td>
                                 <td class="text-end"><span t-field="o.bag_actual_kg"/></td>
                                 <td class="text-end"><span t-field="o.bag_variance_kg"/></td>

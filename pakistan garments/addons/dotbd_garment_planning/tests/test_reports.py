@@ -16,6 +16,19 @@ REPORTS = {
     'dotbd_garment_planning.action_report_garment_bom_cost': 'final_bom',
     'dotbd_garment_planning.action_report_garment_order_status': 'plan',
     'dotbd_garment_planning.action_report_garment_plan': 'plan',
+    # these three carry the challan number, so they have to be rendered, not only eyeballed
+    'dotbd_garment_planning.action_report_garment_bag_register': 'fabric',
+    'dotbd_garment_planning.action_report_garment_yarn_allocation': 'allocation',
+    'dotbd_garment_planning.action_report_garment_roll': 'rolls',
+}
+
+# Most layouts quote the sales order, which is the handle everyone uses. The three registers quote
+# the plan they belong to instead, so each is checked for the challan number it was extended to
+# print — the thing that would silently vanish if a column were mis-wired.
+EXPECTED_TEXT = {
+    'dotbd_garment_planning.action_report_garment_bag_register': 'RPT-SP-001',
+    'dotbd_garment_planning.action_report_garment_yarn_allocation': 'RPT-SP-001',
+    'dotbd_garment_planning.action_report_garment_roll': 'RPT-SP-001',
 }
 
 
@@ -44,8 +57,35 @@ class TestReports(GarmentCommon):
         final_bom = plan.final_bom_ids
         final_bom.action_generate_bom()
         final_bom.action_compute_cost()
+        # a challan, the bags and rolls registered against it, and the allocation that issued the yarn
+        picking_type = cls.env['stock.picking.type'].search(
+            [('code', '=', 'incoming'), ('company_id', '=', cls.company.id)], limit=1)
+        cls.challan_picking = cls.env['stock.picking'].create({
+            'picking_type_id': picking_type.id,
+            'partner_id': cls.yarn_vendor.id,
+            'location_id': picking_type.default_location_src_id.id,
+            'location_dest_id': picking_type.default_location_dest_id.id,
+            'garment_challan_no': 'RPT-SP-001',
+            'garment_challan_date': '2026-10-01',
+        })
+        plan.fabric_plan_ids.action_generate_bag_register()
+        plan.fabric_plan_ids.bag_ids.picking_id = cls.challan_picking
+        plan.fabric_plan_ids.action_generate_rolls()
+        plan.fabric_plan_ids.roll_ids.picking_id = cls.challan_picking
+        allocation = cls.env['garment.yarn.allocation'].browse(
+            plan.fabric_plan_ids.action_create_allocation()['res_id'])
+        allocation.picking_id = cls.env['stock.picking'].create({
+            'picking_type_id': picking_type.id,
+            'partner_id': cls.knitter.id,
+            'location_id': picking_type.default_location_src_id.id,
+            'location_dest_id': picking_type.default_location_dest_id.id,
+            # no number typed: yarn sent on carries the challan it arrived on
+            'garment_source_picking_id': cls.challan_picking.id,
+        })
         cls.records = {
             'plan': plan,
+            'allocation': allocation,
+            'rolls': plan.fabric_plan_ids.roll_ids,
             'plan_lines': plan.line_ids,
             'yarn_lines': plan.fabric_plan_ids.yarn_line_ids,
             'fabric': plan.fabric_plan_ids,
@@ -62,7 +102,9 @@ class TestReports(GarmentCommon):
                 records = self.records[key]
                 self.assertTrue(records, key)
                 html, _type = Report._render_qweb_html(xmlid, records.ids)
-                self.assertIn(self.order.name if key != 'dye_mill' else self.dye_mill.name, html.decode())
+                expected = EXPECTED_TEXT.get(
+                    xmlid, self.dye_mill.name if key == 'dye_mill' else self.order.name)
+                self.assertIn(expected, html.decode())
 
     def test_the_production_menus_open_the_garment_orders(self):
         """Garments → Production had only Final BOMs, so nobody could find the manufacturing orders

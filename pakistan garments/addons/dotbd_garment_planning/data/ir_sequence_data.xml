@@ -28,6 +28,13 @@
         <field name="padding">4</field>
         <field name="company_id" eval="False"/>
     </record>
+    <record id="seq_garment_cutting_session" model="ir.sequence">
+        <field name="name">Cutting Session</field>
+        <field name="code">garment.cutting.session</field>
+        <field name="prefix">CS/%(year)s/</field>
+        <field name="padding">4</field>
+        <field name="company_id" eval="False"/>
+    </record>
     <record id="seq_garment_final_bom" model="ir.sequence">
         <field name="name">Garment Final BOM</field>
         <field name="code">garment.final.bom</field>
@@ -46,6 +53,13 @@
         <field name="name">Yarn Return</field>
         <field name="code">garment.yarn.return</field>
         <field name="prefix">GYR/%(year)s/</field>
+        <field name="padding">4</field>
+        <field name="company_id" eval="False"/>
+    </record>
+    <record id="seq_garment_yarn_reassignment" model="ir.sequence">
+        <field name="name">Yarn Reassignment</field>
+        <field name="code">garment.yarn.reassignment</field>
+        <field name="prefix">GYX/%(year)s/</field>
         <field name="padding">4</field>
         <field name="company_id" eval="False"/>
     </record>
