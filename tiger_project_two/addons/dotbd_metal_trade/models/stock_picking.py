@@ -6,7 +6,7 @@ from odoo import api, fields, models
 from odoo.exceptions import UserError
 
 from .metal_access import require_feature
-from .product import counts_text
+from .product import _fmt, counts_text
 from .stock_move import round_count
 
 
@@ -113,11 +113,26 @@ class StockPicking(models.Model):
         lines = self.move_ids.filtered('picked')._mt_lines_without_lot() if any(self.move_ids.mapped('picked')) \
             else self.move_ids._mt_lines_without_lot()
         if lines:
+            # say which lots are there to choose from: the store does not always know the generated numbers
+            found = []
+            for move in lines.move_id:
+                rows = self.env['stock.quant'].sudo()._read_group(
+                    [('product_id', '=', move.product_id.id), ('lot_id', '!=', False), ('quantity', '>', 0),
+                     ('location_id', 'child_of', move.location_id.id), ('company_id', '=', move.company_id.id)],
+                    ['lot_id'], ['quantity:sum', 'reserved_quantity:sum'])
+                lots = ', '.join('%s%s (%s free)' % (lot.name, ' / LC %s' % lot.mt_lc_id.name if lot.mt_lc_id else '',
+                                                     _fmt(qty - reserved)) for lot, qty, reserved in rows[:5]
+                                 if move.product_id.uom_id.compare(qty - reserved, 0) > 0)
+                if lots:
+                    found.append(self.env._('%(product)s in %(store)s: %(lots)s', product=move.product_id.display_name,
+                                            store=move.location_id.complete_name, lots=lots))
             raise UserError(self.env._(
                 "%(products)s: tracked by lot, but the stock taken for it has no lot number.\n"
-                "Choose the lot it comes from, or type the correct lot number (ask your administrator if you do not "
-                "know it). That stock then gets the lot and the delivery can be validated.",
-                products=', '.join(lines.product_id.mapped('display_name'))))
+                "Choose the lot it comes from in Lots / Coils, or type the correct lot or LC number in Or Type the Lot / "
+                "LC Number (ask your administrator if you do not know it). That stock then gets the lot and the delivery "
+                "can be validated.%(lots)s",
+                products=', '.join(lines.product_id.mapped('display_name')),
+                lots=('\n\n' + self.env._('Lots there now:') + '\n' + '\n'.join(found)) if found else ''))
 
     def _mt_moves_without_chosen_lot(self):
         """Lot-tracked moves of a sales order where nobody said yet which lot goes out.

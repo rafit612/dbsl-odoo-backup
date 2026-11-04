@@ -9,6 +9,8 @@ from .product import _fmt, counts_text
 
 class StockLot(models.Model):
     _inherit = 'stock.lot'
+    # a lot is found by its LC number too: the store knows the goods by the LC they came under
+    _rec_names_search = ['name', 'ref', 'mt_lc_id.name']
 
     mt_lc_id = fields.Many2one('metal.lc', 'Letter of Credit', index='btree_not_null',
                                help="LC under which this stock was imported. Cut coils and pieces keep it.")

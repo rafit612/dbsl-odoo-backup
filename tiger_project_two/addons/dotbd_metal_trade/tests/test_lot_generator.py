@@ -102,3 +102,46 @@ class TestLotGenerator(MetalTradeCommon):
         wizard.action_preview()
         with self.assertRaisesRegex(UserError, 'inventory administrator'):
             wizard.action_apply()  # it changes stock: Inventory Administrator only
+
+
+@tagged('post_install', '-at_install')
+class TestDeliveryReservedBeforeTheLots(MetalTradeCommon):
+    """The client's case (2026-11-04): a delivery reserved stock that had no lot; the generator then numbered only
+    the free stock. Validating asks for the lot: the message says which lots are there, and an LC number finds them."""
+
+    def _client_state(self):
+        self.env['stock.quant']._update_available_quantity(self.alu, self.stock, 40000.0)
+        order = self._sale([(self.alu, 230.2, 0, 330.0)])
+        picking = order.picking_ids
+        picking.action_assign()
+        self.assertFalse(picking.move_ids.move_line_ids.lot_id)
+        wizard = self.env['metal.lot.generator'].create({'product_ids': [Command.set(self.alu.ids)]})
+        wizard.action_preview()
+        wizard.action_apply()
+        lot = self.env['stock.quant'].search([('product_id', '=', self.alu.id), ('lot_id', '!=', False)]).lot_id
+        self.assertTrue(lot)
+        return picking, lot
+
+    def _window(self, picking):
+        return self.env['metal.lot.choice'].with_context(picking.button_validate()['context']).create({})
+
+    def test_the_message_names_the_lots_and_an_lc_number_finds_them(self):
+        picking, lot = self._client_state()
+        with self.assertRaisesRegex(UserError, lot.name):  # nothing chosen: the lots there are named
+            self._window(picking).action_apply()
+        lc = self.env['metal.lc'].create({'name': 'LC-0925-077', 'partner_id': self.vendor.id, 'amount': 1000.0})
+        lot.mt_lc_id = lc
+        found = self.env['stock.lot'].name_search('LC-0925-077', [('product_id', '=', self.alu.id)])
+        self.assertEqual([row[0] for row in found], lot.ids)
+        window = self._window(picking)
+        window.line_ids.lot_ids = lot
+        window.action_apply()
+        self.assertEqual(picking.state, 'done')
+        self.assertEqual(picking.move_ids.move_line_ids.lot_id, lot)
+
+    def test_typing_the_lc_number_labels_the_reserved_stock(self):
+        picking, _lot = self._client_state()
+        window = self._window(picking)
+        window.line_ids.lot_name = 'LC-0925-078'
+        window.action_apply()
+        self.assertEqual((picking.state, picking.move_ids.move_line_ids.lot_id.name), ('done', 'LC-0925-078'))

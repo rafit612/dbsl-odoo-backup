@@ -93,7 +93,7 @@ class MetalLotChoiceLine(models.TransientModel):
     count_uom_id = fields.Many2one('uom.uom', 'Form', readonly=True)
     lot_ids = fields.Many2many('stock.lot', string='Lots / Coils',
                                domain="[('product_id', '=', product_id)]")
-    lot_name = fields.Char('Or Type the Lot Number',
+    lot_name = fields.Char('Or Type the Lot / LC Number',
                            help="For stock that has no lot: type the correct lot number (new or existing). "
                                 "That stock gets this lot and is delivered.")
     no_lot_qty = fields.Float('Stock without a Lot', digits='Product Unit', readonly=True)

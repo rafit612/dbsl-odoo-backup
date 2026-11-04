@@ -1151,7 +1151,7 @@ or press **Later** and the salesperson decides from the order.
 **Stock without a lot (the normal Validate button too).** A product tracked by lot whose stock was put in without
 one used to stop at Odoo's *You need to supply a Lot/Serial Number*. Now **Which Coil / LC Goes Out** opens instead,
 shows the kg lying **without a lot**, and takes either an existing lot (**Lots / Coils**) or a number typed in
-**Or Type the Lot Number**. On **Use these lots** only the kg that leave get the lot — label only: quantity, place
+**Or Type the Lot / LC Number**. On **Use these lots** only the kg that leave get the lot — label only: quantity, place
 and value do not change — and the delivery is validated. **Skip** explains what is missing instead of failing.
 Products valued per lot are not relabelled this way: correct them with an inventory adjustment.
 

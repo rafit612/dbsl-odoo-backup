@@ -8,8 +8,9 @@
                 <div class="text-muted mb-2">
                     Choose the lot (Letter of Credit) each line is taken from. Leave a line empty and press
                     <b>Skip</b> if you do not know yet &#8212; the question comes back when the delivery is validated.
-                    <span invisible="not picking_id">Stock <b>without a lot</b> cannot leave: choose its lot, or type the
-                    correct lot number (ask your administrator) &#8212; that stock then gets the lot.</span>
+                    <span invisible="not picking_id">Stock <b>without a lot</b> cannot leave: choose its lot in <b>Lots / Coils</b>
+                    (search by lot or LC number), or type the correct lot or LC number (ask your administrator) &#8212;
+                    that stock then gets the lot.</span>
                 </div>
                 <field name="line_ids" nolabel="1">
                     <list editable="bottom" create="false" delete="false">
@@ -18,7 +19,7 @@
                         <field name="count_qty" readonly="1" optional="show"/>
                         <field name="count_uom_id" readonly="1" optional="show"/>
                         <field name="lot_ids" widget="many2many_tags" options="{'no_create': True}"/>
-                        <field name="lot_name" column_invisible="not parent.picking_id" placeholder="lot number"/>
+                        <field name="lot_name" column_invisible="not parent.picking_id" placeholder="lot or LC number"/>
                         <field name="no_lot_qty" column_invisible="not parent.picking_id" optional="show"
                                decoration-danger="no_lot_qty &gt; 0"/>
                         <field name="stock_text" readonly="1" optional="show" string="Where it is"/>
