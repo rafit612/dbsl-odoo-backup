@@ -1,3 +1,4 @@
+from odoo import Command
 from odoo.exceptions import UserError
 from odoo.tests import tagged
 
@@ -125,3 +126,26 @@ class TestDailyDeliveryReport(MetalTradeCommon):
         data = self.env['metal.delivery.day.report'].with_context(default_kind='to_bill').create({})._report_data()
         [row] = data['sections'][0]['rows']
         self.assertEqual((row['delivery'], row['to_bill_kg']), (second.name, 40.0))
+
+
+@tagged('post_install', '-at_install')
+class TestTransferTotalWeight(MetalTradeCommon):
+    """Inventory transfers show their total kg while posting and after (client 2026-11-14)."""
+
+    def test_internal_transfer_total(self):
+        self._add_stock(self.piece, 100.0, self.stock, count=20, uom=self.uom_piece)
+        self._add_stock(self.coil, 200.0, self.stock, lot_name='TW-1')
+        transfer = self.env['stock.picking'].create({
+            'picking_type_id': self.wh.int_type_id.id, 'location_id': self.stock.id,
+            'location_dest_id': self.stock2.id,
+            'move_ids': [Command.create({'product_id': self.piece.id, 'product_uom_qty': 60.0,
+                                         'location_id': self.stock.id, 'location_dest_id': self.stock2.id}),
+                         Command.create({'product_id': self.coil.id, 'product_uom_qty': 82.5,
+                                         'location_id': self.stock.id, 'location_dest_id': self.stock2.id})]})
+        self.assertEqual(transfer.mt_total_weight, 142.5)
+        transfer.action_confirm()
+        transfer.action_assign()
+        self.assertEqual(transfer.mt_done_weight, 142.5)
+        arch = self.env['stock.picking'].get_view(self.env.ref('stock.view_picking_form').id)['arch']
+        self.assertIn('mt_total_weight', arch)
+        self.assertIn('sum="Total"', arch)

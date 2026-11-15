@@ -270,12 +270,23 @@ class TestQuickQuoteScreen(HttpCase):
             await wait('saved', () => document.querySelector('.o_qq_success'));
             if (!document.querySelector('.o_qq_success').innerText.includes('200')) throw new Error('200 kg not served not shown');
             if (!document.querySelector('.o_qq_success').innerText.includes('not confirmed yet')) throw new Error('the strip does not say it is a quotation');
+            // pressing Save again must not make another quotation (client 2026-11-14)
+            await sleep(400); key('s', {ctrlKey: true}); await sleep(600); key('s', {ctrlKey: true}); await sleep(600);
+            const saveButton = [...document.querySelectorAll('button')].find((b) => b.innerText.includes('Save Quotation'));
+            if (!saveButton.disabled) throw new Error('Save Quotation still active after saving');
+            if (document.querySelector('.o_qq_prompt')) throw new Error('the question came back');
+            // Save & Confirm now confirms the saved one
+            const confirm = [...document.querySelectorAll('button')].find((b) => b.innerText.includes('Confirm S'));
+            if (!confirm) throw new Error('no Confirm of the saved quotation');
+            click(confirm);
+            await wait('confirmed', () => document.querySelector('.o_qq_success') && document.querySelector('.o_qq_success').innerText.includes('confirmed'));
         """
         self.browser_js('/odoo/action-dotbd_metal_trade.action_metal_quick_quote',
                         "(async () => { %s })();" % (PRELUDE + "await run(async () => {" + code + "});"),
                         ready="!!document.querySelector('#qq_customer')", login='admin')
         order = env['sale.order'].search([('partner_id.name', '=', 'Abbas Steel QQ')])
         self.assertEqual(len(order), 1)
+        self.assertEqual(order.state, 'sale')  # the saved one confirmed, no second quotation
         self.assertEqual((order.order_line.product_uom_qty, order.order_line.price_unit,
                           order.order_line.mt_source_location_id), (400.0, 380.0, store))
         self.assertEqual((order.order_line.mt_count_qty, order.order_line.mt_count_uom_id), (20.0, piece))
@@ -448,3 +459,18 @@ class TestQuickQuoteScreen(HttpCase):
         self.assertEqual((lines[store].product_uom_qty, lines[store].mt_lot_text), (110.0, 'LOT-A: 50 kg, LOT-B: 60 kg'))
         self.assertEqual((lines[other.lot_stock_id].product_uom_qty, lines[other.lot_stock_id].mt_lot_text),
                          (70.0, 'LOT-C: 70 kg'))
+
+
+@tagged('post_install', '-at_install')
+class TestQuickQuoteConfirmSaved(MetalTradeCommon):
+
+    def test_confirm_after_saving_confirms_the_same_quotation(self):
+        self._add_stock(self.coil, 200.0, self.stock, lot_name='QQC-1')
+        Quick = self.env['metal.quick.quote']
+        saved = Quick.create_quotation(self.customer.id, [{'product_id': self.coil.id, 'qty': 50.0, 'price': 330.0}])
+        before = self.env['sale.order'].search_count([])
+        done = Quick.confirm_quotation(saved['id'])
+        self.assertEqual((done['id'], done['state']), (saved['id'], 'sale'))
+        self.assertEqual(self.env['sale.order'].search_count([]), before)
+        self.assertEqual(Quick.confirm_quotation(saved['id'])['state'], 'sale')  # twice does nothing more
+
