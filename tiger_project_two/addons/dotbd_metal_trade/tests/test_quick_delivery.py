@@ -294,6 +294,10 @@ class TestQuickDelivery(MetalTradeCommon):
         returned = self.env['stock.picking'].browse(result['id'])
         self.assertEqual((returned.state, returned.move_ids.quantity, returned.move_ids.mt_count_qty), ('done', 60.0, 1.0))
         self.assertEqual(returned.mt_adjust_state, 'pending')  # the seller decides: credit or exchange
+        # "Credit or Exchange" on the screen opens the decision window: the action must carry its views, the
+        # browser gets it as it is (client 2026-11-15: "Cannot read properties of undefined (reading 'map')")
+        action = self.Quick.document_action('adjust_return', order.id)
+        self.assertEqual((action['res_model'], action['views']), ('metal.return.adjust.wizard', [(False, 'form')]))
         self.assertEqual(self.Quick.return_detail(delivery.id)['lines'][0]['returnable'], 140.0)
         self.assertEqual(order.order_line.qty_delivered, 140.0)
 
