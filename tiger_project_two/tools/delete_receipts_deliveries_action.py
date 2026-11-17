@@ -2,8 +2,9 @@
 # database (2026-11-16): delete every finished Receipt and Delivery, keep Internal Transfers, and give each
 # product / lot / location back the stock it had before them. DRY = True only reports.
 DRY = True
+TYPES = ('incoming', 'outgoing')  # picking_type_code values to delete
 
-pickings = env['stock.picking'].sudo().search([('picking_type_code', 'in', ('incoming', 'outgoing')),
+pickings = env['stock.picking'].sudo().search([('picking_type_code', 'in', TYPES),
                                                 ('state', 'in', ('done', 'cancel'))])
 moves = pickings.move_ids
 lines = moves.move_line_ids
@@ -20,19 +21,19 @@ fixes = []
 for (product_id, lot_id, location_id), qty in net.items():
     if abs(qty) < 0.0001:
         continue
+    product = env['product.product'].browse(product_id)
+    lot = env['stock.lot'].browse(lot_id) if lot_id else env['stock.lot']
+    location = env['stock.location'].browse(location_id)
     quant = env['stock.quant'].sudo().search([('product_id', '=', product_id), ('lot_id', '=', lot_id),
                                               ('location_id', '=', location_id), ('package_id', '=', False),
                                               ('owner_id', '=', False)], limit=1)
-    if not quant:
-        raise UserError('No stock line for product %s lot %s location %s: stopped.' % (product_id, lot_id, location_id))
-    fixes.append((quant, qty))
+    fixes.append((product, lot, location, qty))
     report.append('Stock back: %s / %s / %s: %s -> %s kg' % (
-        quant.product_id.display_name, quant.lot_id.name or '-', quant.location_id.complete_name,
-        quant.quantity, quant.quantity - qty))
+        product.display_name, lot.name or '-', location.complete_name, quant.quantity, quant.quantity - qty))
 sale_lines = moves.sale_line_id
 if not DRY:
-    for quant, qty in fixes:
-        env.cr.execute('UPDATE stock_quant SET quantity = quantity - %s WHERE id = %s', [qty, quant.id])
+    for product, lot, location, qty in fixes:  # Odoo's own stock update: creates the stock line when it is gone
+        env['stock.quant'].sudo()._update_available_quantity(product, location, -qty, lot_id=lot or None)
     if lines:
         env.cr.execute('DELETE FROM stock_move_line WHERE id IN %s', [tuple(lines.ids)])
     if moves:
@@ -45,7 +46,7 @@ if not DRY:
     if sale_lines.exists():
         env.add_to_compute(env['sale.order.line']._fields['qty_delivered'], sale_lines.exists())
     env.flush_all()
-    report.append('DELETED. Receipts/deliveries left: %s, internal transfers: %s' % (
+    report.append('DELETED. Receipts/deliveries left: %s, internal transfers left: %s' % (
         env['stock.picking'].search_count([('picking_type_code', 'in', ('incoming', 'outgoing'))]),
         env['stock.picking'].search_count([('picking_type_code', '=', 'internal')])))
 else:
