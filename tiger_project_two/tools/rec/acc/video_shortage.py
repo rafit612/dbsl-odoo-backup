@@ -1,0 +1,88 @@
+"""Bangla demo (Tiger, 2026-11-17): an internal transfer asking more than the field holds — Physical Adjustment or
+Keep the Rest as Demand (19.0.1.48.0). Demo DB tiger2_sh (snapshot tiger2_sh_snap)."""
+import os
+import subprocess
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from common import *  # noqa: F401,F403
+
+RAW = os.path.join(HERE, 'raw_shortage')
+OUT = os.path.expanduser('~/Downloads/Tiger_Transfer_Shortage_Bangla.mp4')
+FORM = '/odoo/action-stock.action_picking_tree_all/%s'
+
+subprocess.run([os.path.join(HERE, 'restore.sh'), 'tiger2_sh'], check=True)
+with sync_playwright() as p:
+    browser, ctx, page = open_browser(p, RAW)
+    h = Human(page, voice=True)
+    page.goto(BASE + FORM % 6)
+    wait_form(page)
+    page.wait_for_timeout(1200)
+    h.sub('আসসালামু আলাইকুম। ইন্টারনাল ট্রান্সফারে ফিল্ডে যা আছে তার চেয়ে বেশি কেজি পাঠালে এখন কী হয়, দেখাচ্ছি।')
+    h.finish_voice()
+    h.box('.o_field_widget[name=move_ids] .o_data_row td[name=product_uom_qty]', 'চাই ২৬ কেজি', 'below')
+    h.sub('Hair Line বারো, ছাব্বিশ কেজি ফিল্ড থেকে স্টোরে যাবে। কিন্তু সিস্টেমে ফিল্ডে আছে সতেরো কেজি।')
+    h.to(page.locator('.o_field_widget[name=move_ids] .o_data_row td[name=product_uom_qty]').first)
+    h.finish_voice()
+    h.clear()
+    h.sub('Validate চাপলাম। এখন একটা ঘর আসে।')
+    h.click(page.locator('.o_form_statusbar button[name=button_validate]:visible').first, after=2500)
+    page.wait_for_selector('.modal-content td[name=short]', timeout=30000)
+    h.finish_voice()
+    h.box('.modal-content td[name=short]', 'কম ৯ কেজি', 'below')
+    h.sub('এখানে দেখাচ্ছে নয় কেজি কম। On Hand Now সতেরো, আর Counted ঘরে ছাব্বিশ বসানো আছে।')
+    h.to(page.locator('.modal-content td[name=counted]').first)
+    h.finish_voice()
+    h.clear()
+    h.box('.modal-content td[name=counted]', 'স্কেলের কেজি', 'below')
+    h.sub('স্কেলে যত কেজি পেয়েছেন, সেটা Counted ঘরে লিখবেন। আমি ছাব্বিশই রাখছি।')
+    h.finish_voice()
+    h.clear()
+    adjust = page.locator('.modal-footer button[name=action_adjust]').first
+    h.box('.modal-footer button[name=action_adjust]', 'Physical Adjustment', 'above')
+    h.sub('Physical Adjustment চাপলে ফিল্ডের স্টক ছাব্বিশ কেজি হয়ে যায়, তারপর পুরোটা ট্রান্সফার হয়।')
+    h.to(adjust)
+    h.finish_voice()
+    h.clear()
+    h.click(adjust, after=3500)
+    page.wait_for_selector('.o_statusbar_status .o_arrow_button_current:has-text("Done")', timeout=30000)
+    h.box('.o_field_widget[name=move_ids] .o_data_row td[name=quantity]', 'গেল ২৬ কেজি', 'below')
+    h.sub('ট্রান্সফার Done, পুরো ছাব্বিশ কেজিই গেছে। আলাদা কোনো Demand থাকেনি।')
+    h.to(page.locator('.o_field_widget[name=move_ids] .o_data_row td[name=quantity]').first)
+    h.finish_voice()
+    h.clear()
+    h.box('.o-mail-Message:has-text("Stock counted")', 'কে গুনেছে', 'left')
+    h.sub('ডান পাশে লেখা থাকে কে গুনেছে, আর ফিল্ডের স্টক সতেরো থেকে ছাব্বিশ কেজি হয়েছে।')
+    h.to(page.locator('.o-mail-Message').filter(has_text='Stock counted').first)
+    h.finish_voice()
+    h.clear()
+
+    # the other answer
+    page.goto(BASE + FORM % 7)
+    wait_form(page)
+    page.wait_for_timeout(1200)
+    h.sub('এবার Matt বিশ, ষাট কেজি চাই, ফিল্ডে আছে পঞ্চাশ। ধরুন বাকি দশ কেজি পরে পাঠাবেন।')
+    h.click(page.locator('.o_form_statusbar button[name=button_validate]:visible').first, after=2500)
+    page.wait_for_selector('.modal-footer button[name=action_keep_demand]', timeout=30000)
+    h.finish_voice()
+    keep = page.locator('.modal-footer button[name=action_keep_demand]').first
+    h.box('.modal-footer button[name=action_keep_demand]', 'বাকিটা পরে', 'above')
+    h.sub('তাহলে Keep the Rest as Demand চাপুন। যা আছে সেটুকু যাবে, বাকিটা পরে পাঠানোর জন্য থাকবে।')
+    h.to(keep)
+    h.finish_voice()
+    h.clear()
+    h.click(keep, after=2500)
+    h.sub('এটা Odoo র আগের নিয়ম, এখানে Create Backorder চাপলে বাকি দশ কেজির আলাদা ট্রান্সফার তৈরি হয়।')
+    h.box('.modal-content', 'আগের নিয়ম', 'above')
+    h.finish_voice()
+    h.clear()
+    h.click(page.locator('.modal-footer button').filter(has_text='Discard').first, after=1200)
+    h.sub('আর ভুল ঠিক করতে Return চাপবেন না, তাতে প্রতিবার নতুন ট্রান্সফার তৈরি হয়। ধন্যবাদ।')
+    h.finish_voice()
+    h.sub('')
+    page.wait_for_timeout(400)
+    events = list(h.events)
+    ctx.close()
+    browser.close()
+
+finish(RAW, events, OUT)
