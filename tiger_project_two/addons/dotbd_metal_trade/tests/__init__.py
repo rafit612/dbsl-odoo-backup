@@ -37,3 +37,4 @@ from . import test_customer_price
 from . import test_short_code
 from . import test_late_entry
 from . import test_transfer_shortage
+from . import test_corrections
