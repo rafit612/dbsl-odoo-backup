@@ -56,7 +56,7 @@ class OdooDropdownTile extends StatelessWidget {
     return ListTile(
       leading: HugeIcon(
         icon: icon,
-        color: isDark ? KormiColors.borderStrong : Colors.black,
+        color: isDark ? KormiColors.borderStrongLight : Colors.black,
         size: 22,
       ),
       title: Text(
@@ -75,7 +75,7 @@ class OdooDropdownTile extends StatelessWidget {
             subtitle,
             style: TextStyle(
               fontSize: 12,
-              color: isDark ? KormiColors.borderStrong : KormiColors.inkMuted,
+              color: isDark ? KormiColors.inkMutedDarkMode : KormiColors.inkMuted,
             ),
           ),
           if (lastUpdated != null)
@@ -85,7 +85,7 @@ class OdooDropdownTile extends StatelessWidget {
                 'Last updated • ${_formatLastUpdated(lastUpdated)}',
                 style: TextStyle(
                   fontSize: 11,
-                  color: isDark ? KormiColors.inkFaint : KormiColors.inkFaint,
+                  color: isDark ? KormiColors.inkFaintLight : KormiColors.inkFaint,
                 ),
               ),
             ),

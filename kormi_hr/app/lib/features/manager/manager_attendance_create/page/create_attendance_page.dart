@@ -405,7 +405,7 @@ class CreateAttendanceView extends StatelessWidget {
                               Divider(
                                 height: 1,
                                 color: isDark
-                                    ? KormiColors.inkBody
+                                    ? KormiColors.inkBodyLight
                                     : KormiColors.border,
                               ),
                               if (!state.isEmployeeSelect)
@@ -466,7 +466,7 @@ class CreateAttendanceView extends StatelessWidget {
                                             backgroundColor:
                                                 Theme.of(context).brightness ==
                                                     Brightness.dark
-                                                ? KormiColors.surfaceSunk
+                                                ? KormiColors.surfaceSunkLight
                                                 : KormiColors.border,
                                             child:
                                                 state.employeeImage != null &&
@@ -615,7 +615,7 @@ class CreateAttendanceView extends StatelessWidget {
                                                   icon: HugeIcons
                                                       .strokeRoundedCancelCircleHalfDot,
                                                   color: isDark
-                                                      ? KormiColors.borderStrong
+                                                      ? KormiColors.borderStrongLight
                                                       : KormiColors.inkMuted,
                                                   size: 24,
                                                 ),
@@ -682,7 +682,7 @@ class CreateAttendanceView extends StatelessWidget {
                               Divider(
                                 height: 1,
                                 color: isDark
-                                    ? KormiColors.inkBody
+                                    ? KormiColors.inkBodyLight
                                     : KormiColors.border,
                               ),
                               Padding(
@@ -785,7 +785,7 @@ class CreateAttendanceView extends StatelessWidget {
                               Divider(
                                 height: 1,
                                 color: isDark
-                                    ? KormiColors.inkBody
+                                    ? KormiColors.inkBodyLight
                                     : KormiColors.border,
                               ),
                               Padding(
@@ -830,7 +830,7 @@ class CreateAttendanceView extends StatelessWidget {
                                           "Extra Hours",
                                           style: TextStyle(
                                             color: isDark
-                                                ? KormiColors.borderStrong
+                                                ? KormiColors.borderStrongLight
                                                 : KormiColors.inkMuted,
                                             fontWeight: FontWeight.w500,
                                           ),
@@ -957,7 +957,7 @@ class CreateAttendanceView extends StatelessWidget {
                                   elevation: 0,
                                   shadowColor: Colors.transparent,
                                   disabledBackgroundColor: isDark
-                                      ? KormiColors.inkBody
+                                      ? KormiColors.inkBodyLight
                                       : KormiColors.borderStrong,
                                 ),
                                 icon: HugeIcon(

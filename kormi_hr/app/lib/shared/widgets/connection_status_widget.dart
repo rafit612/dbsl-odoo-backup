@@ -29,7 +29,7 @@ class ConnectionStatusWidget extends StatelessWidget {
               height: 80,
               decoration: BoxDecoration(
                 color: isDark
-                    ? KormiColors.danger.withOpacity(0.2)
+                    ? KormiColors.dangerLight.withOpacity(0.2)
                     : KormiColors.dangerSoft,
                 shape: BoxShape.circle,
               ),
@@ -38,7 +38,7 @@ class ConnectionStatusWidget extends StatelessWidget {
                     ? HugeIcons.strokeRoundedWifiDisconnected02
                     : HugeIcons.strokeRoundedAlert02,
                 size: 40,
-                color: isDark ? KormiColors.danger : KormiColors.danger,
+                color: isDark ? KormiColors.dangerLight : KormiColors.danger,
               ),
             ),
             const SizedBox(height: 24),
@@ -59,7 +59,7 @@ class ConnectionStatusWidget extends StatelessWidget {
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 14,
-                color: isDark ? KormiColors.borderStrong : KormiColors.inkMuted,
+                color: isDark ? KormiColors.inkMutedDarkMode : KormiColors.inkMuted,
                 height: 1.5,
               ),
             ),

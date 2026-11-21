@@ -52,7 +52,7 @@ class CommonDialog extends StatelessWidget {
 
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      backgroundColor: isDark ? KormiColors.inkStrong : Colors.white,
+      backgroundColor: isDark ? KormiColors.inkStrongLight : Colors.white,
       child: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
@@ -94,7 +94,7 @@ class CommonDialog extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 14,
                     height: 1.35,
-                    color: isDark ? KormiColors.border : KormiColors.inkBody,
+                    color: isDark ? KormiColors.inkMutedDarkMode : KormiColors.inkBody,
                   ),
                 ),
               ],
@@ -147,7 +147,7 @@ class CommonDialog extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 14,
                     height: 1.35,
-                    color: isDark ? KormiColors.border : KormiColors.inkBody,
+                    color: isDark ? KormiColors.inkMutedDarkMode : KormiColors.inkBody,
                   ),
                 ),
               ],
@@ -171,7 +171,7 @@ class CommonDialog extends StatelessWidget {
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                     borderSide: BorderSide(
-                      color: isDark ? KormiColors.inkBody : KormiColors.border,
+                      color: isDark ? KormiColors.inkBodyLight : KormiColors.border,
                     ),
                   ),
                   focusedBorder: OutlineInputBorder(
@@ -192,11 +192,11 @@ class CommonDialog extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         side: BorderSide(
                           color: isDark
-                              ? KormiColors.inkMuted
+                              ? KormiColors.inkMutedLight
                               : KormiColors.border,
                         ),
                         backgroundColor: isDark
-                            ? KormiColors.inkStrong
+                            ? KormiColors.inkStrongLight
                             : Colors.white,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -206,7 +206,7 @@ class CommonDialog extends StatelessWidget {
                       child: Text(
                         secondaryLabel!,
                         style: TextStyle(
-                          color: isDark ? KormiColors.border : Colors.black87,
+                          color: isDark ? KormiColors.inkMutedDarkMode : Colors.black87,
                         ),
                       ),
                     ),

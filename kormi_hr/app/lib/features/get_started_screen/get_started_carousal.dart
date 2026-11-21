@@ -82,7 +82,7 @@ class GetStartedScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 12),
-              const Text(
+              Text(
                 'Your people. Your time. One place.',
                 style: TextStyle(color: KormiColors.borderStrong, fontSize: 14),
               ),

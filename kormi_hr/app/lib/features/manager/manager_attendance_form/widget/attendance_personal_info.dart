@@ -328,7 +328,7 @@ class AttendancePersonalInfo extends StatelessWidget {
                           ? HugeIcon(
                               icon: prefixIcon!,
                               color: isDark
-                                  ? KormiColors.borderStrong
+                                  ? KormiColors.borderStrongLight
                                   : KormiColors.inkFaint,
                             )
                           : null,
@@ -361,7 +361,7 @@ class AttendancePersonalInfo extends StatelessWidget {
                     text: "${translationService.getCached("$label")}:   ",
                     style: TextStyle(
                       color: isDark
-                          ? KormiColors.borderStrong
+                          ? KormiColors.borderStrongLight
                           : KormiColors.inkMuted,
                       fontWeight: FontWeight.w500,
                     ),

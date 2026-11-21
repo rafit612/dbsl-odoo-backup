@@ -135,7 +135,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ? 'This will clear ${settingsProvider.cacheSize.toStringAsFixed(1)} MB of temporary data and reset all cached data. This action cannot be undone. Are you sure you want to continue?'
               : 'No cached data to clear right now.',
           style: TextStyle(
-            color: isDark ? KormiColors.border : KormiColors.inkBody,
+            color: isDark ? KormiColors.inkMutedDarkMode : KormiColors.inkBody,
           ),
         ),
         actions: [
@@ -240,7 +240,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 14,
-                      color: isDark ? KormiColors.border : KormiColors.inkBody,
+                      color: isDark ? KormiColors.inkMutedDarkMode : KormiColors.inkBody,
                     ),
                   ),
                 ],

@@ -218,10 +218,10 @@ class _BottonnavbarPageState extends State<BottonnavbarPage> {
                         height: 32,
                         child: Shimmer.fromColors(
                           baseColor: isDark
-                              ? KormiColors.inkBody
+                              ? KormiColors.inkBodyLight
                               : KormiColors.border,
                           highlightColor: isDark
-                              ? KormiColors.inkMuted
+                              ? KormiColors.inkMutedLight
                               : KormiColors.border,
                           child: Container(
                             decoration: BoxDecoration(

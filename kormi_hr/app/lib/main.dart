@@ -1,4 +1,5 @@
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'package:kormi_hr/core/design/kormi_connection_banner.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:kormi_hr/core/providers/language_provider.dart';
@@ -123,9 +124,11 @@ class _MyAppState extends State<MyApp> {
           // still build on package:flutter/material.dart (fl_chart,
           // flutter_html, table_calendar...), so they don't fall back to
           // the default Material look.
-          builder: (context, child) => MaterialUiCompatibilityBridge(
-            child: KormiNotificationHost(
-              child: KormiConnectionBanner(child: child ?? const SizedBox()),
+          builder: (context, child) => _KormiBrightness(
+            child: MaterialUiCompatibilityBridge(
+              child: KormiNotificationHost(
+                child: KormiConnectionBanner(child: child ?? const SizedBox()),
+              ),
             ),
           ),
           home: const SplashScreen(),
@@ -136,5 +139,38 @@ class _MyAppState extends State<MyApp> {
         );
       },
     );
+  }
+}
+
+
+/// Keeps [KormiColors.dark] in step with the theme. When light / dark changes, every screen is redrawn once, so
+/// text and cards drawn with the shared colours switch with it (not only widgets that read the theme).
+class _KormiBrightness extends StatefulWidget {
+  const _KormiBrightness({required this.child});
+  final Widget child;
+
+  @override
+  State<_KormiBrightness> createState() => _KormiBrightnessState();
+}
+
+class _KormiBrightnessState extends State<_KormiBrightness> {
+  bool? _last;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    KormiColors.dark = dark;
+    if (_last != null && _last != dark) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        void rebuild(Element e) {
+          e.markNeedsBuild();
+          e.visitChildren(rebuild);
+        }
+
+        if (mounted) (context as Element).visitChildren(rebuild);
+      });
+    }
+    _last = dark;
+    return widget.child;
   }
 }

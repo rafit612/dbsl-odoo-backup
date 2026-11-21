@@ -14,7 +14,7 @@ class WidgetShimmerManagerDashboard extends StatelessWidget {
         ? KormiColors.surfaceRaisedDark
         : KormiColors.border;
     final highlightColor = isDark
-        ? KormiColors.inkBody
+        ? KormiColors.inkBodyLight
         : KormiColors.surfaceSunk;
 
     return Shimmer.fromColors(

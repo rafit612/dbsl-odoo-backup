@@ -236,7 +236,7 @@ class _SnackBarContent extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 12,
                       color: isDark
-                          ? KormiColors.border
+                          ? KormiColors.borderLight
                           : KormiColors.surfaceSunk,
                     ),
                   ),
@@ -249,7 +249,7 @@ class _SnackBarContent extends StatelessWidget {
               child: Icon(
                 Icons.close,
                 size: 16,
-                color: isDark ? KormiColors.border : KormiColors.surfaceSunk,
+                color: isDark ? KormiColors.borderLight : KormiColors.surfaceSunk,
               ),
             ),
           ],

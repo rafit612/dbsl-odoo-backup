@@ -142,7 +142,7 @@ class _HikSchedulesTabState extends State<HikSchedulesTab> {
                     ListTile(
                       contentPadding: EdgeInsets.zero,
                       dense: true,
-                      leading: const Icon(Icons.event_note_rounded, color: KormiColors.odoo),
+                      leading: Icon(Icons.event_note_rounded, color: KormiColors.odoo),
                       title: Text('${c['name']}'),
                       subtitle: Text(
                         c['hik_terminals'] is String && '${c['hik_terminals']}'.isNotEmpty
@@ -354,7 +354,7 @@ class _HikScheduleEditorState extends State<HikScheduleEditor> {
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   dense: true,
-                  leading: const Icon(Icons.event_busy_rounded, color: KormiColors.warning),
+                  leading: Icon(Icons.event_busy_rounded, color: KormiColors.warning),
                   title: Text(
                     _holidays[i][0] == _holidays[i][1] ? _holidays[i][0] : '${_holidays[i][0]} to ${_holidays[i][1]}',
                   ),

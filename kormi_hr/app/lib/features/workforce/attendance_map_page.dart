@@ -38,7 +38,7 @@ class _AttendanceMapPageState extends State<AttendanceMapPage> {
 
   /// One colour per employee, so a team map reads at a glance. Stable for an
   /// employee id, so the same person keeps their colour between loads.
-  static const List<Color> _palette = [
+  static List<Color> get _palette => [
     KormiColors.brand,
     Color(0xFF1E88E5),
     KormiColors.success,

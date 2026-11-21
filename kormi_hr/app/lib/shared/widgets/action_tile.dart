@@ -28,7 +28,7 @@ class ActionTile extends StatelessWidget {
         : (isDark ? Colors.white : Colors.black87);
     final Color iconColor = destructive
         ? KormiColors.brand
-        : (isDark ? KormiColors.borderStrong : KormiColors.inkMuted);
+        : (isDark ? KormiColors.borderStrongLight : KormiColors.inkMuted);
 
     return ListTile(
       leading: HugeIcon(icon: icon, color: iconColor),
@@ -43,7 +43,7 @@ class ActionTile extends StatelessWidget {
         subtitle,
         style: TextStyle(
           fontSize: 13,
-          color: isDark ? KormiColors.borderStrong : KormiColors.inkMuted,
+          color: isDark ? KormiColors.inkMutedDarkMode : KormiColors.inkMuted,
         ),
       ),
       trailing: trailing ?? const Icon(Icons.chevron_right_rounded),

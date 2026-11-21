@@ -135,7 +135,7 @@ class _ManagerDashboardPageState extends State<ManagerDashboardPage> {
                             child: FilledButton.icon(
                               style: FilledButton.styleFrom(
                                 backgroundColor: Colors.white,
-                                foregroundColor: KormiColors.inkStrong,
+                                foregroundColor: KormiColors.inkStrongLight,
                                 shape: const StadiumBorder(),
                                 minimumSize: const Size.fromHeight(48),
                               ),
@@ -254,7 +254,7 @@ class _ManagerDashboardPageState extends State<ManagerDashboardPage> {
                     WorkRequestsSection(key: _requests, wide: wide),
                   const SizedBox(height: KormiSpace.lg),
                   const KormiSectionHeader(title: 'From your Odoo'),
-                  const KormiInsightRow(
+                  KormiInsightRow(
                     icon: Icons.receipt_long_rounded,
                     tone: KormiColors.odoo,
                     title: 'Payroll',

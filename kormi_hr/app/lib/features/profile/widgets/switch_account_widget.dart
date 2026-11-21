@@ -29,10 +29,10 @@ class SwitchAccountWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final Color subtitleColor = isDark
-        ? KormiColors.borderStrong
+        ? KormiColors.borderStrongLight
         : KormiColors.inkMuted;
     final Color iconColor = isDark
-        ? KormiColors.borderStrong
+        ? KormiColors.borderStrongLight
         : KormiColors.inkMuted;
 
     return Consumer<SessionService>(
@@ -130,7 +130,7 @@ class SwitchAccountWidget extends StatelessWidget {
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 14,
-              color: isDark ? KormiColors.borderStrong : KormiColors.inkMuted,
+              color: isDark ? KormiColors.inkMutedDarkMode : KormiColors.inkMuted,
             ),
           ),
         ],
@@ -152,13 +152,13 @@ class SwitchAccountWidget extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         color: isCurrent
             ? (isDark
-                  ? KormiColors.info.withOpacity(0.3)
+                  ? KormiColors.infoLight.withOpacity(0.3)
                   : KormiColors.infoSoft)
             : (isDark ? KormiColors.surfaceRaisedDark : KormiColors.surface),
         border: Border.all(
           color: isCurrent
-              ? (isDark ? KormiColors.info : KormiColors.info)
-              : (isDark ? KormiColors.inkBody : KormiColors.border),
+              ? (isDark ? KormiColors.infoLight : KormiColors.info)
+              : (isDark ? KormiColors.inkBodyLight : KormiColors.border),
           width: isCurrent ? 2 : 1,
         ),
       ),
@@ -181,7 +181,7 @@ class SwitchAccountWidget extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: isDark ? KormiColors.info : KormiColors.info,
+                  color: isDark ? KormiColors.infoLight : KormiColors.info,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(
@@ -209,7 +209,7 @@ class SwitchAccountWidget extends StatelessWidget {
             Text(
               account['database'] ?? 'Unknown Database',
               style: TextStyle(
-                color: isDark ? KormiColors.borderStrong : KormiColors.inkMuted,
+                color: isDark ? KormiColors.inkMutedDarkMode : KormiColors.inkMuted,
                 fontSize: 12,
               ),
             ),
@@ -424,7 +424,7 @@ class SwitchAccountWidget extends StatelessWidget {
         content: Text(
           'Are you sure you want to remove ${account['userName']} from your saved accounts?',
           style: TextStyle(
-            color: isDark ? KormiColors.border : KormiColors.inkBody,
+            color: isDark ? KormiColors.inkMutedDarkMode : KormiColors.inkBody,
           ),
         ),
         actions: [
@@ -433,7 +433,7 @@ class SwitchAccountWidget extends StatelessWidget {
             child: Text(
               'Cancel',
               style: TextStyle(
-                color: isDark ? KormiColors.borderStrong : KormiColors.inkMuted,
+                color: isDark ? KormiColors.inkMutedDarkMode : KormiColors.inkMuted,
               ),
             ),
           ),
@@ -482,7 +482,7 @@ class SwitchAccountWidget extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         border: Border.all(
-          color: isDark ? KormiColors.inkMuted : KormiColors.border,
+          color: isDark ? KormiColors.inkMutedLight : KormiColors.border,
           width: 2,
         ),
       ),
@@ -530,11 +530,11 @@ class SwitchAccountWidget extends StatelessWidget {
       fadeInDuration: const Duration(milliseconds: 200),
       placeholder: (context, url) {
         return Container(
-          color: isDark ? KormiColors.inkBody : KormiColors.surfaceSunk,
+          color: isDark ? KormiColors.inkBodyLight : KormiColors.surfaceSunk,
           child: HugeIcon(
             icon: HugeIcons.strokeRoundedUser,
             size: 20,
-            color: isDark ? KormiColors.borderStrong : KormiColors.inkMuted,
+            color: isDark ? KormiColors.borderStrongLight : KormiColors.inkMuted,
           ),
         );
       },
@@ -553,14 +553,14 @@ class SwitchAccountWidget extends StatelessWidget {
     if (userName != null && userName.isNotEmpty) {
       final initials = _getUserInitials(userName);
       return Container(
-        color: isDark ? KormiColors.inkBody : KormiColors.surfaceSunk,
+        color: isDark ? KormiColors.inkBodyLight : KormiColors.surfaceSunk,
         child: Center(
           child: Text(
             initials,
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w600,
-              color: isDark ? KormiColors.border : KormiColors.inkBody,
+              color: isDark ? KormiColors.inkMutedDarkMode : KormiColors.inkBody,
             ),
           ),
         ),
@@ -568,11 +568,11 @@ class SwitchAccountWidget extends StatelessWidget {
     }
 
     return Container(
-      color: isDark ? KormiColors.inkBody : KormiColors.surfaceSunk,
+      color: isDark ? KormiColors.inkBodyLight : KormiColors.surfaceSunk,
       child: HugeIcon(
         icon: HugeIcons.strokeRoundedUser,
         size: 20,
-        color: isDark ? KormiColors.borderStrong : KormiColors.inkMuted,
+        color: isDark ? KormiColors.borderStrongLight : KormiColors.inkMuted,
       ),
     );
   }
@@ -581,7 +581,7 @@ class SwitchAccountWidget extends StatelessWidget {
     return HugeIcon(
       icon: HugeIcons.strokeRoundedUserCircle02,
       size: 35,
-      color: isDark ? KormiColors.borderStrong : KormiColors.inkMuted,
+      color: isDark ? KormiColors.borderStrongLight : KormiColors.inkMuted,
     );
   }
 

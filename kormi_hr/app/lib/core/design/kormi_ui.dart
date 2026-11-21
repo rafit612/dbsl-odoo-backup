@@ -480,7 +480,7 @@ class KormiOdooTag extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
         color: dark
-            ? KormiColors.odoo.withValues(alpha: 0.22)
+            ? KormiColors.odooLight.withValues(alpha: 0.22)
             : KormiColors.odooSoft,
         borderRadius: KormiRadius.allPill,
       ),

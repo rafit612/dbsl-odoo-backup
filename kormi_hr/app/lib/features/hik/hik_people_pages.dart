@@ -149,12 +149,12 @@ class _HikTerminalPeopleState extends State<HikTerminalPeople> {
               onTap: () => Navigator.pop(c, 'copy'),
             ),
             ListTile(
-              leading: const Icon(Icons.person_remove_outlined, color: KormiColors.danger),
+              leading: Icon(Icons.person_remove_outlined, color: KormiColors.danger),
               title: const Text('Remove from this terminal'),
               onTap: () => Navigator.pop(c, 'remove'),
             ),
             ListTile(
-              leading: const Icon(Icons.delete_forever_outlined, color: KormiColors.danger),
+              leading: Icon(Icons.delete_forever_outlined, color: KormiColors.danger),
               title: const Text('Remove from every terminal'),
               onTap: () => Navigator.pop(c, 'everywhere'),
             ),

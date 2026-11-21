@@ -248,7 +248,7 @@ class _AttendanceFormUpdateState extends State<AttendanceFormUpdate> {
                           Divider(
                             height: 1,
                             color: isDark
-                                ? KormiColors.inkBody
+                                ? KormiColors.inkBodyLight
                                 : KormiColors.border,
                           ),
 
@@ -317,7 +317,7 @@ class _AttendanceFormUpdateState extends State<AttendanceFormUpdate> {
                                       CircleAvatar(
                                         radius: 30,
                                         backgroundColor: isDark
-                                            ? KormiColors.surfaceSunk
+                                            ? KormiColors.surfaceSunkLight
                                             : KormiColors.border,
                                         child:
                                             selectedEmployeeImage != null &&
@@ -454,7 +454,7 @@ class _AttendanceFormUpdateState extends State<AttendanceFormUpdate> {
                                             icon: HugeIcons
                                                 .strokeRoundedCancelCircleHalfDot,
                                             color: isDark
-                                                ? KormiColors.borderStrong
+                                                ? KormiColors.borderStrongLight
                                                 : KormiColors.inkMuted,
                                             size: 24,
                                           ),
@@ -514,7 +514,7 @@ class _AttendanceFormUpdateState extends State<AttendanceFormUpdate> {
                           Divider(
                             height: 1,
                             color: isDark
-                                ? KormiColors.inkBody
+                                ? KormiColors.inkBodyLight
                                 : KormiColors.border,
                           ),
                           Padding(
@@ -606,7 +606,7 @@ class _AttendanceFormUpdateState extends State<AttendanceFormUpdate> {
                           Divider(
                             height: 1,
                             color: isDark
-                                ? KormiColors.inkBody
+                                ? KormiColors.inkBodyLight
                                 : KormiColors.border,
                           ),
                           Padding(
@@ -648,7 +648,7 @@ class _AttendanceFormUpdateState extends State<AttendanceFormUpdate> {
                                       "Extra Hours",
                                       style: TextStyle(
                                         color: isDark
-                                            ? KormiColors.borderStrong
+                                            ? KormiColors.borderStrongLight
                                             : KormiColors.inkMuted,
                                         fontWeight: FontWeight.w500,
                                       ),
@@ -714,7 +714,7 @@ class _AttendanceFormUpdateState extends State<AttendanceFormUpdate> {
                           elevation: 0,
                           shadowColor: Colors.transparent,
                           disabledBackgroundColor: isDark
-                              ? KormiColors.inkBody
+                              ? KormiColors.inkBodyLight
                               : KormiColors.borderStrong,
                         ),
                         child: TranslateText(

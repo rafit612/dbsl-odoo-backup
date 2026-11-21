@@ -29,7 +29,7 @@ class LoadingIndicator extends StatelessWidget {
             Text(
               message!,
               style: TextStyle(
-                color: isDark ? KormiColors.border : Colors.black87,
+                color: isDark ? KormiColors.inkMutedDarkMode : Colors.black87,
                 fontSize: 14,
               ),
               textAlign: TextAlign.center,

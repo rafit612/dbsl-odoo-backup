@@ -248,7 +248,7 @@ class _HikLoaderState<T> extends State<HikLoader<T>> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.cloud_off_rounded, size: 40, color: KormiColors.inkFaint),
+              Icon(Icons.cloud_off_rounded, size: 40, color: KormiColors.inkFaint),
               const SizedBox(height: 12),
               Text(_error!, textAlign: TextAlign.center, style: KormiType.body()),
               const SizedBox(height: 16),

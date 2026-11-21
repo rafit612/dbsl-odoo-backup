@@ -20,7 +20,7 @@ class AppColors {
   /// secondary to Odoo's mauve made it visible all at once: the nav bar turned
   /// lavender. Fixed at the source rather than at 30 call sites.
   static const Color whiteColor = Colors.white;
-  static const Color blackColor = KormiColors.inkStrong;
+  static Color get blackColor => KormiColors.inkStrong;
 
   static Color white = Colors.white;
 

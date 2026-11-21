@@ -85,7 +85,7 @@ class WidgetCommonTextFormField extends StatelessWidget {
 
             errorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: KormiColors.danger, width: 1),
+              borderSide: BorderSide(color: KormiColors.danger, width: 1),
             ),
           ),
         ),

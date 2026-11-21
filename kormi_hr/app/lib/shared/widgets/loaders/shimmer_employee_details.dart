@@ -27,7 +27,7 @@ class ShimmerEmployeeDetails extends StatelessWidget {
 
     // Shimmer highlight color (moving gradient that creates the shine effect)
     Color highlightColor = isDark
-        ? KormiColors.inkBody
+        ? KormiColors.inkBodyLight
         : KormiColors.surfaceSunk;
 
     return Shimmer.fromColors(

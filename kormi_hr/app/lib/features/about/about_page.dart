@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../core/design/kormi_brand.dart';
 import '../../core/design/kormi_widgets.dart';
+import '../../core/services/odoo_session_manager.dart';
 import 'about_data.dart';
 
 class AboutPage extends StatefulWidget {
@@ -16,6 +17,10 @@ class _AboutPageState extends State<AboutPage> {
   void initState() {
     super.initState();
     _snapshot = AboutSnapshot.load();
+    // Module links point to the Odoo Apps Store page of this server's version.
+    OdooSessionManager.serverMajorVersion().then((v) {
+      if (mounted) setState(() => kormiServerMajor = v);
+    });
   }
 
   Future<void> _refresh() async {

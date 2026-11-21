@@ -211,7 +211,7 @@ class _DashboardPageState extends State<DashboardPage> {
                         : null,
                   ),
                   const SizedBox(height: KormiSpace.xs),
-                  const KormiInsightRow(
+                  KormiInsightRow(
                     icon: Icons.receipt_long_rounded,
                     tone: KormiColors.info,
                     title: 'Payslips',

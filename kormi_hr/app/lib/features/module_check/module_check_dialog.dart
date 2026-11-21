@@ -20,7 +20,7 @@ class ModuleCheckDialog extends StatelessWidget {
         .toList();
 
     return Dialog(
-      backgroundColor: Colors.white,
+      backgroundColor: KormiColors.surfaceRaised,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       insetPadding: const EdgeInsets.symmetric(horizontal: 24),
       child: Padding(
@@ -30,7 +30,7 @@ class ModuleCheckDialog extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
-              children: const [
+              children: [
                 Icon(Icons.error_outline, color: KormiColors.danger, size: 26),
                 SizedBox(width: 10),
                 Text(

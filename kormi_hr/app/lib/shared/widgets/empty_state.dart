@@ -41,7 +41,7 @@ class EmptyState extends StatelessWidget {
           return Icon(
             icon ?? Icons.inbox_outlined,
             size: 96,
-            color: isDark ? KormiColors.inkMuted : KormiColors.borderStrong,
+            color: isDark ? KormiColors.inkMutedLight : KormiColors.borderStrong,
           );
         },
       );
@@ -49,7 +49,7 @@ class EmptyState extends StatelessWidget {
       illustration = Icon(
         icon ?? Icons.inbox_outlined,
         size: 96,
-        color: isDark ? KormiColors.inkMuted : KormiColors.borderStrong,
+        color: isDark ? KormiColors.inkMutedLight : KormiColors.borderStrong,
       );
     }
 
@@ -75,7 +75,7 @@ class EmptyState extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: isDark
-                      ? KormiColors.borderStrong
+                      ? KormiColors.borderStrongLight
                       : KormiColors.inkMuted,
                 ),
               ),

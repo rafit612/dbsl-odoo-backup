@@ -90,7 +90,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             height: 4,
             margin: const EdgeInsets.only(bottom: 12),
             decoration: BoxDecoration(
-              color: isDark ? KormiColors.inkBody : KormiColors.border,
+              color: isDark ? KormiColors.inkBodyLight : KormiColors.border,
               borderRadius: BorderRadius.circular(2),
             ),
           ),
@@ -303,7 +303,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ? KormiColors.surfaceRaisedDark
         : KormiColors.border;
     final shimmerHighlight = isDark
-        ? KormiColors.inkBody
+        ? KormiColors.inkBodyLight
         : KormiColors.surfaceSunk;
     final placeholderColor = isDark ? KormiColors.surfaceDark : Colors.white;
     final cardColor = Theme.of(context).colorScheme.surface;

@@ -149,7 +149,7 @@ class LoginLayout extends StatelessWidget {
                                             32,
                                           ),
                                         ),
-                                        child: const Column(
+                                        child: Column(
                                           crossAxisAlignment:
                                               CrossAxisAlignment.start,
                                           children: [
@@ -289,7 +289,7 @@ class LoginTextField extends StatelessWidget {
               : KormiColors.inkMuted,
         ),
         suffixIcon: hasError
-            ? const Icon(
+            ? Icon(
                 Icons.error_outline,
                 color: KormiColors.danger,
                 size: 20,

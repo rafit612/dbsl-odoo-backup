@@ -308,7 +308,7 @@ class _EmployeeFormPageState extends State<EmployeeFormPage> {
                             icon: HugeIcon(
                               icon: HugeIcons.strokeRoundedPencilEdit02,
                               color: isDark
-                                  ? KormiColors.borderStrong
+                                  ? KormiColors.borderStrongLight
                                   : KormiColors.inkMuted,
                             ),
                           ),
@@ -317,7 +317,7 @@ class _EmployeeFormPageState extends State<EmployeeFormPage> {
                             icon: Icon(
                               Icons.more_vert,
                               color: isDark
-                                  ? KormiColors.borderStrong
+                                  ? KormiColors.borderStrongLight
                                   : KormiColors.inkMuted,
                               size: 20,
                             ),
@@ -531,7 +531,7 @@ class _EmployeeFormPageState extends State<EmployeeFormPage> {
                         foregroundColor: isDark ? Colors.white : primaryColor,
                         side: BorderSide(
                           color: isDark
-                              ? KormiColors.inkMuted
+                              ? KormiColors.inkMutedLight
                               : primaryColor.withOpacity(0.3),
                         ),
                         padding: const EdgeInsets.symmetric(
@@ -1115,7 +1115,7 @@ class _EmployeeFormPageState extends State<EmployeeFormPage> {
                                   Divider(
                                     height: 1,
                                     color: isDark
-                                        ? KormiColors.inkBody
+                                        ? KormiColors.inkBodyLight
                                         : KormiColors.border,
                                   ),
                                   Padding(
@@ -1343,7 +1343,7 @@ class _EmployeeFormPageState extends State<EmployeeFormPage> {
                                   elevation: 0,
                                   shadowColor: Colors.transparent,
                                   disabledBackgroundColor: isDark
-                                      ? KormiColors.inkBody
+                                      ? KormiColors.inkBodyLight
                                       : KormiColors.borderStrong,
                                 ),
                                 child: TranslateText(
@@ -1618,7 +1618,7 @@ class _EmployeeFormPageState extends State<EmployeeFormPage> {
                       : KormiColors.surfaceSunk,
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: isDark ? KormiColors.inkBody : KormiColors.border,
+                    color: isDark ? KormiColors.inkBodyLight : KormiColors.border,
                   ),
                 ),
                 child: Column(
@@ -1627,7 +1627,7 @@ class _EmployeeFormPageState extends State<EmployeeFormPage> {
                       icon: HugeIcons.strokeRoundedNote,
                       size: 48,
                       color: isDark
-                          ? KormiColors.inkMuted
+                          ? KormiColors.inkMutedLight
                           : KormiColors.borderStrong,
                     ),
                     const SizedBox(height: 16),
@@ -1637,7 +1637,7 @@ class _EmployeeFormPageState extends State<EmployeeFormPage> {
                         fontSize: 16,
                         fontWeight: FontWeight.w500,
                         color: isDark
-                            ? KormiColors.borderStrong
+                            ? KormiColors.borderStrongLight
                             : KormiColors.inkMuted,
                       ),
                     ),
@@ -1647,7 +1647,7 @@ class _EmployeeFormPageState extends State<EmployeeFormPage> {
                       style: TextStyle(
                         fontSize: 14,
                         color: isDark
-                            ? KormiColors.inkFaint
+                            ? KormiColors.inkFaintLight
                             : KormiColors.inkFaint,
                       ),
                     ),
@@ -1912,7 +1912,7 @@ class _EmployeeFormPageState extends State<EmployeeFormPage> {
                                 padding: const EdgeInsets.only(top: 8),
                                 child: Text(
                                   resumeError!,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     color: KormiColors.danger,
                                     fontWeight: FontWeight.w600,
                                   ),
@@ -1973,7 +1973,7 @@ class _EmployeeFormPageState extends State<EmployeeFormPage> {
                                     prefixIcon: HugeIcon(
                                       icon: HugeIcons.strokeRoundedWork,
                                       color: isDark
-                                          ? KormiColors.borderStrong
+                                          ? KormiColors.borderStrongLight
                                           : KormiColors.inkFaint,
                                     ),
                                     enabledBorder: OutlineInputBorder(
@@ -2176,7 +2176,7 @@ class _EmployeeFormPageState extends State<EmployeeFormPage> {
                                       prefixIcon: Icon(
                                         Icons.calendar_month,
                                         color: isDark
-                                            ? KormiColors.borderStrong
+                                            ? KormiColors.borderStrongLight
                                             : KormiColors.inkFaint,
                                       ),
                                       border: OutlineInputBorder(
@@ -2515,7 +2515,7 @@ class _EmployeeFormPageState extends State<EmployeeFormPage> {
                                 padding: const EdgeInsets.only(top: 8),
                                 child: Text(
                                   resumeError!,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     color: KormiColors.danger,
                                     fontWeight: FontWeight.w600,
                                   ),
@@ -2577,7 +2577,7 @@ class _EmployeeFormPageState extends State<EmployeeFormPage> {
                                     prefixIcon: HugeIcon(
                                       icon: HugeIcons.strokeRoundedWork,
                                       color: isDark
-                                          ? KormiColors.borderStrong
+                                          ? KormiColors.borderStrongLight
                                           : KormiColors.inkFaint,
                                     ),
                                     enabledBorder: OutlineInputBorder(
@@ -2789,7 +2789,7 @@ class _EmployeeFormPageState extends State<EmployeeFormPage> {
                                       prefixIcon: Icon(
                                         Icons.calendar_month,
                                         color: isDark
-                                            ? KormiColors.borderStrong
+                                            ? KormiColors.borderStrongLight
                                             : KormiColors.inkFaint,
                                       ),
                                       border: OutlineInputBorder(
@@ -3129,7 +3129,7 @@ class _EmployeeFormPageState extends State<EmployeeFormPage> {
                       : KormiColors.surfaceSunk,
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: isDark ? KormiColors.inkBody : KormiColors.border,
+                    color: isDark ? KormiColors.inkBodyLight : KormiColors.border,
                   ),
                 ),
                 child: Column(
@@ -3138,7 +3138,7 @@ class _EmployeeFormPageState extends State<EmployeeFormPage> {
                       icon: HugeIcons.strokeRoundedNote,
                       size: 48,
                       color: isDark
-                          ? KormiColors.inkMuted
+                          ? KormiColors.inkMutedLight
                           : KormiColors.borderStrong,
                     ),
                     const SizedBox(height: 16),
@@ -3148,7 +3148,7 @@ class _EmployeeFormPageState extends State<EmployeeFormPage> {
                         fontSize: 16,
                         fontWeight: FontWeight.w500,
                         color: isDark
-                            ? KormiColors.borderStrong
+                            ? KormiColors.borderStrongLight
                             : KormiColors.inkMuted,
                       ),
                     ),
@@ -3158,7 +3158,7 @@ class _EmployeeFormPageState extends State<EmployeeFormPage> {
                       style: TextStyle(
                         fontSize: 14,
                         color: isDark
-                            ? KormiColors.inkFaint
+                            ? KormiColors.inkFaintLight
                             : KormiColors.inkFaint,
                       ),
                     ),
@@ -3382,7 +3382,7 @@ class _EmployeeFormPageState extends State<EmployeeFormPage> {
                               padding: const EdgeInsets.only(top: 8),
                               child: Text(
                                 skillError!,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   color: KormiColors.danger,
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -4017,7 +4017,7 @@ class _EmployeeFormPageState extends State<EmployeeFormPage> {
                               padding: const EdgeInsets.only(top: 8),
                               child: Text(
                                 skillError!,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   color: KormiColors.danger,
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -4547,7 +4547,7 @@ class _EmployeeFormPageState extends State<EmployeeFormPage> {
                   "Employee Type",
                   style: TextStyle(
                     color: isDark
-                        ? KormiColors.borderStrong
+                        ? KormiColors.borderStrongLight
                         : KormiColors.inkMuted,
                     fontWeight: FontWeight.w500,
                   ),
@@ -4571,7 +4571,7 @@ class _EmployeeFormPageState extends State<EmployeeFormPage> {
                   "Related User",
                   style: TextStyle(
                     color: isDark
-                        ? KormiColors.borderStrong
+                        ? KormiColors.borderStrongLight
                         : KormiColors.inkMuted,
                     fontWeight: FontWeight.w500,
                   ),
@@ -4597,7 +4597,7 @@ class _EmployeeFormPageState extends State<EmployeeFormPage> {
                   "PIN Code",
                   style: TextStyle(
                     color: isDark
-                        ? KormiColors.borderStrong
+                        ? KormiColors.borderStrongLight
                         : KormiColors.inkMuted,
                     fontWeight: FontWeight.w500,
                   ),
@@ -4623,7 +4623,7 @@ class _EmployeeFormPageState extends State<EmployeeFormPage> {
                   "Badge ID",
                   style: TextStyle(
                     color: isDark
-                        ? KormiColors.borderStrong
+                        ? KormiColors.borderStrongLight
                         : KormiColors.inkMuted,
                     fontWeight: FontWeight.w500,
                   ),

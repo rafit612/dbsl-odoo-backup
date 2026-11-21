@@ -88,7 +88,7 @@ class _ProductSelectorDialogState extends State<ProductSelectorDialog> {
                 prefixIcon: HugeIcon(
                   icon: HugeIcons.strokeRoundedSearch01,
                   color: isDark
-                      ? KormiColors.borderStrong
+                      ? KormiColors.borderStrongLight
                       : KormiColors.inkMuted,
                   size: 20,
                 ),
@@ -97,7 +97,7 @@ class _ProductSelectorDialogState extends State<ProductSelectorDialog> {
                         icon: Icon(
                           Icons.clear,
                           color: isDark
-                              ? KormiColors.borderStrong
+                              ? KormiColors.borderStrongLight
                               : KormiColors.inkFaint,
                           size: 20,
                         ),
@@ -139,7 +139,7 @@ class _ProductSelectorDialogState extends State<ProductSelectorDialog> {
                       '${filteredProducts.length} ${filteredProducts.length == 1 ? 'product' : 'products'}',
                       style: TextStyle(
                         color: isDark
-                            ? KormiColors.borderStrong
+                            ? KormiColors.borderStrongLight
                             : KormiColors.inkMuted,
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
@@ -162,7 +162,7 @@ class _ProductSelectorDialogState extends State<ProductSelectorDialog> {
                                 : HugeIcons.strokeRoundedSearch01,
                             size: 64,
                             color: isDark
-                                ? KormiColors.inkMuted
+                                ? KormiColors.inkMutedLight
                                 : KormiColors.borderStrong,
                           ),
                           const SizedBox(height: 16),
@@ -172,7 +172,7 @@ class _ProductSelectorDialogState extends State<ProductSelectorDialog> {
                                 : 'No products match your search',
                             style: TextStyle(
                               color: isDark
-                                  ? KormiColors.borderStrong
+                                  ? KormiColors.borderStrongLight
                                   : KormiColors.inkMuted,
                               fontSize: 16,
                               fontWeight: FontWeight.w500,
@@ -270,7 +270,7 @@ class _ProductSelectorDialogState extends State<ProductSelectorDialog> {
                                             icon: HugeIcons.strokeRoundedTag01,
                                             size: 14,
                                             color: isDark
-                                                ? KormiColors.borderStrong
+                                                ? KormiColors.borderStrongLight
                                                 : KormiColors.inkMuted,
                                           ),
                                           const SizedBox(width: 4),
@@ -279,7 +279,7 @@ class _ProductSelectorDialogState extends State<ProductSelectorDialog> {
                                             style: TextStyle(
                                               fontSize: 13,
                                               color: isDark
-                                                  ? KormiColors.borderStrong
+                                                  ? KormiColors.borderStrongLight
                                                   : KormiColors.inkMuted,
                                             ),
                                           ),
@@ -294,7 +294,7 @@ class _ProductSelectorDialogState extends State<ProductSelectorDialog> {
                                               '•',
                                               style: TextStyle(
                                                 color: isDark
-                                                    ? KormiColors.inkMuted
+                                                    ? KormiColors.inkMutedLight
                                                     : KormiColors.borderStrong,
                                               ),
                                             ),
@@ -304,7 +304,7 @@ class _ProductSelectorDialogState extends State<ProductSelectorDialog> {
                                             Icons.qr_code_2,
                                             size: 14,
                                             color: isDark
-                                                ? KormiColors.borderStrong
+                                                ? KormiColors.borderStrongLight
                                                 : KormiColors.inkMuted,
                                           ),
                                           const SizedBox(width: 4),
@@ -313,7 +313,7 @@ class _ProductSelectorDialogState extends State<ProductSelectorDialog> {
                                             style: TextStyle(
                                               fontSize: 13,
                                               color: isDark
-                                                  ? KormiColors.borderStrong
+                                                  ? KormiColors.borderStrongLight
                                                   : KormiColors.inkMuted,
                                             ),
                                           ),

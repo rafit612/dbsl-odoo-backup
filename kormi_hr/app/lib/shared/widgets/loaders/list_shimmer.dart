@@ -9,7 +9,7 @@ class ListShimmer {
   static Widget buildListItemShimmer(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final base = isDark ? KormiColors.surfaceRaisedDark : KormiColors.border;
-    final highlight = isDark ? KormiColors.inkBody : KormiColors.surfaceSunk;
+    final highlight = isDark ? KormiColors.inkBodyLight : KormiColors.surfaceSunk;
     final cardBg = isDark ? KormiColors.surfaceDark : Colors.white;
 
     return Shimmer.fromColors(
@@ -114,7 +114,7 @@ class ListShimmer {
   static Widget buildSimpleListItemShimmer(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final base = isDark ? KormiColors.surfaceRaisedDark : KormiColors.border;
-    final highlight = isDark ? KormiColors.inkBody : KormiColors.surfaceSunk;
+    final highlight = isDark ? KormiColors.inkBodyLight : KormiColors.surfaceSunk;
     final cardBg = isDark ? KormiColors.surfaceDark : Colors.white;
 
     return Shimmer.fromColors(
@@ -163,7 +163,7 @@ class ListShimmer {
   static Widget buildProductListItemShimmer(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final base = isDark ? KormiColors.surfaceRaisedDark : KormiColors.border;
-    final highlight = isDark ? KormiColors.inkBody : KormiColors.surfaceSunk;
+    final highlight = isDark ? KormiColors.inkBodyLight : KormiColors.surfaceSunk;
     final cardBg = isDark ? KormiColors.surfaceDark : Colors.white;
 
     return Shimmer.fromColors(
@@ -282,7 +282,7 @@ class ListShimmer {
   }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final base = isDark ? KormiColors.surfaceRaisedDark : KormiColors.border;
-    final highlight = isDark ? KormiColors.inkBody : KormiColors.surfaceSunk;
+    final highlight = isDark ? KormiColors.inkBodyLight : KormiColors.surfaceSunk;
 
     return Column(
       children: List.generate(groupCount, (groupIndex) {

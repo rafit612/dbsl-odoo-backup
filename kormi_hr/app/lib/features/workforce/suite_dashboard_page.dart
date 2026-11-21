@@ -866,7 +866,7 @@ class _ChartCard extends StatelessWidget {
   );
 }
 
-const _cellColors = {
+Map<String, (Color, Color)> get _cellColors => {
   'o_cell_present': (KormiColors.successSoft, KormiColors.success),
   'o_cell_present_late': (KormiColors.warningSoft, KormiColors.warning),
   'o_cell_absent': (KormiColors.dangerSoft, KormiColors.danger),

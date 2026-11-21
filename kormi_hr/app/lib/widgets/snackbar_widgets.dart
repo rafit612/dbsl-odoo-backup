@@ -111,7 +111,7 @@ class CustomSnackbar {
                               style: TextStyle(
                                 fontSize: 12,
                                 color: isDark
-                                    ? KormiColors.border
+                                    ? KormiColors.borderLight
                                     : KormiColors.surfaceSunk,
                               ),
                             ),
@@ -131,7 +131,7 @@ class CustomSnackbar {
                             Icons.close,
                             size: 16,
                             color: isDark
-                                ? KormiColors.border
+                                ? KormiColors.borderLight
                                 : KormiColors.surfaceSunk,
                           ),
                         ),

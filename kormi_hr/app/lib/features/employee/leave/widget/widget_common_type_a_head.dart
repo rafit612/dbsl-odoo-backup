@@ -1,3 +1,4 @@
+import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_typeahead/flutter_typeahead.dart';
 import 'package:kormi_hr/core/const/all_design.dart';
@@ -68,7 +69,7 @@ class WidgetCommonTypeAHead<T> extends StatelessWidget {
           decorationBuilder: (context, child) {
             return Material(
               elevation: 1,
-              color: Colors.white,
+              color: KormiColors.surfaceRaised,
               shape: RoundedRectangleBorder(
                 borderRadius: const BorderRadius.only(
                   bottomRight: Radius.circular(12),

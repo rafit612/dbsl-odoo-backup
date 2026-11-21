@@ -212,7 +212,7 @@ class _TerminalRow extends StatelessWidget {
                 ),
                 KormiStatusPill(label: hikModeName('${d['mode']}'), tone: KormiTone.info),
                 const SizedBox(width: 4),
-                const Icon(Icons.chevron_right_rounded, color: KormiColors.inkFaint),
+                Icon(Icons.chevron_right_rounded, color: KormiColors.inkFaint),
               ],
             ),
             const SizedBox(height: 6),
@@ -229,7 +229,7 @@ class _TerminalRow extends StatelessWidget {
                 padding: const EdgeInsets.only(top: 4),
                 child: Row(
                   children: [
-                    const Icon(Icons.error_outline_rounded, size: 16, color: KormiColors.warning),
+                    Icon(Icons.error_outline_rounded, size: 16, color: KormiColors.warning),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(p, style: KormiType.caption(color: KormiColors.warning)),

@@ -69,7 +69,7 @@ class AttendanceCreateInfo extends StatelessWidget {
                 text: "${translationService.getCached("$label")}: ",
                 style: TextStyle(
                   color: isDark
-                      ? KormiColors.borderStrong
+                      ? KormiColors.borderStrongLight
                       : KormiColors.inkMuted,
                   fontWeight: FontWeight.w500,
                 ),
@@ -330,7 +330,7 @@ class AttendanceCreateInfo extends StatelessWidget {
         prefixIcon: prefixIcon != null
             ? HugeIcon(
                 icon: prefixIcon!,
-                color: isDark ? KormiColors.borderStrong : KormiColors.inkFaint,
+                color: isDark ? KormiColors.borderStrongLight : KormiColors.inkFaint,
               )
             : null,
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),

@@ -356,7 +356,7 @@ class InfoText extends StatelessWidget {
                             ? HugeIcon(
                                 icon: prefixIcon!,
                                 color: isDark
-                                    ? KormiColors.borderStrong
+                                    ? KormiColors.borderStrongLight
                                     : KormiColors.inkFaint,
                               )
                             : null,

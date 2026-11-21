@@ -275,7 +275,7 @@ class _CompanySwitcherState extends State<_CompanySwitcher> {
           ),
           child: Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.error_outline_rounded,
                 size: 18,
                 color: KormiColors.danger,

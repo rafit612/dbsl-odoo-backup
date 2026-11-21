@@ -115,10 +115,10 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
     final translationService = context.read<LanguageProvider>();
 
     return Scaffold(
-      backgroundColor: isDark ? KormiColors.inkStrong : Colors.white,
+      backgroundColor: isDark ? KormiColors.inkStrongLight : Colors.white,
       appBar: AppBar(
         elevation: 0,
-        backgroundColor: isDark ? KormiColors.inkStrong : Colors.white,
+        backgroundColor: isDark ? KormiColors.inkStrongLight : Colors.white,
         leading: IconButton(
           icon: const BackButtonIcon(),
           onPressed: () => Navigator.pop(context),
@@ -468,7 +468,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                           Divider(
                             height: 1,
                             color: isDark
-                                ? KormiColors.inkBody
+                                ? KormiColors.inkBodyLight
                                 : KormiColors.border,
                           ),
                           Padding(
@@ -483,7 +483,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                     onPressed: () => _showResumeDialog(context),
                                     style: ElevatedButton.styleFrom(
                                       backgroundColor: isDark
-                                          ? KormiColors.inkBody
+                                          ? KormiColors.inkBodyLight
                                           : KormiColors.border,
                                       foregroundColor: isDark
                                           ? Colors.white
@@ -645,7 +645,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                       borderRadius: BorderRadius.circular(12),
                                       border: Border.all(
                                         color: isDark
-                                            ? KormiColors.inkBody
+                                            ? KormiColors.inkBodyLight
                                             : KormiColors.border,
                                       ),
                                     ),
@@ -655,7 +655,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                           icon: HugeIcons.strokeRoundedNote,
                                           size: 48,
                                           color: isDark
-                                              ? KormiColors.inkMuted
+                                              ? KormiColors.inkMutedLight
                                               : KormiColors.borderStrong,
                                         ),
                                         const SizedBox(height: 16),
@@ -665,7 +665,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                             fontSize: 16,
                                             fontWeight: FontWeight.w500,
                                             color: isDark
-                                                ? KormiColors.borderStrong
+                                                ? KormiColors.borderStrongLight
                                                 : KormiColors.inkMuted,
                                           ),
                                         ),
@@ -675,7 +675,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                           style: TextStyle(
                                             fontSize: 14,
                                             color: isDark
-                                                ? KormiColors.inkFaint
+                                                ? KormiColors.inkFaintLight
                                                 : KormiColors.inkFaint,
                                           ),
                                         ),
@@ -731,7 +731,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                           Divider(
                             height: 1,
                             color: isDark
-                                ? KormiColors.inkBody
+                                ? KormiColors.inkBodyLight
                                 : KormiColors.border,
                           ),
                           Padding(
@@ -746,7 +746,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                     onPressed: () => _showSkillDialog(context),
                                     style: ElevatedButton.styleFrom(
                                       backgroundColor: isDark
-                                          ? KormiColors.inkBody
+                                          ? KormiColors.inkBodyLight
                                           : KormiColors.border,
                                       foregroundColor: isDark
                                           ? Colors.white
@@ -838,7 +838,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                       borderRadius: BorderRadius.circular(12),
                                       border: Border.all(
                                         color: isDark
-                                            ? KormiColors.inkBody
+                                            ? KormiColors.inkBodyLight
                                             : KormiColors.border,
                                       ),
                                     ),
@@ -848,7 +848,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                           icon: HugeIcons.strokeRoundedNote,
                                           size: 48,
                                           color: isDark
-                                              ? KormiColors.inkMuted
+                                              ? KormiColors.inkMutedLight
                                               : KormiColors.borderStrong,
                                         ),
                                         const SizedBox(height: 16),
@@ -858,7 +858,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                             fontSize: 16,
                                             fontWeight: FontWeight.w500,
                                             color: isDark
-                                                ? KormiColors.borderStrong
+                                                ? KormiColors.borderStrongLight
                                                 : KormiColors.inkMuted,
                                           ),
                                         ),
@@ -868,7 +868,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                                           style: TextStyle(
                                             fontSize: 14,
                                             color: isDark
-                                                ? KormiColors.inkFaint
+                                                ? KormiColors.inkFaintLight
                                                 : KormiColors.inkFaint,
                                           ),
                                         ),
@@ -924,7 +924,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                           Divider(
                             height: 1,
                             color: isDark
-                                ? KormiColors.inkBody
+                                ? KormiColors.inkBodyLight
                                 : KormiColors.border,
                           ),
                           Padding(
@@ -1140,7 +1140,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                           Divider(
                             height: 1,
                             color: isDark
-                                ? KormiColors.inkBody
+                                ? KormiColors.inkBodyLight
                                 : KormiColors.border,
                           ),
 
@@ -2054,7 +2054,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                           Divider(
                             height: 1,
                             color: isDark
-                                ? KormiColors.inkBody
+                                ? KormiColors.inkBodyLight
                                 : KormiColors.border,
                           ),
                           Padding(
@@ -2198,7 +2198,7 @@ class _CreateEmployeeViewState extends State<CreateEmployeeView> {
                               elevation: 0,
                               shadowColor: Colors.transparent,
                               disabledBackgroundColor: isDark
-                                  ? KormiColors.inkBody
+                                  ? KormiColors.inkBodyLight
                                   : KormiColors.borderStrong,
                             ),
                             icon: HugeIcon(
@@ -2376,7 +2376,7 @@ class _ResumeLineDialogState extends State<ResumeLineDialog> {
                       prefixIcon: HugeIcon(
                         icon: HugeIcons.strokeRoundedWork,
                         color: isDark
-                            ? KormiColors.borderStrong
+                            ? KormiColors.borderStrongLight
                             : KormiColors.inkFaint,
                       ),
                       border: OutlineInputBorder(
@@ -2545,7 +2545,7 @@ class _ResumeLineDialogState extends State<ResumeLineDialog> {
                         prefixIcon: Icon(
                           Icons.calendar_month,
                           color: isDark
-                              ? KormiColors.borderStrong
+                              ? KormiColors.borderStrongLight
                               : KormiColors.inkFaint,
                         ),
                         border: OutlineInputBorder(
@@ -2838,7 +2838,7 @@ class _SkillDialogState extends State<SkillDialog> {
                   padding: const EdgeInsets.only(bottom: 8),
                   child: Text(
                     translationService.getCached(_skillError!) ?? _skillError!,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: KormiColors.danger,
                       fontWeight: FontWeight.w600,
                     ),

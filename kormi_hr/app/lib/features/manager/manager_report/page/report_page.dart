@@ -219,7 +219,7 @@ class _ReportViewState extends State<ReportView> {
                     icon: HugeIcon(
                       icon: HugeIcons.strokeRoundedFilterHorizontal,
                       color: isDark
-                          ? KormiColors.borderStrong
+                          ? KormiColors.borderStrongLight
                           : KormiColors.inkMuted,
                       size: 18,
                     ),
@@ -450,7 +450,7 @@ class _ReportViewState extends State<ReportView> {
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(
                           color: isDark
-                              ? KormiColors.inkFaint
+                              ? KormiColors.inkFaintLight
                               : KormiColors.border,
                           width: 1,
                         ),
@@ -622,7 +622,7 @@ class _ReportViewState extends State<ReportView> {
                                         : primaryColor,
                                     side: BorderSide(
                                       color: isDark
-                                          ? KormiColors.inkMuted
+                                          ? KormiColors.inkMutedLight
                                           : primaryColor.withOpacity(0.3),
                                     ),
                                     padding: const EdgeInsets.symmetric(
@@ -710,7 +710,7 @@ class _ReportViewState extends State<ReportView> {
           border: Border.all(
             color: selected
                 ? (isDark ? Colors.white : Colors.black)
-                : (isDark ? KormiColors.inkFaint : KormiColors.border),
+                : (isDark ? KormiColors.inkFaintLight : KormiColors.border),
           ),
         ),
         child: iconBuilder(
@@ -988,7 +988,7 @@ class ReportChart extends StatelessWidget {
         horizontalInterval: (yRange.maxY - yRange.minY) / 5,
         getDrawingHorizontalLine: (value) => FlLine(
           color: isDark
-              ? KormiColors.inkBody.withOpacity(0.5)
+              ? KormiColors.inkBodyLight.withOpacity(0.5)
               : KormiColors.borderStrong.withOpacity(0.7),
           strokeWidth: 1.0,
           dashArray: [7, 5],
@@ -998,11 +998,11 @@ class ReportChart extends StatelessWidget {
         show: true,
         border: Border(
           left: BorderSide(
-            color: isDark ? KormiColors.inkMuted : KormiColors.borderStrong,
+            color: isDark ? KormiColors.inkMutedLight : KormiColors.borderStrong,
             width: 1,
           ),
           bottom: BorderSide(
-            color: isDark ? KormiColors.inkMuted : KormiColors.borderStrong,
+            color: isDark ? KormiColors.inkMutedLight : KormiColors.borderStrong,
             width: 1,
           ),
           top: BorderSide.none,
@@ -1068,7 +1068,7 @@ class ReportChart extends StatelessWidget {
         horizontalInterval: (yRange.maxY - yRange.minY) / 5,
         getDrawingHorizontalLine: (value) => FlLine(
           color: isDark
-              ? KormiColors.inkBody.withOpacity(0.5)
+              ? KormiColors.inkBodyLight.withOpacity(0.5)
               : KormiColors.borderStrong.withOpacity(0.7),
           strokeWidth: 1.0,
           dashArray: [7, 5],
@@ -1078,11 +1078,11 @@ class ReportChart extends StatelessWidget {
         show: true,
         border: Border(
           left: BorderSide(
-            color: isDark ? KormiColors.inkMuted : KormiColors.borderStrong,
+            color: isDark ? KormiColors.inkMutedLight : KormiColors.borderStrong,
             width: 1,
           ),
           bottom: BorderSide(
-            color: isDark ? KormiColors.inkMuted : KormiColors.borderStrong,
+            color: isDark ? KormiColors.inkMutedLight : KormiColors.borderStrong,
             width: 1,
           ),
           top: BorderSide.none,

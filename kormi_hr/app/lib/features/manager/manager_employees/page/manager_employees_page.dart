@@ -256,7 +256,7 @@ class _ManagerEmployeesPageState extends State<ManagerEmployeesPage> {
                                                         fontSize: 18,
                                                       ),
                                                     )
-                                                  : const Icon(
+                                                  : Icon(
                                                       Icons.person,
                                                       size: 28,
                                                       color:
@@ -278,7 +278,7 @@ class _ManagerEmployeesPageState extends State<ManagerEmployeesPage> {
                                                 fontSize: 18,
                                               ),
                                             )
-                                          : const Icon(
+                                          : Icon(
                                               Icons.person,
                                               size: 28,
                                               color: KormiColors.inkFaint,

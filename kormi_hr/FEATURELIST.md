@@ -337,3 +337,16 @@ Community or Enterprise, which of our modules are installed, and which newer Odo
 - Mobile Access Grants, enrolled devices, audit log, app notifications.
 - What the app shows: payroll source (whichever is installed / Odoo payroll / Dot BD payroll /
   off), show timesheets, show time-off balances.
+
+## New in app 1.2.0 (22 Nov 2026)
+
+- **Hikvision terminals** (More, admins; needs the latest Hikvision module or the ZKTeco + Hikvision bundle):
+  terminals list and health, connect a terminal over ISUP, one terminal in ten tabs (people, punches, schedules,
+  departments, network and Wi-Fi, security in plain words, door, tools), each person's fingers on a drawing of two
+  hands, cards and face, employees on terminals, terminal alerts. **Portal managers** too, when their access grant has
+  "Hikvision Terminals Admin" (role Manager — read and write). An older module shows "Update needed" with what the new
+  version brings.
+- **About**: every module (also `dotbd_kormi_hr`) with its Odoo Apps link for the server's Odoo version (18/19/20).
+- **Attendance suite reminder**: admins and HR managers on a company without any attendance suite (ZKTeco, Hikvision
+  or both) see a soft reminder about once a week ("Not now" = 1 week, "Ignore for 2 weeks"); never when the app cannot
+  tell what is installed. Test builds: `--dart-define=KORMI_NUDGE_TEST=true` skips the first-week wait.

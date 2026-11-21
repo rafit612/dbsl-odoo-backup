@@ -70,7 +70,7 @@ class LoadingWidget extends StatelessWidget {
         /// Centered card
         Center(
           child: Card(
-            color: isDark ? KormiColors.inkStrong : Colors.white,
+            color: isDark ? KormiColors.inkStrongLight : Colors.white,
             elevation: 8,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(14),
@@ -90,7 +90,7 @@ class LoadingWidget extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w500,
-                        color: isDark ? KormiColors.border : Colors.black87,
+                        color: isDark ? KormiColors.inkMutedDarkMode : Colors.black87,
                       ),
                     ),
                   ],
@@ -114,7 +114,7 @@ class LoadingWidget extends StatelessWidget {
             Text(
               message!,
               style: TextStyle(
-                color: isDark ? KormiColors.border : Colors.black87,
+                color: isDark ? KormiColors.inkMutedDarkMode : Colors.black87,
                 fontSize: 14,
               ),
               textAlign: TextAlign.center,

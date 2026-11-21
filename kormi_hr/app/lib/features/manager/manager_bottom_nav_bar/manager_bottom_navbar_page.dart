@@ -1,3 +1,4 @@
+import '../../about/attendance_suite_nudge.dart';
 import 'package:kormi_hr/core/design/kormi_tokens.dart';
 import 'package:kormi_hr/core/notifications/kormi_notification_center.dart';
 import 'dart:async';
@@ -64,6 +65,10 @@ class _ManagerBottomNavbarPageState extends State<ManagerBottomNavbarPage> {
     // frame so a pop-up is never drawn over the hand-over from splash.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) KormiNotificationCenter.homeReady.value = true;
+      // The weekly attendance-suite reminder (admins / HR managers, only when none is installed).
+      Future.delayed(const Duration(seconds: 4), () {
+        if (mounted) AttendanceSuiteNudge.maybeShow(context);
+      });
     });
     _currentIndex = widget.initialIndex.clamp(0, _tabs.length - 1);
     _vehicleId = widget.vehicleId;
@@ -253,10 +258,10 @@ class _ManagerBottomNavbarPageState extends State<ManagerBottomNavbarPage> {
                         height: 32,
                         child: Shimmer.fromColors(
                           baseColor: isDark
-                              ? KormiColors.inkBody
+                              ? KormiColors.inkBodyLight
                               : KormiColors.border,
                           highlightColor: isDark
-                              ? KormiColors.inkMuted
+                              ? KormiColors.inkMutedLight
                               : KormiColors.border,
                           child: Container(
                             decoration: BoxDecoration(

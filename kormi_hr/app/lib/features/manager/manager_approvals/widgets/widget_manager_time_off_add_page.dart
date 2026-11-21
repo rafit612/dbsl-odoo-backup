@@ -39,8 +39,8 @@ class _WidgetManagerTimeOffAddPageState
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             child: Container(
               padding: const EdgeInsets.all(20),
-              decoration: const BoxDecoration(
-                color: Colors.white,
+              decoration: BoxDecoration(
+                color: KormiColors.surfaceRaised,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
               ),
               child: Column(
@@ -390,7 +390,7 @@ class _WidgetManagerTimeOffAddPageState
                                         ),
                                         GestureDetector(
                                           onTap: provider.removeFile,
-                                          child: const Icon(
+                                          child: Icon(
                                             Icons.close,
                                             size: 18,
                                             color: KormiColors.danger,

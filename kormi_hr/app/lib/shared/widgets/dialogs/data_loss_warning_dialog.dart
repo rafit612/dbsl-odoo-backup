@@ -66,7 +66,7 @@ class DataLossWarningDialog extends StatelessWidget {
               message,
               style: TextStyle(
                 fontSize: 14,
-                color: isDark ? KormiColors.border : KormiColors.inkBody,
+                color: isDark ? KormiColors.inkMutedDarkMode : KormiColors.inkBody,
                 height: 1.4,
               ),
               textAlign: TextAlign.center,
@@ -86,7 +86,7 @@ class DataLossWarningDialog extends StatelessWidget {
                         borderRadius: BorderRadius.circular(12),
                         side: BorderSide(
                           color: isDark
-                              ? KormiColors.inkMuted
+                              ? KormiColors.inkMutedLight
                               : KormiColors.border,
                         ),
                       ),
@@ -97,7 +97,7 @@ class DataLossWarningDialog extends StatelessWidget {
                         fontSize: 16,
                         fontWeight: FontWeight.w500,
                         color: isDark
-                            ? KormiColors.border
+                            ? KormiColors.borderLight
                             : KormiColors.inkBody,
                       ),
                     ),

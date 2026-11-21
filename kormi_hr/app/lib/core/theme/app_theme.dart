@@ -12,30 +12,30 @@ class AppTheme {
 
   static ThemeData _build(Brightness brightness) {
     final dark = brightness == Brightness.dark;
-    final ink = dark ? KormiColors.inkStrongDark : KormiColors.inkStrong;
-    final muted = dark ? KormiColors.inkBodyDark : KormiColors.inkBody;
+    final ink = dark ? KormiColors.inkStrongDark : KormiColors.inkStrongLight;
+    final muted = dark ? KormiColors.inkBodyDark : KormiColors.inkBodyLight;
     final surface = dark
         ? KormiColors.surfaceRaisedDark
-        : KormiColors.surfaceRaised;
-    final page = dark ? KormiColors.surfaceDark : KormiColors.surface;
-    final border = dark ? KormiColors.borderDark : KormiColors.border;
+        : KormiColors.surfaceRaisedLight;
+    final page = dark ? KormiColors.surfaceDark : KormiColors.surfaceLight;
+    final border = dark ? KormiColors.borderDark : KormiColors.borderLight;
     final scheme = ColorScheme.fromSeed(
       seedColor: primaryColor,
       brightness: brightness,
       primary: dark ? KormiColors.brandLift : primaryColor,
-      onPrimary: dark ? KormiColors.inkStrong : Colors.white,
-      primaryContainer: dark ? const Color(0xFF47272B) : KormiColors.brandTint,
+      onPrimary: dark ? KormiColors.inkStrongLight : Colors.white,
+      primaryContainer: dark ? const Color(0xFF47272B) : KormiColors.brandTintLight,
       onPrimaryContainer: dark
           ? const Color(0xFFFFCBCD)
           : KormiColors.brandDeep,
-      secondary: dark ? KormiColors.accent : KormiColors.success,
-      onSecondary: dark ? KormiColors.inkStrong : Colors.white,
+      secondary: dark ? KormiColors.accent : KormiColors.successLight,
+      onSecondary: dark ? KormiColors.inkStrongLight : Colors.white,
       secondaryContainer: dark
           ? const Color(0xFF29432B)
-          : KormiColors.successSoft,
+          : KormiColors.successSoftLight,
       onSecondaryContainer: dark
           ? const Color(0xFFCBEEB3)
-          : KormiColors.success,
+          : KormiColors.successLight,
       surface: surface,
       onSurface: ink,
       onSurfaceVariant: muted,
@@ -57,9 +57,9 @@ class AppTheme {
       // Material 3 tints raised surfaces with the primary colour; with a
       // red primary that is a pink wash on dialogs, sheets and menus.
       surfaceTint: Colors.transparent,
-      outline: dark ? KormiColors.inkMutedDark : KormiColors.inkMuted,
+      outline: dark ? KormiColors.inkMutedDark : KormiColors.inkMutedLight,
       outlineVariant: border,
-      error: dark ? const Color(0xFFFFA6AE) : KormiColors.danger,
+      error: dark ? const Color(0xFFFFA6AE) : KormiColors.dangerLight,
     );
     final base = ThemeData(
       useMaterial3: true,
@@ -294,9 +294,9 @@ class AppTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: dark ? const Color(0xFFDAE6DE) : KormiColors.inkStrong,
+        backgroundColor: dark ? const Color(0xFFDAE6DE) : KormiColors.inkStrongLight,
         contentTextStyle: TextStyle(
-          color: dark ? KormiColors.inkStrong : Colors.white,
+          color: dark ? KormiColors.inkStrongLight : Colors.white,
         ),
         shape: shape,
       ),
@@ -304,7 +304,7 @@ class AppTheme {
       checkboxTheme: CheckboxThemeData(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
         side: BorderSide(
-          color: dark ? KormiColors.borderDark : KormiColors.borderStrong,
+          color: dark ? KormiColors.borderDark : KormiColors.borderStrongLight,
           width: 1.5,
         ),
         fillColor: WidgetStateProperty.resolveWith(

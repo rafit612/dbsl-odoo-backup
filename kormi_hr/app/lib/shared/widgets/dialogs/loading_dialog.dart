@@ -16,7 +16,7 @@ class LoadingDialog {
         child: Center(
           child: IntrinsicWidth(
             child: Card(
-              color: isDark ? KormiColors.inkStrong : Colors.white,
+              color: isDark ? KormiColors.inkStrongLight : Colors.white,
               elevation: 8,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
@@ -43,7 +43,7 @@ class LoadingDialog {
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w500,
-                          color: isDark ? KormiColors.border : Colors.black87,
+                          color: isDark ? KormiColors.inkMutedDarkMode : Colors.black87,
                         ),
                       ),
                     ],

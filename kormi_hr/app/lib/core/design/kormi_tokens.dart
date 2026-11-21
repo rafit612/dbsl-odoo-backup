@@ -3,42 +3,91 @@ import 'package:material_ui/material_ui.dart';
 /// Kormi red with cool neutral surfaces and semantic status colours.
 class KormiColors {
   const KormiColors._();
+
+  /// The app's current brightness, set by the MaterialApp builder (main.dart). The neutral, ink and status
+  /// colours below follow it, so a screen written with the light colours reads well in dark mode too: ink turns
+  /// light, surfaces dark, and status colours take a medium tone that works as text and as a button fill.
+  static bool dark = false;
+
+  static const surfaceDarkMode = Color(0xFF111B2B);
+  static const surfaceRaisedDarkMode = Color(0xFF1B293B);
+  static const surfaceSunkDarkMode = Color(0xFF0C1420);
+  static const inkStrongDarkMode = Color(0xFFF0F4FA);
+  static const inkBodyDarkMode = Color(0xFFBDCADC);
+  static const inkMutedDarkMode = Color(0xFFA8B9D0);
+  static const inkFaintDarkMode = Color(0xFF8394AC);
+  static const borderDarkMode = Color(0xFF34465F);
+  static const borderStrongDarkMode = Color(0xFF4A5E79);
+  static const brandTintDarkMode = Color(0xFF3B1C22);
+  static const brandTintStrongDarkMode = Color(0xFF55242C);
+  static const successDarkMode = Color(0xFF3FA35A);
+  static const successSoftDarkMode = Color(0xFF173A26);
+  static const warningDarkMode = Color(0xFFD08A1E);
+  static const warningSoftDarkMode = Color(0xFF3D2E12);
+  static const dangerDarkMode = Color(0xFFE5484D);
+  static const dangerSoftDarkMode = Color(0xFF451C23);
+  static const infoDarkMode = Color(0xFF3A9BAE);
+  static const infoSoftDarkMode = Color(0xFF143640);
+  static const odooDarkMode = Color(0xFFB27AA4);
+  static const odooSoftDarkMode = Color(0xFF35202F);
+
   static const brand = Color(0xFFD71920);
   static const brandDeep = Color(0xFFAD1118);
   static const brandLift = Color(0xFFFF787D);
   static const accent = Color(0xFF78BE20);
-  static const surface = Color(0xFFF5F7FB);
-  static const surfaceRaised = Colors.white;
-  static const surfaceSunk = Color(0xFFEBEFF5);
+  static const surfaceLight = Color(0xFFF5F7FB);
+  static Color get surface => dark ? surfaceDarkMode : surfaceLight;
+  static const surfaceRaisedLight = Colors.white;
+  static Color get surfaceRaised => dark ? surfaceRaisedDarkMode : surfaceRaisedLight;
+  static const surfaceSunkLight = Color(0xFFEBEFF5);
+  static Color get surfaceSunk => dark ? surfaceSunkDarkMode : surfaceSunkLight;
   static const surfaceDark = Color(0xFF111B2B);
   static const surfaceRaisedDark = Color(0xFF1B293B);
-  static const inkStrong = Color(0xFF19283D);
-  static const inkBody = Color(0xFF52627A);
-  static const inkMuted = Color(0xFF66768B);
-  static const inkFaint = Color(0xFF93A0B2);
+  static const inkStrongLight = Color(0xFF19283D);
+  static Color get inkStrong => dark ? inkStrongDarkMode : inkStrongLight;
+  static const inkBodyLight = Color(0xFF52627A);
+  static Color get inkBody => dark ? inkBodyDarkMode : inkBodyLight;
+  static const inkMutedLight = Color(0xFF66768B);
+  static Color get inkMuted => dark ? inkMutedDarkMode : inkMutedLight;
+  static const inkFaintLight = Color(0xFF93A0B2);
+  static Color get inkFaint => dark ? inkFaintDarkMode : inkFaintLight;
   static const inkStrongDark = Color(0xFFF0F4FA);
   static const inkBodyDark = Color(0xFFBDCADC);
   static const inkMutedDark = Color(0xFFA8B9D0);
-  static const border = Color(0xFFE1E7F0);
-  static const borderStrong = Color(0xFFC8D2E0);
+  static const borderLight = Color(0xFFE1E7F0);
+  static Color get border => dark ? borderDarkMode : borderLight;
+  static const borderStrongLight = Color(0xFFC8D2E0);
+  static Color get borderStrong => dark ? borderStrongDarkMode : borderStrongLight;
   static const borderDark = Color(0xFF34465F);
-  static const brandTint = Color(0xFFFFEFF0);
-  static const brandTintStrong = Color(0xFFFFDADC);
+  static const brandTintLight = Color(0xFFFFEFF0);
+  static Color get brandTint => dark ? brandTintDarkMode : brandTintLight;
+  static const brandTintStrongLight = Color(0xFFFFDADC);
+  static Color get brandTintStrong => dark ? brandTintStrongDarkMode : brandTintStrongLight;
   static const onBrand = Colors.white;
-  static const success = Color(0xFF287A3D);
-  static const successSoft = Color(0xFFEAF5E5);
-  static const warning = Color(0xFF9B5C07);
-  static const warningSoft = Color(0xFFFFF3D8);
-  static const danger = Color(0xFFB42332);
-  static const dangerSoft = Color(0xFFFFEBEE);
-  static const info = Color(0xFF246775);
-  static const infoSoft = Color(0xFFE9F4F6);
+  static const successLight = Color(0xFF287A3D);
+  static Color get success => dark ? successDarkMode : successLight;
+  static const successSoftLight = Color(0xFFEAF5E5);
+  static Color get successSoft => dark ? successSoftDarkMode : successSoftLight;
+  static const warningLight = Color(0xFF9B5C07);
+  static Color get warning => dark ? warningDarkMode : warningLight;
+  static const warningSoftLight = Color(0xFFFFF3D8);
+  static Color get warningSoft => dark ? warningSoftDarkMode : warningSoftLight;
+  static const dangerLight = Color(0xFFB42332);
+  static Color get danger => dark ? dangerDarkMode : dangerLight;
+  static const dangerSoftLight = Color(0xFFFFEBEE);
+  static Color get dangerSoft => dark ? dangerSoftDarkMode : dangerSoftLight;
+  static const infoLight = Color(0xFF246775);
+  static Color get info => dark ? infoDarkMode : infoLight;
+  static const infoSoftLight = Color(0xFFE9F4F6);
+  static Color get infoSoft => dark ? infoSoftDarkMode : infoSoftLight;
 
   /// Odoo's own aubergine. Used ONLY to mark what comes from Odoo itself —
   /// a backend-connected chip, the server badge. Never for our own actions,
   /// so "purple" always reads as "this is your Odoo", not as Kormi brand.
-  static const odoo = Color(0xFF714B67);
-  static const odooSoft = Color(0xFFF3ECF1);
+  static const odooLight = Color(0xFF714B67);
+  static Color get odoo => dark ? odooDarkMode : odooLight;
+  static const odooSoftLight = Color(0xFFF3ECF1);
+  static Color get odooSoft => dark ? odooSoftDarkMode : odooSoftLight;
   static const odooDark = Color(0xFF8F6483);
 }
 
@@ -207,7 +256,7 @@ class KormiDecor {
   static const BoxDecoration card = BoxDecoration(
     color: Colors.white,
     borderRadius: KormiRadius.allLg,
-    border: Border.fromBorderSide(BorderSide(color: KormiColors.border)),
+    border: Border.fromBorderSide(BorderSide(color: KormiColors.borderLight)),
   );
 
   static const BoxDecoration _cardDark = BoxDecoration(

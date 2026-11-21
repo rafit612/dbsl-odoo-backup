@@ -116,7 +116,7 @@ class _FullImageScreenState extends State<FullImageScreen> {
                     errorBuilder: (context, error, stackTrace) => Center(
                       child: Icon(
                         Icons.error,
-                        color: isDark ? KormiColors.danger : KormiColors.danger,
+                        color: isDark ? KormiColors.dangerLight : KormiColors.danger,
                         size: 48,
                       ),
                     ),

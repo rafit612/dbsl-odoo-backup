@@ -6,10 +6,27 @@ class KormiModuleInfo {
 
   /// What kormiDotHRM adds on top when this module is installed on the server.
   final List<String> benefits;
-  String get url => 'https://apps.odoo.com/apps/modules/19.0/$id';
+  /// Its page on the Odoo Apps Store, for the connected server's Odoo version (18, 19 or 20; 19 when unknown).
+  String get url => 'https://apps.odoo.com/apps/modules/${kormiStoreSeries()}/$id';
 }
 
+/// The connected server's major Odoo version, set by the About page (0 = unknown).
+int kormiServerMajor = 0;
+
+String kormiStoreSeries() => const {18, 19, 20}.contains(kormiServerMajor) ? '$kormiServerMajor.0' : '19.0';
+
 const kormiModules = [
+  KormiModuleInfo(
+    'dotbd_kormi_hr',
+    'kormiDotHRM Mobile Backend',
+    'The server side of this app: sign-in, check-in with location, time off, approvals and portal users.',
+    [
+      'Mobile check-in and check-out with location, sites and offline punches',
+      'Time off and approvals for managers, also for portal users without a paid seat',
+      'Access grants: portal managers with their own scope and permissions',
+      'Push notifications, the HR workspace and the audit log',
+    ],
+  ),
   KormiModuleInfo(
     'dotbd_hr_zk_attendance_suite',
     'ZKTeco Attendance Suite',
@@ -29,7 +46,9 @@ const kormiModules = [
       "Attendance dashboard: today's KPIs, charts and a month grid with weekends, holidays, leave and late marks",
       'Review flagged punches: approve or correct them from the phone',
       'Excel attendance reports downloaded straight to the phone',
-      'Hikvision device manager: status, download events, sync time and users',
+      'Hikvision terminals on the phone: connect over ISUP, people, fingers on a drawing of two hands, cards, faces',
+      'Schedules, departments, the door, network and Wi-Fi, security in plain words, punch log, terminal alerts',
+      'Portal managers as terminal admins (access grant switch)',
     ],
   ),
   KormiModuleInfo(
@@ -61,6 +80,8 @@ const kormiModules = [
       'Review flagged punches: approve or correct them from the phone',
       'Excel attendance reports downloaded straight to the phone',
       'One device manager for ZKTeco and Hikvision devices side by side',
+      'Hikvision terminals on the phone: connect over ISUP, people, fingers on a drawing of two hands, cards, faces',
+      'Portal managers as terminal admins (access grant switch)',
     ],
   ),
 ];

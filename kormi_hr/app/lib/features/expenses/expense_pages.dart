@@ -420,7 +420,7 @@ class ExpenseTile extends StatelessWidget {
                       row['over_limit'] == true
                           ? 'Above the job position limit'
                           : 'Possible duplicate',
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: KormiColors.warning,
                         fontSize: 12,
                         fontWeight: FontWeight.w600,

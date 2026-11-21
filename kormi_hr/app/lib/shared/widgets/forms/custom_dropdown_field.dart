@@ -97,6 +97,6 @@ class CustomDropdownField extends StatelessWidget {
   }
 
   Color _getBorderColor() {
-    return isDark ? KormiColors.inkBody : KormiColors.borderStrong;
+    return isDark ? KormiColors.inkBodyLight : KormiColors.borderStrong;
   }
 }
