@@ -22,6 +22,8 @@ import '../../approvals/approval_pages.dart';
 import '../../timesheets/timesheets_page.dart';
 import '../../settings/pages/settings_screen.dart';
 import '../../workforce/workspaces_page.dart';
+import '../../hik/hik_entry.dart';
+import '../../hik/hik_odoo.dart';
 
 /// More: three named groups instead of a stack of look-alike cards, so
 /// "my own stuff" and "the company's stuff" stop competing for the same
@@ -104,6 +106,8 @@ class ManagerMorePage extends StatelessWidget {
           ..._spaced(self),
           const SizedBox(height: KormiSpace.lg),
         ],
+        // Hikvision terminals: admins only, and only with the latest Hikvision module.
+        HikEntries(backend: HikOdoo.backend),
         const KormiSectionHeader(title: 'Your company'),
         ..._spaced([
           KormiInsightRow(
