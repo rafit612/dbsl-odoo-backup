@@ -2,3 +2,4 @@
 from . import common
 from . import test_woo_accounting
 from . import test_woo_refunds
+from . import test_woo_default_tax

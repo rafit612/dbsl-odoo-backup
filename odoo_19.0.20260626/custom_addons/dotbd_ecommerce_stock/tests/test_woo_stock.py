@@ -207,3 +207,57 @@ class TestWooStockPush(TransactionCase):
         values = self.backend._woo_product_values(remote, template=template)
         template.write(values)
         self.assertTrue(template.is_storable)
+
+
+    # ------------------------------------------------------------ cron ----
+    def test_cron_pushes_connected_shops_only(self):
+        product = self.env['product.product'].create({
+            'name': 'Cron Widget', 'is_storable': True, 'type': 'consu'})
+        self.env['dotbd.ecommerce.binding'].bind(self.backend, product.product_tmpl_id, 7101)
+        self.env['stock.quant']._update_available_quantity(
+            product, self.warehouse.lot_stock_id, 7)
+        client = self._install_fake_client()
+
+        self.backend.state = 'draft'
+        self.env['dotbd.ecommerce.backend']._cron_push_stock()
+        self.assertEqual(client.calls, [], 'a shop that is not connected is never pushed')
+
+        self.backend.state = 'connected'
+        self.env['dotbd.ecommerce.backend']._cron_push_stock()
+        pushed = [u for path, payload in client.calls for u in payload['update'] if u['id'] == 7101]
+        self.assertEqual(pushed[0]['stock_quantity'], 7)
+
+    def test_cron_survives_a_failing_shop(self):
+        self.backend.state = 'connected'
+
+        def boom(record):
+            raise ConnectionError('shop down')
+        self.patch(type(self.backend), '_woo_push_stock', boom)
+        self.assertTrue(self.env['dotbd.ecommerce.backend']._cron_push_stock())
+
+    def test_scheduled_push_sends_only_what_changed(self):
+        quiet = self.env['product.product'].create({'name': 'Quiet', 'is_storable': True, 'type': 'consu'})
+        busy = self.env['product.product'].create({'name': 'Busy', 'is_storable': True, 'type': 'consu'})
+        self.env['dotbd.ecommerce.binding'].bind(self.backend, quiet.product_tmpl_id, 7201)
+        self.env['dotbd.ecommerce.binding'].bind(self.backend, busy.product_tmpl_id, 7202)
+        Quant = self.env['stock.quant']
+        Quant._update_available_quantity(quiet, self.warehouse.lot_stock_id, 4)
+        Quant._update_available_quantity(busy, self.warehouse.lot_stock_id, 9)
+        self.backend.state = 'connected'
+        client = self._install_fake_client()
+
+        def sent_ids():
+            return {u['id'] for _p, payload in client.calls for u in payload['update']} & {7201, 7202}
+
+        self.env['dotbd.ecommerce.backend']._cron_push_stock()
+        self.assertEqual(sent_ids(), {7201, 7202}, 'first push: everything')
+        client.calls.clear()
+        self.env['dotbd.ecommerce.backend']._cron_push_stock()
+        self.assertEqual(sent_ids(), set(), 'nothing changed: nothing sent')
+        Quant._update_available_quantity(busy, self.warehouse.lot_stock_id, -2)
+        self.env.invalidate_all()  # a real cron run starts with fresh quantities
+        self.env['dotbd.ecommerce.backend']._cron_push_stock()
+        self.assertEqual(sent_ids(), {7202}, 'only the product whose stock moved')
+        client.calls.clear()
+        self.backend.action_push_stock()
+        self.assertEqual(sent_ids(), {7201, 7202}, 'Push Stock Now still sends everything')

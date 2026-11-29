@@ -18,6 +18,9 @@
                     <field name="stock_sync_mode"/>
                     <field name="stock_warehouse_ids" widget="many2many_tags"/>
                     <field name="stock_buffer"/>
+                    <field name="stock_export_rule"/>
+                    <field name="stock_percent" invisible="stock_export_rule != 'percent'"/>
+                    <field name="stock_fixed_qty" invisible="stock_export_rule != 'fixed'"/>
                 </group>
                 <group string="Prices" invisible="platform != 'woocommerce'">
                     <field name="price_pricelist_id"/>

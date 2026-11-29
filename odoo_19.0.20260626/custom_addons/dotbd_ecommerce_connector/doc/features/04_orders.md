@@ -34,10 +34,17 @@ Mapping table `dotbd.ecommerce.tax.map` (backend, `woo_rate_id`, `label`,
 Auto-match: sale tax with the same `amount` and `price_include_override` matching
 the shop (`account/models/account_tax.py:142`).
 
-- `tax_ids` on each line = mapped taxes of that line's `taxes[].id`.
-- Shipping line taxes from `shipping_lines[].taxes`.
-- No mapping for a rate → the order goes to a queue line `failed` with *"Map tax
-  rate VAT 15% (id 3)"*. It is not imported with wrong tax.
+- `tax_ids` on each line = mapped taxes of that line's `taxes[].id`, **always
+  written explicitly** — an empty set when the line has no taxes or none of its
+  rates is mapped. Leaving `tax_ids` out is not "no tax": Odoo recomputes it
+  from the product, and `account` gives every new product the company's
+  default sales tax, which WooCommerce never charged.
+- Shipping line taxes from `shipping_lines[].taxes`; fee lines from `fee_lines[].taxes`.
+- No mapping for a rate → the line imports **without** that tax and the order
+  imports; the total guard (F-04.3) then flags it (red ribbon + chatter note).
+  Decided 2026-11-29 over sending the whole order to a failed queue line: one
+  unmapped rate must not hold back an otherwise correct order, and the flag
+  is visible on the order itself, where someone fixing it will look.
 - Needs `account` for `account.tax`. The tax map lives in `dotbd_ecommerce_account`
   (06), and the core imports without taxes when that module is absent. Document this.
 
@@ -85,7 +92,7 @@ note *"Changed on the shop after import: …"*.
 
 Fixtures from the local shop (`./wp-bootstrap.sh`) saved as JSON:
 - order with shipping 60 + COD fee 20 + coupon 10% → Odoo total == Woo total.
-- tax-inclusive shop, 15% VAT → totals equal; no mapping → queue line failed.
+- tax-inclusive shop, 15% VAT → totals equal; no mapping → imported untaxed, total mismatch flagged.
 - variation line → variant, not parent.
 - `on-hold` → draft; later `processing` → confirmed once (idempotent).
 

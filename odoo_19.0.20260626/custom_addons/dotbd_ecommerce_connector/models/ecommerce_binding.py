@@ -41,6 +41,15 @@ class EcommerceBinding(models.Model):
         ('export', 'Exported to shop'),
     ], default='import', required=True)
     active = fields.Boolean(default=True)
+    remote_status = fields.Char(
+        string='Shop Status', help="The product's status on the shop "
+        "(publish, draft, pending, private, trash) at the last sync.")
+    image_ref = fields.Char(
+        help="Shop media id of the image last synced, either way. An import "
+             "only downloads the shop's image when this changes.")
+    image_checksum = fields.Char(
+        help="Checksum of the Odoo image last synced. An export only sends "
+             "the image again when the Odoo image really changed.")
 
     # Odoo 19 no longer supports the old `_sql_constraints` model attribute —
     # it is silently ignored (logged, not enforced), so these must be
@@ -101,8 +110,8 @@ class EcommerceBinding(models.Model):
         template = self._odoo_record()
         if not template:
             raise UserError(_('The Odoo product behind this binding no longer exists.'))
-        # Preserve whatever publish state the shop already has for it.
-        self.backend_id._woo_export_product(template, status=self._woo_remote_status())
+        # No status is sent on an update, so the shop keeps its publish state.
+        self.backend_id._woo_export_product(template)
 
     def action_publish(self):
         self.ensure_one()
@@ -117,17 +126,6 @@ class EcommerceBinding(models.Model):
         template = self._odoo_record()
         if template:
             self.backend_id._woo_export_product(template, status='draft')
-
-    def _woo_remote_status(self):
-        """Best-effort status to keep on a plain re-export: read it back from
-        the shop rather than assuming, since action_export_now() must not
-        silently unpublish an already-published product."""
-        self.ensure_one()
-        try:
-            remote = self.backend_id._get_woo_client().get('products/%s' % self.external_id)
-        except Exception:  # noqa: BLE001 - fall back to draft, never crash a re-export
-            return 'draft'
-        return (remote or {}).get('status') or 'draft'
 
     # ------------------------------------------------------------- helpers --
     @api.model

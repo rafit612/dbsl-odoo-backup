@@ -8,7 +8,7 @@
 ################################################################################
 {
     'name': 'DotBD E-commerce Connector (WooCommerce & Shopify)',
-    'version': '19.0.1.4.0',
+    'version': '19.0.1.6.0',
     'category': 'Sales/Sales',
     'sequence': 12,
     'summary': "Connect Odoo 19 to WooCommerce and Shopify — products, customers "

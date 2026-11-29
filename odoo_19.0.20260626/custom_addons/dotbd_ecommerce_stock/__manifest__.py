@@ -8,7 +8,7 @@
 ################################################################################
 {
     'name': 'DotBD E-commerce Connector — Stock & Price Push',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.2.0',
     'category': 'Sales/Sales',
     'sequence': 13,
     'summary': "Push Odoo stock levels and prices to WooCommerce.",
@@ -22,6 +22,9 @@ Adds a **Stock & Prices** page to each WooCommerce shop:
 * **Push Stock Now** sends every bound product's quantity to WooCommerce in
   batches of up to 100 (WooCommerce's own limit on ``products/batch``), one
   call per parent product for its variations.
+* **Scheduled push** (*E-commerce: push stock to connected shops*, off by
+  default): the same stock push on a timer, so a stock change in Odoo reaches
+  the shop without anyone pressing a button.
 * Choose a pricelist (and, optionally, a second one for the sale price) and
   **Push Prices Now** sends regular/sale prices the same way.
 
@@ -35,6 +38,7 @@ This is a capability bridge: it installs itself automatically once both
     'website': "https://dotbdsolutions.com",
     'depends': ['dotbd_ecommerce_connector', 'sale_stock'],
     'data': [
+        'data/ir_cron_data.xml',
         'views/ecommerce_backend_views.xml',
     ],
     'installable': True,

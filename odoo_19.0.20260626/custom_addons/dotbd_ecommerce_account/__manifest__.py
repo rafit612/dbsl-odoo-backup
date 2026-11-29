@@ -8,7 +8,7 @@
 ################################################################################
 {
     'name': 'DotBD E-commerce Connector — Accounting',
-    'version': '19.0.1.1.0',
+    'version': '19.0.1.3.0',
     'category': 'Sales/Sales',
     'sequence': 14,
     'summary': "Tax mapping, automatic invoicing/payment and payment-method "

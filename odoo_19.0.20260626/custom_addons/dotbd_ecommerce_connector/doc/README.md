@@ -126,12 +126,58 @@ WooCommerce disables a webhook after 5 failed deliveries; an hourly check
 **Re-enable** button once the delivery URL is reachable again. The scheduled
 sync below keeps running as a fallback for anything a webhook ever misses.
 
+## Products both ways, automatically
+
+| | Shop → Odoo | Odoo → shop |
+|---|---|---|
+| Products and variants | created / updated (setting *Products Shop → Odoo*: off, update only, create and update) | created as soon as a sellable product is saved; every edit follows. Variants: the shop's global attributes and terms are found or created, variations created / updated / removed |
+| Images | re-downloaded when the shop's image changes | sent (signed URL) when the Odoo image changes |
+| Publish / unpublish | the shop's status shows on the product (badge) | *Publish on Shop* / *Unpublish* buttons; archiving hides it |
+| Attributes and terms, tags, categories | ✅ (HTML-escaped names handled) | ✅ (categories by id) |
+| Prices | regular price | product price, plus the price push |
+| Coupons | `dotbd_ecommerce_loyalty`: shop coupon → promo code | promo code → shop coupon |
+| Stock | — (Odoo is the stock master) | scheduled push, only what changed; real / percentage / fixed quantity |
+| Deleted | archived in Odoo (setting) | *Delete from Shop* moves it to the shop trash |
+
+New products from Odoo arrive as Draft unless the shop's **DBSL Odoo Connector**
+plugin (WooCommerce → Settings → Products → Odoo) says Published; a product
+exported by hand keeps the choice made in Odoo. Manual buttons on the product
+form stay as a fail-safe: *Export to Shop* (first time only), then *Update on
+Shop*, *Publish / Unpublish*, *Delete from Shop*.
+
+Everything Odoo sends goes through the sync queue: if the shop is offline the
+job waits (1, 2, 4 … 60 minutes, no attempt limit) and goes out when the shop
+answers. Changes that came from the shop are never sent back (no loop).
+
+Inside WooCommerce, the plugin keeps an **odoo-sync** log (WooCommerce →
+Status → Logs) of every change Odoo makes and every update the shop sends to
+Odoo (OK / failed), and Odoo writes notes on each order (received as S0000x,
+invoiced, paid, shipped). Plugin source: `wordpress_plugins/dbsl-odoo-connector/`.
+
+## Real time needs WordPress's own job runner
+
+WooCommerce sends webhooks from its Action Scheduler queue, which WordPress
+only runs when someone visits the site. On a quiet shop that means minutes of
+delay. A live shop should run it from a server cron, e.g.
+`* * * * * wp action-scheduler run --path=/var/www/shop`
+(or a real cron calling `wp-cron.php` with `DISABLE_WP_CRON`). Odoo's side is
+immediate: a delivered webhook is processed in about a second.
+
 ## Scheduled sync
 
 `data/ir_cron_data.xml` installs a 30-minute cron, **inactive by default**.
 Enable it once a backend is connected and its mapping has been checked. The
 same file also installs (also inactive by default) the sync-queue worker
-(every 5 minutes) and the webhook health check (hourly).
+(every 5 minutes) and the webhook health check (hourly). **Turn the sync-queue
+worker on for any live shop**: webhook deliveries and refunds created in Odoo
+(with `dotbd_ecommerce_account`) both wait in the queue until it runs.
+
+Done and skipped queue lines are deleted by Odoo's daily cleanup after the
+shop's **Keep Finished Queue Lines (days)** (default 30, 0 keeps everything);
+failed lines are kept until someone retries or skips them.
+
+Each sync's next incremental window starts from when that sync *started*, so
+a record changed while a sync is running is picked up by the next one.
 
 ## Exporting products to a shop (WooCommerce)
 
@@ -144,12 +190,39 @@ updates the same WooCommerce record instead of creating a second one.
 Once exported, its binding (*Shops* smart button on the product, or
 *E-commerce → External IDs*) has its own **Publish**, **Unpublish** and
 **Re-export Now** buttons — a product can be exported to more than one shop,
-and each shop's publish state is independent. Category and tags are sent by
-name (WooCommerce creates the term if it doesn't already exist); images are
-not exported yet.
+and each shop's publish state is independent. Tags are sent by name
+(WooCommerce creates a missing tag). The category is sent by its WooCommerce
+**id** — WooCommerce silently drops a category given only by name — so on
+first export the connector finds the shop category with the same name, or
+creates it, and remembers the link (an External ID on the category). The
+shop's import root category (*Odoo Defaults → Product Category*) is never
+exported as a category. Images are not exported yet.
 
 ## Version history
 
+* **19.0.1.6.0** — Products both ways without buttons (see "Products both
+  ways"); variable-product export with attributes, terms and variations;
+  images both ways; shop publish status; deletions both ways; Update /
+  Publish / Unpublish / Delete buttons on the product form; offline shop →
+  queue waits with back-off; order notes on the shop; `X-DBSL-Source` /
+  `X-DBSL-Auto` headers for the plugin. Fixed on the way (live test):
+  crons were reset to inactive by every module update (now `noupdate`, with
+  a pre-migration for existing databases); WordPress HTML-escaped term names
+  ("Home &amp; Table") broke category matching; Odoo 20 image read/write
+  (BinaryValue); the queue list shows newest first.
+* **19.0.1.5.0** — Audit fixes (2026-11-29). Product export sends the
+  category as a WooCommerce id instead of a name (WooCommerce ignored the
+  name, so every exported product landed in "Uncategorized"). Daily cleanup
+  of finished sync-queue lines (`queue_retention_days`, new stored field).
+  The incremental sync window is stamped from the start of a run, not the end.
+  From the live end-to-end test against a real WooCommerce 11.3 shop (same day):
+  a webhook now wakes the queue worker at once (orders reach Odoo in about a
+  second once WooCommerce sends them, instead of on the next 5-minute tick);
+  `product.created/updated` webhooks for a *variation* import its parent
+  instead of creating a stray "<product> - <Color>, <Size>" template (every
+  stock push used to make more of them); the Export to Shop wizard pre-selects
+  the shop when only one is connected (an empty required Shop made Export do
+  nothing).
 * **19.0.1.4.0** — Real-time sync: webhooks (order/product/customer,
   HMAC-verified, WooCommerce's activation ping recognised) processed through
   a retry queue rather than inline; hourly webhook health check; the

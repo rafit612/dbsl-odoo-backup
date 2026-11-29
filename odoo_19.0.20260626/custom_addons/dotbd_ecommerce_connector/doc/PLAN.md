@@ -289,7 +289,8 @@ install and an in-place upgrade (24/24 tests passing both times).
       updates the same binding (`PUT`) rather than creating a duplicate.
       Publish / Unpublish / Re-export live as buttons on the binding record
       itself, since one product can be bound — and independently published —
-      to several shops. Category/tag export sends `{"name": ...}` with no id;
+      to several shops. (Superseded 2026-11-29: categories are now sent by
+      id — see "Audit fixes" below.) Category/tag export sent `{"name": ...}` with no id;
       confirmed from WooCommerce's own PHP source that **tags** behave this
       way (creates the term via `wp_insert_term` if missing); categories use
       the same shared taxonomy-saving mechanism but that was not
@@ -411,6 +412,60 @@ looping — and even without credentials, both attempts raced for the same
 binding row and hit its own uniqueness constraint. Fixed by binding the
 credit note to its refund id *before* calling `action_post()`, not after.
 - [ ] Spike: does the WooCommerce REST client work from Odoo Online, given its network restrictions? (§3, "where we can lead")
+
+### Audit fixes (core 19.0.1.5.0, accounting 19.0.1.2.0) · shipped 2026-11-29
+
+Found by a full audit (code, docs, WooCommerce trunk source, Odoo core),
+fresh install and in-place upgrade both green on Odoo 19 (90/90) and 20 (92/92
+fresh, 90/90 upgrade; two at-install tests only run on a fresh install).
+
+- [x] **Taxes always explicit** — `account` puts the company's default sales
+      tax on every new product and Odoo recomputes `tax_ids` from the product
+      when it is left out, so untaxed / unmapped-rate shop lines were imported
+      *with* the default tax, and partial-refund credit notes credited
+      amount + tax. The old tests hid it by clearing `taxes_id`; a new test
+      file (`test_woo_default_tax.py`) keeps the default tax on purpose
+- [x] **Category export by id** — WooCommerce trunk `save_taxonomy_terms()`
+      reads only `id`, so `{"name": ...}` was silently dropped (tags by name
+      are fine). Now matched by name or created via `products/categories`,
+      and bound
+- [x] **Refund export through the queue** — no HTTP call inside
+      `account.move.action_post` any more; a shop outage is retried, never lost
+- [x] Daily cleanup of finished queue lines (`queue_retention_days`, F-01.4)
+- [x] Incremental sync window stamped from the start of a run
+- [x] Unmapped tax rate rule settled in F-04.2: import untaxed + mismatch flag
+- [x] Odoo 20 only: FontAwesome icons → Odoo 20 icon names
+
+### Live end-to-end test · 2026-11-29
+
+Real WordPress 7.1 + WooCommerce 11.3.1 shop, real browser checkouts, Odoo
+on :8080 receiving real webhooks; recorded as three captioned videos
+(`~/Downloads/WooCommerce_Odoo_Live_Test/`). Passed: guest + registered
+orders, COD (confirm only) and online payment (invoice + payment in the bank
+journal), several products / quantities / variants, stock-out and quantity
+limits on the shop, delivery validation, new product + new category Odoo →
+shop, inventory change Odoo → shop, new colour + variant shop → Odoo, Odoo
+stopped for real with two orders placed meanwhile (both arrived ~1 min after
+restart via the polling sync, none lost). Fixed during the test:
+- [x] queue worker woken on enqueue (`ir.cron._trigger`)
+- [x] variation webhooks import the parent (no stray templates)
+- [x] export wizard pre-selects the only connected shop
+- [x] scheduled stock push (`dotbd_ecommerce_stock` 19.0.1.1.0, cron, off by default)
+Still open, shown in the video: delivery → WooCommerce "completed"
+(`dotbd_ecommerce_delivery`), variable-product export from Odoo; WooCommerce
+does not retry a failed webhook (the polling sync is the safety net).
+
+### Catalogue both ways + WordPress plugin · shipped 2026-11-29 (core 19.0.1.6.0)
+
+- [x] Odoo → shop automatically on create / edit (queue, offline-safe), manual buttons kept
+- [x] Variable products, attributes and terms Odoo → shop; images both ways
+- [x] Publish status both ways; deletions both ways (trash / archive)
+- [x] Coupons both ways — new bridge `dotbd_ecommerce_loyalty` (19.0.1.0.0, auto_install on `sale_loyalty`)
+- [x] Fixed / percentage stock export; scheduled stock push only sends changes
+- [x] Shop → Odoo product setting (off / update / create and update)
+- [x] WordPress plugin **DBSL Odoo Connector** 1.0.0: new-product status setting, odoo-sync log
+- [x] Recorded: videos 4–6 in `~/Downloads/WooCommerce_Odoo_Live_Test/`
+- [ ] Still open: delivery → shop "completed" status (`dotbd_ecommerce_delivery`); variation images; Woo → Odoo stock (by design Odoo is the stock master)
 
 ### Phase 5 — Dashboard, mapping & listing (19.0.1.5.0)
 

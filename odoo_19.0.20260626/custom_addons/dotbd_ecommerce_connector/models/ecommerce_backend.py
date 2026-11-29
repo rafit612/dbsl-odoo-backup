@@ -1,7 +1,11 @@
 # -*- coding: utf-8 -*-
 """One record per online shop, plus the sync entry points."""
 import base64
+import hashlib
+import hmac
+import html
 import logging
+import re
 import secrets
 from datetime import datetime, timezone
 
@@ -10,9 +14,10 @@ import requests
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 from odoo.tools import float_compare
+from odoo.tools.mimetypes import guess_mimetype
 
 from ..tools.shopify_api import DEFAULT_API_VERSION, ShopifyAPI, ShopifyError
-from ..tools.woocommerce_api import WooCommerceAPI, WooCommerceError
+from ..tools.woocommerce_api import AUTO_HEADER, WooCommerceAPI, WooCommerceError, WooCommerceUnavailable
 
 _logger = logging.getLogger(__name__)
 
@@ -25,7 +30,7 @@ MAX_IMAGE_BYTES = 5 * 1024 * 1024
 # silently deleting/cancelling an Odoo record because a webhook fired.
 WOO_WEBHOOK_TOPICS = [
     'order.created', 'order.updated',
-    'product.created', 'product.updated',
+    'product.created', 'product.updated', 'product.deleted',
     'customer.created', 'customer.updated',
 ]
 
@@ -146,6 +151,34 @@ class EcommerceBackend(models.Model):
         help="Generated automatically the first time webhooks are "
              "registered. Used to verify X-WC-Webhook-Signature.")
     webhook_ids = fields.One2many('dotbd.ecommerce.webhook', 'backend_id', string='Webhooks')
+    shop_product_sync = fields.Selection([
+        ('off', 'Off'),
+        ('update', 'Update existing products only'),
+        ('create_update', 'Create and update'),
+    ], string='Products Shop → Odoo', default='create_update', required=True,
+        help="What a product added or edited on the shop does in Odoo "
+             "(webhooks and the scheduled sync). Import Products always "
+             "imports, whatever this says.")
+    shop_product_archive = fields.Boolean(
+        string='Archive in Odoo When Deleted on the Shop', default=True,
+        help="A product moved to the shop's trash, or deleted there, is "
+             "archived in Odoo (never deleted: its orders and stock stay).")
+    auto_sync_products = fields.Boolean(
+        string='Send Product Changes Automatically', default=True,
+        help="A product that is already on this shop is updated there as soon "
+             "as it is changed in Odoo (name, price, SKU, description, "
+             "category, tags, archived). Goes through the sync queue, so a "
+             "change made while the shop is offline is sent when it is back.")
+    auto_export_new_products = fields.Boolean(
+        string='Create New Products Automatically', default=True,
+        help="A new sellable product created in Odoo is also created on this "
+             "shop. It arrives as a draft unless the DBSL Odoo Connector "
+             "plugin on the shop is set to publish products from Odoo.")
+    queue_retention_days = fields.Integer(
+        string='Keep Finished Queue Lines (days)', default=30,
+        help="Done and skipped sync-queue lines older than this are deleted "
+             "by the daily cleanup. Failed lines are always kept until "
+             "someone retries or skips them. 0 keeps everything.")
     webhook_count = fields.Integer(compute='_compute_webhook_count')
 
     # ---- statistics ---------------------------------------------------------
@@ -230,7 +263,83 @@ class EcommerceBackend(models.Model):
             'order': self._woo_import_one_order,
             'product': self._woo_import_one_product,
             'customer': self._woo_import_one_customer,
+            'product_export': self._woo_job_export_product,
+            'product_delete': self._woo_job_delete_product,
+            'order_note': self._woo_job_order_note,
         }
+
+    def _woo_webhook_topics(self):
+        """Topics Register Webhooks creates; bridges add theirs with super()."""
+        return list(WOO_WEBHOOK_TOPICS)
+
+    @api.model
+    def _woo_topic_resource(self, prefix):
+        """Queue resource for a webhook topic prefix (order.updated → order)."""
+        return {'order': 'order', 'product': 'product', 'customer': 'customer'}.get(prefix)
+
+    # ------------------------------------------------------- outbound jobs --
+    def _enqueue_outbound(self, resource, record_id, topic, payload=None, dedupe=True):
+        """Queue one Odoo → shop job and wake the worker. With `dedupe`, a
+        job already waiting for the same record is reused (ten quick edits
+        to a product send it once, with its latest values)."""
+        self.ensure_one()
+        Queue = self.env['dotbd.ecommerce.queue.line'].sudo()
+        if dedupe:
+            pending = Queue.search([
+                ('backend_id', '=', self.id), ('resource', '=', resource),
+                ('resource_id', '=', str(record_id)), ('state', '=', 'pending'),
+            ], limit=1)
+            if pending:
+                return pending
+        key = '%s:%s:%s' % (topic, record_id, secrets.token_hex(6))
+        return Queue.enqueue(self, topic, resource, record_id, key, payload=payload)
+
+    @api.model
+    def _ecommerce_auto_sync_backends(self, field):
+        return self.sudo().search([
+            ('platform', '=', 'woocommerce'), ('state', '=', 'connected'), (field, '=', True)])
+
+    def _woo_is_connector_product(self, template):
+        """The connector's own service products (shipping, fee, refund) are
+        bookkeeping, never shop products."""
+        own = self.shipping_product_id | self.fee_product_id
+        if 'refund_product_id' in self._fields:
+            own |= self.refund_product_id
+        return bool(own & template.product_variant_ids)
+
+    def _woo_job_export_product(self, template_id):
+        template = self.env['product.template'].with_context(active_test=False).browse(
+            int(template_id)).exists()
+        if not template:
+            return None
+        return self._woo_export_product(template, auto=True)
+
+    def _woo_job_delete_product(self, external_id):
+        self._get_woo_client().delete('products/%s' % external_id)
+
+    def _woo_job_order_note(self, order_id, queue_line=None):
+        order = self.env['sale.order'].browse(int(order_id)).exists()
+        note = (queue_line.payload or {}).get('note') if queue_line else None
+        if not order or not order.ecommerce_external_id or not note:
+            return None
+        return self._get_woo_client().post(
+            'orders/%s/notes' % order.ecommerce_external_id,
+            {'note': note, 'customer_note': False})
+
+    def _woo_order_note(self, order, note):
+        """Write `note` on the WooCommerce order, through the queue (so it
+        waits if the shop is offline). The WooCommerce order's notes become
+        a readable history of what Odoo did with it."""
+        if order.ecommerce_backend_id == self and order.ecommerce_external_id:
+            self._enqueue_outbound('order_note', order.id, 'order.note',
+                                   payload={'note': note}, dedupe=False)
+
+    def _woo_product_binding(self, template):
+        return self.env['dotbd.ecommerce.binding'].search([
+            ('backend_id', '=', self.id),
+            ('model_name', '=', 'product.template'),
+            ('res_id', '=', template.id),
+        ], limit=1)
 
     # ------------------------------------------------------------ webhooks --
     def action_register_webhooks(self):
@@ -252,7 +361,7 @@ class EcommerceBackend(models.Model):
         webhook_model = self.env['dotbd.ecommerce.webhook']
         delivery_base = '%s/dotbd_ecommerce/woo/%s/webhook' % (
             self.webhook_base_url.rstrip('/'), self.id)
-        for topic in WOO_WEBHOOK_TOPICS:
+        for topic in self._woo_webhook_topics():
             payload = {
                 'name': 'Odoo %s %s' % (self.env.cr.dbname, topic),
                 'topic': topic,
@@ -374,6 +483,10 @@ class EcommerceBackend(models.Model):
     # ----------------------------------------------------------- sync entry ---
     def action_sync_all(self):
         for backend in self:
+            # Stamp the next incremental window from when this run STARTED:
+            # a record modified while the sync is running must be picked up
+            # by the next run, not skipped because the stamp landed after it.
+            started = fields.Datetime.now()
             if backend.sync_products:
                 backend.action_import_products()
             if backend.sync_customers:
@@ -382,7 +495,7 @@ class EcommerceBackend(models.Model):
                 backend.action_import_orders()
             backend.write({
                 'last_sync_date': fields.Datetime.now(),
-                'import_from_date': fields.Datetime.now(),
+                'import_from_date': started,
             })
         return True
 
@@ -431,6 +544,7 @@ class EcommerceBackend(models.Model):
 
     def action_import_products(self):
         self.ensure_one()
+        self = self.with_context(ecommerce_force_import=True)
         handler = (self._woo_import_products if self.platform == 'woocommerce'
                    else self._shopify_import_products)
         return self._notify(self._run('product', handler))
@@ -455,23 +569,26 @@ class EcommerceBackend(models.Model):
 
     def _woo_import_products(self):
         client = self._get_woo_client()
-        params = {'status': 'publish'}
+        params = {'status': 'any'}  # drafts too: publish status syncs both ways
         params.update(self._woo_modified_after_param())
         remote_products = client.get_all('products', params=params)
 
         created = updated = variants_matched = 0
+        skipped = 0
         for remote in remote_products:
             outcome, matched = self._woo_import_product_record(remote, client=client)
             if outcome == 'created':
                 created += 1
-            else:
+            elif outcome == 'updated':
                 updated += 1
+            else:
+                skipped += 1
             variants_matched += matched
         return {
             'record_count': len(remote_products),
             'created_count': created,
             'updated_count': updated,
-            'skipped_count': 0,
+            'skipped_count': skipped,
             'message': _('%s variants matched to WooCommerce variations.',
                          variants_matched) if variants_matched else None,
         }
@@ -482,36 +599,120 @@ class EcommerceBackend(models.Model):
         import loop and the single-record webhook path (`_woo_import_one_product`),
         so the two never drift apart.
 
-        Returns `(outcome, variants_matched)` where outcome is 'created' or
-        'updated'.
+        Follows `shop_product_sync` (off / update only / create and update)
+        unless the context says `ecommerce_force_import` (the Import Products
+        button). Returns `(outcome, variants_matched)`, outcome 'created',
+        'updated' or 'skipped'.
         """
+        # Anything written while importing came FROM the shop: never send it back.
+        self = self.with_context(ecommerce_from_shop=True)
         binding_model = self.env['dotbd.ecommerce.binding']
-        product = binding_model.find_odoo_record(
+        product = binding_model.with_context(active_test=False).find_odoo_record(
             self, 'product.template', remote['id'])
+        if not self.env.context.get('ecommerce_force_import'):
+            if self.shop_product_sync == 'off' or (
+                    not product and self.shop_product_sync != 'create_update'):
+                return 'skipped', 0
+        if not product and remote.get('status') == 'trash':
+            return 'skipped', 0
         values = self._woo_product_values(remote, template=product or None)
+        if not self.shop_product_archive and product:
+            values.pop('active', None)
         if product:
-            product.write(values)
+            product.with_context(active_test=False).write(values)
             outcome = 'updated'
         else:
             product = self.env['product.template'].create(values)
             outcome = 'created'
-        binding_model.bind(
+        binding = binding_model.bind(
             self, product, remote['id'],
             external_ref=remote.get('sku') or remote.get('slug'),
             external_write_date=self._parse_datetime(remote.get('date_modified_gmt')))
+        binding.remote_status = remote.get('status')
+        self._woo_import_product_image(product, binding, remote)
         matched = 0
         if remote.get('type') == 'variable':
             matched = self._woo_import_variations(client or self._get_woo_client(), product, remote)
         return outcome, matched
+
+    def _woo_import_product_image(self, template, binding, remote):
+        """The shop's main image, downloaded whenever the shop's image id
+        changed since the last sync (either way) — not on every sync."""
+        image = (remote.get('images') or [{}])[0]
+        ref = str(image.get('id') or '') or False
+        if ref == (binding.image_ref or False):
+            return
+        if not ref:
+            template.image_1920 = False
+            binding.write({'image_ref': False, 'image_checksum': False})
+            return
+        data = self._woo_download_image(image.get('src'))
+        if data:
+            # A base64 *string*: accepted by Odoo 19 and 20 alike (Odoo 20
+            # refuses bytes, which it cannot tell from raw image data).
+            template.image_1920 = data.decode() if isinstance(data, bytes) else data
+            binding.write({'image_ref': ref, 'image_checksum': self._image_checksum(template)})
+
+    @staticmethod
+    def _binary_bytes(value):
+        """Raw bytes of a Binary field value: a base64 string/bytes (Odoo 19)
+        or a BinaryValue with `.content` (Odoo 20)."""
+        if not value:
+            return b''
+        if hasattr(value, 'content'):
+            return value.content
+        return base64.b64decode(value)
+
+    @classmethod
+    def _image_checksum(cls, template):
+        data = cls._binary_bytes(template.image_1920)
+        return hashlib.sha1(data).hexdigest() if data else False
+
+    def _woo_product_deleted(self, external_id):
+        """The shop deleted the product for good (404) or trashed it."""
+        template = self.env['dotbd.ecommerce.binding'].with_context(active_test=False).find_odoo_record(
+            self, 'product.template', external_id)
+        if not template:
+            return None
+        binding = self._woo_product_binding(template)
+        binding.remote_status = 'trash'
+        if self.shop_product_archive and template.active:
+            template.with_context(ecommerce_from_shop=True).action_archive()
+            template.message_post(body=_('Archived: deleted on the shop %s.', self.name))
+        return 'archived'
 
     def _woo_import_one_product(self, external_id):
         """Fetch and create-or-update a single WooCommerce product by id —
         the webhook/queue path for `product.created`/`product.updated`."""
         self.ensure_one()
         client = self._get_woo_client()
-        remote = client.get('products/%s' % external_id)
+        try:
+            remote = client.get('products/%s' % external_id)
+        except WooCommerceError as exc:
+            if getattr(exc, 'status', None) == 404:
+                return self._woo_product_deleted(external_id)
+            raise
         if not remote:
             return None
+        if remote.get('status') == 'trash' and not remote.get('parent_id'):
+            return self._woo_product_deleted(remote['id'])
+        if remote.get('status') == 'trash' and not self.env['dotbd.ecommerce.binding'].find_odoo_record(
+                self, 'product.template', remote.get('parent_id') or remote['id']):
+            # Deleted on the shop (e.g. by Delete from Shop) and no longer
+            # linked: nothing to import, and certainly no new product.
+            return None
+        if remote.get('type') == 'variation' or remote.get('parent_id'):
+            # WooCommerce fires product.created/updated for each variation
+            # too (every stock push touches them). A variation is not a
+            # product of its own: import its parent, which re-matches all
+            # of its variations, instead of creating a stray template
+            # named "<product> - <Color>, <Size>".
+            parent_id = remote.get('parent_id')
+            if not parent_id:
+                return None
+            remote = client.get('products/%s' % parent_id)
+            if not remote:
+                return None
         outcome, _matched = self._woo_import_product_record(remote, client=client)
         return outcome
 
@@ -544,12 +745,8 @@ class EcommerceBackend(models.Model):
             attribute_lines = self._woo_attribute_lines(remote, template=template)
             if attribute_lines:
                 values['attribute_line_ids'] = attribute_lines
-        # Only fetched on first import — refetching on every sync would
-        # re-download the same picture on every incremental run.
-        if template is None:
-            image = self._woo_download_image(((remote.get('images') or [{}])[0]).get('src'))
-            if image:
-                values['image_1920'] = image
+        # The image is handled by _woo_import_product_image (only when the
+        # shop's image actually changed).
         return values
 
     # -------------------------------------------------------- catalogue ---
@@ -562,7 +759,7 @@ class EcommerceBackend(models.Model):
         categories = remote.get('categories') or []
         if not categories:
             return self.env['product.category'].browse()
-        name = categories[0].get('name')
+        name = html.unescape(categories[0].get('name') or '')
         if not name:
             return self.env['product.category'].browse()
         category = self.env['product.category'].search([
@@ -579,7 +776,7 @@ class EcommerceBackend(models.Model):
     def _woo_tags(self, remote):
         tags = self.env['product.tag'].browse()
         for tag in remote.get('tags') or []:
-            name = tag.get('name')
+            name = html.unescape(tag.get('name') or '')
             if not name:
                 continue
             record = self.env['product.tag'].search([('name', '=', name)], limit=1)
@@ -628,8 +825,8 @@ class EcommerceBackend(models.Model):
         for remote_attr in remote.get('attributes') or []:
             if not remote_attr.get('variation'):
                 continue
-            name = remote_attr.get('name')
-            options = remote_attr.get('options') or []
+            name = html.unescape(remote_attr.get('name') or '')
+            options = [html.unescape(o) for o in remote_attr.get('options') or []]
             if not name or not options:
                 continue
             attribute = self._woo_attribute(name)
@@ -654,7 +851,7 @@ class EcommerceBackend(models.Model):
         """{attribute name: option name} used by one WooCommerce variation."""
         result = {}
         for attr in variation.get('attributes') or []:
-            name, option = attr.get('name'), attr.get('option')
+            name, option = html.unescape(attr.get('name') or ''), html.unescape(attr.get('option') or '')
             if name and option:
                 result[name] = option
         return result
@@ -771,6 +968,8 @@ class EcommerceBackend(models.Model):
     def _woo_import_customer_record(self, remote):
         """Create-or-update one customer from its WooCommerce payload.
         Shared by the bulk import loop and the single-record webhook path."""
+        # Anything written while importing came FROM the shop: never send it back.
+        self = self.with_context(ecommerce_from_shop=True)
         binding_model = self.env['dotbd.ecommerce.binding']
         values = self._woo_customer_values(remote)
         partner = binding_model.find_odoo_record(self, 'res.partner', remote['id'])
@@ -846,6 +1045,8 @@ class EcommerceBackend(models.Model):
         Returns 'created', 'updated' or 'skipped' (no partner could be
         resolved/built for the order).
         """
+        # Anything written while importing came FROM the shop: never send it back.
+        self = self.with_context(ecommerce_from_shop=True)
         binding_model = self.env['dotbd.ecommerce.binding']
         order = binding_model.find_odoo_record(self, 'sale.order', remote['id'])
         if order:
@@ -866,6 +1067,9 @@ class EcommerceBackend(models.Model):
         self._check_order_currency(order, remote.get('currency'))
         self._woo_check_order_total(order, remote)
         self._woo_sync_order_state(order, remote)
+        self._woo_order_note(order, _('Received in Odoo as %(name)s (%(state)s).',
+                                      name=order.name,
+                                      state=dict(order._fields['state'].selection).get(order.state)))
         return 'created'
 
     def _woo_import_one_order(self, external_id):
@@ -1099,56 +1303,199 @@ class EcommerceBackend(models.Model):
             order.with_context(disable_cancel_warning=True)._action_cancel()
 
     # ------------------------------------------------------- Woo: export -----
-    def _woo_export_product(self, template, status='draft'):
-        """Create or update one product on WooCommerce from Odoo.
+    def _woo_export_product(self, template, status=None, auto=False):
+        """Create or update one product on WooCommerce from Odoo, simple or
+        with variants.
 
-        Only **simple** (non-variable) products are supported — a variable
-        product's variations would each need their own create/update call
-        plus attribute setup on the WooCommerce side, which is not built yet
-        (see doc/features/02_catalogue.md). Exporting one that already has
-        attribute lines raises, rather than silently exporting it as if it
-        had no variants.
+        * Not on the shop yet: created as ``status`` or draft (the DBSL Odoo
+          Connector plugin turns an automatic creation into "publish" when the
+          shop is set to). ``auto`` marks it as created by the automatic sync.
+        * Already on the shop: updated without touching its publish status
+          (unless ``status`` is given), so an edit in Odoo never unpublishes a
+          live product.
+        * Variants: the shop's global attributes and terms are found or
+          created, then the variations are created / updated / removed to
+          match Odoo's active variants (``_woo_export_variations``).
+        * Image: sent only when the Odoo image changed since the last sync.
+        * Archived in Odoo: sent as draft, i.e. hidden on the shop.
         """
         self.ensure_one()
         if self.platform != 'woocommerce':
             raise UserError(_('Product export is implemented for WooCommerce shops only.'))
-        if template.attribute_line_ids:
-            raise UserError(_(
-                'Exporting a product with variants ("%s") to WooCommerce is not '
-                'supported yet — only simple products can be exported.', template.name))
-
         client = self._get_woo_client()
         binding_model = self.env['dotbd.ecommerce.binding']
-        payload = self._woo_export_payload(template, status=status)
-
-        binding = binding_model.search([
-            ('backend_id', '=', self.id),
-            ('model_name', '=', 'product.template'),
-            ('res_id', '=', template.id),
-        ], limit=1)
+        binding = self._woo_product_binding(template)
+        variable = bool(template.attribute_line_ids.filtered(
+            lambda l: l.attribute_id.create_variant != 'no_variant'))
+        if not template.active:
+            status = 'draft'
+        payload = self._woo_export_payload(
+            template, status=status or ('draft' if not binding else None), client=client)
+        if variable:
+            payload['type'] = 'variable'
+            payload.pop('regular_price', None)
+            payload['attributes'] = self._woo_export_attributes(client, template)
+        checksum = self._image_checksum(template)
+        if checksum and checksum != (binding.image_checksum if binding else False):
+            payload['images'] = [{'src': self._woo_image_url(template, checksum), 'name': template.name}]
+        elif not checksum and binding and binding.image_ref:
+            payload['images'] = []
         if binding:
-            client.put('products/%s' % binding.external_id, payload)
-            binding.write({'last_sync_date': fields.Datetime.now()})
+            response = client.put('products/%s' % binding.external_id, payload)
         else:
-            response = client.post('products', payload)
+            response = client.post('products', payload, headers=AUTO_HEADER if auto else None)
             binding = binding_model.bind(
                 self, template, response['id'],
                 external_ref=response.get('sku'), direction='export')
+        values = {'last_sync_date': fields.Datetime.now(),
+                  'remote_status': (response or {}).get('status') or binding.remote_status}
+        if 'images' in payload:
+            images = (response or {}).get('images') or []
+            values.update(image_ref=str(images[0]['id']) if images else False,
+                          image_checksum=checksum if images else False)
+        binding.write(values)
+        if variable:
+            self._woo_export_variations(client, template, binding.external_id)
         return binding
 
-    def _woo_export_payload(self, template, status='draft'):
+    # ------------------------------------------------ attributes & variants --
+    def _woo_attribute_id(self, client, attribute):
+        """Shop id of the GLOBAL attribute for an Odoo attribute: bound, or
+        matched by name, or created (with the same name)."""
+        binding_model = self.env['dotbd.ecommerce.binding']
+        binding = binding_model.search([
+            ('backend_id', '=', self.id), ('model_name', '=', 'product.attribute'),
+            ('res_id', '=', attribute.id)], limit=1)
+        if binding:
+            return int(binding.external_id)
+        remote = next((a for a in client.get('products/attributes') or []
+                       if self._woo_same_name(a.get('name'), attribute.name)), None)
+        if not remote:
+            remote = client.post('products/attributes', {'name': attribute.name, 'type': 'select'})
+        binding_model.bind(self, attribute, remote['id'], external_ref=attribute.name, direction='export')
+        return int(remote['id'])
+
+    def _woo_attribute_term(self, client, attribute_id, value):
+        """Make sure the value exists as a term of the shop attribute."""
+        binding_model = self.env['dotbd.ecommerce.binding']
+        if binding_model.search_count([
+                ('backend_id', '=', self.id), ('model_name', '=', 'product.attribute.value'),
+                ('res_id', '=', value.id)], limit=1):
+            return
+        terms = client.get('products/attributes/%s/terms' % attribute_id,
+                           params={'search': value.name, 'per_page': 100}) or []
+        remote = next((t for t in terms if self._woo_same_name(t.get('name'), value.name)), None)
+        if not remote:
+            remote = self._woo_create_term(client, 'products/attributes/%s/terms' % attribute_id, value.name)
+        binding_model.bind(self, value, remote['id'], external_ref=value.name, direction='export')
+
+    def _woo_export_attributes(self, client, template):
+        attributes = []
+        for position, line in enumerate(template.attribute_line_ids):
+            attribute_id = self._woo_attribute_id(client, line.attribute_id)
+            for value in line.value_ids:
+                self._woo_attribute_term(client, attribute_id, value)
+            attributes.append({
+                'id': attribute_id, 'position': position, 'visible': True,
+                'variation': line.attribute_id.create_variant != 'no_variant',
+                'options': line.value_ids.mapped('name'),
+            })
+        return attributes
+
+    def _woo_export_variation_values(self, variant):
+        """One variation's values; the stock bridge adds the quantity."""
+        attributes = []
+        for ptav in variant.product_template_attribute_value_ids:
+            binding = self.env['dotbd.ecommerce.binding'].search([
+                ('backend_id', '=', self.id), ('model_name', '=', 'product.attribute'),
+                ('res_id', '=', ptav.attribute_id.id)], limit=1)
+            if binding:
+                attributes.append({'id': int(binding.external_id), 'option': ptav.name})
+        return {
+            'regular_price': '%.2f' % variant.lst_price,
+            'sku': variant.default_code or '',
+            'attributes': attributes,
+        }
+
+    def _woo_export_variations(self, client, template, parent_id):
+        """Create / update / remove the shop's variations so they match
+        Odoo's variants. A variant archived in Odoo is removed on the shop."""
+        binding_model = self.env['dotbd.ecommerce.binding']
+        variants = template.with_context(active_test=False).product_variant_ids
+        bindings = {b.res_id: b for b in binding_model.search([
+            ('backend_id', '=', self.id), ('model_name', '=', 'product.product'),
+            ('res_id', 'in', variants.ids)])}
+        create, update, delete, to_bind = [], [], [], []
+        for variant in variants:
+            binding = bindings.get(variant.id)
+            if not variant.active:
+                if binding:
+                    delete.append(int(binding.external_id))
+                    binding.unlink()
+                continue
+            values = self._woo_export_variation_values(variant)
+            if binding:
+                update.append(dict(values, id=int(binding.external_id)))
+            else:
+                create.append(values)
+                to_bind.append(variant)
+        path = 'products/%s/variations/batch' % parent_id
+        for start in range(0, max(len(create), len(update), len(delete), 1), 100):
+            chunk = {'create': create[start:start + 100], 'update': update[start:start + 100],
+                     'delete': delete[start:start + 100]}
+            if not any(chunk.values()):
+                break
+            response = client.post(path, chunk) or {}
+            for variant, created in zip(to_bind[start:start + 100], response.get('create') or []):
+                if created.get('id') and not created.get('error'):
+                    binding_model.bind(self, variant, created['id'],
+                                       external_ref=created.get('sku'), direction='export')
+                else:
+                    _logger.warning('E-commerce backend %s: variation %s not created: %s',
+                                    self.name, variant.display_name, created.get('error'))
+
+    # -------------------------------------------------------------- images --
+    def _woo_image_url(self, template, checksum):
+        """A public, signed URL the shop downloads the image from (WooCommerce
+        only accepts an image as a URL or an existing media id)."""
+        token = self._woo_image_token(template.id, checksum)
+        base = (self.webhook_base_url or self.get_base_url()).rstrip('/')
+        mimetype = guess_mimetype(self._binary_bytes(template.image_1920))
+        ext = {'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif'}.get(mimetype, 'png')
+        return '%s/dotbd_ecommerce/image/%s/%s/%s.%s' % (base, self.id, template.id, token, ext)
+
+    def _woo_image_token(self, template_id, checksum):
+        secret = self.env['ir.config_parameter'].sudo().get_param('database.secret') or ''
+        message = '%s:%s:%s' % (self.id, template_id, checksum)
+        return hmac.new(secret.encode(), message.encode(), hashlib.sha256).hexdigest()[:40]
+
+    def _woo_delete_product(self, template):
+        """Move the product to the shop's trash (recoverable in WordPress)
+        and forget the link, so Odoo offers Export to Shop again."""
+        self.ensure_one()
+        binding = self._woo_product_binding(template)
+        if not binding:
+            return False
+        self._get_woo_client().delete('products/%s' % binding.external_id)
+        variant_bindings = self.env['dotbd.ecommerce.binding'].search([
+            ('backend_id', '=', self.id), ('model_name', '=', 'product.product'),
+            ('res_id', 'in', template.with_context(active_test=False).product_variant_ids.ids),
+        ])
+        (binding | variant_bindings).unlink()
+        return True
+
+    def _woo_export_payload(self, template, status=None, client=None):
         """product.template -> WooCommerce product create/update payload.
 
-        Categories and tags are sent as ``{"name": ...}`` with no ``id`` —
-        confirmed from WooCommerce's own source
-        (`class-wc-rest-products-controller.php`) that a **tag** given only a
-        name is created via `wp_insert_term` if it doesn't already exist, or
-        matched to the existing term otherwise; categories are handled by the
-        same shared taxonomy-saving mechanism, but that exact code path was
-        not independently re-checked — verify against a real shop
-        (./wp-bootstrap.sh) before relying on this for a category that must
-        land under a specific existing parent, since a name-only match cannot
-        distinguish two same-named categories with different parents.
+        **Categories are sent by id, tags by name.** Checked against
+        WooCommerce's own source (trunk, 2026-11-29):
+        `WC_REST_Products_Controller` creates a missing *tag* from its name
+        (`wp_insert_term`), but categories go through
+        `save_taxonomy_terms()`, which reads only `id` — a name-only
+        category is silently dropped and the product lands in
+        "Uncategorized". So the category is resolved to a WooCommerce id
+        first (`_woo_category_id`), which needs the API client; without one
+        (a payload preview) no category is sent rather than a wrong one.
 
         Images are not exported yet: WooCommerce's product endpoint accepts
         an image only as an existing media ``id`` or a fetchable ``src`` URL,
@@ -1159,17 +1506,65 @@ class EcommerceBackend(models.Model):
         payload = {
             'name': template.name,
             'type': 'simple',
-            'status': status,
             'regular_price': '%.2f' % template.list_price,
             'sku': template.default_code or '',
             'description': template.description or '',
             'short_description': template.description_sale or '',
         }
-        if template.categ_id:
-            payload['categories'] = [{'name': template.categ_id.name}]
+        if status:
+            payload['status'] = status
+        category = template.categ_id
+        if client and category and self._woo_category_is_exportable(category):
+            payload['categories'] = [{'id': self._woo_category_id(client, category)}]
         if template.product_tag_ids:
             payload['tags'] = [{'name': tag.name} for tag in template.product_tag_ids]
         return payload
+
+    def _woo_category_is_exportable(self, category):
+        """This backend's import root (`product_categ_id`, the parent every
+        imported shop category is created under) is Odoo bookkeeping, not a
+        shop category — never export it as one."""
+        return category != self.product_categ_id
+
+    def _woo_category_id(self, client, category):
+        """WooCommerce id for an Odoo product.category: an existing binding,
+        else an exact (case-insensitive) name match on the shop, else a new
+        shop category. Bound either way, so the lookup runs once per
+        category, and a later rename on either side keeps the link."""
+        binding_model = self.env['dotbd.ecommerce.binding']
+        binding = binding_model.search([
+            ('backend_id', '=', self.id),
+            ('model_name', '=', 'product.category'),
+            ('res_id', '=', category.id),
+        ], limit=1)
+        if binding:
+            return int(binding.external_id)
+        name = category.name
+        matches = client.get('products/categories', params={'search': name, 'per_page': 100}) or []
+        remote = next((c for c in matches if self._woo_same_name(c.get('name'), name)), None)
+        direction = 'import'
+        if not remote:
+            remote = self._woo_create_term(client, 'products/categories', name)
+            direction = 'export'
+        binding_model.bind(self, category, remote['id'], external_ref=name, direction=direction)
+        return int(remote['id'])
+
+    @staticmethod
+    def _woo_same_name(remote_name, name):
+        """WordPress returns term names HTML-escaped ("Home &amp; Table")."""
+        return html.unescape(remote_name or '').strip().lower() == (name or '').strip().lower()
+
+    def _woo_create_term(self, client, path, name):
+        """Create a category / attribute term; if WordPress says it already
+        exists (term_exists — e.g. a name the search did not match), use
+        the id it reports instead of failing."""
+        try:
+            return client.post(path, {'name': name})
+        except WooCommerceError as exc:
+            found = re.search(r'"resource_id":\s*(\d+)', str(exc))
+            if 'term_exists' in str(exc) and found:
+                return {'id': int(found.group(1))}
+            raise
 
     # ---------------------------------------------------------------- Shopify -
     def _shopify_updated_at_param(self):

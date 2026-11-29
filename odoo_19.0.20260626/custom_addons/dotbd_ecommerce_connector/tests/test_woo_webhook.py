@@ -96,5 +96,5 @@ class TestWooWebhookController(HttpCase):
 
     def test_unrecognised_topic_is_422(self):
         response = self._signed_post(
-            {'id': 4005, 'date_modified_gmt': '2026-01-01T00:00:00'}, topic='coupon.created')
+            {'id': 4005, 'date_modified_gmt': '2026-01-01T00:00:00'}, topic='action.woocommerce_unknown')
         self.assertEqual(response.status_code, 422)

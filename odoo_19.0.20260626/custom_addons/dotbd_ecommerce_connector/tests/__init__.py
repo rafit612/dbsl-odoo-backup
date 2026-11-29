@@ -6,3 +6,4 @@ from . import test_woo_catalogue
 from . import test_woo_export
 from . import test_woo_queue
 from . import test_woo_webhook
+from . import test_woo_auto_sync

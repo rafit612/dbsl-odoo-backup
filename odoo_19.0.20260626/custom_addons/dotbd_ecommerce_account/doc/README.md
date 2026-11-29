@@ -45,12 +45,23 @@ journal mapped, the refund payment is registered too. A refund on an order
 with no posted invoice (e.g. cancelled before ever being invoiced) is just
 tracked as an amount on the order.
 
-The other direction: posting a credit note in Odoo for a shop order sends it
-to WooCommerce as `orders/<id>/refunds` with `api_refund: false` — it
-records the refund on the shop, it never asks the payment gateway to move
-money a second time. A credit note this module created FROM a WooCommerce
+The other direction: posting a credit note in Odoo for a shop order queues
+it, and the sync-queue worker sends it to WooCommerce as
+`orders/<id>/refunds` with `api_refund: false` — it records the refund on
+the shop, it never asks the payment gateway to move money a second time.
+Posting never calls the shop itself: if the shop is down the credit note
+still posts, and the queue retries the export (3 attempts, then an activity
+on the shop). The sync-queue worker cron must be active for this. A credit note this module created FROM a WooCommerce
 refund is bound to that refund the moment it's created (before it's even
 posted), specifically so this export never fires for it and loops.
+
+## Taxes are always explicit
+
+Every imported line gets its taxes written explicitly: the mapped ones, or
+none. Accounting gives each new product the company's default sales tax, and
+Odoo would otherwise put that tax on a shop line WooCommerce reported as
+untaxed. The same goes for the single line of a partial-refund credit note,
+which credits exactly the refunded amount.
 
 ## Not yet built
 
@@ -60,6 +71,12 @@ posted), specifically so this export never fires for it and loops.
 
 ## Version history
 
+* **19.0.1.2.0** — Audit fixes (2026-11-29). Order, shipping, fee and
+  partial-refund lines no longer pick up the product's default sales tax
+  when WooCommerce reported none (or an unmapped rate) — the invoice used to
+  come out higher than the shop total. Refunds created in Odoo go through the
+  sync queue instead of a direct call during posting, so a shop outage can no
+  longer lose one.
 * **19.0.1.1.0** — Refunds, both directions (see above). Real bug found and
   fixed while building this: the export hook and the import path's own
   binding call raced for the same credit note because the binding happened

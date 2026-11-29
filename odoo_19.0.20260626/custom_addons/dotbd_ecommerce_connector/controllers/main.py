@@ -28,7 +28,6 @@ MAX_PAYLOAD_BYTES = 1024 * 1024
 # mistaken for abuse.
 MAX_DELIVERIES_PER_MINUTE = 120
 
-WOO_TOPIC_RESOURCE = {'order': 'order', 'product': 'product', 'customer': 'customer'}
 
 
 class EcommerceWooWebhookController(http.Controller):
@@ -79,7 +78,7 @@ class EcommerceWooWebhookController(http.Controller):
             return self._error(422, 'INVALID_PAYLOAD', 'Missing "id".')
 
         topic = request.httprequest.headers.get('X-WC-Webhook-Topic', '')
-        resource = WOO_TOPIC_RESOURCE.get(topic.split('.')[0])
+        resource = backend._woo_topic_resource(topic.split('.')[0])
         if not resource:
             return self._error(422, 'INVALID_PAYLOAD', 'Unrecognised topic "%s".' % topic)
 
@@ -95,3 +94,28 @@ class EcommerceWooWebhookController(http.Controller):
         _logger.info('WooCommerce webhook rejected: %s %s', code, message)
         return request.make_json_response(
             {'error': {'code': code, 'message': message}}, status=status)
+
+
+class EcommerceProductImageController(http.Controller):
+    """Serves a product image to the shop, which downloads it when Odoo
+    sends `images: [{src: <this URL>}]`. Public (the shop has no Odoo
+    session) but signed: the token covers the shop, the product and the
+    image's checksum, so a URL only works for that exact image, and stops
+    working as soon as the image changes."""
+
+    @http.route('/dotbd_ecommerce/image/<int:backend_id>/<int:template_id>/<string:filename>',
+                type='http', auth='public', methods=['GET'], csrf=False, save_session=False)
+    def product_image(self, backend_id, template_id, filename, **kwargs):
+        backend = request.env['dotbd.ecommerce.backend'].sudo().browse(backend_id)
+        template = request.env['product.template'].sudo().with_context(active_test=False).browse(template_id)
+        if not backend.exists() or not template.exists() or not template.image_1920:
+            return request.not_found()
+        checksum = backend._image_checksum(template)
+        token = filename.rsplit('.', 1)[0]
+        if not hmac.compare_digest(token, backend._woo_image_token(template.id, checksum)):
+            return request.not_found()
+        data = backend._binary_bytes(template.image_1920)
+        from odoo.tools.mimetypes import guess_mimetype  # noqa: PLC0415
+        return request.make_response(data, headers=[
+            ('Content-Type', guess_mimetype(data)), ('Content-Length', str(len(data))),
+            ('Cache-Control', 'public, max-age=86400')])

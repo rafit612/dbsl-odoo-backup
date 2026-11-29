@@ -108,6 +108,15 @@
                             <field name="webhook_base_url"/>
                             <field name="webhook_secret" password="True"
                                    groups="dotbd_ecommerce_connector.group_ecommerce_manager"/>
+                            <field name="queue_retention_days"/>
+                        </group>
+                        <group string="Products Odoo → Shop" invisible="platform != 'woocommerce'">
+                            <field name="auto_sync_products"/>
+                            <field name="auto_export_new_products"/>
+                        </group>
+                        <group string="Products Shop → Odoo" invisible="platform != 'woocommerce'">
+                            <field name="shop_product_sync"/>
+                            <field name="shop_product_archive"/>
                         </group>
                         <group string="Last Test">
                             <field name="last_test_message" nolabel="1" colspan="2"

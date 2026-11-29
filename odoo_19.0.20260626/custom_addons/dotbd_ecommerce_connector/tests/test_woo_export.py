@@ -9,23 +9,27 @@ from odoo.tests.common import TransactionCase, tagged
 
 
 class FakeWooClient:
-    def __init__(self, get_response=None):
+    def __init__(self, get_response=None, shop_categories=None):
         self.calls = []
         self._get_response = get_response or {}
+        self._shop_categories = shop_categories or []
         self._next_create_id = 5001
 
-    def post(self, path, payload):
+    def post(self, path, payload, headers=None):
         self.calls.append(('POST', path, payload))
+        self.headers = headers
         response_id = self._next_create_id
         self._next_create_id += 1
         return {'id': response_id, 'sku': payload.get('sku')}
 
-    def put(self, path, payload):
+    def put(self, path, payload, headers=None):
         self.calls.append(('PUT', path, payload))
         return {'id': int(path.rsplit('/', 1)[-1])}
 
-    def get(self, path):
-        self.calls.append(('GET', path, None))
+    def get(self, path, params=None):
+        self.calls.append(('GET', path, params))
+        if path == 'products/categories':
+            return self._shop_categories
         return self._get_response
 
 
@@ -42,8 +46,8 @@ class TestWooProductExport(TransactionCase):
             'state': 'connected',
         })
 
-    def _install_fake_client(self, get_response=None):
-        client = FakeWooClient(get_response=get_response)
+    def _install_fake_client(self, get_response=None, shop_categories=None):
+        client = FakeWooClient(get_response=get_response, shop_categories=shop_categories)
         self.patch(type(self.backend), '_get_woo_client', lambda b: client)
         return client
 
@@ -63,14 +67,70 @@ class TestWooProductExport(TransactionCase):
         self.assertEqual(payload['regular_price'], '25.00')
         self.assertEqual(payload['sku'], 'EXPWIDGET')
 
-    def test_category_and_tags_are_sent_by_name(self):
+    def test_tags_are_sent_by_name(self):
         template = self._product()
-        template.categ_id = self.env['product.category'].create({'name': 'Test Category'})
         tag = self.env['product.tag'].create({'name': 'Test Tag'})
         template.product_tag_ids = [(6, 0, [tag.id])]
         payload = self.backend._woo_export_payload(template)
-        self.assertEqual(payload['categories'], [{'name': 'Test Category'}])
         self.assertEqual(payload['tags'], [{'name': 'Test Tag'}])
+
+    def test_payload_preview_without_a_client_sends_no_category(self):
+        """WooCommerce drops a name-only category, so a payload built
+        without a client (no way to resolve the id) must not send one."""
+        template = self._product()
+        template.categ_id = self.env['product.category'].create({'name': 'Preview Category'})
+        payload = self.backend._woo_export_payload(template)
+        self.assertNotIn('categories', payload)
+
+    def test_new_category_is_created_on_the_shop_and_sent_by_id(self):
+        template = self._product()
+        category = self.env['product.category'].create({'name': 'Garden Tools'})
+        template.categ_id = category
+        client = self._install_fake_client(shop_categories=[])
+        self.backend._woo_export_product(template)
+
+        self.assertEqual(client.calls[0][:2], ('GET', 'products/categories'))
+        self.assertEqual(client.calls[1], ('POST', 'products/categories', {'name': 'Garden Tools'}))
+        category_id = 5001
+        method, path, payload = client.calls[2]
+        self.assertEqual((method, path), ('POST', 'products'))
+        self.assertEqual(payload['categories'], [{'id': category_id}])
+        binding = self.env['dotbd.ecommerce.binding'].search([
+            ('backend_id', '=', self.backend.id), ('model_name', '=', 'product.category'),
+            ('res_id', '=', category.id)])
+        self.assertEqual(binding.external_id, str(category_id))
+
+    def test_existing_shop_category_is_matched_by_name_not_duplicated(self):
+        template = self._product()
+        template.categ_id = self.env['product.category'].create({'name': 'Garden Tools'})
+        client = self._install_fake_client(shop_categories=[
+            {'id': 41, 'name': 'Garden Tools Deluxe'}, {'id': 42, 'name': 'garden tools'}])
+        self.backend._woo_export_product(template)
+
+        self.assertFalse([c for c in client.calls if c[:2] == ('POST', 'products/categories')])
+        self.assertEqual(client.calls[-1][2]['categories'], [{'id': 42}])
+
+    def test_bound_category_is_not_looked_up_again(self):
+        category = self.env['product.category'].create({'name': 'Kitchen'})
+        first, second = self._product('Pan'), self._product('Pot')
+        (first | second).categ_id = category
+        client = self._install_fake_client(shop_categories=[{'id': 77, 'name': 'Kitchen'}])
+        self.backend._woo_export_product(first)
+        self.backend._woo_export_product(second)
+
+        lookups = [c for c in client.calls if c[:2] == ('GET', 'products/categories')]
+        self.assertEqual(len(lookups), 1)
+        self.assertEqual(client.calls[-1][2]['categories'], [{'id': 77}])
+
+    def test_backend_import_root_is_not_exported_as_a_category(self):
+        root = self.env['product.category'].create({'name': 'Shop Imports'})
+        self.backend.product_categ_id = root
+        template = self._product()
+        template.categ_id = root
+        client = self._install_fake_client()
+        self.backend._woo_export_product(template)
+        self.assertEqual(len(client.calls), 1)
+        self.assertNotIn('categories', client.calls[0][2])
 
     # --------------------------------------------------------- create/update --
     def test_first_export_creates_and_binds(self):
@@ -99,19 +159,6 @@ class TestWooProductExport(TransactionCase):
         self.assertEqual(client.calls[1][1], 'products/%s' % first.external_id)
         self.assertEqual(client.calls[1][2]['regular_price'], '30.00')
 
-    def test_variable_product_export_is_refused(self):
-        template = self._product()
-        attribute = self.env['product.attribute'].create({
-            'name': 'Export Colour', 'create_variant': 'always'})
-        value = self.env['product.attribute.value'].create(
-            {'name': 'Blue', 'attribute_id': attribute.id})
-        template.attribute_line_ids = [(0, 0, {
-            'attribute_id': attribute.id, 'value_ids': [(6, 0, [value.id])],
-        })]
-        self._install_fake_client()
-        with self.assertRaises(UserError):
-            self.backend._woo_export_product(template)
-
     # --------------------------------------------------- binding actions -----
     def test_publish_and_unpublish_via_binding(self):
         template = self._product()
@@ -126,18 +173,34 @@ class TestWooProductExport(TransactionCase):
 
     def test_export_now_preserves_the_shops_current_status(self):
         """A plain re-export (not an explicit publish/unpublish) must not
-        silently unpublish a product the shop already has live."""
+        silently unpublish a product the shop already has live: an update
+        simply sends no status, so the shop keeps its own."""
         template = self._product()
         client = self._install_fake_client(get_response={'status': 'publish'})
         binding = self.backend._woo_export_product(template, status='draft')
 
         binding.action_export_now()
-        get_calls = [c for c in client.calls if c[0] == 'GET']
-        self.assertEqual(len(get_calls), 1)
-        self.assertEqual(client.calls[-1][2]['status'], 'publish')
+        self.assertEqual(client.calls[-1][0], 'PUT')
+        self.assertNotIn('status', client.calls[-1][2])
 
     def test_binding_actions_refuse_wrong_kind_of_binding(self):
         partner = self.env['res.partner'].create({'name': 'Not a product'})
         binding = self.env['dotbd.ecommerce.binding'].bind(self.backend, partner, 42)
         with self.assertRaises(UserError):
             binding.action_publish()
+
+
+    # ------------------------------------------------------------- wizard --
+    def test_wizard_preselects_the_only_connected_shop(self):
+        Backend = self.env['dotbd.ecommerce.backend']
+        others = Backend.search([('id', '!=', self.backend.id), ('state', '=', 'connected')])
+        others.write({'state': 'draft'})
+        wizard = self.env['dotbd.ecommerce.product.export.wizard'].create({})
+        self.assertEqual(wizard.backend_id, self.backend)
+
+    def test_wizard_leaves_shop_empty_when_there_are_several(self):
+        self.env['dotbd.ecommerce.backend'].create({
+            'name': 'Second Shop', 'platform': 'woocommerce',
+            'location': 'http://localhost:8091', 'state': 'connected'})
+        Wizard = self.env['dotbd.ecommerce.product.export.wizard']
+        self.assertFalse(Wizard._default_backend())

@@ -5,6 +5,33 @@
         <field name="model">product.template</field>
         <field name="inherit_id" ref="product.product_template_form_view"/>
         <field name="arch" type="xml">
+            <!-- Manual fail-safe next to the automatic sync: Export to Shop
+                 until the product is on a shop, then Update / Delete. -->
+            <xpath expr="//form/sheet" position="before">
+                <header>
+                <button name="action_ecommerce_export" type="object" string="Export to Shop"
+                        groups="dotbd_ecommerce_connector.group_ecommerce_manager"
+                        invisible="ecommerce_binding_count or not id"/>
+                <button name="action_ecommerce_update" type="object" string="Update on Shop"
+                        groups="dotbd_ecommerce_connector.group_ecommerce_manager"
+                        invisible="not ecommerce_binding_count"/>
+                <button name="action_ecommerce_publish" type="object" string="Publish on Shop"
+                        groups="dotbd_ecommerce_connector.group_ecommerce_manager"
+                        invisible="not ecommerce_binding_count or ecommerce_shop_status == 'publish'"/>
+                <button name="action_ecommerce_unpublish" type="object" string="Unpublish"
+                        groups="dotbd_ecommerce_connector.group_ecommerce_manager"
+                        invisible="ecommerce_shop_status != 'publish'"/>
+                <button name="action_ecommerce_delete" type="object" string="Delete from Shop"
+                        groups="dotbd_ecommerce_connector.group_ecommerce_manager"
+                        invisible="not ecommerce_binding_count"
+                        confirm="Move this product to the shop's trash? It stays in Odoo, and can be restored in WordPress."/>
+                    <field name="ecommerce_shop_status" widget="badge" invisible="not ecommerce_shop_status"
+                           groups="dotbd_ecommerce_connector.group_ecommerce_user"
+                           decoration-success="ecommerce_shop_status == 'publish'"
+                           decoration-warning="ecommerce_shop_status in ('draft', 'pending')"
+                           decoration-danger="ecommerce_shop_status == 'trash'"/>
+                </header>
+            </xpath>
             <div name="button_box" position="inside">
                 <button name="action_view_ecommerce_bindings" type="object"
                         class="oe_stat_button" icon="fa-shopping-cart"

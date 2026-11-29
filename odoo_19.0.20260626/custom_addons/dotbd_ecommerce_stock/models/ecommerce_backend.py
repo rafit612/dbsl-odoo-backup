@@ -10,6 +10,7 @@ resending an unchanged number is harmless, just not free — tracking what
 actually changed is a later optimisation, not a correctness requirement.
 """
 import logging
+import math
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
@@ -48,6 +49,16 @@ class EcommerceBackend(models.Model):
         ('virtual_available', 'Forecasted'),
     ], string='Quantity to Publish', default='free_qty', required=True,
         help="Which Odoo quantity is sent to WooCommerce's stock_quantity.")
+    stock_export_rule = fields.Selection([
+        ('real', 'Real quantity'),
+        ('percent', 'A percentage of it'),
+        ('fixed', 'A fixed quantity'),
+    ], string='Stock to Show', default='real', required=True,
+        help="Real: the quantity above. Percentage: only that share of it "
+             "(keep some stock back for other channels). Fixed: always the "
+             "same number, e.g. for made-to-order or untracked products.")
+    stock_percent = fields.Float(string='Percentage', default=100.0)
+    stock_fixed_qty = fields.Integer(string='Fixed Quantity', default=0)
     stock_warehouse_ids = fields.Many2many(
         'stock.warehouse', string='Warehouses',
         help="Only these warehouses count towards the pushed quantity. "
@@ -70,6 +81,24 @@ class EcommerceBackend(models.Model):
     def action_push_stock(self):
         self.ensure_one()
         return self._notify(self._run('stock_export', self._woo_push_stock))
+
+    @api.model
+    def _cron_push_stock(self):
+        """Scheduled stock push for every connected WooCommerce shop. One
+        shop failing (shop down, bad key) is logged and never stops the rest;
+        its sync log already records the error."""
+        backends = self.search([('platform', '=', 'woocommerce'), ('state', '=', 'connected')])
+        Log = self.env['dotbd.ecommerce.log']
+        for backend in backends:
+            try:
+                counters = backend._woo_push_stock(only_changed=True)
+            except Exception as exc:  # noqa: BLE001 - one bad shop must not stop the rest
+                _logger.exception('Scheduled stock push failed for shop %s', backend.name)
+                Log.start(backend, 'stock_export').finish('error', '%s: %s' % (type(exc).__name__, exc))
+                continue
+            if counters['record_count']:   # a quiet minute leaves no log row
+                Log.start(backend, 'stock_export').finish('done', None, counters)
+        return True
 
     def action_push_prices(self):
         self.ensure_one()
@@ -124,33 +153,66 @@ class EcommerceBackend(models.Model):
         context = {}
         if self.stock_warehouse_ids:
             context['warehouse_id'] = self.stock_warehouse_ids.ids
+        if self.stock_export_rule == 'fixed':
+            return max(0, self.stock_fixed_qty or 0)
         qty = variant.with_context(**context)[self.stock_sync_mode or 'free_qty']
-        return max(0.0, qty - (self.stock_buffer or 0))
+        qty = max(0.0, qty - (self.stock_buffer or 0))
+        if self.stock_export_rule == 'percent':
+            qty = math.floor(qty * max(0.0, self.stock_percent or 0.0) / 100.0)
+        return int(qty) if float(qty).is_integer() else qty
 
-    def _woo_push_stock(self):
+    # Stock right away when a product/variation is created or updated on the
+    # shop, rather than on the next scheduled push.
+    def _woo_export_payload(self, template, status=None, client=None):
+        payload = super()._woo_export_payload(template, status=status, client=client)
+        if template.is_storable and len(template.product_variant_ids) == 1:
+            payload.update(manage_stock=True,
+                           stock_quantity=self._woo_stock_quantity(template.product_variant_id))
+        return payload
+
+    def _woo_export_variation_values(self, variant):
+        values = super()._woo_export_variation_values(variant)
+        if variant.is_storable:
+            values.update(manage_stock=True, stock_quantity=self._woo_stock_quantity(variant))
+        return values
+
+    def _woo_push_stock(self, only_changed=False):
+        """Send stock to the shop. ``only_changed`` (the scheduled push) sends
+        just the quantities that differ from what was last sent, so a quiet
+        catalogue costs nothing — and does not make the shop fire a
+        product.updated webhook back for every product every minute."""
         self._woo_check_woocommerce()
         client = self._get_woo_client()
         simple_variants, variations_by_parent = self._woo_bound_products()
 
+        def updates_for(pairs):
+            items, sent = [], []
+            for binding, variant in pairs:
+                qty = self._woo_stock_quantity(variant)
+                if only_changed and binding.last_pushed_qty is not False \
+                        and binding.last_pushed_qty_set and binding.last_pushed_qty == qty:
+                    continue
+                items.append({'id': int(binding.external_id), 'manage_stock': True,
+                              'stock_quantity': qty})
+                sent.append((binding, qty))
+            return items, sent
+
         pushed = 0
-        simple_updates = [
-            {'id': int(binding.external_id), 'manage_stock': True,
-             'stock_quantity': self._woo_stock_quantity(variant)}
-            for binding, variant in simple_variants
-        ]
-        for chunk in self._woo_chunks(simple_updates, WOO_BATCH_SIZE):
-            client.post('products/batch', {'update': chunk})
-            pushed += len(chunk)
+        items, sent = updates_for(simple_variants)
+        for start in range(0, len(items), WOO_BATCH_SIZE):
+            client.post('products/batch', {'update': items[start:start + WOO_BATCH_SIZE]})
+            for binding, qty in sent[start:start + WOO_BATCH_SIZE]:
+                binding.write({'last_pushed_qty': qty, 'last_pushed_qty_set': True})
+            pushed += len(items[start:start + WOO_BATCH_SIZE])
 
         for parent_ext_id, pairs in variations_by_parent.items():
-            updates = [
-                {'id': int(binding.external_id), 'manage_stock': True,
-                 'stock_quantity': self._woo_stock_quantity(variant)}
-                for binding, variant in pairs
-            ]
-            for chunk in self._woo_chunks(updates, WOO_BATCH_SIZE):
-                client.post('products/%s/variations/batch' % parent_ext_id, {'update': chunk})
-                pushed += len(chunk)
+            items, sent = updates_for(pairs)
+            for start in range(0, len(items), WOO_BATCH_SIZE):
+                client.post('products/%s/variations/batch' % parent_ext_id,
+                            {'update': items[start:start + WOO_BATCH_SIZE]})
+                for binding, qty in sent[start:start + WOO_BATCH_SIZE]:
+                    binding.write({'last_pushed_qty': qty, 'last_pushed_qty_set': True})
+                pushed += len(items[start:start + WOO_BATCH_SIZE])
 
         return {
             'record_count': pushed, 'created_count': 0,

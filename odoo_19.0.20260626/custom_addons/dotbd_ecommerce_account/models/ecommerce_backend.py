@@ -31,35 +31,36 @@ class EcommerceBackend(models.Model):
              "own lines instead and does not use this product.")
 
     # -------------------------------------------------------- tax mapping --
+    # Every shop line gets its taxes written explicitly — mapped rates, or an
+    # empty set. Leaving `tax_ids` out is NOT "no tax": sale.order.line and
+    # account.move.line both recompute it from the product, and `account`
+    # gives every new product the company's default sales tax
+    # (account/models/product.py, taxes_id default). A tax-free WooCommerce
+    # line would then be imported with that default tax on top.
     def _woo_product_order_line_values(self, line, product):
         values = super()._woo_product_order_line_values(line, product)
-        tax_ids = self._woo_tax_ids_for_line(line)
-        if tax_ids:
-            values['tax_ids'] = [(6, 0, tax_ids)]
+        values['tax_ids'] = [(6, 0, self._woo_tax_ids_for_line(line))]
         return values
 
     def _woo_shipping_order_line_values(self, shipping, amount):
         values = super()._woo_shipping_order_line_values(shipping, amount)
-        tax_ids = self._woo_tax_ids_for_line(shipping)
-        if tax_ids:
-            values['tax_ids'] = [(6, 0, tax_ids)]
+        values['tax_ids'] = [(6, 0, self._woo_tax_ids_for_line(shipping))]
         return values
 
     def _woo_fee_order_line_values(self, fee, amount):
         values = super()._woo_fee_order_line_values(fee, amount)
-        tax_ids = self._woo_tax_ids_for_line(fee)
-        if tax_ids:
-            values['tax_ids'] = [(6, 0, tax_ids)]
+        values['tax_ids'] = [(6, 0, self._woo_tax_ids_for_line(fee))]
         return values
 
     def _woo_tax_ids_for_line(self, line):
         """Odoo tax ids for one WooCommerce line's `taxes` array.
 
-        A rate with no mapping is simply left off the line — the order
-        still imports, and the existing total-mismatch guard (core) then
-        flags it, the same way a missing shipping/fee product does. It does
-        not fail the whole order: one unmapped rate among many orders in a
-        bulk sync must not abort the batch.
+        A rate with no mapping is left off the line (the line carries only
+        the mapped taxes, or none) — the order still imports, and the core
+        total-mismatch guard then flags it, the same way a missing
+        shipping/fee product does. It does not fail the whole order: one
+        unmapped rate among many orders in a bulk sync must not abort the
+        batch.
         """
         rate_ids = [str(t.get('id')) for t in (line.get('taxes') or []) if t.get('id')]
         if not rate_ids:
@@ -70,6 +71,19 @@ class EcommerceBackend(models.Model):
             ('tax_id', '!=', False),
         ])
         return maps.tax_id.ids
+
+    def _get_job_handlers(self):
+        handlers = super()._get_job_handlers()
+        if self.platform == 'woocommerce':
+            handlers['credit_note'] = self._woo_export_credit_note
+        return handlers
+
+    def _woo_export_credit_note(self, move_id):
+        """Queue handler for 'credit_note' lines (see account_move.py)."""
+        move = self.env['account.move'].browse(int(move_id)).exists()
+        if not move:
+            return None
+        return move._woo_export_refund_if_needed()
 
     # ------------------------------------------------------------ workflow --
     def _woo_import_order_record(self, remote):
@@ -103,7 +117,13 @@ class EcommerceBackend(models.Model):
         if policy == 'confirm':
             return
 
+        had_invoice = bool(order.invoice_ids.filtered(
+            lambda m: m.move_type == 'out_invoice' and m.state == 'posted'))
         invoice = self._woo_ensure_invoice(order)
+        if invoice and not had_invoice:
+            self._woo_order_note(order, _('Invoice %(name)s posted in Odoo (%(amount)s).',
+                                          name=invoice.name,
+                                          amount=invoice.currency_id.format(invoice.amount_total)))
         if policy == 'confirm_invoice' or not invoice:
             return
 
@@ -115,7 +135,11 @@ class EcommerceBackend(models.Model):
                 'journal is mapped for gateway "%s" — no payment registered.',
                 self.name, remote.get('id'), remote.get('payment_method'))
             return
+        was_paid = invoice.payment_state in ('paid', 'in_payment')
         self._woo_ensure_payment(invoice, remote, payment_map)
+        if not was_paid and invoice.payment_state in ('paid', 'in_payment'):
+            self._woo_order_note(order, _('Payment registered in Odoo, journal %s.',
+                                          payment_map.journal_id.name))
 
     def _woo_ensure_invoice(self, order):
         """The order's posted customer invoice, creating and posting one if
@@ -280,6 +304,11 @@ class EcommerceBackend(models.Model):
                     'name': reason or _('Refund'),
                     'quantity': 1.0,
                     'price_unit': amount,
+                    # WooCommerce's refund total is the gross amount given
+                    # back. Without an explicit empty tax set the line would
+                    # take the refund product's default sales tax and credit
+                    # amount + tax instead of the amount refunded.
+                    'tax_ids': [(5, 0, 0)],
                     'sale_line_ids': [(6, 0, original_sale_lines.ids)],
                 })]})
 
