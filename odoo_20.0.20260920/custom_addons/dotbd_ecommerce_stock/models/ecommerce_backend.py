@@ -13,6 +13,8 @@ import logging
 import math
 
 from odoo import _, api, fields, models
+
+from odoo.addons.dotbd_ecommerce_connector.models.ecommerce_backend import in_shop_company
 from odoo.exceptions import UserError
 
 _logger = logging.getLogger(__name__)
@@ -78,6 +80,7 @@ class EcommerceBackend(models.Model):
              "computes lower than the regular price.")
 
     # ------------------------------------------------------------ actions ---
+    @in_shop_company
     def action_push_stock(self):
         self.ensure_one()
         return self._notify(self._run('stock_export', self._woo_push_stock))
@@ -91,7 +94,7 @@ class EcommerceBackend(models.Model):
         Log = self.env['dotbd.ecommerce.log']
         for backend in backends:
             try:
-                counters = backend._woo_push_stock(only_changed=True)
+                counters = backend.with_company(backend.company_id)._woo_push_stock(only_changed=True)
             except Exception as exc:  # noqa: BLE001 - one bad shop must not stop the rest
                 _logger.exception('Scheduled stock push failed for shop %s', backend.name)
                 Log.start(backend, 'stock_export').finish('error', '%s: %s' % (type(exc).__name__, exc))
@@ -100,6 +103,7 @@ class EcommerceBackend(models.Model):
                 Log.start(backend, 'stock_export').finish('done', None, counters)
         return True
 
+    @in_shop_company
     def action_push_prices(self):
         self.ensure_one()
         return self._notify(self._run('price_export', self._woo_push_prices))
@@ -150,9 +154,11 @@ class EcommerceBackend(models.Model):
         return simple_variants, variations_by_parent
 
     def _woo_stock_quantity(self, variant):
-        context = {}
-        if self.stock_warehouse_ids:
-            context['warehouse_id'] = self.stock_warehouse_ids.ids
+        # The shop's own warehouses: the chosen ones, else every warehouse
+        # of the shop's company — never another company's stock.
+        warehouses = self.stock_warehouse_ids or self.env['stock.warehouse'].sudo().search(
+            [('company_id', '=', self.company_id.id)])
+        context = {'warehouse_id': warehouses.ids} if warehouses else {}
         if self.stock_export_rule == 'fixed':
             return max(0, self.stock_fixed_qty or 0)
         qty = variant.with_context(**context)[self.stock_sync_mode or 'free_qty']

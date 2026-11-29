@@ -126,6 +126,40 @@ WooCommerce disables a webhook after 5 failed deliveries; an hourly check
 **Re-enable** button once the delivery URL is reachable again. The scheduled
 sync below keeps running as a fallback for anything a webhook ever misses.
 
+## Installation and setup
+
+**WordPress (each shop)**
+1. Plugins → Add New → Upload Plugin → `dbsl-odoo-connector.zip` → Install → Activate.
+2. WooCommerce → Settings → Products → **Odoo**: new products from Odoo arrive as
+   Draft (default) or Published.
+3. WooCommerce → Settings → Advanced → REST API → **Add key**, Read/Write. Copy the
+   consumer key and secret (shown once).
+4. Permalinks must not be "Plain" (Settings → Permalinks), or `/wp-json/` does not exist.
+5. Live shop: run WordPress's jobs from a server cron (`* * * * * wp action-scheduler run`).
+
+**Odoo**
+1. Put the modules in the server's addons path; Apps → search "WooCommerce" →
+   **Activate** *DotBD E-commerce Connector*. The stock, accounting and coupon
+   bridges install themselves with Inventory, Invoicing and Discount & Loyalty.
+2. E-commerce → Shops → New: name, **company**, shop URL, consumer key and secret →
+   **Test Connection**.
+3. Payment methods (gateway → journal + confirm / invoice / payment), stock and
+   product settings; **Webhook Base URL** = this Odoo's address as the shop reaches it.
+4. **Register Webhooks**, **Import Products**, **Import Customers**.
+5. **Turn On Automatic Sync** (sync queue, safety-net sync, webhook health, stock push).
+
+## Several companies, several websites
+
+One Odoo can serve many companies, each with its own WooCommerce website(s):
+create one shop per website and set its **Company**. Everything a shop does runs in
+that company, whichever company the user or the scheduled job has active:
+orders, customers' orders, invoices and payments (its journals), taxes, stock (its
+own warehouses, unless warehouses are chosen), coupons. A product or promo code
+created while working in a company goes only to that company's shops. Users see the
+shops, orders, queues and logs of the companies they are allowed in.
+*Imported Products Belong to This Company Only* gives a company its own catalogue;
+off, imported products are shared.
+
 ## Products both ways, automatically
 
 | | Shop → Odoo | Odoo → shop |
@@ -200,6 +234,11 @@ exported as a category. Images are not exported yet.
 
 ## Version history
 
+* **20.0.1.7.0** — Multi-company: every shop action, scheduled job and queue
+  job runs in the shop's own company (`in_shop_company`); stock counts only the
+  shop company's warehouses; new products and promo codes go only to the shops
+  of the company they were made in; option *Imported Products Belong to This
+  Company Only*. **Turn On Automatic Sync** button (no trip to Scheduled Actions).
 * **20.0.1.6.0** — Products both ways without buttons (see "Products both
   ways"); variable-product export with attributes, terms and variations;
   images both ways; shop publish status; deletions both ways; Update /

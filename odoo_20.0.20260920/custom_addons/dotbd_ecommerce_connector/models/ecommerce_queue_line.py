@@ -166,7 +166,9 @@ class EcommerceQueueLine(models.Model):
         """Process exactly one line inside its own savepoint, so a failure
         here can never roll back another line's already-committed work."""
         self.ensure_one()
-        handler = self.backend_id._get_job_handlers().get(self.resource)
+        # The job runs in its shop's company (see in_shop_company).
+        backend = self.backend_id.with_company(self.backend_id.company_id)
+        handler = backend._get_job_handlers().get(self.resource)
         try:
             with self.env.cr.savepoint():
                 if handler is None:

@@ -42,6 +42,11 @@
                     <button name="action_register_webhooks" type="object"
                             string="Register Webhooks"
                             invisible="state != 'connected' or platform != 'woocommerce'"/>
+                    <field name="auto_sync_active" invisible="1"/>
+                    <button name="action_enable_auto_sync" type="object"
+                            string="Turn On Automatic Sync" class="btn-primary"
+                            groups="dotbd_ecommerce_connector.group_ecommerce_manager"
+                            invisible="state != 'connected' or auto_sync_active"/>
                     <field name="state" widget="statusbar"
                            statusbar_visible="draft,connected"/>
                 </header>
@@ -116,6 +121,7 @@
                         </group>
                         <group string="Products Shop → Odoo" invisible="platform != 'woocommerce'">
                             <field name="shop_product_sync"/>
+                            <field name="products_company_only" groups="base.group_multi_company"/>
                             <field name="shop_product_archive"/>
                         </group>
                         <group string="Last Test">

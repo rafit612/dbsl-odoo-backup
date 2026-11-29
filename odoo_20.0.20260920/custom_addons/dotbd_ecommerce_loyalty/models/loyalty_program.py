@@ -25,7 +25,7 @@ class LoyaltyProgram(models.Model):
         for backend in backends:
             for program in self:
                 if backend._woo_coupon_exportable(program) and (
-                        not program.company_id or program.company_id == backend.company_id):
+                        (program.company_id or self.env.company) == backend.company_id):
                     backend._enqueue_outbound('coupon_export', program.id, 'coupon.export')
 
 

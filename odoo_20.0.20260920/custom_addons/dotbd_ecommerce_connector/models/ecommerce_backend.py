@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """One record per online shop, plus the sync entry points."""
 import base64
+import functools
 import hashlib
 import hmac
 import html
@@ -45,6 +46,30 @@ WOO_ORDER_STATE = {
     'failed': 'cancel',
     'checkout-draft': 'draft',
 }
+
+
+def in_shop_company(method):
+    """Run a shop's action in the shop's own company.
+
+    Many companies can each have their own WooCommerce shop. Whatever a shop
+    does — import orders, invoice, register payments, compute stock — must
+    happen in that shop's company, whichever company the user (or the cron,
+    which runs in the main company) happens to have active. A recordset of
+    shops from several companies is handled company by company.
+    """
+    @functools.wraps(method)
+    def wrapper(self, *args, **kwargs):
+        companies = self.company_id
+        if len(companies) <= 1:
+            if companies and self.env.company != companies:
+                self = self.with_company(companies)
+            return method(self, *args, **kwargs)
+        result = None
+        for company in companies:
+            result = method(self.filtered(lambda b, c=company: b.company_id == c).with_company(company),
+                            *args, **kwargs)
+        return result
+    return wrapper
 
 
 class EcommerceBackend(models.Model):
@@ -164,6 +189,11 @@ class EcommerceBackend(models.Model):
         string='Archive in Odoo When Deleted on the Shop', default=True,
         help="A product moved to the shop's trash, or deleted there, is "
              "archived in Odoo (never deleted: its orders and stock stay).")
+    products_company_only = fields.Boolean(
+        string='Imported Products Belong to This Company Only', default=False,
+        help="Off: products imported from this shop are shared by all "
+             "companies (one catalogue). On: they belong to this shop's "
+             "company only — for companies with separate catalogues.")
     auto_sync_products = fields.Boolean(
         string='Send Product Changes Automatically', default=True,
         help="A product that is already on this shop is updated there as soon "
@@ -175,6 +205,11 @@ class EcommerceBackend(models.Model):
         help="A new sellable product created in Odoo is also created on this "
              "shop. It arrives as a draft unless the DBSL Odoo Connector "
              "plugin on the shop is set to publish products from Odoo.")
+    auto_sync_active = fields.Boolean(
+        string='Automatic Sync On', compute='_compute_auto_sync_active',
+        help="The scheduled jobs that make the sync automatic are running: "
+             "sync queue, safety-net sync, webhook health and (with "
+             "Inventory) stock push.")
     queue_retention_days = fields.Integer(
         string='Keep Finished Queue Lines (days)', default=30,
         help="Done and skipped sync-queue lines older than this are deleted "
@@ -269,6 +304,42 @@ class EcommerceBackend(models.Model):
             'order_note': self._woo_job_order_note,
         }
 
+    # The scheduled jobs behind "automatic". Shipped inactive (a fresh install
+    # must not start talking to a shop before it is configured); one button
+    # turns them on instead of a trip to Technical → Scheduled Actions.
+    AUTO_SYNC_CRONS = (
+        'dotbd_ecommerce_connector.ir_cron_ecommerce_process_queue',
+        'dotbd_ecommerce_connector.ir_cron_ecommerce_sync',
+        'dotbd_ecommerce_connector.ir_cron_ecommerce_check_webhooks',
+        'dotbd_ecommerce_stock.ir_cron_ecommerce_push_stock',
+    )
+
+    def _auto_sync_crons(self):
+        crons = self.env['ir.cron']
+        for xmlid in self.AUTO_SYNC_CRONS:
+            crons |= self.env.ref(xmlid, raise_if_not_found=False) or crons
+        return crons.sudo().with_context(active_test=False)
+
+    def _compute_auto_sync_active(self):
+        crons = self._auto_sync_crons()
+        active = bool(crons) and all(crons.mapped('active'))
+        for backend in self:
+            backend.auto_sync_active = active
+
+    @in_shop_company
+    def action_enable_auto_sync(self):
+        self.ensure_one()
+        crons = self._auto_sync_crons()
+        crons.write({'active': True})
+        self.message_post(body=_('Automatic sync turned on: %s.', ', '.join(crons.mapped('name'))))
+        return {
+            'type': 'ir.actions.client', 'tag': 'display_notification',
+            'params': {'title': _('Automatic sync is on'),
+                       'message': _('Orders, products, customers, coupons and stock now sync by themselves.'),
+                       'type': 'success', 'sticky': False,
+                       'next': {'type': 'ir.actions.client', 'tag': 'soft_reload'}},
+        }
+
     def _woo_webhook_topics(self):
         """Topics Register Webhooks creates; bridges add theirs with super()."""
         return list(WOO_WEBHOOK_TOPICS)
@@ -343,6 +414,7 @@ class EcommerceBackend(models.Model):
         ], limit=1)
 
     # ------------------------------------------------------------ webhooks --
+    @in_shop_company
     def action_register_webhooks(self):
         """Create (or update) one WooCommerce webhook per topic, pointing at
         this backend's controller endpoint. Idempotent: an existing topic is
@@ -389,6 +461,7 @@ class EcommerceBackend(models.Model):
                 })
         return True
 
+    @in_shop_company
     def action_check_webhooks(self):
         """Refresh each registered webhook's status/failure count from the
         shop. WooCommerce disables a webhook after
@@ -455,6 +528,7 @@ class EcommerceBackend(models.Model):
         }
 
     # ------------------------------------------------------- connection test --
+    @in_shop_company
     def action_test_connection(self):
         self.ensure_one()
         log = self.env['dotbd.ecommerce.log'].start(self, 'test')
@@ -482,6 +556,7 @@ class EcommerceBackend(models.Model):
         }
 
     # ----------------------------------------------------------- sync entry ---
+    @in_shop_company
     def action_sync_all(self):
         for backend in self:
             # Stamp the next incremental window from when this run STARTED:
@@ -543,6 +618,7 @@ class EcommerceBackend(models.Model):
             },
         }
 
+    @in_shop_company
     def action_import_products(self):
         self.ensure_one()
         self = self.with_context(ecommerce_force_import=True)
@@ -550,12 +626,14 @@ class EcommerceBackend(models.Model):
                    else self._shopify_import_products)
         return self._notify(self._run('product', handler))
 
+    @in_shop_company
     def action_import_customers(self):
         self.ensure_one()
         handler = (self._woo_import_customers if self.platform == 'woocommerce'
                    else self._shopify_import_customers)
         return self._notify(self._run('customer', handler))
 
+    @in_shop_company
     def action_import_orders(self):
         self.ensure_one()
         handler = (self._woo_import_orders if self.platform == 'woocommerce'
@@ -735,7 +813,8 @@ class EcommerceBackend(models.Model):
             'sale_ok': True,
             'purchase_ok': True,
             'categ_id': (self._woo_category(remote) or self.product_categ_id).id or False,
-            'company_id': False,  # shared, so every company can sell it
+            # Shared by every company unless this shop keeps its own catalogue.
+            'company_id': self.company_id.id if self.products_company_only else False,
             'weight': self._to_float(remote.get('weight')),
             'active': remote.get('status') != 'trash',
         }
@@ -1012,12 +1091,7 @@ class EcommerceBackend(models.Model):
             'city': billing.get('city') or False,
             'zip': billing.get('postcode') or False,
             'country_id': country.id if country else False,
-            # Odoo 20 removed res.partner.company_type (and company_name).
-            # `is_company` is now computed and stored from the commercial-entity
-            # + VAT heuristic and cannot be written, so there is nothing to set
-            # here: a shop customer with a billing company keeps that company as
-            # its name (see the fallback above) and Odoo decides company-ness
-            # itself once a VAT is known.
+            # Odoo 20 removed res.partner.company_type: is_company is computed.
             'customer_rank': 1,
         }
 
