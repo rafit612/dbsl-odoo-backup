@@ -64,6 +64,8 @@ for now — see PLAN.md's note and INTEGRATION_PLAN.md §8 for the rename decisi
   (a product can be exported to more than one shop independently). Variable
   products are not exportable yet (refused with a clear error); neither is
   image export (WooCommerce needs a media id or URL, not inline data)
+- ✅ Exported category sent by WooCommerce id (matched by name or created on
+  the shop, then bound) — fixed 2026-11-29; WooCommerce drops a name-only category
 - ⬜ Exclude a product from sync
 
 ### 03 Stock & prices

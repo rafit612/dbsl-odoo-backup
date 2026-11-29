@@ -141,3 +141,42 @@ class TestWooCatalogueImport(TransactionCase):
         self.backend.timeout = 1
         result = self.backend._woo_download_image('http://127.0.0.1:9/no-such-image.jpg')
         self.assertFalse(result)
+
+    # ------------------------------------------------- variation webhooks --
+    def test_variation_webhook_imports_the_parent_not_a_new_product(self):
+        """WooCommerce fires product.updated for each variation (a stock push
+        touches every one). Found in a live test: each became a stray
+        template "T-Shirt - Large". The parent must be imported instead."""
+        parent = self._remote_variable_product()
+        variations = [
+            {'id': 611, 'type': 'variation', 'parent_id': 601, 'sku': 'TSHIRT-S',
+             'regular_price': '20.00', 'attributes': [{'name': 'Size', 'option': 'Small'}]},
+            {'id': 612, 'type': 'variation', 'parent_id': 601, 'sku': 'TSHIRT-L',
+             'regular_price': '20.00', 'attributes': [{'name': 'Size', 'option': 'Large'}]},
+        ]
+        backend = self.backend
+
+        class Client:
+            def get(self, path, params=None):
+                if path == 'products/601':
+                    return parent
+                if path == 'products/612':
+                    return {**variations[1], 'name': 'T-Shirt - Large'}
+                return None
+
+            def get_all(self, path, params=None):
+                return variations if path == 'products/601/variations' else []
+
+        self.patch(type(backend), '_get_woo_client', lambda b: Client())
+        templates_before = self.env['product.template'].search_count([])
+        backend._woo_import_one_product(612)
+
+        template = self.env['dotbd.ecommerce.binding'].find_odoo_record(
+            backend, 'product.template', 601)
+        self.assertEqual(template.name, 'T-Shirt')
+        self.assertEqual(self.env['product.template'].search_count([]), templates_before + 1)
+        self.assertFalse(self.env['product.template'].search([('name', '=', 'T-Shirt - Large')]))
+        large = self.env['dotbd.ecommerce.binding'].find_odoo_record(
+            backend, 'product.product', 612)
+        self.assertEqual(large.default_code, 'TSHIRT-L')
+        self.assertEqual(large.product_tmpl_id, template)

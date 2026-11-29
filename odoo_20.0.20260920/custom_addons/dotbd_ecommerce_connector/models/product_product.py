@@ -14,6 +14,13 @@ class ProductProduct(models.Model):
     ecommerce_binding_count = fields.Integer(
         compute='_compute_ecommerce_binding_count')
 
+    def write(self, vals):
+        result = super().write(vals)
+        if {'default_code', 'active', 'lst_price'} & set(vals) \
+                and not self.env.context.get('ecommerce_from_shop'):
+            self.product_tmpl_id._ecommerce_queue_changed()
+        return result
+
     @api.depends('ecommerce_binding_ids')
     def _compute_ecommerce_binding_count(self):
         for variant in self:
@@ -28,3 +35,13 @@ class ProductProduct(models.Model):
             'view_mode': 'list,form',
             'domain': [('model_name', '=', 'product.product'), ('res_id', '=', self.id)],
         }
+
+
+class ProductTemplateAttributeValue(models.Model):
+    _inherit = 'product.template.attribute.value'
+
+    def write(self, vals):
+        result = super().write(vals)
+        if 'price_extra' in vals and not self.env.context.get('ecommerce_from_shop'):
+            self.product_tmpl_id._ecommerce_queue_changed()
+        return result

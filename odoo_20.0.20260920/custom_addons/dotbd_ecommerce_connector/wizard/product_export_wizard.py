@@ -16,7 +16,8 @@ class ProductExportWizard(models.TransientModel):
 
     backend_id = fields.Many2one(
         'dotbd.ecommerce.backend', string='Shop', required=True,
-        domain=[('platform', '=', 'woocommerce'), ('state', '=', 'connected')])
+        domain=[('platform', '=', 'woocommerce'), ('state', '=', 'connected')],
+        default=lambda self: self._default_backend())
     status = fields.Selection([
         ('draft', 'Draft (review before publishing on the shop)'),
         ('publish', 'Publish immediately'),
@@ -26,6 +27,14 @@ class ProductExportWizard(models.TransientModel):
         default=lambda self: self.env['product.template'].browse(
             self.env.context.get('active_ids', [])))
     variant_product_count = fields.Integer(compute='_compute_variant_product_count')
+
+    @api.model
+    def _default_backend(self):
+        """The shop, when there is only one to choose from. Found in a live
+        test: with an empty required Shop, Export silently did nothing."""
+        shops = self.env['dotbd.ecommerce.backend'].search(
+            [('platform', '=', 'woocommerce'), ('state', '=', 'connected')], limit=2)
+        return shops if len(shops) == 1 else self.env['dotbd.ecommerce.backend']
 
     @api.depends('product_ids')
     def _compute_variant_product_count(self):
@@ -37,23 +46,17 @@ class ProductExportWizard(models.TransientModel):
         self.ensure_one()
         if not self.product_ids:
             raise UserError(_('Select at least one product to export.'))
-        exportable = self.product_ids.filtered(lambda p: not p.attribute_line_ids)
-        skipped = self.product_ids - exportable
-        for template in exportable:
+        for template in self.product_ids:
             self.backend_id._woo_export_product(template, status=self.status)
-        message = _('%(count)s product(s) exported.', count=len(exportable))
-        if skipped:
-            message += ' ' + _(
-                '%(count)s product(s) with variants were skipped '
-                '(not supported yet): %(names)s.',
-                count=len(skipped), names=', '.join(skipped.mapped('name')))
         return {
             'type': 'ir.actions.client',
             'tag': 'display_notification',
             'params': {
                 'title': _('Export to Shop'),
-                'message': message,
-                'type': 'success' if exportable else 'warning',
-                'sticky': bool(skipped),
+                'message': _('%(count)s product(s) exported, variants included.',
+                             count=len(self.product_ids)),
+                'type': 'success',
+                'sticky': False,
+                'next': {'type': 'ir.actions.client', 'tag': 'soft_reload'},
             },
         }

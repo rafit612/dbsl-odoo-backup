@@ -14,7 +14,7 @@
                 <field name="sync_direction"/>
                 <field name="last_sync_date"/>
                 <button name="action_open_record" type="object"
-                        string="Open" icon="fa-arrow-right"/>
+                        string="Open" icon="arrow_forward"/>
             </list>
         </field>
     </record>

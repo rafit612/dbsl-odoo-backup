@@ -11,9 +11,9 @@
                     <field name="status" widget="radio"/>
                     <field name="product_ids" widget="many2many_tags" readonly="1"/>
                 </group>
-                <div class="alert alert-warning" role="alert"
+                <div class="alert alert-info" role="alert"
                      invisible="variant_product_count == 0">
-                    Products with variants are not supported yet and will be skipped.
+                    Products with variants are sent with their attributes and every variant.
                 </div>
                 <footer>
                     <button name="action_export" type="object"

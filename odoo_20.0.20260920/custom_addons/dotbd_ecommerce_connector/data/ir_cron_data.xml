@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<odoo>
+<odoo noupdate="1">
+    <!-- noupdate: once a merchant switches a sync on (or changes its
+         interval), a module update must not switch it off again. -->
     <record id="ir_cron_ecommerce_sync" model="ir.cron">
         <field name="name">E-commerce: sync connected shops</field>
         <field name="model_id" ref="model_dotbd_ecommerce_backend"/>

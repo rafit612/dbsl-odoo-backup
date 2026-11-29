@@ -33,7 +33,29 @@ PER_PAGE = 100
 
 
 class WooCommerceError(Exception):
-    """Raised for any non-2xx answer or transport failure."""
+    """Raised for any non-2xx answer or transport failure. ``status`` is the
+    HTTP status when there was an answer (e.g. 404 for a deleted record)."""
+
+    def __init__(self, message, status=None):
+        super().__init__(message)
+        self.status = status
+
+
+class WooCommerceUnavailable(WooCommerceError):
+    """The shop could not be reached or is temporarily failing (connection
+    refused, timeout, HTTP 5xx / 429 / 408). Worth waiting for and retrying,
+    unlike a 4xx, which will fail the same way every time."""
+
+
+RETRYABLE_STATUS = {408, 429, 500, 502, 503, 504}
+
+# Sent on every request, so the shop can tell Odoo's own changes apart from a
+# shop admin's (the DBSL Odoo Connector WordPress plugin logs them under
+# "odoo-sync" and applies its "new products from Odoo" status setting).
+SOURCE_HEADER = {'X-DBSL-Source': 'odoo'}
+# Added to a product created by the automatic sync (not by a person pressing
+# Export): the plugin then applies the shop's own Draft/Publish setting.
+AUTO_HEADER = {'X-DBSL-Auto': '1'}
 
 
 class WooCommerceAPI:
@@ -46,6 +68,7 @@ class WooCommerceAPI:
         self.timeout = timeout
         self.verify_ssl = verify_ssl
         self.session = requests.Session()
+        self.session.headers.update(SOURCE_HEADER)
         self._home_url = None       # resolved lazily from /wp-json/
         self.signature_method = 'HMAC-SHA256'  # Woo accepts SHA1 or SHA256
 
@@ -123,9 +146,11 @@ class WooCommerceAPI:
         oauth['oauth_signature'] = base64.b64encode(digest).decode('ascii')
         return oauth
 
-    def _request(self, method, path, params=None, payload=None):
+    def _request(self, method, path, params=None, payload=None, headers=None):
         params = dict(params or {})
         kwargs = {'timeout': self.timeout, 'verify': self.verify_ssl}
+        if headers:
+            kwargs['headers'] = headers
         url = self._endpoint(path)
 
         if self.is_secure:
@@ -140,12 +165,18 @@ class WooCommerceAPI:
             response = self.session.request(
                 method, url, params=params, json=payload, **kwargs)
         except requests.RequestException as exc:
-            raise WooCommerceError('%s %s failed: %s' % (method, url, exc)) from exc
+            raise WooCommerceUnavailable('%s %s failed: %s' % (method, url, exc)) from exc
 
+        if response.status_code in RETRYABLE_STATUS:
+            raise WooCommerceUnavailable(
+                '%s %s -> HTTP %s: %s'
+                % (method, url, response.status_code, response.text[:300]),
+                status=response.status_code)
         if response.status_code >= 400:
             raise WooCommerceError(
                 '%s %s -> HTTP %s: %s'
-                % (method, url, response.status_code, response.text[:500]))
+                % (method, url, response.status_code, response.text[:500]),
+                status=response.status_code)
 
         if not response.content:
             return None, response
@@ -161,12 +192,18 @@ class WooCommerceAPI:
         data, _response = self._request('GET', path, params=params)
         return data
 
-    def post(self, path, payload):
-        data, _response = self._request('POST', path, payload=payload)
+    def post(self, path, payload, headers=None):
+        data, _response = self._request('POST', path, payload=payload, headers=headers)
         return data
 
-    def put(self, path, payload):
-        data, _response = self._request('PUT', path, payload=payload)
+    def put(self, path, payload, headers=None):
+        data, _response = self._request('PUT', path, payload=payload, headers=headers)
+        return data
+
+    def delete(self, path, params=None):
+        """WooCommerce's DELETE moves a product to the trash unless
+        `force=true` is passed — recoverable from WordPress admin."""
+        data, _response = self._request('DELETE', path, params=params)
         return data
 
     def get_all(self, path, params=None, limit=None):

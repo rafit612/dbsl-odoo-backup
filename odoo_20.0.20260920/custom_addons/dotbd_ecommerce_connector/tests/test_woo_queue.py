@@ -3,6 +3,10 @@
 and the job-handler registry — using a fake WooCommerce client so no HTTP
 call is made.
 """
+from datetime import datetime, timedelta
+
+from freezegun import freeze_time
+
 from odoo.tests.common import TransactionCase, tagged
 
 
@@ -72,7 +76,9 @@ class TestEcommerceQueue(TransactionCase):
     # ----------------------------------------------------------- handlers ---
     def test_job_handlers_registered_for_woocommerce(self):
         handlers = self.backend._get_job_handlers()
-        self.assertEqual(set(handlers), {'order', 'product', 'customer'})
+        # Bridge modules add their own (e.g. dotbd_ecommerce_account's
+        # 'credit_note'), so check core's are there rather than an exact set.
+        self.assertLessEqual({'order', 'product', 'customer'}, set(handlers))
 
     def test_no_handlers_for_shopify(self):
         shopify_backend = self.env['dotbd.ecommerce.backend'].create({
@@ -183,3 +189,68 @@ class TestEcommerceQueue(TransactionCase):
                     'resource_id': '777',
                     'idempotency_key': key,
                 })
+
+    # ------------------------------------------------------------- cleanup --
+    def _aged_line(self, key, state, days_old):
+        line = self.env['dotbd.ecommerce.queue.line'].enqueue(
+            self.backend, 'order.updated', 'order', key, 'gc:%s' % key)
+        line.state = state
+        self.env.cr.execute(
+            "UPDATE dotbd_ecommerce_queue_line SET create_date = now() - interval '%s days' "
+            "WHERE id = %s", (days_old, line.id))
+        line.invalidate_recordset(['create_date'])
+        return line
+
+    def test_autovacuum_removes_old_finished_lines_only(self):
+        self.backend.queue_retention_days = 30
+        old_done = self._aged_line(1, 'done', 40)
+        old_skipped = self._aged_line(2, 'skipped', 40)
+        old_failed = self._aged_line(3, 'failed', 40)
+        recent_done = self._aged_line(4, 'done', 5)
+        self.env['dotbd.ecommerce.queue.line']._gc_finished_lines()
+        self.assertFalse(old_done.exists())
+        self.assertFalse(old_skipped.exists())
+        self.assertTrue(old_failed.exists(), "failed lines are a to-do list, never vacuumed")
+        self.assertTrue(recent_done.exists())
+
+    def test_retention_zero_keeps_everything(self):
+        self.backend.queue_retention_days = 0
+        line = self._aged_line(5, 'done', 400)
+        self.env['dotbd.ecommerce.queue.line']._gc_finished_lines()
+        self.assertTrue(line.exists())
+
+    # ----------------------------------------------------- incremental sync --
+    def test_sync_window_is_stamped_from_the_start_of_the_run(self):
+        """A record modified while the sync is running must fall inside the
+        next run's window, so the stamp is taken before the imports, not after."""
+        backend = self.backend
+        backend.write({'sync_products': False, 'sync_customers': False, 'sync_orders': True})
+        with freeze_time('2026-11-01 10:00:00') as clock:
+            def slow_import_orders(record):
+                clock.tick(timedelta(minutes=5))  # the import takes five minutes
+                return True
+            self.patch(type(backend), 'action_import_orders', slow_import_orders)
+            backend.action_sync_all()
+        self.assertEqual(backend.import_from_date, datetime(2026, 11, 1, 10, 0, 0))
+        self.assertEqual(backend.last_sync_date, datetime(2026, 11, 1, 10, 5, 0))
+
+    def test_enqueue_wakes_the_worker_when_it_is_active(self):
+        cron = self.env.ref('dotbd_ecommerce_connector.ir_cron_ecommerce_process_queue')
+        Trigger = self.env['ir.cron.trigger']
+        cron.active = True
+        before = Trigger.search_count([('cron_id', '=', cron.id)])
+        self.env['dotbd.ecommerce.queue.line'].enqueue(
+            self.backend, 'order.created', 'order', 9101, 'wake:9101')
+        self.assertEqual(Trigger.search_count([('cron_id', '=', cron.id)]), before + 1)
+        # A duplicate delivery does not trigger again.
+        self.env['dotbd.ecommerce.queue.line'].enqueue(
+            self.backend, 'order.created', 'order', 9101, 'wake:9101')
+        self.assertEqual(Trigger.search_count([('cron_id', '=', cron.id)]), before + 1)
+
+    def test_enqueue_does_not_wake_an_inactive_worker(self):
+        cron = self.env.ref('dotbd_ecommerce_connector.ir_cron_ecommerce_process_queue')
+        cron.active = False
+        before = self.env['ir.cron.trigger'].search_count([('cron_id', '=', cron.id)])
+        self.env['dotbd.ecommerce.queue.line'].enqueue(
+            self.backend, 'order.created', 'order', 9102, 'wake:9102')
+        self.assertEqual(self.env['ir.cron.trigger'].search_count([('cron_id', '=', cron.id)]), before)

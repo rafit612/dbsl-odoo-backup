@@ -14,7 +14,10 @@
                        decoration-success="state == 'done'"
                        decoration-danger="state == 'failed'"
                        decoration-muted="state == 'skipped'"/>
+                <field name="resource" optional="show"/>
                 <field name="attempts"/>
+                <field name="waits" optional="show"/>
+                <field name="next_attempt_at" optional="show"/>
                 <field name="error" optional="show"/>
                 <field name="create_date"/>
                 <field name="date_done" optional="hide"/>

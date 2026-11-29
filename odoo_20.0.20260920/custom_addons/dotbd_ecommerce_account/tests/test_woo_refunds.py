@@ -12,9 +12,14 @@ from .common import WooAccountingCommon
 class FakeWooClient:
     def __init__(self):
         self.calls = []
+        self.notes = []
         self._next_id = 9001
 
-    def post(self, path, payload):
+    def post(self, path, payload, headers=None):
+        if path.endswith('/notes'):
+            # Order notes (Odoo's trail on the shop's order) are not refunds.
+            self.notes.append((path, payload))
+            return {'id': 1}
         self.calls.append(('POST', path, payload))
         response_id = self._next_id
         self._next_id += 1
@@ -134,11 +139,8 @@ class TestWooRefunds(WooAccountingCommon):
         self.assertAlmostEqual(order.ecommerce_refunded_amount, 100.0, places=2)
 
     # ------------------------------------------------------------ Odoo -> Woo
-    def test_odoo_created_credit_note_is_exported_once(self):
-        order, remote = self._paid_order(8005)
+    def _post_manual_credit_note(self, order):
         invoice = order.invoice_ids.filtered(lambda m: m.move_type == 'out_invoice')
-        client = self._install_fake_client()
-
         reversal = self.env['account.move.reversal'].with_context(
             active_model='account.move', active_ids=invoice.ids,
         ).create({
@@ -149,7 +151,26 @@ class TestWooRefunds(WooAccountingCommon):
         reversal.refund_moves()
         credit_note = reversal.new_move_ids[:1]
         credit_note.action_post()
+        return credit_note
 
+    def _refund_queue_lines(self, credit_note):
+        return self.env['dotbd.ecommerce.queue.line'].search([
+            ('resource', '=', 'credit_note'), ('resource_id', '=', str(credit_note.id)),
+        ])
+
+    def test_odoo_created_credit_note_is_exported_once(self):
+        order, remote = self._paid_order(8005)
+        client = self._install_fake_client()
+        credit_note = self._post_manual_credit_note(order)
+
+        # Posting only queues the export — no HTTP call inside action_post.
+        self.assertEqual(client.calls, [])
+        line = self._refund_queue_lines(credit_note)
+        self.assertEqual(len(line), 1)
+        self.assertEqual(line.state, 'pending')
+
+        self.env['dotbd.ecommerce.queue.line']._cron_process_queue()
+        self.assertEqual(line.state, 'done')
         self.assertEqual(len(client.calls), 1)
         method, path, payload = client.calls[0]
         self.assertEqual(path, 'orders/%s/refunds' % order.ecommerce_external_id)
@@ -159,13 +180,36 @@ class TestWooRefunds(WooAccountingCommon):
         ])
         self.assertTrue(binding)
 
-        # The guard is the binding check itself, not just action_post()'s own
-        # refusal to re-post an already-posted move (which is what stops a
-        # literal second action_post() call in practice) — call the export
-        # hook directly to confirm the binding is what actually prevents it.
+        # The binding is what prevents a second export, not action_post()'s
+        # own refusal to re-post a posted move — call the sender directly.
         client.calls.clear()
         credit_note._woo_export_refund_if_needed()
         self.assertEqual(client.calls, [])
+
+    def test_refund_export_survives_a_shop_outage(self):
+        order, remote = self._paid_order(8007)
+        failing = {'down': True}
+        client = self._install_fake_client()
+        real_post = client.post
+
+        def post(path, payload):
+            if failing['down']:
+                raise ConnectionError('shop unreachable')
+            return real_post(path, payload)
+        client.post = post
+
+        credit_note = self._post_manual_credit_note(order)
+        self.assertEqual(credit_note.state, 'posted', "a shop outage must not block posting")
+        line = self._refund_queue_lines(credit_note)
+        self.env['dotbd.ecommerce.queue.line']._cron_process_queue()
+        self.assertEqual(line.state, 'pending')
+        self.assertEqual(line.attempts, 1)
+        self.assertIn('shop unreachable', line.error)
+
+        failing['down'] = False
+        self.env['dotbd.ecommerce.queue.line']._cron_process_queue()
+        self.assertEqual(line.state, 'done')
+        self.assertEqual(len(client.calls), 1)
 
     def test_imported_credit_note_is_never_exported_back(self):
         """The exact loop F-06.4 exists to prevent: a credit note this
@@ -177,5 +221,14 @@ class TestWooRefunds(WooAccountingCommon):
         self.backend._woo_import_order_record(remote)
 
         # _woo_import_refunds already called action_post() internally via
-        # _woo_create_credit_note; the loop-guard is that it made no export call.
+        # _woo_create_credit_note; the loop-guard is that it queued nothing
+        # and, even after the worker runs, made no export call.
+        credit_note = self.env['dotbd.ecommerce.binding'].find_odoo_record(
+            self.backend, 'account.move', 506)
+        self.assertTrue(credit_note)
+        self.assertFalse(self._refund_queue_lines(credit_note))
+        self.env['dotbd.ecommerce.queue.line']._cron_process_queue()
         self.assertEqual(client.calls, [])
+
+    def test_credit_note_export_handler_is_registered(self):
+        self.assertIn('credit_note', self.backend._get_job_handlers())

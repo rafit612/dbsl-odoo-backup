@@ -7,15 +7,23 @@ silently retry-forever a webhook, and must never block any other record.
 No dependency on OCA's `queue_job`: this is a plain Odoo model + cron, so it
 installs anywhere `dotbd_ecommerce_connector` itself does (Odoo.sh included).
 """
+import inspect
 import logging
+from datetime import timedelta
 
 from odoo import _, api, fields, models
+
+from ..tools.woocommerce_api import WooCommerceUnavailable
 
 _logger = logging.getLogger(__name__)
 
 # A line that has failed this many times stops retrying automatically and
 # needs a human (Retry button) or a code fix.
 MAX_ATTEMPTS = 3
+
+# Back-off while the shop is unreachable: 1, 2, 4, 8 … minutes, capped. A
+# line waiting for the shop never fails — it goes out when the shop is back.
+WAIT_MAX_MINUTES = 60
 
 # How many lines one cron run processes before committing and moving on —
 # keeps one slow/stuck backend from starving every other backend's queue,
@@ -26,7 +34,7 @@ BATCH_SIZE = 20
 class EcommerceQueueLine(models.Model):
     _name = 'dotbd.ecommerce.queue.line'
     _description = 'E-commerce Sync Queue Line'
-    _order = 'create_date, id'
+    _order = 'id desc'  # newest on top in the list; the worker sorts oldest-first itself
     _rec_name = 'idempotency_key'
 
     backend_id = fields.Many2one(
@@ -42,6 +50,9 @@ class EcommerceQueueLine(models.Model):
         ('order', 'Order'),
         ('product', 'Product'),
         ('customer', 'Customer'),
+        ('product_export', 'Product → shop'),
+        ('product_delete', 'Product removed from shop'),
+        ('order_note', 'Order note → shop'),
     ], required=True, index=True)
     resource_id = fields.Char(
         string='Shop Resource ID', required=True,
@@ -62,6 +73,12 @@ class EcommerceQueueLine(models.Model):
         ('skipped', 'Skipped'),
     ], default='pending', required=True, index=True)
     attempts = fields.Integer(default=0)
+    waits = fields.Integer(
+        default=0, help="Times this line found the shop unreachable. These do "
+                        "not count as failures: the line keeps waiting.")
+    next_attempt_at = fields.Datetime(
+        index=True, help="Not processed before this time (set while the shop "
+                         "is unreachable).")
     error = fields.Text()
     date_done = fields.Datetime()
 
@@ -84,7 +101,7 @@ class EcommerceQueueLine(models.Model):
             # the block skips the rollback and the following RELEASE
             # SAVEPOINT then fails too, breaking the whole transaction).
             with self.env.cr.savepoint():
-                return self.create({
+                line = self.create({
                     'backend_id': backend.id,
                     'topic': topic,
                     'resource': resource,
@@ -95,6 +112,17 @@ class EcommerceQueueLine(models.Model):
         except Exception as exc:  # noqa: BLE001 - only the unique violation is expected here
             if 'idempotency_uniq' not in str(exc):
                 raise
+        else:
+            # Wake the worker now instead of waiting for its next scheduled
+            # tick, so a webhook reaches Odoo in seconds. Odoo ignores an
+            # immediate trigger on an inactive cron (ir_cron._trigger_list),
+            # so a shop whose worker is switched off is unaffected.
+            cron = self.env.ref(
+                'dotbd_ecommerce_connector.ir_cron_ecommerce_process_queue',
+                raise_if_not_found=False)
+            if cron:
+                cron.sudo()._trigger()
+            return line
         return self.search([
             ('backend_id', '=', backend.id),
             ('idempotency_key', '=', idempotency_key),
@@ -116,10 +144,16 @@ class EcommerceQueueLine(models.Model):
         extra mid-run commit that only matters for a very large backlog.
         """
         committing = bool(self.env.context.get('ir_cron_progress_id'))
+        seen = self.browse()
         while True:
-            lines = self.search([('state', '=', 'pending')], limit=BATCH_SIZE)
+            now = fields.Datetime.now()
+            lines = self.search([
+                ('state', '=', 'pending'), ('id', 'not in', seen.ids),
+                '|', ('next_attempt_at', '=', False), ('next_attempt_at', '<=', now),
+            ], limit=BATCH_SIZE, order='id')
             if not lines:
                 break
+            seen |= lines
             for line in lines:
                 line._process_one()
             if committing:
@@ -137,8 +171,29 @@ class EcommerceQueueLine(models.Model):
             with self.env.cr.savepoint():
                 if handler is None:
                     raise ValueError(_('No handler registered for resource %s', self.resource))
-                handler(self.resource_id)
-            self.write({'state': 'done', 'date_done': fields.Datetime.now(), 'error': False})
+                if 'queue_line' in inspect.signature(handler).parameters:
+                    handler(self.resource_id, queue_line=self)
+                else:
+                    handler(self.resource_id)
+            self.write({'state': 'done', 'date_done': fields.Datetime.now(),
+                        'error': False, 'next_attempt_at': False})
+        except WooCommerceUnavailable as exc:
+            # The shop is down / unreachable: wait and try again later, with
+            # no attempt limit — nothing is lost while a shop is offline.
+            waits = self.waits + 1
+            delay = min(2 ** (waits - 1), WAIT_MAX_MINUTES)
+            retry_at = fields.Datetime.now() + timedelta(minutes=delay)
+            self.write({
+                'waits': waits, 'next_attempt_at': retry_at,
+                'error': _('Shop unreachable, retrying at %(at)s (wait %(n)s): %(err)s',
+                           at=fields.Datetime.to_string(retry_at), n=waits, err=exc),
+            })
+            cron = self.env.ref('dotbd_ecommerce_connector.ir_cron_ecommerce_process_queue',
+                                raise_if_not_found=False)
+            if cron:
+                cron.sudo()._trigger(retry_at)
+            _logger.info('E-commerce queue line %s waits for the shop until %s: %s',
+                         self.id, retry_at, exc)
         except Exception as exc:  # noqa: BLE001 - one bad line must not stop the batch
             attempts = self.attempts + 1
             values = {'attempts': attempts, 'error': '%s: %s' % (type(exc).__name__, exc)}
@@ -158,10 +213,27 @@ class EcommerceQueueLine(models.Model):
                     self.id, self.topic, self.resource_id, attempts, MAX_ATTEMPTS, exc)
             self.write(values)
 
+    # ------------------------------------------------------------ cleanup --
+    @api.autovacuum
+    def _gc_finished_lines(self):
+        """Delete done/skipped lines past each backend's retention period
+        (F-01.4). Failed lines stay: they are a to-do list, not history."""
+        now = fields.Datetime.now()
+        backends = self.env['dotbd.ecommerce.backend'].with_context(active_test=False).search([
+            ('queue_retention_days', '>', 0)])
+        for backend in backends:
+            old = self.search([
+                ('backend_id', '=', backend.id),
+                ('state', 'in', ('done', 'skipped')),
+                ('create_date', '<', now - timedelta(days=backend.queue_retention_days)),
+            ])
+            old.unlink()
+
     # ------------------------------------------------------------- actions --
     def action_retry(self):
         for line in self:
-            line.write({'state': 'pending', 'attempts': 0, 'error': False})
+            line.write({'state': 'pending', 'attempts': 0, 'waits': 0,
+                        'next_attempt_at': False, 'error': False})
         return True
 
     def action_skip(self):
