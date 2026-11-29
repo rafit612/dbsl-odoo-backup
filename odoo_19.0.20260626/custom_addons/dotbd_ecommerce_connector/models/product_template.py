@@ -66,7 +66,9 @@ class ProductTemplate(models.Model):
             for template in self:
                 if (template.sale_ok
                         and not backend._woo_is_connector_product(template)
-                        and (not template.company_id or template.company_id == backend.company_id)):
+                        # Only the shops of the company the product was made in
+                        # (a shared product is created from the user's company).
+                        and (template.company_id or self.env.company) == backend.company_id):
                     backend._enqueue_outbound('product_export', template.id, 'product.export')
 
     def _ecommerce_queue_changed(self):

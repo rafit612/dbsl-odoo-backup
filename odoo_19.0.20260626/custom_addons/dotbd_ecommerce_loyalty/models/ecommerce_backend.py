@@ -5,6 +5,7 @@ import logging
 
 from odoo import _, api, fields, models
 
+from odoo.addons.dotbd_ecommerce_connector.models.ecommerce_backend import in_shop_company
 from odoo.addons.dotbd_ecommerce_connector.tools.woocommerce_api import WooCommerceError
 
 _logger = logging.getLogger(__name__)
@@ -39,6 +40,7 @@ class EcommerceBackend(models.Model):
                             coupon_export=self._woo_job_export_coupon)
         return handlers
 
+    @in_shop_company
     def action_sync_all(self):
         # Before super(): it moves import_from_date forward at the end.
         for backend in self.filtered(lambda b: b.platform == 'woocommerce' and b.sync_coupons
@@ -46,6 +48,7 @@ class EcommerceBackend(models.Model):
             backend._run('coupon', backend._woo_import_coupons)
         return super().action_sync_all()
 
+    @in_shop_company
     def action_import_coupons(self):
         self.ensure_one()
         return self._notify(self._run('coupon', self._woo_import_coupons))

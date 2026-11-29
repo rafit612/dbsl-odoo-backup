@@ -7,3 +7,4 @@ from . import test_woo_export
 from . import test_woo_queue
 from . import test_woo_webhook
 from . import test_woo_auto_sync
+from . import test_woo_multi_company

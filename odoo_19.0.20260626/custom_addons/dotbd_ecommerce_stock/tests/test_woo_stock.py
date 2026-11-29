@@ -261,3 +261,19 @@ class TestWooStockPush(TransactionCase):
         client.calls.clear()
         self.backend.action_push_stock()
         self.assertEqual(sent_ids(), {7201, 7202}, 'Push Stock Now still sends everything')
+
+    def test_each_shop_counts_only_its_own_companys_stock(self):
+        company_b = self.env['res.company'].create({'name': 'Stock B Ltd'})
+        self.env.user.company_ids |= company_b
+        warehouse_b = self.env['stock.warehouse'].search([('company_id', '=', company_b.id)], limit=1)
+        product = self.env['product.product'].create({'name': 'Two Company Pot', 'is_storable': True,
+                                                      'type': 'consu'})
+        Quant = self.env['stock.quant'].sudo()
+        Quant._update_available_quantity(product, self.warehouse.lot_stock_id, 7)
+        Quant.with_company(company_b)._update_available_quantity(product, warehouse_b.lot_stock_id, 3)
+        shop_b = self.env['dotbd.ecommerce.backend'].create({
+            'name': 'Stock Shop B', 'platform': 'woocommerce', 'location': 'http://b.example',
+            'company_id': company_b.id})
+        self.env.invalidate_all()
+        self.assertEqual(self.backend._woo_stock_quantity(product), 7)
+        self.assertEqual(shop_b.with_company(company_b)._woo_stock_quantity(product), 3)

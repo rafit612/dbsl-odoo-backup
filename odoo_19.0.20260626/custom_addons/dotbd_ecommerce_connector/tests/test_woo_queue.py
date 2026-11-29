@@ -254,3 +254,15 @@ class TestEcommerceQueue(TransactionCase):
         self.env['dotbd.ecommerce.queue.line'].enqueue(
             self.backend, 'order.created', 'order', 9102, 'wake:9102')
         self.assertEqual(self.env['ir.cron.trigger'].search_count([('cron_id', '=', cron.id)]), before)
+
+
+    def test_turn_on_automatic_sync_button(self):
+        crons = self.backend._auto_sync_crons()
+        self.assertTrue(crons)
+        crons.write({'active': False})
+        self.backend.invalidate_recordset(['auto_sync_active'])
+        self.assertFalse(self.backend.auto_sync_active)
+        self.backend.action_enable_auto_sync()
+        self.assertTrue(all(crons.mapped('active')))
+        self.backend.invalidate_recordset(['auto_sync_active'])
+        self.assertTrue(self.backend.auto_sync_active)
