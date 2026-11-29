@@ -1,6 +1,7 @@
 # Local-only material of the live WooCommerce ⇄ Odoo test. The SQL dumps hold
 # the test shop's WooCommerce API secret: never commit them.
 rec/*_wordpress.sql
+rec/*_wordpress2.sql
 rec/*_filestore/
 rec/data19/
 rec/addons19/
@@ -14,3 +15,5 @@ odoo20/
 stack/
 graphify-out/cache/
 graphify-out/.graphify_*
+predemo_*
+rec/shop2_keys.txt

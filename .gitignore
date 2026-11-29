@@ -89,6 +89,7 @@ set_admin_pw.py
 # re-creatable with ./wp-bootstrap.sh, so none of it belongs in git. Only the
 # scripts (wp-*.sh, wp-env.sh) and the docs are tracked.
 wordpress/
+wordpress2/
 wp-data/*
 # ...but keep the small runtime helpers that ARE source (wp-data/* is
 # file-level on purpose: git never descends into a directory it excluded,

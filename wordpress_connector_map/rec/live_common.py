@@ -207,3 +207,16 @@ def odoo_record(page, model, res_id):
 
 def woo_product_id(sku):
     return wp_eval('echo wc_get_product_id_by_sku("%s");' % sku)
+
+
+def sql_demo(query, db='woo_install_demo'):
+    cmd = PSQL[:-3] + [db, '-At', '-c', query]
+    return subprocess.run(cmd, capture_output=True, text=True).stdout.strip()
+
+
+WPCLI2 = ['php', '-d', 'error_reporting=0', WP_BASE + '/wp-data/bin/wp-cli.phar', '--path=' + WP_BASE + '/wordpress2']
+
+
+def wp_eval2(php):
+    out = subprocess.run(WPCLI2 + ['eval', php], capture_output=True, text=True).stdout
+    return '\n'.join(l for l in out.splitlines() if 'Deprecated' not in l).strip()

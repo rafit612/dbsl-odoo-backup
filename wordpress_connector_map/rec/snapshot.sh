@@ -15,6 +15,8 @@ case "$1" in
     $PG/createdb $PGA -T $DB $SNAP
     rm -rf $R/${TAG}_filestore && cp -a $R/data19/filestore/$DB $R/${TAG}_filestore
     mariadb-dump $MY --single-transaction $DB_NAME > $R/${TAG}_wordpress.sql
+    # second shop (multi-company), when it exists
+    mariadb $MY -e "use wordpress2" 2>/dev/null && mariadb-dump $MY --single-transaction wordpress2 > $R/${TAG}_wordpress2.sql || true
     echo "saved: $SNAP, filestore, $(du -h $R/${TAG}_wordpress.sql | cut -f1) wordpress dump" ;;
   restore)
     $R/odoo-down.sh || true; sleep 2
@@ -22,6 +24,7 @@ case "$1" in
     $PG/createdb $PGA -T $SNAP $DB
     rm -rf $R/data19/filestore/$DB && cp -a $R/${TAG}_filestore $R/data19/filestore/$DB
     mariadb $MY $DB_NAME < $R/${TAG}_wordpress.sql
+    [ -f $R/${TAG}_wordpress2.sql ] && mariadb $MY wordpress2 < $R/${TAG}_wordpress2.sql || true
     echo "restored both sides (start Odoo again with odoo-up.sh)" ;;
   *) echo "usage: $0 save|restore"; exit 1 ;;
 esac
