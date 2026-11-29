@@ -1,0 +1,20 @@
+{
+  "runs": [
+    {
+      "date": "2026-11-29T06:35:26.582185+00:00",
+      "input_tokens": 238393,
+      "output_tokens": 0,
+      "files": 135,
+      "note": "subagent total tokens 115896+122497 (in/out split not reported)"
+    },
+    {
+      "date": "2026-11-29T07:13:54.756929+00:00",
+      "input_tokens": 92248,
+      "output_tokens": 0,
+      "files": 39,
+      "note": "--update; subagent total tokens (split not reported)"
+    }
+  ],
+  "total_input_tokens": 330641,
+  "total_output_tokens": 0
+}

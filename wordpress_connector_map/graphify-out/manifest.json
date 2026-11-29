@@ -1,0 +1,830 @@
+{
+  "odoo19/dotbd_ecommerce_account/__init__.py": {
+    "mtime": 1789298067.8756845,
+    "seen": 1795934126.5670404,
+    "ast_hash": "fd2bac61a2a02a153427c669a4e0027d",
+    "semantic_hash": "fd2bac61a2a02a153427c669a4e0027d"
+  },
+  "odoo19/dotbd_ecommerce_account/__manifest__.py": {
+    "mtime": 1795935096.2457924,
+    "seen": 1795936417.8286405,
+    "ast_hash": "88e616382b53d72d626fdee2b283ba8f",
+    "semantic_hash": "88e616382b53d72d626fdee2b283ba8f"
+  },
+  "odoo19/dotbd_ecommerce_account/models/__init__.py": {
+    "mtime": 1795934968.8843336,
+    "seen": 1795936417.8286438,
+    "ast_hash": "430af5fb08cadafd2f36ee808d84d872",
+    "semantic_hash": "430af5fb08cadafd2f36ee808d84d872"
+  },
+  "odoo19/dotbd_ecommerce_account/models/account_move.py": {
+    "mtime": 1795934941.773487,
+    "seen": 1795936417.8286457,
+    "ast_hash": "8e4a4b960a8e3dcd20a68c487ddae330",
+    "semantic_hash": "8e4a4b960a8e3dcd20a68c487ddae330"
+  },
+  "odoo19/dotbd_ecommerce_account/models/ecommerce_backend.py": {
+    "mtime": 1795934968.9191637,
+    "seen": 1795936417.8286467,
+    "ast_hash": "ca438fa1d7e5c0cf1cfe00ea8a96d311",
+    "semantic_hash": "ca438fa1d7e5c0cf1cfe00ea8a96d311"
+  },
+  "odoo19/dotbd_ecommerce_account/models/ecommerce_payment_map.py": {
+    "mtime": 1789298110.7169752,
+    "seen": 1795934126.5670617,
+    "ast_hash": "54bce4d3ab72ef9904fd92f0ac4b2589",
+    "semantic_hash": "54bce4d3ab72ef9904fd92f0ac4b2589"
+  },
+  "odoo19/dotbd_ecommerce_account/models/ecommerce_tax_map.py": {
+    "mtime": 1789298099.6679,
+    "seen": 1795934126.5670643,
+    "ast_hash": "f5b000adbb3cba5e1792cfb0a10d3f82",
+    "semantic_hash": "f5b000adbb3cba5e1792cfb0a10d3f82"
+  },
+  "odoo19/dotbd_ecommerce_account/models/sale_order.py": {
+    "mtime": 1789300837.803656,
+    "seen": 1795934126.5670662,
+    "ast_hash": "a38b8c90882e4e8e90c6797659ad7d2c",
+    "semantic_hash": "a38b8c90882e4e8e90c6797659ad7d2c"
+  },
+  "odoo19/dotbd_ecommerce_account/tests/__init__.py": {
+    "mtime": 1795934925.3483772,
+    "seen": 1795936417.828816,
+    "ast_hash": "e9697297bb68ee170da90f3b6e40e6d8",
+    "semantic_hash": "e9697297bb68ee170da90f3b6e40e6d8"
+  },
+  "odoo19/dotbd_ecommerce_account/tests/common.py": {
+    "mtime": 1789827344.4391448,
+    "seen": 1795934126.5670698,
+    "ast_hash": "b68e30637f5e208ba0874bc14a96423f",
+    "semantic_hash": "b68e30637f5e208ba0874bc14a96423f"
+  },
+  "odoo19/dotbd_ecommerce_account/tests/test_woo_accounting.py": {
+    "mtime": 1789827344.4870882,
+    "seen": 1795934126.5670717,
+    "ast_hash": "bc960e978a95237247f475fc1fbfeaec",
+    "semantic_hash": "bc960e978a95237247f475fc1fbfeaec"
+  },
+  "odoo19/dotbd_ecommerce_account/tests/test_woo_refunds.py": {
+    "mtime": 1795935315.76544,
+    "seen": 1795936417.8289194,
+    "ast_hash": "162da220bf025c520b741ddcc26a7442",
+    "semantic_hash": "162da220bf025c520b741ddcc26a7442"
+  },
+  "odoo19/dotbd_ecommerce_connector/__init__.py": {
+    "mtime": 1789293801.7784185,
+    "seen": 1795934126.5670757,
+    "ast_hash": "270dab6828b0cb33afae08bd7a161a70",
+    "semantic_hash": "270dab6828b0cb33afae08bd7a161a70"
+  },
+  "odoo19/dotbd_ecommerce_connector/__manifest__.py": {
+    "mtime": 1795935096.2358406,
+    "seen": 1795936417.8289664,
+    "ast_hash": "f7db42d019034d8b2988d3a112ba0283",
+    "semantic_hash": "f7db42d019034d8b2988d3a112ba0283"
+  },
+  "odoo19/dotbd_ecommerce_connector/controllers/__init__.py": {
+    "mtime": 1789293746.7120314,
+    "seen": 1795934126.5670798,
+    "ast_hash": "6312f3cdbe20cd6338465ee9d3f44a25",
+    "semantic_hash": "6312f3cdbe20cd6338465ee9d3f44a25"
+  },
+  "odoo19/dotbd_ecommerce_connector/controllers/main.py": {
+    "mtime": 1789293782.777285,
+    "seen": 1795934126.5670815,
+    "ast_hash": "29af473b0b3673042530608c11b7a269",
+    "semantic_hash": "29af473b0b3673042530608c11b7a269"
+  },
+  "odoo19/dotbd_ecommerce_connector/migrations/19.0.1.1.0/pre-migrate.py": {
+    "mtime": 1789287583.6384773,
+    "seen": 1795934126.5670831,
+    "ast_hash": "b748b847d200941ef5ba9f2be715a23e",
+    "semantic_hash": "b748b847d200941ef5ba9f2be715a23e"
+  },
+  "odoo19/dotbd_ecommerce_connector/models/__init__.py": {
+    "mtime": 1789293791.6373472,
+    "seen": 1795934126.5670848,
+    "ast_hash": "2706bdfea905a24ae5676316dde4b640",
+    "semantic_hash": "2706bdfea905a24ae5676316dde4b640"
+  },
+  "odoo19/dotbd_ecommerce_connector/models/ecommerce_backend.py": {
+    "mtime": 1795935064.1048768,
+    "seen": 1795936417.829166,
+    "ast_hash": "381e9f8eedb5cc31547c649d19debcbe",
+    "semantic_hash": "381e9f8eedb5cc31547c649d19debcbe"
+  },
+  "odoo19/dotbd_ecommerce_connector/models/ecommerce_binding.py": {
+    "mtime": 1789293831.1006246,
+    "seen": 1795934126.5670886,
+    "ast_hash": "ec08755a55137321855ea45cfb3d69e7",
+    "semantic_hash": "ec08755a55137321855ea45cfb3d69e7"
+  },
+  "odoo19/dotbd_ecommerce_connector/models/ecommerce_log.py": {
+    "mtime": 1789293839.6396847,
+    "seen": 1795934126.5670905,
+    "ast_hash": "7fb98d1abcd1b7cf65702a68a8ffe670",
+    "semantic_hash": "7fb98d1abcd1b7cf65702a68a8ffe670"
+  },
+  "odoo19/dotbd_ecommerce_connector/models/ecommerce_queue_line.py": {
+    "mtime": 1795935064.1129806,
+    "seen": 1795936417.829294,
+    "ast_hash": "6d49bc9d68db31abe0b5d1a03979c30a",
+    "semantic_hash": "6d49bc9d68db31abe0b5d1a03979c30a"
+  },
+  "odoo19/dotbd_ecommerce_connector/models/ecommerce_webhook.py": {
+    "mtime": 1789293610.9800773,
+    "seen": 1795934126.5670946,
+    "ast_hash": "4015af59a21ef5238f16052b2f1bc4e0",
+    "semantic_hash": "4015af59a21ef5238f16052b2f1bc4e0"
+  },
+  "odoo19/dotbd_ecommerce_connector/models/product_product.py": {
+    "mtime": 1789290316.2318943,
+    "seen": 1795934126.5670962,
+    "ast_hash": "70e5c6eb20b69175a58741989ce6d904",
+    "semantic_hash": "70e5c6eb20b69175a58741989ce6d904"
+  },
+  "odoo19/dotbd_ecommerce_connector/models/product_template.py": {
+    "mtime": 1787418891.087816,
+    "seen": 1795934126.567098,
+    "ast_hash": "cb52e0318c6d66798143c7257f2e4335",
+    "semantic_hash": "cb52e0318c6d66798143c7257f2e4335"
+  },
+  "odoo19/dotbd_ecommerce_connector/models/res_partner.py": {
+    "mtime": 1787418891.089816,
+    "seen": 1795934126.5670996,
+    "ast_hash": "72b4a246d261bd4a99b2af9138e788bd",
+    "semantic_hash": "72b4a246d261bd4a99b2af9138e788bd"
+  },
+  "odoo19/dotbd_ecommerce_connector/models/sale_order.py": {
+    "mtime": 1789287716.6343806,
+    "seen": 1795934126.5671015,
+    "ast_hash": "69c0db2c57721f022f24e52899c393f1",
+    "semantic_hash": "69c0db2c57721f022f24e52899c393f1"
+  },
+  "odoo19/dotbd_ecommerce_connector/tests/__init__.py": {
+    "mtime": 1789294079.826373,
+    "seen": 1795934126.5671031,
+    "ast_hash": "be960b031e9243197e8cbfd132f572ff",
+    "semantic_hash": "be960b031e9243197e8cbfd132f572ff"
+  },
+  "odoo19/dotbd_ecommerce_connector/tests/test_ecommerce_binding.py": {
+    "mtime": 1789287859.8503535,
+    "seen": 1795934126.5671055,
+    "ast_hash": "bb0e93b3f5df0bf61dfcdc6b3fdda261",
+    "semantic_hash": "bb0e93b3f5df0bf61dfcdc6b3fdda261"
+  },
+  "odoo19/dotbd_ecommerce_connector/tests/test_views.py": {
+    "mtime": 1789290675.025241,
+    "seen": 1795934126.5671074,
+    "ast_hash": "743aed3a14000442c1795ad15eba8101",
+    "semantic_hash": "743aed3a14000442c1795ad15eba8101"
+  },
+  "odoo19/dotbd_ecommerce_connector/tests/test_woo_catalogue.py": {
+    "mtime": 1789290539.6633556,
+    "seen": 1795934126.5671093,
+    "ast_hash": "aba004214337ecbae4e8cdc5fb17892c",
+    "semantic_hash": "aba004214337ecbae4e8cdc5fb17892c"
+  },
+  "odoo19/dotbd_ecommerce_connector/tests/test_woo_export.py": {
+    "mtime": 1795935047.738182,
+    "seen": 1795936417.8298202,
+    "ast_hash": "4cfbc263254ed68bf16bd623c6032347",
+    "semantic_hash": "4cfbc263254ed68bf16bd623c6032347"
+  },
+  "odoo19/dotbd_ecommerce_connector/tests/test_woo_orders.py": {
+    "mtime": 1790510460.692194,
+    "seen": 1795934126.567113,
+    "ast_hash": "31ed06d0922f782db7743ba718bfc253",
+    "semantic_hash": "31ed06d0922f782db7743ba718bfc253"
+  },
+  "odoo19/dotbd_ecommerce_connector/tests/test_woo_queue.py": {
+    "mtime": 1795935314.920436,
+    "seen": 1795936417.8298695,
+    "ast_hash": "33503f81fd7fe6d2ea7c27719e76ed86",
+    "semantic_hash": "33503f81fd7fe6d2ea7c27719e76ed86"
+  },
+  "odoo19/dotbd_ecommerce_connector/tests/test_woo_webhook.py": {
+    "mtime": 1789294106.1825585,
+    "seen": 1795934126.5671165,
+    "ast_hash": "dbf32712e5d159e12d1e8dbb76b4b68d",
+    "semantic_hash": "dbf32712e5d159e12d1e8dbb76b4b68d"
+  },
+  "odoo19/dotbd_ecommerce_connector/tools/__init__.py": {
+    "mtime": 1787418646.2795768,
+    "seen": 1795934126.5671184,
+    "ast_hash": "226af126beefe96bb6d74ba0de4702df",
+    "semantic_hash": "226af126beefe96bb6d74ba0de4702df"
+  },
+  "odoo19/dotbd_ecommerce_connector/tools/shopify_api.py": {
+    "mtime": 1787418690.9627764,
+    "seen": 1795934126.5671203,
+    "ast_hash": "470e65e225012b9b1fd0eae45adffad8",
+    "semantic_hash": "470e65e225012b9b1fd0eae45adffad8"
+  },
+  "odoo19/dotbd_ecommerce_connector/tools/woocommerce_api.py": {
+    "mtime": 1789811974.789826,
+    "seen": 1795934126.5671222,
+    "ast_hash": "756ee8ca9b30193b910be874fb0cb80e",
+    "semantic_hash": "756ee8ca9b30193b910be874fb0cb80e"
+  },
+  "odoo19/dotbd_ecommerce_connector/wizard/__init__.py": {
+    "mtime": 1789292827.8765724,
+    "seen": 1795934126.567124,
+    "ast_hash": "f3784afa4c3575ab3f8d4dbee2d45a39",
+    "semantic_hash": "f3784afa4c3575ab3f8d4dbee2d45a39"
+  },
+  "odoo19/dotbd_ecommerce_connector/wizard/product_export_wizard.py": {
+    "mtime": 1789292822.3105333,
+    "seen": 1795934126.5671258,
+    "ast_hash": "0c48bce4303156fd3505d20cb56941cb",
+    "semantic_hash": "0c48bce4303156fd3505d20cb56941cb"
+  },
+  "odoo19/dotbd_ecommerce_stock/__init__.py": {
+    "mtime": 1789291687.0148597,
+    "seen": 1795934126.5671275,
+    "ast_hash": "fd2bac61a2a02a153427c669a4e0027d",
+    "semantic_hash": "fd2bac61a2a02a153427c669a4e0027d"
+  },
+  "odoo19/dotbd_ecommerce_stock/__manifest__.py": {
+    "mtime": 1789291682.3538291,
+    "seen": 1795934126.5671296,
+    "ast_hash": "2c31f75e0adf226d86ff9dd02242f5f2",
+    "semantic_hash": "2c31f75e0adf226d86ff9dd02242f5f2"
+  },
+  "odoo19/dotbd_ecommerce_stock/models/__init__.py": {
+    "mtime": 1789291711.4610195,
+    "seen": 1795934126.5671313,
+    "ast_hash": "b1ca9c53d2475386911cf70812a8c6f4",
+    "semantic_hash": "b1ca9c53d2475386911cf70812a8c6f4"
+  },
+  "odoo19/dotbd_ecommerce_stock/models/ecommerce_backend.py": {
+    "mtime": 1789292092.567512,
+    "seen": 1795934126.5671344,
+    "ast_hash": "709c4a7d322290f2486c72fd98ec66f0",
+    "semantic_hash": "709c4a7d322290f2486c72fd98ec66f0"
+  },
+  "odoo19/dotbd_ecommerce_stock/models/ecommerce_log.py": {
+    "mtime": 1789291704.1649718,
+    "seen": 1795934126.5671365,
+    "ast_hash": "85f7f273e958de31e128e18925213c43",
+    "semantic_hash": "85f7f273e958de31e128e18925213c43"
+  },
+  "odoo19/dotbd_ecommerce_stock/tests/__init__.py": {
+    "mtime": 1789291785.5645041,
+    "seen": 1795934126.5671382,
+    "ast_hash": "ccb78ad0bf18ff34166431f7f2324a78",
+    "semantic_hash": "ccb78ad0bf18ff34166431f7f2324a78"
+  },
+  "odoo19/dotbd_ecommerce_stock/tests/test_woo_stock.py": {
+    "mtime": 1789292223.2023664,
+    "seen": 1795934126.5671403,
+    "ast_hash": "50fe2e04c2b53f77031352deeb0921c2",
+    "semantic_hash": "50fe2e04c2b53f77031352deeb0921c2"
+  },
+  "odoo20/dotbd_ecommerce_account/__init__.py": {
+    "mtime": 1789298067.8756845,
+    "seen": 1795934126.5671422,
+    "ast_hash": "fd2bac61a2a02a153427c669a4e0027d",
+    "semantic_hash": "fd2bac61a2a02a153427c669a4e0027d"
+  },
+  "odoo20/dotbd_ecommerce_account/__manifest__.py": {
+    "mtime": 1795935786.7310598,
+    "seen": 1795936417.8306537,
+    "ast_hash": "a80071579abdbc70f189b8bd8e5c371c",
+    "semantic_hash": "a80071579abdbc70f189b8bd8e5c371c"
+  },
+  "odoo20/dotbd_ecommerce_account/models/__init__.py": {
+    "mtime": 1795935786.621177,
+    "seen": 1795936417.8306553,
+    "ast_hash": "430af5fb08cadafd2f36ee808d84d872",
+    "semantic_hash": "430af5fb08cadafd2f36ee808d84d872"
+  },
+  "odoo20/dotbd_ecommerce_account/models/account_move.py": {
+    "mtime": 1795935786.621274,
+    "seen": 1795936417.8306565,
+    "ast_hash": "8e4a4b960a8e3dcd20a68c487ddae330",
+    "semantic_hash": "8e4a4b960a8e3dcd20a68c487ddae330"
+  },
+  "odoo20/dotbd_ecommerce_account/models/ecommerce_backend.py": {
+    "mtime": 1795935786.6213593,
+    "seen": 1795936417.8306577,
+    "ast_hash": "ca438fa1d7e5c0cf1cfe00ea8a96d311",
+    "semantic_hash": "ca438fa1d7e5c0cf1cfe00ea8a96d311"
+  },
+  "odoo20/dotbd_ecommerce_account/models/ecommerce_payment_map.py": {
+    "mtime": 1789298110.7169752,
+    "seen": 1795934126.5671527,
+    "ast_hash": "54bce4d3ab72ef9904fd92f0ac4b2589",
+    "semantic_hash": "54bce4d3ab72ef9904fd92f0ac4b2589"
+  },
+  "odoo20/dotbd_ecommerce_account/models/ecommerce_tax_map.py": {
+    "mtime": 1789298099.6679,
+    "seen": 1795934126.5671544,
+    "ast_hash": "f5b000adbb3cba5e1792cfb0a10d3f82",
+    "semantic_hash": "f5b000adbb3cba5e1792cfb0a10d3f82"
+  },
+  "odoo20/dotbd_ecommerce_account/models/sale_order.py": {
+    "mtime": 1789300837.803656,
+    "seen": 1795934126.567156,
+    "ast_hash": "a38b8c90882e4e8e90c6797659ad7d2c",
+    "semantic_hash": "a38b8c90882e4e8e90c6797659ad7d2c"
+  },
+  "odoo20/dotbd_ecommerce_account/tests/__init__.py": {
+    "mtime": 1795935786.6218388,
+    "seen": 1795936417.830804,
+    "ast_hash": "e9697297bb68ee170da90f3b6e40e6d8",
+    "semantic_hash": "e9697297bb68ee170da90f3b6e40e6d8"
+  },
+  "odoo20/dotbd_ecommerce_account/tests/common.py": {
+    "mtime": 1789827344.4391448,
+    "seen": 1795934126.56716,
+    "ast_hash": "b68e30637f5e208ba0874bc14a96423f",
+    "semantic_hash": "b68e30637f5e208ba0874bc14a96423f"
+  },
+  "odoo20/dotbd_ecommerce_account/tests/test_woo_accounting.py": {
+    "mtime": 1789827344.4870882,
+    "seen": 1795934126.5671616,
+    "ast_hash": "bc960e978a95237247f475fc1fbfeaec",
+    "semantic_hash": "bc960e978a95237247f475fc1fbfeaec"
+  },
+  "odoo20/dotbd_ecommerce_account/tests/test_woo_refunds.py": {
+    "mtime": 1795935786.622008,
+    "seen": 1795936417.8308985,
+    "ast_hash": "162da220bf025c520b741ddcc26a7442",
+    "semantic_hash": "162da220bf025c520b741ddcc26a7442"
+  },
+  "odoo20/dotbd_ecommerce_connector/__init__.py": {
+    "mtime": 1789293801.7784185,
+    "seen": 1795934126.5671651,
+    "ast_hash": "270dab6828b0cb33afae08bd7a161a70",
+    "semantic_hash": "270dab6828b0cb33afae08bd7a161a70"
+  },
+  "odoo20/dotbd_ecommerce_connector/__manifest__.py": {
+    "mtime": 1795935786.7279942,
+    "seen": 1795936417.8309436,
+    "ast_hash": "601b74fc851bab17b71efbc35baab35d",
+    "semantic_hash": "601b74fc851bab17b71efbc35baab35d"
+  },
+  "odoo20/dotbd_ecommerce_connector/controllers/__init__.py": {
+    "mtime": 1789293746.7120314,
+    "seen": 1795934126.5671685,
+    "ast_hash": "6312f3cdbe20cd6338465ee9d3f44a25",
+    "semantic_hash": "6312f3cdbe20cd6338465ee9d3f44a25"
+  },
+  "odoo20/dotbd_ecommerce_connector/controllers/main.py": {
+    "mtime": 1789293782.777285,
+    "seen": 1795934126.5671704,
+    "ast_hash": "29af473b0b3673042530608c11b7a269",
+    "semantic_hash": "29af473b0b3673042530608c11b7a269"
+  },
+  "odoo20/dotbd_ecommerce_connector/migrations/19.0.1.1.0/pre-migrate.py": {
+    "mtime": 1789287583.6384773,
+    "seen": 1795934126.5671723,
+    "ast_hash": "b748b847d200941ef5ba9f2be715a23e",
+    "semantic_hash": "b748b847d200941ef5ba9f2be715a23e"
+  },
+  "odoo20/dotbd_ecommerce_connector/models/__init__.py": {
+    "mtime": 1789293791.6373472,
+    "seen": 1795934126.5671742,
+    "ast_hash": "2706bdfea905a24ae5676316dde4b640",
+    "semantic_hash": "2706bdfea905a24ae5676316dde4b640"
+  },
+  "odoo20/dotbd_ecommerce_connector/models/ecommerce_backend.py": {
+    "mtime": 1795935786.622008,
+    "seen": 1795936417.831137,
+    "ast_hash": "ba4eeabb9c37d23b40daaf7fb8da24d1",
+    "semantic_hash": "ba4eeabb9c37d23b40daaf7fb8da24d1"
+  },
+  "odoo20/dotbd_ecommerce_connector/models/ecommerce_binding.py": {
+    "mtime": 1789293831.1006246,
+    "seen": 1795934126.5671775,
+    "ast_hash": "ec08755a55137321855ea45cfb3d69e7",
+    "semantic_hash": "ec08755a55137321855ea45cfb3d69e7"
+  },
+  "odoo20/dotbd_ecommerce_connector/models/ecommerce_log.py": {
+    "mtime": 1789293839.6396847,
+    "seen": 1795934126.5671792,
+    "ast_hash": "7fb98d1abcd1b7cf65702a68a8ffe670",
+    "semantic_hash": "7fb98d1abcd1b7cf65702a68a8ffe670"
+  },
+  "odoo20/dotbd_ecommerce_connector/models/ecommerce_queue_line.py": {
+    "mtime": 1795935786.6221404,
+    "seen": 1795936417.8312304,
+    "ast_hash": "6d49bc9d68db31abe0b5d1a03979c30a",
+    "semantic_hash": "6d49bc9d68db31abe0b5d1a03979c30a"
+  },
+  "odoo20/dotbd_ecommerce_connector/models/ecommerce_webhook.py": {
+    "mtime": 1789293610.9800773,
+    "seen": 1795934126.5671828,
+    "ast_hash": "4015af59a21ef5238f16052b2f1bc4e0",
+    "semantic_hash": "4015af59a21ef5238f16052b2f1bc4e0"
+  },
+  "odoo20/dotbd_ecommerce_connector/models/product_product.py": {
+    "mtime": 1789290316.2318943,
+    "seen": 1795934126.5671847,
+    "ast_hash": "70e5c6eb20b69175a58741989ce6d904",
+    "semantic_hash": "70e5c6eb20b69175a58741989ce6d904"
+  },
+  "odoo20/dotbd_ecommerce_connector/models/product_template.py": {
+    "mtime": 1787418891.087816,
+    "seen": 1795934126.5671864,
+    "ast_hash": "cb52e0318c6d66798143c7257f2e4335",
+    "semantic_hash": "cb52e0318c6d66798143c7257f2e4335"
+  },
+  "odoo20/dotbd_ecommerce_connector/models/res_partner.py": {
+    "mtime": 1787418891.089816,
+    "seen": 1795934126.5671883,
+    "ast_hash": "72b4a246d261bd4a99b2af9138e788bd",
+    "semantic_hash": "72b4a246d261bd4a99b2af9138e788bd"
+  },
+  "odoo20/dotbd_ecommerce_connector/models/sale_order.py": {
+    "mtime": 1789287716.6343806,
+    "seen": 1795934126.56719,
+    "ast_hash": "69c0db2c57721f022f24e52899c393f1",
+    "semantic_hash": "69c0db2c57721f022f24e52899c393f1"
+  },
+  "odoo20/dotbd_ecommerce_connector/tests/__init__.py": {
+    "mtime": 1789294079.826373,
+    "seen": 1795934126.5671918,
+    "ast_hash": "be960b031e9243197e8cbfd132f572ff",
+    "semantic_hash": "be960b031e9243197e8cbfd132f572ff"
+  },
+  "odoo20/dotbd_ecommerce_connector/tests/test_ecommerce_binding.py": {
+    "mtime": 1789287859.8503535,
+    "seen": 1795934126.5671937,
+    "ast_hash": "bb0e93b3f5df0bf61dfcdc6b3fdda261",
+    "semantic_hash": "bb0e93b3f5df0bf61dfcdc6b3fdda261"
+  },
+  "odoo20/dotbd_ecommerce_connector/tests/test_views.py": {
+    "mtime": 1789290675.025241,
+    "seen": 1795934126.5671957,
+    "ast_hash": "743aed3a14000442c1795ad15eba8101",
+    "semantic_hash": "743aed3a14000442c1795ad15eba8101"
+  },
+  "odoo20/dotbd_ecommerce_connector/tests/test_woo_catalogue.py": {
+    "mtime": 1789290539.6633556,
+    "seen": 1795934126.5671973,
+    "ast_hash": "aba004214337ecbae4e8cdc5fb17892c",
+    "semantic_hash": "aba004214337ecbae4e8cdc5fb17892c"
+  },
+  "odoo20/dotbd_ecommerce_connector/tests/test_woo_export.py": {
+    "mtime": 1795935786.6221404,
+    "seen": 1795936417.831786,
+    "ast_hash": "4cfbc263254ed68bf16bd623c6032347",
+    "semantic_hash": "4cfbc263254ed68bf16bd623c6032347"
+  },
+  "odoo20/dotbd_ecommerce_connector/tests/test_woo_orders.py": {
+    "mtime": 1790510460.691991,
+    "seen": 1795934126.5672014,
+    "ast_hash": "31ed06d0922f782db7743ba718bfc253",
+    "semantic_hash": "31ed06d0922f782db7743ba718bfc253"
+  },
+  "odoo20/dotbd_ecommerce_connector/tests/test_woo_queue.py": {
+    "mtime": 1795935786.6222887,
+    "seen": 1795936417.831834,
+    "ast_hash": "33503f81fd7fe6d2ea7c27719e76ed86",
+    "semantic_hash": "33503f81fd7fe6d2ea7c27719e76ed86"
+  },
+  "odoo20/dotbd_ecommerce_connector/tests/test_woo_webhook.py": {
+    "mtime": 1789294106.1825585,
+    "seen": 1795934126.567205,
+    "ast_hash": "dbf32712e5d159e12d1e8dbb76b4b68d",
+    "semantic_hash": "dbf32712e5d159e12d1e8dbb76b4b68d"
+  },
+  "odoo20/dotbd_ecommerce_connector/tools/__init__.py": {
+    "mtime": 1787418646.2795768,
+    "seen": 1795934126.5672069,
+    "ast_hash": "226af126beefe96bb6d74ba0de4702df",
+    "semantic_hash": "226af126beefe96bb6d74ba0de4702df"
+  },
+  "odoo20/dotbd_ecommerce_connector/tools/shopify_api.py": {
+    "mtime": 1787418690.9627764,
+    "seen": 1795934126.5672088,
+    "ast_hash": "470e65e225012b9b1fd0eae45adffad8",
+    "semantic_hash": "470e65e225012b9b1fd0eae45adffad8"
+  },
+  "odoo20/dotbd_ecommerce_connector/tools/woocommerce_api.py": {
+    "mtime": 1789811974.789826,
+    "seen": 1795934126.5672107,
+    "ast_hash": "756ee8ca9b30193b910be874fb0cb80e",
+    "semantic_hash": "756ee8ca9b30193b910be874fb0cb80e"
+  },
+  "odoo20/dotbd_ecommerce_connector/wizard/__init__.py": {
+    "mtime": 1789292827.8765724,
+    "seen": 1795934126.5672126,
+    "ast_hash": "f3784afa4c3575ab3f8d4dbee2d45a39",
+    "semantic_hash": "f3784afa4c3575ab3f8d4dbee2d45a39"
+  },
+  "odoo20/dotbd_ecommerce_connector/wizard/product_export_wizard.py": {
+    "mtime": 1789292822.3105333,
+    "seen": 1795934126.5672162,
+    "ast_hash": "0c48bce4303156fd3505d20cb56941cb",
+    "semantic_hash": "0c48bce4303156fd3505d20cb56941cb"
+  },
+  "odoo20/dotbd_ecommerce_stock/__init__.py": {
+    "mtime": 1789291687.0148597,
+    "seen": 1795934126.567218,
+    "ast_hash": "fd2bac61a2a02a153427c669a4e0027d",
+    "semantic_hash": "fd2bac61a2a02a153427c669a4e0027d"
+  },
+  "odoo20/dotbd_ecommerce_stock/__manifest__.py": {
+    "mtime": 1790510126.0502279,
+    "seen": 1795934126.56722,
+    "ast_hash": "2bca03e10a2ebd4f1454e167db9c9231",
+    "semantic_hash": "2bca03e10a2ebd4f1454e167db9c9231"
+  },
+  "odoo20/dotbd_ecommerce_stock/models/__init__.py": {
+    "mtime": 1789291711.4610195,
+    "seen": 1795934126.5672216,
+    "ast_hash": "b1ca9c53d2475386911cf70812a8c6f4",
+    "semantic_hash": "b1ca9c53d2475386911cf70812a8c6f4"
+  },
+  "odoo20/dotbd_ecommerce_stock/models/ecommerce_backend.py": {
+    "mtime": 1789292092.567512,
+    "seen": 1795934126.5672238,
+    "ast_hash": "709c4a7d322290f2486c72fd98ec66f0",
+    "semantic_hash": "709c4a7d322290f2486c72fd98ec66f0"
+  },
+  "odoo20/dotbd_ecommerce_stock/models/ecommerce_log.py": {
+    "mtime": 1789291704.1649718,
+    "seen": 1795934126.5672257,
+    "ast_hash": "85f7f273e958de31e128e18925213c43",
+    "semantic_hash": "85f7f273e958de31e128e18925213c43"
+  },
+  "odoo20/dotbd_ecommerce_stock/tests/__init__.py": {
+    "mtime": 1789291785.5645041,
+    "seen": 1795934126.5672274,
+    "ast_hash": "ccb78ad0bf18ff34166431f7f2324a78",
+    "semantic_hash": "ccb78ad0bf18ff34166431f7f2324a78"
+  },
+  "odoo20/dotbd_ecommerce_stock/tests/test_woo_stock.py": {
+    "mtime": 1789292223.2023664,
+    "seen": 1795934126.5672293,
+    "ast_hash": "50fe2e04c2b53f77031352deeb0921c2",
+    "semantic_hash": "50fe2e04c2b53f77031352deeb0921c2"
+  },
+  "stack/make-wc-key.php": {
+    "mtime": 1795933853.151622,
+    "seen": 1795934126.567231,
+    "ast_hash": "a663983b5f6b6104f21e9011244aa3ef",
+    "semantic_hash": "a663983b5f6b6104f21e9011244aa3ef"
+  },
+  "stack/router.php": {
+    "mtime": 1795933853.149622,
+    "seen": 1795934126.5672328,
+    "ast_hash": "24627639667a9c59ff6e2347649a93e5",
+    "semantic_hash": "24627639667a9c59ff6e2347649a93e5"
+  },
+  "stack/run-odoo.sh": {
+    "mtime": 1795933863.5290592,
+    "seen": 1795934126.5672345,
+    "ast_hash": "2f3d98104f7e999abd716f8275686dd9",
+    "semantic_hash": "2f3d98104f7e999abd716f8275686dd9"
+  },
+  "stack/wp-apparmor-fix.sh": {
+    "mtime": 1795933863.5285954,
+    "seen": 1795934126.5672364,
+    "ast_hash": "6f4f46435ac94d8104d5669253c88e95",
+    "semantic_hash": "6f4f46435ac94d8104d5669253c88e95"
+  },
+  "stack/wp-bootstrap.sh": {
+    "mtime": 1795933863.528691,
+    "seen": 1795934126.5672379,
+    "ast_hash": "8847894a85995c478f8984d387d93583",
+    "semantic_hash": "8847894a85995c478f8984d387d93583"
+  },
+  "stack/wp-env.sh": {
+    "mtime": 1795933863.5287716,
+    "seen": 1795934126.56724,
+    "ast_hash": "2d0c0a243ccc958b80703db55289c437",
+    "semantic_hash": "2d0c0a243ccc958b80703db55289c437"
+  },
+  "stack/wp-start.sh": {
+    "mtime": 1795933863.52885,
+    "seen": 1795934126.5672417,
+    "ast_hash": "501d246b5748f27d2cc9801c358724b3",
+    "semantic_hash": "501d246b5748f27d2cc9801c358724b3"
+  },
+  "stack/wp-status.sh": {
+    "mtime": 1795933863.5289423,
+    "seen": 1795934126.5672436,
+    "ast_hash": "9257e130a62d4e22cbab0ecf359b7f76",
+    "semantic_hash": "9257e130a62d4e22cbab0ecf359b7f76"
+  },
+  "stack/wp-stop.sh": {
+    "mtime": 1795933863.529007,
+    "seen": 1795934126.5672452,
+    "ast_hash": "76852c84908408b557fa3b46f1acc706",
+    "semantic_hash": "76852c84908408b557fa3b46f1acc706"
+  },
+  "odoo19/dotbd_ecommerce_account/doc/README.md": {
+    "mtime": 1795936223.7602394,
+    "seen": 1795936417.833143,
+    "ast_hash": "1413a15d4d4b16d9d2c32d8e686c7e31",
+    "semantic_hash": "1413a15d4d4b16d9d2c32d8e686c7e31"
+  },
+  "odoo19/dotbd_ecommerce_connector/doc/FEATURES.md": {
+    "mtime": 1795936242.6211538,
+    "seen": 1795936417.833145,
+    "ast_hash": "c713ad43df078afc401170fb0c3f3bdb",
+    "semantic_hash": "c713ad43df078afc401170fb0c3f3bdb"
+  },
+  "odoo19/dotbd_ecommerce_connector/doc/INTEGRATION_PLAN.md": {
+    "mtime": 1789301565.937714,
+    "seen": 1795934126.5672507,
+    "ast_hash": "84faa0a79805242ef5cb7450bdc24b03",
+    "semantic_hash": "84faa0a79805242ef5cb7450bdc24b03"
+  },
+  "odoo19/dotbd_ecommerce_connector/doc/PLAN.md": {
+    "mtime": 1795936242.6135612,
+    "seen": 1795936417.8331463,
+    "ast_hash": "3cf331f2825bf0367de5288b75ff0dcc",
+    "semantic_hash": "3cf331f2825bf0367de5288b75ff0dcc"
+  },
+  "odoo19/dotbd_ecommerce_connector/doc/README.md": {
+    "mtime": 1795936230.705085,
+    "seen": 1795936417.833148,
+    "ast_hash": "7a2a91c837e9dae23bf484362399d185",
+    "semantic_hash": "7a2a91c837e9dae23bf484362399d185"
+  },
+  "odoo19/dotbd_ecommerce_connector/doc/features/01_foundation.md": {
+    "mtime": 1789284768.651149,
+    "seen": 1795934126.5672557,
+    "ast_hash": "cff2c5a838c0ca79f77ac90b6471752e",
+    "semantic_hash": "cff2c5a838c0ca79f77ac90b6471752e"
+  },
+  "odoo19/dotbd_ecommerce_connector/doc/features/02_catalogue.md": {
+    "mtime": 1789284789.8152833,
+    "seen": 1795934126.5672705,
+    "ast_hash": "03b005527e8b32d95e202d577fd8260c",
+    "semantic_hash": "03b005527e8b32d95e202d577fd8260c"
+  },
+  "odoo19/dotbd_ecommerce_connector/doc/features/03_inventory_pricing.md": {
+    "mtime": 1789284809.7364097,
+    "seen": 1795934126.5672748,
+    "ast_hash": "69e46833d2d3bb6275448b1b647b15d3",
+    "semantic_hash": "69e46833d2d3bb6275448b1b647b15d3"
+  },
+  "odoo19/dotbd_ecommerce_connector/doc/features/04_orders.md": {
+    "mtime": 1795936196.1421628,
+    "seen": 1795936417.8331494,
+    "ast_hash": "5970104bac942da56d31af720739ae0d",
+    "semantic_hash": "5970104bac942da56d31af720739ae0d"
+  },
+  "odoo19/dotbd_ecommerce_connector/doc/features/05_customers.md": {
+    "mtime": 1789284847.9536521,
+    "seen": 1795934126.567281,
+    "ast_hash": "6b5846fa3f88a5f32cbd46160aea8a50",
+    "semantic_hash": "6b5846fa3f88a5f32cbd46160aea8a50"
+  },
+  "odoo19/dotbd_ecommerce_connector/doc/features/06_accounting.md": {
+    "mtime": 1789284868.8807847,
+    "seen": 1795934126.567284,
+    "ast_hash": "054405ed53a4d8a0bd825ef8cf3a0dd4",
+    "semantic_hash": "054405ed53a4d8a0bd825ef8cf3a0dd4"
+  },
+  "odoo19/dotbd_ecommerce_connector/doc/features/07_fulfilment.md": {
+    "mtime": 1789284882.8768737,
+    "seen": 1795934126.5672894,
+    "ast_hash": "bcc6c7c2ba91fc0f2f52edbac37b4c64",
+    "semantic_hash": "bcc6c7c2ba91fc0f2f52edbac37b4c64"
+  },
+  "odoo19/dotbd_ecommerce_connector/doc/features/08_webhooks.md": {
+    "mtime": 1789284905.130015,
+    "seen": 1795934126.5672922,
+    "ast_hash": "4a4778a0a806b9c033f72ac16df38782",
+    "semantic_hash": "4a4778a0a806b9c033f72ac16df38782"
+  },
+  "odoo19/dotbd_ecommerce_connector/doc/features/09_regional_extensions.md": {
+    "mtime": 1789286117.3598437,
+    "seen": 1795934126.567295,
+    "ast_hash": "7a80a8ba0a3901c3f4f07c1f88169979",
+    "semantic_hash": "7a80a8ba0a3901c3f4f07c1f88169979"
+  },
+  "odoo19/dotbd_ecommerce_connector/doc/features/10_dashboard_ux.md": {
+    "mtime": 1789284960.3703651,
+    "seen": 1795934126.567307,
+    "ast_hash": "46519ba2aafa68c2e80ff2f0789b2538",
+    "semantic_hash": "46519ba2aafa68c2e80ff2f0789b2538"
+  },
+  "odoo20/dotbd_ecommerce_account/doc/README.md": {
+    "mtime": 1795936223.7836082,
+    "seen": 1795936417.8331513,
+    "ast_hash": "3da7ae45508c4ad90d5d221c2ffa4420",
+    "semantic_hash": "3da7ae45508c4ad90d5d221c2ffa4420"
+  },
+  "odoo20/dotbd_ecommerce_connector/doc/FEATURES.md": {
+    "mtime": 1795936242.6530263,
+    "seen": 1795936417.833153,
+    "ast_hash": "c713ad43df078afc401170fb0c3f3bdb",
+    "semantic_hash": "c713ad43df078afc401170fb0c3f3bdb"
+  },
+  "odoo20/dotbd_ecommerce_connector/doc/INTEGRATION_PLAN.md": {
+    "mtime": 1789301565.937714,
+    "seen": 1795934126.567315,
+    "ast_hash": "84faa0a79805242ef5cb7450bdc24b03",
+    "semantic_hash": "84faa0a79805242ef5cb7450bdc24b03"
+  },
+  "odoo20/dotbd_ecommerce_connector/doc/PLAN.md": {
+    "mtime": 1795936242.652216,
+    "seen": 1795936417.833155,
+    "ast_hash": "ab7bdb7f1b69951c83613e9bfb7fdd53",
+    "semantic_hash": "ab7bdb7f1b69951c83613e9bfb7fdd53"
+  },
+  "odoo20/dotbd_ecommerce_connector/doc/README.md": {
+    "mtime": 1795936230.7200851,
+    "seen": 1795936417.8331563,
+    "ast_hash": "bac20035f4a53ea56cc7c1f8b9417385",
+    "semantic_hash": "bac20035f4a53ea56cc7c1f8b9417385"
+  },
+  "odoo20/dotbd_ecommerce_connector/doc/features/01_foundation.md": {
+    "mtime": 1789284768.651149,
+    "seen": 1795934126.5673237,
+    "ast_hash": "cff2c5a838c0ca79f77ac90b6471752e",
+    "semantic_hash": "cff2c5a838c0ca79f77ac90b6471752e"
+  },
+  "odoo20/dotbd_ecommerce_connector/doc/features/02_catalogue.md": {
+    "mtime": 1789284789.8152833,
+    "seen": 1795934126.5673265,
+    "ast_hash": "03b005527e8b32d95e202d577fd8260c",
+    "semantic_hash": "03b005527e8b32d95e202d577fd8260c"
+  },
+  "odoo20/dotbd_ecommerce_connector/doc/features/03_inventory_pricing.md": {
+    "mtime": 1789284809.7364097,
+    "seen": 1795934126.567329,
+    "ast_hash": "69e46833d2d3bb6275448b1b647b15d3",
+    "semantic_hash": "69e46833d2d3bb6275448b1b647b15d3"
+  },
+  "odoo20/dotbd_ecommerce_connector/doc/features/04_orders.md": {
+    "mtime": 1795936196.1640444,
+    "seen": 1795936417.8331583,
+    "ast_hash": "5970104bac942da56d31af720739ae0d",
+    "semantic_hash": "5970104bac942da56d31af720739ae0d"
+  },
+  "odoo20/dotbd_ecommerce_connector/doc/features/05_customers.md": {
+    "mtime": 1789284847.9536521,
+    "seen": 1795934126.5673342,
+    "ast_hash": "6b5846fa3f88a5f32cbd46160aea8a50",
+    "semantic_hash": "6b5846fa3f88a5f32cbd46160aea8a50"
+  },
+  "odoo20/dotbd_ecommerce_connector/doc/features/06_accounting.md": {
+    "mtime": 1789284868.8807847,
+    "seen": 1795934126.5673368,
+    "ast_hash": "054405ed53a4d8a0bd825ef8cf3a0dd4",
+    "semantic_hash": "054405ed53a4d8a0bd825ef8cf3a0dd4"
+  },
+  "odoo20/dotbd_ecommerce_connector/doc/features/07_fulfilment.md": {
+    "mtime": 1789284882.8768737,
+    "seen": 1795934126.5673397,
+    "ast_hash": "bcc6c7c2ba91fc0f2f52edbac37b4c64",
+    "semantic_hash": "bcc6c7c2ba91fc0f2f52edbac37b4c64"
+  },
+  "odoo20/dotbd_ecommerce_connector/doc/features/08_webhooks.md": {
+    "mtime": 1789284905.130015,
+    "seen": 1795934126.5673423,
+    "ast_hash": "4a4778a0a806b9c033f72ac16df38782",
+    "semantic_hash": "4a4778a0a806b9c033f72ac16df38782"
+  },
+  "odoo20/dotbd_ecommerce_connector/doc/features/09_regional_extensions.md": {
+    "mtime": 1789286117.3598437,
+    "seen": 1795934126.567345,
+    "ast_hash": "7a80a8ba0a3901c3f4f07c1f88169979",
+    "semantic_hash": "7a80a8ba0a3901c3f4f07c1f88169979"
+  },
+  "odoo20/dotbd_ecommerce_connector/doc/features/10_dashboard_ux.md": {
+    "mtime": 1789284960.3703651,
+    "seen": 1795934126.5673475,
+    "ast_hash": "46519ba2aafa68c2e80ff2f0789b2538",
+    "semantic_hash": "46519ba2aafa68c2e80ff2f0789b2538"
+  },
+  "odoo19/dotbd_ecommerce_account/models/ecommerce_queue_line.py": {
+    "mtime": 1795934962.1436234,
+    "seen": 1795936417.8287098,
+    "ast_hash": "0110e0211248e07dab333568a181aa29",
+    "semantic_hash": "0110e0211248e07dab333568a181aa29"
+  },
+  "odoo19/dotbd_ecommerce_account/tests/test_woo_default_tax.py": {
+    "mtime": 1795934920.8923473,
+    "seen": 1795936417.8289175,
+    "ast_hash": "d8c008e10b6f77422bb3e008179ef2ad",
+    "semantic_hash": "d8c008e10b6f77422bb3e008179ef2ad"
+  },
+  "odoo20/dotbd_ecommerce_account/models/ecommerce_queue_line.py": {
+    "mtime": 1795935786.6218388,
+    "seen": 1795936417.8307068,
+    "ast_hash": "0110e0211248e07dab333568a181aa29",
+    "semantic_hash": "0110e0211248e07dab333568a181aa29"
+  },
+  "odoo20/dotbd_ecommerce_account/tests/test_woo_default_tax.py": {
+    "mtime": 1795935786.6219625,
+    "seen": 1795936417.8308969,
+    "ast_hash": "d8c008e10b6f77422bb3e008179ef2ad",
+    "semantic_hash": "d8c008e10b6f77422bb3e008179ef2ad"
+  },
+  "AUDIT.md": {
+    "mtime": 1795936277.526776,
+    "seen": 1795936417.8331404,
+    "ast_hash": "bf08b9cc0406e9d12521b056f779aa3e",
+    "semantic_hash": "bf08b9cc0406e9d12521b056f779aa3e"
+  }
+}

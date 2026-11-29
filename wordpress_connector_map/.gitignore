@@ -1,0 +1,16 @@
+# Local-only material of the live WooCommerce ⇄ Odoo test. The SQL dumps hold
+# the test shop's WooCommerce API secret: never commit them.
+rec/*_wordpress.sql
+rec/*_filestore/
+rec/data19/
+rec/addons19/
+rec/raw_part*/
+rec/tts_cache/
+rec/tvenv/
+rec/*.log
+# graphify: module snapshot copies and caches (the report, graph and HTML are kept)
+odoo19/
+odoo20/
+stack/
+graphify-out/cache/
+graphify-out/.graphify_*
