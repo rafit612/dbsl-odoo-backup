@@ -102,9 +102,10 @@ real Shopify store, recorded as a captioned and narrated video, then committed.
 - Open:
   - [ ] Payouts need the `read_shopify_payments_accounts` scope on the app,
         and a store with Shopify Payments.
-  - [ ] Live check of "Shopify refund → credit note" with a storefront
-        checkout. A refund on an API-made test order is refused ("Reference
-        can't be blank").
+  - [x] Live check of "Shopify refund → credit note": a draft order completed
+        as paid (manual gateway), then refunded with the sale as parent
+        transaction → credit note posted in Odoo. A refund on an orderCreate
+        test order is refused ("Reference can't be blank").
   - [ ] Returns both ways (move to phase 4, with the delivery returns).
 - 2026-10 API note: `refundCreate` needs `@idempotent(key:)`. The key is the
   credit note, so a retried job never refunds twice.
@@ -132,7 +133,7 @@ real Shopify store, recorded as a captioned and narrated video, then committed.
 - [x] A page over Shopify's query-cost limit (1000) is fetched again with
       fewer records per page.
 
-## Phase 5 — catalogue and markets (done, live 4/4; translations and bundles unit-tested: the test store has one locale and no bundle)
+## Phase 5 — catalogue and markets (done, live 4/4 + translations 2/2 + bundle → kit live)
 
 - [x] Sale price from a pricelist, with the list price as the compare-at
       price; Shopify's compare-at price kept on the variant.
