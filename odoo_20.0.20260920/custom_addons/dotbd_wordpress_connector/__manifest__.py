@@ -1,0 +1,68 @@
+# -*- coding: utf-8 -*-
+################################################################################
+#
+#    Dot BD Solutions Limited
+#    Copyright (C) 2025-TODAY Dot BD Solutions Limited
+#    Author: Rafiur Rahman Rafit
+#
+################################################################################
+{
+    'name': 'DotBD WordPress Connector (WooCommerce)',
+    'version': '20.0.1.9.0',
+    'category': 'Sales/Sales',
+    'sequence': 12,
+    'summary': "Connect Odoo 20 to WordPress / WooCommerce shops — products, "
+               "customers and orders both ways, real time, with a sync queue and log.",
+    'description': """
+DotBD WordPress Connector
+=========================
+One record per WordPress / WooCommerce shop (WooCommerce REST API v3,
+consumer key and secret). Shopify has its own, separate module.
+
+What it does
+------------
+* Test the connection before anything else runs.
+* Import products, customers and orders into Odoo.
+* Keep an explicit mapping (``dotbd.ecommerce.binding``) between Odoo records and
+  the shop's IDs, so nothing is guessed from names or SKUs on the second run.
+* Log every call and every failure (``dotbd.ecommerce.log``) instead of failing silently.
+* Scheduled action for unattended incremental syncs.
+
+Local development
+-----------------
+Aimed at the local WordPress/WooCommerce stack in this workspace
+(``./wp-bootstrap.sh`` then ``./wp-start.sh``, or just ``./run-odoo.sh``).
+The generated shop credentials are written to ``wp-data/woocommerce-api-keys.txt``.
+""",
+    'author': "Rafiur Rahman Rafit",
+    'company': "Dot BD Solutions Limited",
+    'maintainer': "Dot BD Solutions Limited",
+    'website': "https://dotbdsolutions.com",
+    'depends': [
+        'base', 'mail', 'product', 'sale_management', 'contacts',
+        'phone_validation',
+    ],
+    'external_dependencies': {'python': ['requests']},
+    'data': [
+        'security/ecommerce_security.xml',
+        'security/ir.access.csv',
+        'data/ir_cron_data.xml',
+        'data/product_data.xml',
+        'data/order_status_data.xml',
+        'views/ecommerce_backend_views.xml',
+        'views/ecommerce_binding_views.xml',
+        'views/ecommerce_log_views.xml',
+        'views/ecommerce_queue_line_views.xml',
+        'views/ecommerce_webhook_views.xml',
+        'views/product_views.xml',
+        'views/sale_order_views.xml',
+        'views/res_partner_views.xml',
+        'views/ecommerce_menus.xml',
+        'views/import_wizard_views.xml',
+        'wizard/product_export_wizard_views.xml',
+    ],
+    'installable': True,
+    'application': True,
+    'auto_install': False,
+    'license': 'LGPL-3',
+}

@@ -1,0 +1,3 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_ecommerce_shipping_map_user,dotbd.ecommerce.shipping.map user,model_dotbd_ecommerce_shipping_map,dotbd_wordpress_connector.group_ecommerce_user,1,0,0,0
+access_ecommerce_shipping_map_manager,dotbd.ecommerce.shipping.map manager,model_dotbd_ecommerce_shipping_map,dotbd_wordpress_connector.group_ecommerce_manager,1,1,1,1

@@ -32,7 +32,7 @@ with sync_playwright() as p:
     h.finish_voice()
     wait_until(lambda: sql("select 1 from dotbd_ecommerce_queue_line where resource='product_export' "
                            "and resource_id='%s' and state='pending' and waits>0" % bowl), timeout=90)
-    odoo(page, '/odoo/action-dotbd_ecommerce_connector.action_ecommerce_queue_line', '.o_list_view')
+    odoo(page, '/odoo/action-dotbd_wordpress_connector.action_ecommerce_queue_line', '.o_list_view')
     if page.locator('.o_searchview_facet .o_facet_remove').count():
         h.click(page.locator('.o_searchview_facet .o_facet_remove').first, after=1500)
     row = '.o_data_row:has-text("product.export")'

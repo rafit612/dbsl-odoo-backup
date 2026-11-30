@@ -71,11 +71,11 @@ if not PM.search([('backend_id', '=', backend.id), ('woo_gateway_id', '=', 'dbsl
 
 # Crons: queue worker every minute (and woken on every webhook), polling
 # fallback every 2 minutes so a delivery missed while Odoo was down is caught.
-q = env.ref('dotbd_ecommerce_connector.ir_cron_ecommerce_process_queue')
+q = env.ref('dotbd_wordpress_connector.ir_cron_ecommerce_process_queue')
 q.write({'active': True, 'interval_number': 1, 'interval_type': 'minutes'})
-s = env.ref('dotbd_ecommerce_connector.ir_cron_ecommerce_sync')
+s = env.ref('dotbd_wordpress_connector.ir_cron_ecommerce_sync')
 s.write({'active': True, 'interval_number': 2, 'interval_type': 'minutes'})
-h = env.ref('dotbd_ecommerce_connector.ir_cron_ecommerce_check_webhooks')
+h = env.ref('dotbd_wordpress_connector.ir_cron_ecommerce_check_webhooks')
 h.write({'active': True})
 env.cr.commit()
 

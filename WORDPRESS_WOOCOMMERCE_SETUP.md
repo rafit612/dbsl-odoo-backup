@@ -75,7 +75,7 @@ started yourself with `wp-start.sh` keeps running.
 
 ## Wiring it to Odoo 19
 
-Module: `odoo_19.0.20260626/custom_addons/dotbd_ecommerce_connector`
+Module: `odoo_19.0.20260626/custom_addons/dotbd_wordpress_connector`
 (see its `doc/README.md`).
 
 ```

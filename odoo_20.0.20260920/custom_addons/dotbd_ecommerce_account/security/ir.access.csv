@@ -1,7 +1,0 @@
-id,name,model_id,group_id/id,operation,domain
-access_ecommerce_tax_map_user,dotbd.ecommerce.tax.map user,dotbd.ecommerce.tax.map,dotbd_ecommerce_connector.group_ecommerce_user,r,
-access_ecommerce_tax_map_manager,dotbd.ecommerce.tax.map manager,dotbd.ecommerce.tax.map,dotbd_ecommerce_connector.group_ecommerce_manager,crud,
-access_ecommerce_payment_map_user,dotbd.ecommerce.payment.map user,dotbd.ecommerce.payment.map,dotbd_ecommerce_connector.group_ecommerce_user,r,
-access_ecommerce_payment_map_manager,dotbd.ecommerce.payment.map manager,dotbd.ecommerce.payment.map,dotbd_ecommerce_connector.group_ecommerce_manager,crud,
-dotbd_ecommerce_tax_map_company_rule,E-commerce tax map: multi-company,dotbd.ecommerce.tax.map,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"
-dotbd_ecommerce_payment_map_company_rule,E-commerce payment map: multi-company,dotbd.ecommerce.payment.map,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"

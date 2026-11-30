@@ -5,13 +5,18 @@
 set -e
 cd /home/odoo-dbsl/Downloads/odoo
 A=odoo_19.0.20260626/custom_addons; B=odoo_20.0.20260920/custom_addons
-for m in dotbd_ecommerce_connector dotbd_ecommerce_stock dotbd_ecommerce_account dotbd_ecommerce_loyalty; do
+for m in dotbd_wordpress_connector dotbd_wordpress_stock dotbd_wordpress_account dotbd_wordpress_loyalty \
+         dotbd_wordpress_delivery dotbd_wordpress_mrp; do
+  if [ ! -d $B/$m ]; then          # a module new in 19: take it whole, fix below
+    rsync -a --exclude __pycache__ $A/$m/ $B/$m/
+    sed -i -E "s/'version': '19\.0\./'version': '20.0./" $B/$m/__manifest__.py
+  fi
   rsync -a --exclude __pycache__ --exclude __manifest__.py --exclude 'security/' --exclude 'migrations/' \
         --exclude 'doc/' $A/$m/ $B/$m/
 done
 python3 - <<'PY'
 B='odoo_20.0.20260920/custom_addons'
-p=B+'/dotbd_ecommerce_connector/models/ecommerce_backend.py'; s=open(p).read()
+p=B+'/dotbd_wordpress_connector/models/ecommerce_backend.py'; s=open(p).read()
 s=s.replace("default=lambda self: self.env['ir.config_parameter'].sudo().get_param('web.base.url'),",
             "# Odoo 20 replaced get_param/set_param with typed getters.\n        default=lambda self: self.env['ir.config_parameter'].sudo().get_str('web.base.url'),")
 s=s.replace("get_param('database.secret')", "get_str('database.secret')")
@@ -20,12 +25,32 @@ if old in s:
     s=s.replace(old, "            # Odoo 20 removed res.partner.company_type: is_company is computed.\n")
 assert '.get_param(' not in s and "'company_type'" not in s
 open(p,'w').write(s)
-for f in ['views/ecommerce_backend_views.xml','views/ecommerce_binding_views.xml','views/product_views.xml','views/res_partner_views.xml']:
-    p=B+'/dotbd_ecommerce_connector/'+f; s=open(p).read()
+# Odoo 20 builds sale.report from _select_dict / _groupby_list (SQL objects).
+open(B+'/dotbd_wordpress_connector/models/sale_report.py','w').write('''# -*- coding: utf-8 -*-
+"""Sales Analysis by shop: the shop an order came from, as a report dimension."""
+from odoo import fields, models
+
+
+class SaleReport(models.Model):
+    _inherit = 'sale.report'
+
+    ecommerce_backend_id = fields.Many2one('dotbd.ecommerce.backend', string='Shop', readonly=True)
+
+    def _select_dict(self, table):
+        res = super()._select_dict(table)
+        res['ecommerce_backend_id'] = table.order_id.ecommerce_backend_id
+        return res
+
+    def _groupby_list(self, table):
+        return super()._groupby_list(table) + [table.order_id.ecommerce_backend_id]
+''')
+import glob
+for p in glob.glob(B+'/dotbd_wordpress_*/views/*.xml') + glob.glob(B+'/dotbd_wordpress_*/wizard/*.xml'):
+    s=open(p).read()
     for a,b in [('fa-exchange','swap_horiz'),('fa-list-alt','list_alt'),('fa-bolt','flash_on'),
-                ('fa-shopping-cart','shopping_cart'),('fa-arrow-right','arrow_forward')]:
+                ('fa-shopping-cart','shopping_cart'),('fa-arrow-right','arrow_forward'),('fa-download','download'),('fa-bar-chart','bar_chart')]:
         s=s.replace('icon="%s"'%a,'icon="%s"'%b)
-    assert 'icon="fa-' not in s, f
+    assert 'icon="fa-' not in s, p
     open(p,'w').write(s)
 PY
 echo "ported"

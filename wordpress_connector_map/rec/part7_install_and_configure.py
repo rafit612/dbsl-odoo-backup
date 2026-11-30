@@ -85,7 +85,7 @@ with sync_playwright() as p:
     h.finish_voice(); h.clear()
 
     # ── Odoo: configure the shop ────────────────────────────────────────
-    odoo(page, '/odoo/action-dotbd_ecommerce_connector.action_ecommerce_backend/new', '.o_form_view')
+    odoo(page, '/odoo/action-dotbd_wordpress_connector.action_ecommerce_backend/new', '.o_form_view')
     h.sub("E-commerce, Shops, New. A name, the shop's address, and the two keys.")
     fill_slow(page, h, 'div[name=name] input', 'DBSL Demo Store')
     fill_slow(page, h, 'div[name=location] input', 'http://localhost:8090')

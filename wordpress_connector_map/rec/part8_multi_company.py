@@ -34,7 +34,7 @@ with sync_playwright() as p:
 
     # ── 1. two companies, two websites ──────────────────────────────────
     companies(ctx, [A, B])
-    odoo(page, '/odoo/action-dotbd_ecommerce_connector.action_ecommerce_backend', '.o_list_view')
+    odoo(page, '/odoo/action-dotbd_wordpress_connector.action_ecommerce_backend', '.o_list_view')
     h.sub("One Odoo, two companies, each with its own WooCommerce website.")
     h.box('.o_switch_company_menu', 'Two companies', 'below')
     h.box(f'{ROW}:has-text("DBSL Demo Store (WooCommerce)")', 'Shop of DBSL Demo Store', 'below')
@@ -105,7 +105,7 @@ with sync_playwright() as p:
 
     # ── 4. each company sees only its own ───────────────────────────────
     companies(ctx, [A])
-    odoo(page, '/odoo/action-dotbd_ecommerce_connector.action_ecommerce_backend', '.o_list_view')
+    odoo(page, '/odoo/action-dotbd_wordpress_connector.action_ecommerce_backend', '.o_list_view')
     h.sub("Now I work only in DBSL Demo Store. I see only its own shop, and none of Green Leaf's orders.")
     h.box('.o_switch_company_menu', 'Only DBSL Demo Store', 'below')
     h.box('.o_list_renderer', 'One shop', 'above')

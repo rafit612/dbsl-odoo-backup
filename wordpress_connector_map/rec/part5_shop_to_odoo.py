@@ -27,7 +27,7 @@ with sync_playwright() as p:
     h = Human(page, voice=True)
 
     # ── 0. the Odoo setting ─────────────────────────────────────────────
-    odoo(page, '/odoo/action-dotbd_ecommerce_connector.action_ecommerce_backend/1', '.o_form_view')
+    odoo(page, '/odoo/action-dotbd_wordpress_connector.action_ecommerce_backend/1', '.o_form_view')
     page.locator('div[name=shop_product_sync]').scroll_into_view_if_needed()
     h.sub("The other way round. In Odoo's shop settings: products from the shop may be created and updated in Odoo.")
     h.box('div[name=shop_product_sync]', 'Shop → Odoo: create and update', 'right')

@@ -1,0 +1,4 @@
+id,name,model_id,group_id/id,operation,domain
+access_ecommerce_shipping_map_user,dotbd.ecommerce.shipping.map user,dotbd.ecommerce.shipping.map,dotbd_wordpress_connector.group_ecommerce_user,r,
+access_ecommerce_shipping_map_manager,dotbd.ecommerce.shipping.map manager,dotbd.ecommerce.shipping.map,dotbd_wordpress_connector.group_ecommerce_manager,crud,
+dotbd_ecommerce_shipping_map_company_rule,E-commerce shipping map: multi-company,dotbd.ecommerce.shipping.map,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"

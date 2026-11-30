@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_ecommerce_backend_form_account" model="ir.ui.view">
+        <field name="name">dotbd.ecommerce.backend.form.account</field>
+        <field name="model">dotbd.ecommerce.backend</field>
+        <field name="inherit_id" ref="dotbd_wordpress_connector.view_ecommerce_backend_form"/>
+        <field name="arch" type="xml">
+            <group name="ecommerce_order_totals" position="after">
+                <group string="Taxes" invisible="platform != 'woocommerce'">
+                    <div colspan="2">
+                        <button name="action_load_shop_taxes" type="object" string="Load Shop Taxes"
+                                class="btn-secondary" icon="download" invisible="state != 'connected'"/>
+                    </div>
+                    <field name="tax_map_ids" nolabel="1" colspan="2">
+                        <list editable="bottom">
+                            <field name="woo_rate_id"/>
+                            <field name="label"/>
+                            <field name="rate_percent"/>
+                            <field name="tax_id"/>
+                        </list>
+                    </field>
+                </group>
+                <group string="Fiscal Position &amp; Profit by Shop" invisible="platform != 'woocommerce'">
+                    <field name="fiscal_position_mode"/>
+                    <field name="fiscal_position_id" invisible="fiscal_position_mode != 'fixed'"
+                           required="fiscal_position_mode == 'fixed'"/>
+                    <field name="analytic_account_id" groups="analytic.group_analytic_accounting"/>
+                    <div colspan="2" invisible="not analytic_account_id">
+                        <button name="action_view_shop_profit" type="object" string="Profit by Shop"
+                                class="btn-link" icon="bar_chart"/>
+                    </div>
+                </group>
+                <group string="Payment Methods" invisible="platform != 'woocommerce'">
+                    <div colspan="2">
+                        <button name="action_load_payment_gateways" type="object" string="Load Payment Gateways"
+                                class="btn-secondary" icon="download" invisible="state != 'connected'"/>
+                    </div>
+                    <field name="refund_product_id"/>
+                    <field name="payment_map_ids" nolabel="1" colspan="2">
+                        <list editable="bottom">
+                            <field name="woo_gateway_id"/>
+                            <field name="gateway_title"/>
+                            <field name="journal_id"/>
+                            <field name="policy"/>
+                            <field name="payment_term_id" optional="hide"/>
+                        </list>
+                    </field>
+                </group>
+            </group>
+        </field>
+    </record>
+</odoo>

@@ -25,6 +25,7 @@ case "$1" in
     rm -rf $R/data19/filestore/$DB && cp -a $R/${TAG}_filestore $R/data19/filestore/$DB
     mariadb $MY $DB_NAME < $R/${TAG}_wordpress.sql
     [ -f $R/${TAG}_wordpress2.sql ] && mariadb $MY wordpress2 < $R/${TAG}_wordpress2.sql || true
+    DB=$DB $R/odoo-update.sh   # old snapshots still carry dotbd_ecommerce_* module names
     echo "restored both sides (start Odoo again with odoo-up.sh)" ;;
   *) echo "usage: $0 save|restore"; exit 1 ;;
 esac

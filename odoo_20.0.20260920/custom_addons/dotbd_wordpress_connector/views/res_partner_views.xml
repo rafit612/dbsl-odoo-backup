@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_res_partner_form_ecommerce" model="ir.ui.view">
+        <field name="name">res.partner.form.ecommerce.connector</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <div name="button_box" position="inside">
+                <button name="action_view_ecommerce_bindings" type="object"
+                        class="oe_stat_button" icon="shopping_cart"
+                        groups="dotbd_wordpress_connector.group_ecommerce_user"
+                        invisible="ecommerce_binding_count == 0">
+                    <field name="ecommerce_binding_count" widget="statinfo" string="Shops"/>
+                </button>
+            </div>
+            <field name="category_id" position="after">
+                <field name="ecommerce_role" groups="dotbd_wordpress_connector.group_ecommerce_user"
+                       invisible="not ecommerce_role"/>
+            </field>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_ecommerce_webhook_list" model="ir.ui.view">
+        <field name="name">dotbd.ecommerce.webhook.list</field>
+        <field name="model">dotbd.ecommerce.webhook</field>
+        <field name="arch" type="xml">
+            <list string="Webhooks" create="0"
+                  decoration-danger="status == 'disabled'"
+                  decoration-muted="status == 'paused'">
+                <field name="backend_id"/>
+                <field name="topic"/>
+                <field name="status" widget="badge"
+                       decoration-success="status == 'active'"
+                       decoration-danger="status == 'disabled'"
+                       decoration-muted="status == 'paused'"/>
+                <field name="failure_count"/>
+                <field name="last_checked"/>
+                <button name="action_pause" type="object" string="Pause"
+                        invisible="status != 'active'"/>
+                <button name="action_activate" type="object" string="Activate"
+                        invisible="status != 'paused'"/>
+                <button name="action_reenable" type="object" string="Re-enable"
+                        invisible="status != 'disabled'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_ecommerce_webhook" model="ir.actions.act_window">
+        <field name="name">Webhooks</field>
+        <field name="res_model">dotbd.ecommerce.webhook</field>
+        <field name="view_mode">list</field>
+    </record>
+</odoo>

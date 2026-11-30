@@ -18,7 +18,7 @@ with sync_playwright() as p:
     h = Human(page, voice=True)
 
     # ── 0. what is connected ────────────────────────────────────────────
-    odoo(page, '/odoo/action-dotbd_ecommerce_connector.action_ecommerce_backend/1', '.o_form_view')
+    odoo(page, '/odoo/action-dotbd_wordpress_connector.action_ecommerce_backend/1', '.o_form_view')
     h.sub("This is Odoo. My WooCommerce shop is connected here, live.")
     h.box('div[name=state]', 'Connected', 'below')
     h.box('div[name=location]', 'The WordPress shop', 'below')

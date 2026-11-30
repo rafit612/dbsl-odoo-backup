@@ -100,7 +100,7 @@ with sync_playwright() as p:
     h.to(page.locator(f'{ROW}:has-text("Sara Khan")').first)
     h.finish_voice(); h.clear()
 
-    odoo(page, '/odoo/action-dotbd_ecommerce_connector.action_ecommerce_log', '.o_list_view')
+    odoo(page, '/odoo/action-dotbd_wordpress_connector.action_ecommerce_log', '.o_list_view')
     h.sub("Odoo's safety net did it: every two minutes it asks the shop for anything changed since the last time.")
     h.box(f'{ROW}:has(td[name=operation]:has-text("Order")):has(td[name=created_count]:text-is("2"))',
           'Catch-up sync: 2 orders created', 'below')

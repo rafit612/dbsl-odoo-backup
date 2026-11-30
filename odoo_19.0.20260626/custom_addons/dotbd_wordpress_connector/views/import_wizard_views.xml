@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_ecommerce_import_wizard_form" model="ir.ui.view">
+        <field name="name">dotbd.ecommerce.import.wizard.form</field>
+        <field name="model">dotbd.ecommerce.import.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Import from Shop">
+                <group>
+                    <field name="backend_id" options="{'no_create': True}"/>
+                    <field name="what" widget="radio" options="{'horizontal': True}"/>
+                    <field name="mode" widget="radio"/>
+                    <field name="date_from" invisible="mode != 'date'"/>
+                    <field name="date_to" invisible="mode != 'date'"/>
+                    <field name="external_ids" invisible="mode != 'ids'" placeholder="e.g. 41, 42, 57"/>
+                </group>
+                <footer>
+                    <button name="action_import" type="object" string="Import" class="btn-primary"/>
+                    <button special="cancel" string="Cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

@@ -6,7 +6,7 @@
 > fresh, 90/90 upgrade. Section 2 is kept as found; each finding ends with what
 > was done.
 
-Scope: `dotbd_ecommerce_connector`, `dotbd_ecommerce_stock`, `dotbd_ecommerce_account`
+Scope: `dotbd_wordpress_connector`, `dotbd_wordpress_stock`, `dotbd_wordpress_account`
 in `odoo_19.0.20260626/custom_addons` and `odoo_20.0.20260920/custom_addons`, the
 local WordPress/WooCommerce stack scripts, the Odoo core modules they depend on,
 and the databases. Knowledge graph of the same corpus: `graphify-out/graph.html`.
@@ -30,7 +30,7 @@ and the databases. Knowledge graph of the same corpus: `graphify-out/graph.html`
 `account` gives every new product the company's default sales tax
 (`account/models/product.py:44`), and sale/invoice lines compute `tax_ids` from the
 product. The tax bridge only sets `tax_ids` when a WooCommerce rate is *mapped*
-(`dotbd_ecommerce_account/models/ecommerce_backend.py:34-53`); otherwise it leaves
+(`dotbd_wordpress_account/models/ecommerce_backend.py:34-53`); otherwise it leaves
 the key out, so the line picks up the default tax. Products the connector creates
 during import get that default too.
 
@@ -68,7 +68,7 @@ via `products/categories` and send its `id`.
 **Fixed:** `_woo_category_id` matches the shop category by name or creates it, binds it, sends `{"id": ...}`; the backend import root is never exported. 6 export tests.
 
 ### D. Refund export does network I/O inside `action_post`, with no retry — medium
-`dotbd_ecommerce_account/models/account_move.py:14` posts to WooCommerce
+`dotbd_wordpress_account/models/account_move.py:14` posts to WooCommerce
 synchronously during posting. A network failure is only logged — the refund never
 reaches the shop; a rollback after a successful call leaves a refund on the shop
 that Odoo does not have. This contradicts INTEGRATION_PLAN.md §4 ("no network I/O
@@ -116,7 +116,7 @@ usually cover it; stamping the start time instead closes the gap.
   search `<group>`, `res.groups.privilege`).
 
 ## 4. Still open from the roadmap
-- `dotbd_ecommerce_delivery` (carrier map, tracking → `completed`, cancel sync) — next.
+- `dotbd_wordpress_delivery` (carrier map, tracking → `completed`, cancel sync) — next.
 - Phase 5: OWL dashboard, meta-field mapping, setup checklist, Apps Store page.
 - Variable-product and image export, exclude-from-sync, status-map table,
   company-vs-person, kit stock, recorded Woo fixtures, Odoo Online spike.

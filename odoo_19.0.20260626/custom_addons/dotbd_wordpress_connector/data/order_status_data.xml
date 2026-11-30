@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- WooCommerce's own order statuses, for "Import Orders With Status". -->
+    <record id="order_status_pending" model="dotbd.ecommerce.order.status">
+        <field name="name">Pending payment</field><field name="code">pending</field><field name="sequence">1</field>
+    </record>
+    <record id="order_status_processing" model="dotbd.ecommerce.order.status">
+        <field name="name">Processing</field><field name="code">processing</field><field name="sequence">2</field>
+    </record>
+    <record id="order_status_on_hold" model="dotbd.ecommerce.order.status">
+        <field name="name">On hold</field><field name="code">on-hold</field><field name="sequence">3</field>
+    </record>
+    <record id="order_status_completed" model="dotbd.ecommerce.order.status">
+        <field name="name">Completed</field><field name="code">completed</field><field name="sequence">4</field>
+    </record>
+    <record id="order_status_cancelled" model="dotbd.ecommerce.order.status">
+        <field name="name">Cancelled</field><field name="code">cancelled</field><field name="sequence">5</field>
+    </record>
+    <record id="order_status_refunded" model="dotbd.ecommerce.order.status">
+        <field name="name">Refunded</field><field name="code">refunded</field><field name="sequence">6</field>
+    </record>
+    <record id="order_status_failed" model="dotbd.ecommerce.order.status">
+        <field name="name">Failed</field><field name="code">failed</field><field name="sequence">7</field>
+    </record>
+</odoo>

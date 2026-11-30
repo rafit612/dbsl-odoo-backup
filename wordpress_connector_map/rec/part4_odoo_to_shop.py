@@ -165,7 +165,7 @@ with sync_playwright() as p:
     h.finish_voice(); h.clear()
 
     # ── 6. fixed stock ──────────────────────────────────────────────────
-    odoo(page, '/odoo/action-dotbd_ecommerce_connector.action_ecommerce_backend/1', '.o_form_view')
+    odoo(page, '/odoo/action-dotbd_wordpress_connector.action_ecommerce_backend/1', '.o_form_view')
     page.locator('div[name=stock_export_rule]').scroll_into_view_if_needed()
     h.sub("Fixed stock export: the shop can show a fixed quantity instead of the real one. I set fifty.")
     h.click(page.locator('div[name=stock_export_rule] select, div[name=stock_export_rule] input').first, after=600)
