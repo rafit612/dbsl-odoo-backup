@@ -317,9 +317,13 @@ class ShopifyStore(models.Model):
     def _import_payouts(self, limit=50):
         if not (self.payout_journal_id and self.payout_clearing_account_id):
             raise UserError(_('Set the Payout Bank Journal and the Shopify Payments Clearing account first.'))
+        client = self._client()
+        if not client.query('{ shopifyPaymentsAccount { id } }').get('shopifyPaymentsAccount'):
+            raise UserError(_('Store %s has no Shopify Payments account: payouts exist only with Shopify '
+                              'Payments (not on development stores).', self.name))
         Binding = self.env['dotbd.shopify.binding']
         created = read = 0
-        for payout in self._client().paginate(PAYOUTS_QUERY, ['shopifyPaymentsAccount', 'payouts'], limit=limit):
+        for payout in client.paginate(PAYOUTS_QUERY, ['shopifyPaymentsAccount', 'payouts'], limit=limit):
             read += 1
             if payout.get('status') != 'PAID' or Binding.find(self, 'account.move', payout['id']):
                 continue

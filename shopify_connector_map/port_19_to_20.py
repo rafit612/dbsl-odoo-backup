@@ -15,7 +15,7 @@ import xml.etree.ElementTree as ET
 
 BASE = '/home/odoo-dbsl/Downloads/odoo'
 SRC, DST = BASE + '/odoo_19.0.20260626/custom_addons', BASE + '/odoo_20.0.20260920/custom_addons'
-MODULES = sorted(m for m in os.listdir(SRC) if m.startswith('dotbd_shopify_'))
+MODULES = sorted(m for m in os.listdir(SRC) if m.startswith('dotbd_shopify_') or m == 'dotbd_ecommerce_hub')
 
 
 def model_name(xmlid):

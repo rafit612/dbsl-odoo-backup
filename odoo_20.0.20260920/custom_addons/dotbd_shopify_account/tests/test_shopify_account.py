@@ -9,6 +9,11 @@ from odoo.addons.dotbd_shopify_connector.tests.test_shopify_sync import FakeShop
 class FakeAccountShopify(FakeShopify):
     payouts = []
 
+    def query(self, query, variables=None):
+        if query.strip() == '{ shopifyPaymentsAccount { id } }':
+            return {'shopifyPaymentsAccount': {'id': 'gid://shopify/ShopifyPaymentsAccount/1'} if self.payouts else None}
+        return super().query(query, variables)
+
     def paginate(self, query, path, variables=None, page_size=100, limit=None):
         if path == ['shopifyPaymentsAccount', 'payouts']:
             return iter(self.payouts)
@@ -157,6 +162,10 @@ class TestShopifyAccount(TransactionCase):
                                           'refundsFeeGross': {'amount': '0'}, 'refundsFee': {'amount': '0'},
                                           'adjustmentsGross': {'amount': '0'}, 'adjustmentsFee': {'amount': '0'}}}]
         self.assertEqual(self.store._import_payouts()['created_count'], 1)
+        saved, self.fake.payouts = self.fake.payouts, []
+        with self.assertRaisesRegex(Exception, 'no Shopify Payments account'):
+            self.store._import_payouts()
+        self.fake.payouts = saved
         self.assertEqual(self.store._import_payouts()['created_count'], 0, 'once')
         self.env.flush_all()
         rows = self.env['dotbd.shopify.profit.report'].search([('store_id', '=', self.store.id)])

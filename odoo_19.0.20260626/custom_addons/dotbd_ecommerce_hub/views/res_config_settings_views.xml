@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_hub" model="ir.ui.view">
+        <field name="name">res.config.settings.form.ecommerce.hub</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="sale.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <block name="catalog_setting_container" position="before">
+                <block title="Online Shops (WordPress + Shopify)" name="ecommerce_hub_setting_container">
+                    <setting string="Shopify changes → WordPress"
+                             help="A product changed on Shopify is updated on the WordPress shop too (through Odoo).">
+                        <field name="relay_shopify_to_wordpress"/>
+                    </setting>
+                    <setting string="WordPress changes → Shopify"
+                             help="A product changed on WordPress is updated on the Shopify store too (through Odoo).">
+                        <field name="relay_wordpress_to_shopify"/>
+                    </setting>
+                </block>
+            </block>
+        </field>
+    </record>
+</odoo>
