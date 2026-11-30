@@ -79,14 +79,35 @@ real Shopify store, recorded as a captioned and narrated video, then committed.
   - inventory mutations need `@idempotent(key:)`
   - each quantity needs `changeFromQuantity`; `null` means Odoo overwrites
 
-## Phase 3 — accounting `dotbd_shopify_account`
+## Phase 3 — accounting `dotbd_shopify_account` (done; live 4/5, one check waits for a real checkout)
 
-- [ ] Shopify taxes mapped to Odoo taxes, with fiscal positions.
-- [ ] Per payment gateway: confirm → invoice → payment workflow.
-- [ ] Refunds and returns both ways, including real-time refunds.
-- [ ] Shopify Payments payouts imported and reconciled, with transaction
-      account mapping.
-- [ ] Net profit by store and by sales channel.
+- [x] Taxes:
+  - [x] each Shopify tax line mapped to an Odoo tax: the mapping table, then
+        a tax with the same rate, else a new tax in the store's tax group and
+        tax account
+  - [x] taxes included or excluded
+  - [x] fiscal positions
+- [x] Payment workflow per gateway: confirm / + invoice / + invoice + payment
+      into the gateway's journal. A gateway seen for the first time is
+      invoiced without payment; Run Automatic Setup loads the gateways.
+- [x] Refunds:
+  - [x] a Shopify refund becomes a credit note, paid back (unit-tested)
+  - [x] an Odoo credit note goes to Shopify (live). Money moves only when
+        the store says so.
+- [x] Shopify Payments payouts become journal entries: net to the bank, fees
+      to the fee account (unit-tested).
+- [x] Net Profit by Store & Channel (analytic account per store).
+- [x] An order in a currency with no pricelist gets one, instead of showing
+      Shopify's amounts in the wrong currency.
+- Open:
+  - [ ] Payouts need the `read_shopify_payments_accounts` scope on the app,
+        and a store with Shopify Payments.
+  - [ ] Live check of "Shopify refund → credit note" with a storefront
+        checkout. A refund on an API-made test order is refused ("Reference
+        can't be blank").
+  - [ ] Returns both ways (move to phase 4, with the delivery returns).
+- 2026-10 API note: `refundCreate` needs `@idempotent(key:)`. The key is the
+  credit note, so a retried job never refunds twice.
 
 ## Phase 4 — advanced orders and customers
 

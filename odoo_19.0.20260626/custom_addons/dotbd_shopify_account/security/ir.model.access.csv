@@ -1,0 +1,9 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_shopify_tax_map_user,dotbd.shopify.tax.map user,model_dotbd_shopify_tax_map,dotbd_shopify_connector.group_shopify_user,1,0,0,0
+access_shopify_tax_map_manager,dotbd.shopify.tax.map manager,model_dotbd_shopify_tax_map,dotbd_shopify_connector.group_shopify_manager,1,1,1,1
+access_shopify_tax_map_salesman,dotbd.shopify.tax.map salesman,model_dotbd_shopify_tax_map,sales_team.group_sale_salesman,1,1,1,0
+access_shopify_payment_map_user,dotbd.shopify.payment.map user,model_dotbd_shopify_payment_map,dotbd_shopify_connector.group_shopify_user,1,0,0,0
+access_shopify_payment_map_manager,dotbd.shopify.payment.map manager,model_dotbd_shopify_payment_map,dotbd_shopify_connector.group_shopify_manager,1,1,1,1
+access_shopify_payment_map_salesman,dotbd.shopify.payment.map salesman,model_dotbd_shopify_payment_map,sales_team.group_sale_salesman,1,0,1,0
+access_shopify_profit_report_user,dotbd.shopify.profit.report user,model_dotbd_shopify_profit_report,dotbd_shopify_connector.group_shopify_user,1,0,0,0
+access_shopify_profit_report_account,dotbd.shopify.profit.report accountant,model_dotbd_shopify_profit_report,account.group_account_readonly,1,0,0,0

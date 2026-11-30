@@ -28,7 +28,10 @@ ORDER_FIELDS = """
   taxesIncluded paymentGatewayNames discountCodes
   customer { id }
   billingAddress { %(addr)s } shippingAddress { %(addr)s }
-  totalPriceSet { %(money)s } totalTaxSet { %(money)s }
+  totalPriceSet { %(money)s } totalTaxSet { %(money)s } totalReceivedSet { %(money)s }
+  refunds(first: 20) { id createdAt note totalRefundedSet { %(money)s }
+    refundLineItems(first: 100) { nodes { quantity lineItem { id } subtotalSet { %(money)s } } }
+    refundShippingLines(first: 10) { nodes { subtotalAmountSet { %(money)s } } } }
   lineItems(first: 250) { nodes { id name sku quantity currentQuantity
     variant { id } product { id }
     originalUnitPriceSet { %(money)s }
@@ -158,7 +161,8 @@ class ShopifyStore(models.Model):
             'shopify_financial_status': node.get('displayFinancialStatus'),
             'shopify_fulfillment_status': node.get('displayFulfillmentStatus'),
             'shopify_gateway': ', '.join(node.get('paymentGatewayNames') or []) or False,
-            'shopify_source': node.get('sourceName') or False,
+            # An order made by an app reports the app's id as its source.
+            'shopify_source': ('app' if (node.get('sourceName') or '').isdigit() else node.get('sourceName')) or False,
             'shopify_discount_codes': ', '.join(node.get('discountCodes') or []) or False,
             'note': node.get('note') or False,
             'order_line': [Command.create(v) for v in self._order_line_values(node)],
@@ -175,9 +179,20 @@ class ShopifyStore(models.Model):
         code = self._order_currency_code(node)
         if self.pricelist_id and self.pricelist_id.currency_id.name == code:
             return self.pricelist_id
-        return self.env['product.pricelist'].search(
-            [('currency_id.name', '=', code), '|', ('company_id', '=', False),
-             ('company_id', '=', self.company_id.id)], limit=1) or self.pricelist_id
+        Pricelist = self.env['product.pricelist']
+        pricelist = Pricelist.search([('currency_id.name', '=', code), '|', ('company_id', '=', False),
+                                      ('company_id', '=', self.company_id.id)], limit=1)
+        if pricelist or not code:
+            return pricelist or self.pricelist_id
+        # No pricelist in the order's currency: without one the order would
+        # carry Shopify's amounts in the wrong currency. Make one.
+        currency = self.env['res.currency'].with_context(active_test=False).search([('name', '=', code)], limit=1)
+        if not currency:
+            return self.pricelist_id
+        if not currency.active:
+            currency.sudo().active = True
+        return Pricelist.sudo().create({'name': _('Shopify %s', code), 'currency_id': currency.id,
+                                        'company_id': self.company_id.id})
 
     def _order_partner(self, node):
         Binding = self.env['dotbd.shopify.binding']

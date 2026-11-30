@@ -226,12 +226,11 @@ class TestShopifySync(TransactionCase):
         self.assertEqual(self.store._import_orders()['skipped_count'], 1, 'test orders off')
         self.store.import_test_orders = True
         eur = self.env.ref('base.EUR')
-        eur.active = True
-        self.env['product.pricelist'].create({'name': 'EUR list', 'currency_id': eur.id})
+        self.env['product.pricelist'].search([('currency_id', '=', eur.id)]).active = False
         self.store.order_currency = 'presentment'
         self.store._import_orders()
         order = self.env['dotbd.shopify.binding'].find(self.store, 'sale.order', 'gid://shopify/Order/501')
-        self.assertEqual(order.currency_id, eur)
+        self.assertEqual(order.currency_id, eur, 'a pricelist in EUR is made when there is none')
         self.assertEqual(order.amount_total, 38)
 
     def test_cancel_in_odoo_queues_cancel_on_shopify(self):
