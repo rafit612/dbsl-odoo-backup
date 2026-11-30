@@ -136,9 +136,12 @@ class ShopifyStore(models.Model):
         }
         if not template:
             values['type'] = 'consu'
-            tracked = any((v.get('inventoryItem') or {}).get('tracked') for v in variants)
-            if tracked and 'is_storable' in self.env['product.template']._fields:
-                values['is_storable'] = True
+        # Shopify tracks its inventory: Odoo tracks the stock too (only ever
+        # switched on, never off, so a choice made in Odoo stands).
+        tracked = any((v.get('inventoryItem') or {}).get('tracked') for v in variants)
+        if tracked and 'is_storable' in self.env['product.template']._fields \
+                and not (template and template.is_storable) and (not template or template.type == 'consu'):
+            values['is_storable'] = True
         category = self._product_category(node.get('productType'))
         if category:
             values['categ_id'] = category.id
@@ -229,7 +232,8 @@ class ShopifyStore(models.Model):
         if values:
             product.write(values)
         binding = self.env['dotbd.shopify.binding'].bind(self, product, variant['id'], ref=variant.get('sku'))
-        binding.inventory_item_gid = (variant.get('inventoryItem') or {}).get('id')
+        item = variant.get('inventoryItem') or {}
+        binding.write({'inventory_item_gid': item.get('id'), 'inventory_tracked': bool(item.get('tracked'))})
 
     def _import_variant_prices(self, template, variants):
         """One option: each value gets the extra over the lowest price."""

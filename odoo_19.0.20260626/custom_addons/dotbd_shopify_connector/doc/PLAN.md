@@ -50,24 +50,34 @@ real Shopify store, recorded as a captioned and narrated video, then committed.
   - [x] total check
 - [x] Scheduled sync as a safety net behind the webhooks.
 
-## Phase 2 — stock `dotbd_shopify_stock`
+## Phase 2 — stock `dotbd_shopify_stock` (done, live 5/5)
 
-- [ ] Shopify locations ↔ Odoo warehouses, including several warehouses
-      feeding one location.
-- [ ] Stock sent to Shopify:
-  - [ ] on every stock movement, by hand, or on a schedule
-  - [ ] as free, on hand or forecasted quantity
-  - [ ] for chosen products only
-  - [ ] a fixed number, or a percentage of the stock
-  - [ ] the stock of all companies together
-  - [ ] kit stock worked out from its components (BoM)
-- [ ] Import Shopify's stock per location into chosen warehouses.
-- [ ] Order fulfilment and tracking:
-  - [ ] tracking number sent to Shopify when the delivery is done
-  - [ ] Shopify's tracking brought back to Odoo
-  - [ ] a filter for orders missing tracking
-- [ ] Choose the warehouse by ZIP range or by stock; deliver from several
-      warehouses.
+- [x] Shopify locations ↔ Odoo warehouses (Load Locations). Several
+      warehouses can feed one location.
+- [x] Stock sent to Shopify:
+  - [x] on every stock movement (one job per store, only the products that
+        moved, only what changed), by hand, or on a schedule
+  - [x] as free, on hand or forecasted quantity
+  - [x] for chosen products only (product list action)
+  - [x] a share of the stock, or a fixed / percentage rule per product
+  - [x] the stock of all companies together
+  - [x] kit stock: with Manufacturing installed, Odoo already computes a
+        kit's quantity from its components
+  - [x] an item not stocked at a location is activated there first
+  - [x] a location without a warehouse is never sent 0
+- [x] Import Shopify's stock per location into chosen warehouses.
+- [x] Fulfilment:
+  - [x] a delivery validated in Odoo fulfils the order on Shopify, with its
+        tracking number
+  - [x] a fulfilment made on Shopify brings its tracking number into Odoo
+        and, as an option, validates the delivery
+  - [x] a "Shipped Without Tracking" filter
+- [x] Warehouse per order by ZIP range / country, or by stock.
+- [x] Products imported before Inventory was installed: the ones Shopify
+      tracks become storable.
+- 2026-10 API notes:
+  - inventory mutations need `@idempotent(key:)`
+  - each quantity needs `changeFromQuantity`; `null` means Odoo overwrites
 
 ## Phase 3 — accounting `dotbd_shopify_account`
 

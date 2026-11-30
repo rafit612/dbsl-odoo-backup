@@ -34,6 +34,7 @@ ORDER_FIELDS = """
     originalUnitPriceSet { %(money)s }
     discountAllocations { allocatedAmountSet { %(money)s } }
     taxLines { title rate priceSet { %(money)s } } } }
+  fulfillments(first: 10) { id status createdAt trackingInfo { number company url } }
   shippingLines(first: 20) { nodes { id title code isRemoved
     discountedPriceSet { %(money)s }
     taxLines { title rate priceSet { %(money)s } } } }

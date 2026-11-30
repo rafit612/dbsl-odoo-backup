@@ -35,6 +35,7 @@ class ShopifyBinding(models.Model):
     image_ref = fields.Char(help="Shopify media id of the image last synced.")
     image_checksum = fields.Char(help="Checksum of the Odoo image last sent.")
     inventory_item_gid = fields.Char(help="For a variant: its Shopify inventory item.")
+    inventory_tracked = fields.Boolean(help="For a variant: Shopify tracks its inventory.")
     last_pushed_qty = fields.Float(help="Stock last sent to Shopify for this variant.")
     last_pushed_qty_set = fields.Boolean()
 
