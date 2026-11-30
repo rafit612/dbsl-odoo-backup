@@ -105,6 +105,7 @@
                                     <field name="shipping_product_id"/>
                                     <field name="discount_product_id"/>
                                     <field name="sync_cancel_to_shopify"/>
+                                    <field name="cancel_refunds_payment" invisible="not sync_cancel_to_shopify"/>
                                 </group>
                                 <group string="Customers" name="customers">
                                     <field name="customer_match"/>

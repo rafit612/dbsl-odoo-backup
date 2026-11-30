@@ -1,0 +1,37 @@
+"""Video 8, part C: a change made on WordPress reaches Odoo (and from Odoo, Shopify)."""
+from rv8_common import *  # noqa: F401,F403
+
+RAW = os.path.join(RAWDIR, 'rv8c')
+OUT = os.path.join(RAWDIR, 'v8c.mp4')
+
+with sync_playwright() as p:
+    browser, ctx, page = start(p, RAW)
+    h = Human(page, voice=True)
+    h.sub("Now a change made on WordPress. Log in to the WordPress admin.")
+    wp_login(page, h)
+    h.finish_voice(); h.clear()
+    wp_admin(page, 'post.php?post=17&action=edit', '#_regular_price')
+    h.sub("The Canvas Tote Bag in WooCommerce. Its price, from 27 to 29.")
+    page.locator('#_regular_price').evaluate("e => e.scrollIntoView({block: 'center'})")
+    page.wait_for_timeout(400)
+    h.click(page.locator('#_regular_price'), after=200)
+    page.keyboard.press('Control+a')
+    h.type('29')
+    h.box('#_regular_price', '29 on WordPress', 'right')
+    h.finish_voice(); h.clear()
+    h.sub("Update.")
+    page.locator('#publish').evaluate("e => e.scrollIntoView({block: 'center'})")
+    h.click(page.locator('#publish'), after=3000)
+    page.wait_for_selector('#message, .notice-success', timeout=60000)
+    h.finish_voice(); h.clear()
+    wait_until(lambda: float(sql("select list_price from product_template where id=5") or 0) == 29.0, timeout=180)
+    odoo(page, TOTE, '.o_form_view')
+    h.sub("In Odoo, the tote is now 29: WooCommerce told Odoo straight away.")
+    bx(page, h, 'div[name=list_price]', '29 from WordPress')
+    h.finish_voice(); h.clear()
+    h.sub('')
+    page.wait_for_timeout(500)
+    events = list(h.events)
+    ctx.close(); browser.close()
+
+finish(RAW, events, OUT)

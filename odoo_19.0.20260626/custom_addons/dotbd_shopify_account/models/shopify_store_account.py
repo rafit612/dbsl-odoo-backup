@@ -20,11 +20,15 @@
   account; Net Profit by Store & Channel reports revenue and costs by store
   and by Shopify sales channel (web, pos, …).
 """
+import hashlib
+import json
 import logging
 
 from odoo import Command, _, api, fields, models
 from odoo.exceptions import UserError
 from odoo.tools import float_compare, float_is_zero
+
+from odoo.addons.dotbd_shopify_connector.tools.shopify_api import ShopifyError
 
 _logger = logging.getLogger(__name__)
 
@@ -32,6 +36,11 @@ PAID_STATUSES = {'PAID', 'PARTIALLY_PAID', 'PARTIALLY_REFUNDED', 'REFUNDED'}
 # 2026-10: refundCreate needs an @idempotent key (checked live).
 REFUND_CREATE = """mutation($input: RefundInput!, $key: String!) { refundCreate(input: $input) @idempotent(key: $key) {
   refund { id totalRefundedSet { shopMoney { amount } } } userErrors { field message } } }"""
+# A money refund must point at the payment it returns (parentId), on that payment's gateway (checked live:
+# "Transactions not on 'store-credit', 'exchange-credit', or 'cash' gateways require a parent_id").
+ORDER_TRANSACTIONS = """query($id: ID!) { order(id: $id) { transactions { id kind status gateway
+  amountSet { shopMoney { amount } } } } }"""
+ORDER_REFUNDS = """query($id: ID!) { order(id: $id) { refunds { id note } } }"""
 PAYOUTS_QUERY = """query($first: Int!, $after: String) { shopifyPaymentsAccount { payouts(first: $first, after: $after,
   sortKey: ISSUED_AT, reverse: true) { pageInfo { hasNextPage endCursor } nodes { id legacyResourceId issuedAt status
   net { amount currencyCode } summary { chargesGross { amount } chargesFee { amount } refundsFeeGross { amount }
@@ -295,15 +304,40 @@ class ShopifyStore(models.Model):
             gid_ = line.sale_line_ids[:1].shopify_line_gid
             if '/LineItem/' in gid_:
                 refund_lines.append({'lineItemId': gid_, 'quantity': int(line.quantity), 'restockType': 'NO_RESTOCK'})
-        refund_input = {'orderId': order_binding.shopify_gid, 'note': credit.ref or credit.name, 'notify': False,
+        # The note starts with the credit note's number: that is how a refund already made is recognised.
+        note = '%s: %s' % (credit.name, credit.ref) if credit.ref else credit.name
+        client = self._client()
+        done = [r for r in client.query(ORDER_REFUNDS, {'id': order_binding.shopify_gid})['order']['refunds']
+                if (r.get('note') or '').split(':')[0] == credit.name]
+        if done:
+            Binding.bind(self, credit, done[0]['id'], ref=credit.name, direction='export')
+            return done[0]
+        refund_input = {'orderId': order_binding.shopify_gid, 'note': note, 'notify': False,
                         'refundLineItems': refund_lines}
         if self.refund_money_on_shopify:
-            refund_input['transactions'] = [{
-                'orderId': order_binding.shopify_gid, 'amount': '%.2f' % credit.amount_total, 'kind': 'REFUND',
-                'gateway': order.shopify_gateway.split(',')[0].strip() if order.shopify_gateway else 'manual'}]
-        # The key is the credit note: a retried job never refunds twice.
-        result = self._client().mutate(REFUND_CREATE, {'input': refund_input, 'key': 'odoo-refund-%s-%s' % (
-            self.env.cr.dbname, credit.id)}, 'refundCreate')
+            payments = [t for t in client.query(ORDER_TRANSACTIONS, {'id': order_binding.shopify_gid})['order']
+                        ['transactions'] if t['kind'] in ('SALE', 'CAPTURE') and t['status'] == 'SUCCESS']
+            if payments:
+                paid = payments[-1]
+                amount = min(credit.amount_total, self._to_float(paid['amountSet']['shopMoney']['amount']))
+                refund_input['transactions'] = [{
+                    'orderId': order_binding.shopify_gid, 'parentId': paid['id'], 'amount': '%.2f' % amount,
+                    'kind': 'REFUND', 'gateway': paid['gateway']}]
+            else:
+                credit.message_post(body=_('The Shopify order has no captured payment: the refund is recorded on '
+                                           'Shopify without returning money.'))
+        # The key is the credit note and what is asked: the same request retried never refunds twice, while a
+        # corrected one gets through (Shopify refuses to re-run a key whose first attempt failed).
+        digest = hashlib.sha256(json.dumps(refund_input, sort_keys=True).encode()).hexdigest()[:12]
+        try:
+            result = client.mutate(REFUND_CREATE, {'input': refund_input, 'key': 'odoo-refund-%s-%s-%s' % (
+                self.env.cr.dbname, credit.id, digest)}, 'refundCreate')
+        except ShopifyError as error:
+            if 'idempotency key failed' not in str(error):
+                raise
+            raise UserError(_('Shopify already refused this refund (often the payment gateway declined to return '
+                              'the money: see the order\'s transactions on Shopify). Refund it on Shopify, or untick '
+                              '"Refund the Money on Shopify" to record the refund only, then retry.')) from error
         Binding.bind(self, credit, result['refund']['id'], ref=credit.name, direction='export')
         credit.message_post(body=_('Sent to Shopify as a refund.'))
         return result

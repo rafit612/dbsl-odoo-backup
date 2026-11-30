@@ -49,8 +49,9 @@ ORDERS_QUERY = """query($first: Int!, $after: String, $query: String) {
   orders(first: $first, after: $after, query: $query, sortKey: UPDATED_AT) {
     pageInfo { hasNextPage endCursor } nodes { %s } } }""" % ORDER_FIELDS
 ORDER_QUERY = """query($id: ID!) { order(id: $id) { %s } }""" % ORDER_FIELDS
-ORDER_CANCEL = """mutation($id: ID!, $reason: OrderCancelReason!, $note: String) {
-  orderCancel(orderId: $id, reason: $reason, restock: true, notifyCustomer: false, staffNote: $note) {
+ORDER_CANCEL = """mutation($id: ID!, $reason: OrderCancelReason!, $note: String, $refund: Boolean) {
+  orderCancel(orderId: $id, reason: $reason, restock: true, notifyCustomer: false, staffNote: $note,
+              refundMethod: {originalPaymentMethodsRefund: $refund}) {
     job { id } orderCancelUserErrors { field message code } } }"""
 
 
@@ -289,5 +290,5 @@ class ShopifyStore(models.Model):
         if not binding:
             return None
         return self._client().mutate(ORDER_CANCEL, {
-            'id': binding.shopify_gid, 'reason': 'OTHER',
+            'id': binding.shopify_gid, 'reason': 'OTHER', 'refund': bool(self.cancel_refunds_payment),
             'note': _('Cancelled in Odoo (%s).', order.name)}, 'orderCancel')

@@ -133,6 +133,11 @@ class ShopifyStore(models.Model):
                                           raise_if_not_found=False))
     sync_cancel_to_shopify = fields.Boolean(string='Cancel on Shopify too', default=True,
                                             help="Cancelling a Shopify order in Odoo cancels it on Shopify.")
+    cancel_refunds_payment = fields.Boolean(
+        string='Refund the Payment on Cancel',
+        help="When an order cancelled in Odoo is cancelled on Shopify, Shopify also refunds the payment to the "
+             "customer's original payment method. Off: the order is cancelled and the money stays; refund it "
+             "with a credit note when you choose.")
     customer_match = fields.Selection([('email', 'E-mail'), ('email_phone', 'E-mail, then phone')],
                                       default='email_phone', required=True, string='Match Customers By')
 

@@ -9,7 +9,14 @@ from odoo.addons.dotbd_shopify_connector.tests.test_shopify_sync import FakeShop
 class FakeAccountShopify(FakeShopify):
     payouts = []
 
+    transactions = []
+    refunds = []
+
     def query(self, query, variables=None):
+        if 'refunds { id note }' in query:
+            return {'order': {'refunds': self.refunds}}
+        if 'transactions {' in query:
+            return {'order': {'transactions': self.transactions}}
         if query.strip() == '{ shopifyPaymentsAccount { id } }':
             return {'shopifyPaymentsAccount': {'id': 'gid://shopify/ShopifyPaymentsAccount/1'} if self.payouts else None}
         return super().query(query, variables)
@@ -145,7 +152,42 @@ class TestShopifyAccount(TransactionCase):
         self.assertEqual(variables['input']['refundLineItems'],
                          [{'lineItemId': 'gid://shopify/LineItem/8071', 'quantity': 1, 'restockType': 'NO_RESTOCK'}])
         self.assertNotIn('transactions', variables['input'], 'money moves only when the store says so')
-        self.assertEqual(variables['key'], 'odoo-refund-%s-%s' % (self.env.cr.dbname, credit.id))
+        self.assertTrue(variables['key'].startswith('odoo-refund-%s-%s-' % (self.env.cr.dbname, credit.id)))
+        self.assertTrue(variables['input']['note'].startswith(credit.name))
+
+    def test_refund_already_on_shopify_is_not_made_twice(self):
+        order = self._import(self._order(809))
+        invoice = order.invoice_ids
+        wizard = self.env['account.move.reversal'].with_context(active_model='account.move', active_ids=invoice.ids)\
+            .create({'reason': 'retry', 'journal_id': invoice.journal_id.id})
+        credit = self.env['account.move'].browse(wizard.refund_moves()['res_id'])
+        credit.action_post()
+        self.fake.refunds = [{'id': 'gid://shopify/Refund/91', 'note': '%s: earlier attempt' % credit.name}]
+        calls = len(self.fake.calls)
+        self.env['dotbd.shopify.queue.line'].search([('resource', '=', 'refund_export')])._process_one()
+        self.assertEqual(len(self.fake.calls), calls, 'no second refundCreate')
+        self.assertEqual(self.env['dotbd.shopify.binding'].for_record(self.store, credit).shopify_gid,
+                         'gid://shopify/Refund/91')
+
+    def test_money_refund_points_at_the_payment(self):
+        order = self._import(self._order(808))
+        self.store.refund_money_on_shopify = True
+        self.fake.transactions = [
+            {'id': 'gid://shopify/OrderTransaction/1', 'kind': 'AUTHORIZATION', 'status': 'SUCCESS', 'gateway': 'bogus',
+             'amountSet': {'shopMoney': {'amount': '500.0'}}},
+            {'id': 'gid://shopify/OrderTransaction/2', 'kind': 'SALE', 'status': 'SUCCESS', 'gateway': 'bogus',
+             'amountSet': {'shopMoney': {'amount': '500.0'}}}]
+        invoice = order.invoice_ids
+        wizard = self.env['account.move.reversal'].with_context(active_model='account.move', active_ids=invoice.ids)\
+            .create({'reason': 'scratched', 'journal_id': invoice.journal_id.id})
+        credit = self.env['account.move'].browse(wizard.refund_moves()['res_id'])
+        credit.action_post()
+        self.env['dotbd.shopify.queue.line'].search([('resource', '=', 'refund_export')])._process_one()
+        transaction = self.fake.calls[-1][1]['input']['transactions'][0]
+        self.assertEqual(transaction['parentId'], 'gid://shopify/OrderTransaction/2', 'refund the captured payment')
+        self.assertEqual(transaction['gateway'], 'bogus')
+        self.assertEqual(transaction['kind'], 'REFUND')
+        self.assertEqual(float(transaction['amount']), credit.amount_total)
 
     def test_payout_entry_and_profit_report(self):
         order = self._import(self._order(808))

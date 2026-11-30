@@ -1,5 +1,5 @@
 """Open a visible browser with the recording profile so the user can log in to
-Shopify once (passkey). Waits up to 30 minutes for the store admin, then
+Shopify once (passkey). Waits up to 3 hours for the store admin, then
 closes; the profile keeps the session for the recordings."""
 import os
 import time
@@ -13,7 +13,7 @@ with sync_playwright() as p:
     page = ctx.pages[0] if ctx.pages else ctx.new_page()
     page.goto(STORE)
     t0 = time.time()
-    while time.time() - t0 < 1800:
+    while time.time() - t0 < 10800:
         if page.url.startswith(STORE) and page.locator('nav, [role=navigation]').count():
             print('logged in:', page.url, flush=True)
             time.sleep(5)

@@ -252,6 +252,11 @@ class TestShopifySync(TransactionCase):
         line._process_one()
         self.assertEqual(self.fake.calls[-1][0], 'orderCancel')
         self.assertEqual(self.fake.calls[-1][1]['id'], 'gid://shopify/Order/502')
+        self.assertIs(self.fake.calls[-1][1]['refund'], False, 'cancelling keeps the money unless the store says so')
+        self.store.cancel_refunds_payment = True
+        line.write({'state': 'pending'})
+        line._process_one()
+        self.assertIs(self.fake.calls[-1][1]['refund'], True)
 
     def test_customer_matched_by_email(self):
         existing = self.env['res.partner'].create({'name': 'Known', 'email': 'known@example.com'})

@@ -161,4 +161,17 @@ real Shopify store, recorded as a captioned and narrated video, then committed.
 ## Afterwards
 
 - [x] Port to Odoo 20: `shopify_connector_map/port_19_to_20.py` (one ir.access.csv; returns without the wizard). Tests: Odoo 20 47/47, Odoo 19 45/45.
-- [ ] A video for each section.
+- [x] A video for each section, real time (cursor, red boxes, captions, voice), in
+      ~/Downloads/Shopify_Odoo_Live_Test (8 videos). Shopify admin parts play over
+      real Edge screenshots; Odoo / WordPress parts are live recordings.
+- [x] Found while recording (fixed, tests 19 + 20):
+  - `orderCancel` refunds by default: new store option *Refund the Payment on
+    Cancel*, off by default (`refundMethod.originalPaymentMethodsRefund`).
+  - A money refund needs `parentId` (the SALE/CAPTURE transaction) on its gateway.
+  - A refund key whose first attempt failed cannot be retried: the key now
+    includes a digest of the request; an existing refund whose note starts with
+    the credit note's number is bound instead of made twice.
+- [x] WordPress + Shopify in one Odoo (`dotbd_ecommerce_hub`): installed in the
+      WordPress live DB `woo_live_test`; Odoo → both, WordPress → Odoo → Shopify,
+      Shopify → Odoo → WordPress all checked live (video 8).
+- Setup guide: doc/SETUP.md.
