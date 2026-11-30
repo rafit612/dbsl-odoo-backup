@@ -39,7 +39,7 @@ SEGMENTS_QUERY = """query($first: Int!, $after: String) { segments(first: $first
   pageInfo { hasNextPage endCursor } nodes { id name } } }"""
 SEGMENT_MEMBERS = """query($first: Int!, $after: String, $segment: ID!) {
   customerSegmentMembers(first: $first, after: $after, segmentId: $segment) {
-    pageInfo { hasNextPage endCursor } nodes { id } } }"""
+    pageInfo { hasNextPage endCursor } edges { node { id } } } }"""
 COMPANY_ADDRESS = 'address1 address2 city zip countryCode zoneCode phone recipient companyName'
 COMPANIES_QUERY = """query($first: Int!, $after: String, $query: String) { companies(first: $first, after: $after, query: $query) {
   pageInfo { hasNextPage endCursor } nodes { id name externalId note updatedAt

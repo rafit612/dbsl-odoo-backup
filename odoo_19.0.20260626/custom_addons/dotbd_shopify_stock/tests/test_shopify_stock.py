@@ -27,6 +27,9 @@ class FakeStockShopify(FakeShopify):
         return super().paginate(query, path, variables, page_size, limit)
 
     def query(self, query, variables=None):
+        if 'returnReasonDefinitions' in query:
+            return {'returnReasonDefinitions': {'nodes': [{'id': 'gid://shopify/ReturnReasonDefinition/7',
+                                                           'handle': 'other-reason'}]}}
         if 'fulfillmentLineItems' in query:
             return {'order': {'fulfillments': [{'fulfillmentLineItems': {'nodes': [
                 {'id': 'gid://shopify/FulfillmentLineItem/1', 'quantity': 2,
@@ -227,3 +230,5 @@ class TestShopifyStock(TransactionCase):
         self.assertEqual(variables['input']['returnLineItems'][0]['fulfillmentLineItemId'],
                          'gid://shopify/FulfillmentLineItem/1')
         self.assertEqual(variables['input']['returnLineItems'][0]['quantity'], 2)
+        self.assertEqual(variables['input']['returnLineItems'][0]['returnReasonDefinitionId'],
+                         'gid://shopify/ReturnReasonDefinition/7')

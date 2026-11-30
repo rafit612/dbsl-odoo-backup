@@ -109,7 +109,7 @@ real Shopify store, recorded as a captioned and narrated video, then committed.
 - 2026-10 API note: `refundCreate` needs `@idempotent(key:)`. The key is the
   credit note, so a retried job never refunds twice.
 
-## Phase 4 — advanced orders and customers (built, 45 tests; live checks pending the new scopes)
+## Phase 4 — advanced orders and customers (done, live 8/8)
 
 - [x] Import by date range (created / changed) or by ID / order name;
       historical orders the same way.
@@ -132,7 +132,7 @@ real Shopify store, recorded as a captioned and narrated video, then committed.
 - [x] A page over Shopify's query-cost limit (1000) is fetched again with
       fewer records per page.
 
-## Phase 5 — catalogue and markets (built, unit-tested)
+## Phase 5 — catalogue and markets (done, live 4/4; translations and bundles unit-tested: the test store has one locale and no bundle)
 
 - [x] Sale price from a pricelist, with the list price as the compare-at
       price; Shopify's compare-at price kept on the variant.
@@ -148,7 +148,16 @@ real Shopify store, recorded as a captioned and narrated video, then committed.
 - [x] Bundles become Odoo kits; a kit's stock is computed from its
       components (`dotbd_shopify_mrp`).
 
+## More 2026-10 API notes (found in the live checks)
+
+- A Shopify return needs a return reason definition: the store's Return
+  Reason, `other-reason` by default.
+- `customerSegmentMembers` has only `edges`, no `nodes`: paging reads both.
+- After a scope change, `APP_SCOPES_UPDATE` drops the cached token. The app
+  has `write_order_edits` and `read_shopify_payments_accounts` since
+  version 2.
+
 ## Afterwards
 
-- [ ] Port to Odoo 20 (port script, as for the WordPress connector).
+- [x] Port to Odoo 20: `shopify_connector_map/port_19_to_20.py` (one ir.access.csv; returns without the wizard). Tests: Odoo 20 47/47, Odoo 19 45/45.
 - [ ] A video for each section.

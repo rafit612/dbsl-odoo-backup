@@ -11,7 +11,9 @@ from odoo import _, fields, models
 
 FULFILLMENT_LINES = """query($id: ID!) { order(id: $id) { fulfillments(first: 20) {
   fulfillmentLineItems(first: 100) { nodes { id quantity lineItem { id } } } } } }"""
-# 2026-10: returnCreate takes an @idempotent key; the key is the Odoo return.
+REASONS = """query($handles: [String!]) { returnReasonDefinitions(first: 5, handles: $handles) { nodes { id handle } } }"""
+# 2026-10: returnCreate takes an @idempotent key (the key is the Odoo return),
+# and every line needs a return reason definition (checked live).
 RETURN_CREATE_IDEMPOTENT = """mutation($input: ReturnInput!, $key: String!) { returnCreate(returnInput: $input) @idempotent(key: $key) {
   return { id name status } userErrors { field message } } }"""
 
@@ -21,6 +23,9 @@ class ShopifyStore(models.Model):
 
     import_returns = fields.Boolean(string='Shopify Returns → Odoo Returns', default=True)
     export_returns = fields.Boolean(string='Odoo Returns → Shopify', default=True)
+    return_reason_handle = fields.Char(string='Return Reason on Shopify', default='other-reason',
+                                       help="Shopify return reason for returns made in Odoo (its handle, e.g. "
+                                            "other-reason, damaged-or-defective, changed-my-mind).")
 
     def _order_updated(self, order, node):
         super()._order_updated(order, node)
@@ -85,6 +90,8 @@ class ShopifyStore(models.Model):
         for fulfillment in client.query(FULFILLMENT_LINES, {'id': order_binding.shopify_gid})['order']['fulfillments']:
             for item in fulfillment['fulfillmentLineItems']['nodes']:
                 fulfilled.setdefault(item['lineItem']['id'], []).append(item)
+        reasons = client.query(REASONS, {'handles': [self.return_reason_handle or 'other-reason']})
+        reason = ((reasons.get('returnReasonDefinitions') or {}).get('nodes') or [{}])[0].get('id')
         lines = []
         for move in picking.move_ids.filtered(lambda m: m.state == 'done'):
             gid_ = move.origin_returned_move_id.sale_line_id.shopify_line_gid or move.sale_line_id.shopify_line_gid
@@ -92,8 +99,11 @@ class ShopifyStore(models.Model):
             for item in fulfilled.get(gid_, []):
                 take = min(remaining, item['quantity'])
                 if take:
-                    lines.append({'fulfillmentLineItemId': item['id'], 'quantity': take,
-                                  'returnReasonNote': picking.origin or picking.name})
+                    line = {'fulfillmentLineItemId': item['id'], 'quantity': take,
+                            'returnReasonNote': picking.origin or picking.name}
+                    if reason:
+                        line['returnReasonDefinitionId'] = reason
+                    lines.append(line)
                     remaining -= take
         if not lines:
             return None

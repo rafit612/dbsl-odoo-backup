@@ -26,7 +26,7 @@ DEFAULT_TOPICS = [
     'PRODUCTS_CREATE', 'PRODUCTS_UPDATE', 'PRODUCTS_DELETE',
     'CUSTOMERS_CREATE', 'CUSTOMERS_UPDATE',
     'ORDERS_CREATE', 'ORDERS_UPDATED', 'ORDERS_CANCELLED',
-    'APP_UNINSTALLED',
+    'APP_UNINSTALLED', 'APP_SCOPES_UPDATE',
 ]
 # Topic → (queue resource, how to read the Shopify GID from the body).
 TOPIC_RESOURCE = {
@@ -215,6 +215,12 @@ class ShopifyStore(models.Model):
         TOKEN_CACHE[key] = (token, expires)
         self.env['dotbd.shopify.token']._save(self.id, store.client_id, token, expires, scope)
         return token
+
+    def _forget_token(self):
+        """Drop the cached client-credentials token (scopes changed)."""
+        for key in [k for k in TOKEN_CACHE if k[0] == self.env.cr.dbname and k[1] == self.id]:
+            TOKEN_CACHE.pop(key, None)
+        self.env['dotbd.shopify.token'].sudo().search([('store_id', '=', self.id)]).unlink()
 
     def _client(self):
         self.ensure_one()

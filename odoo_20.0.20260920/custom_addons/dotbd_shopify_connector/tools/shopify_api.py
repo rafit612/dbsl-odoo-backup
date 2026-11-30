@@ -187,7 +187,12 @@ class ShopifyAPI:
             connection = data
             for key in connection_path:
                 connection = (connection or {}).get(key) or {}
-            for node in connection.get('nodes') or []:
+            # Most connections have `nodes`; a few only `edges { node }`
+            # (customerSegmentMembers).
+            nodes = connection.get('nodes')
+            if nodes is None:
+                nodes = [edge['node'] for edge in connection.get('edges') or []]
+            for node in nodes:
                 yield node
                 count += 1
                 if limit and count >= limit:

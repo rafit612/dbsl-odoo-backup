@@ -68,6 +68,9 @@ class ShopifyController(http.Controller):
             [('store_id', '=', store.id), ('topic', '=', topic.upper().replace('/', '_'))], limit=1)
         if hook:
             hook.last_received = fields.Datetime.now()
+        if topic == 'app/scopes_update':
+            store._forget_token()          # the next call gets a token with the new scopes
+            return request.make_response('ok')
         if topic == 'app/uninstalled':
             store.write({'state': 'error'})
             store.message_post(body=_('The app was uninstalled from Shopify: reconnect the store.'))
