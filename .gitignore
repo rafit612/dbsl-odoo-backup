@@ -154,3 +154,11 @@ kormi_hr/.checkpoints/
 # client data and raw recordings
 client_crescent_syndicate/testing_restore/filestore/
 **/rec/raw*/
+shopify-data/
+# Shopify connector live-test runtime (filestore, logs, symlinked addons, recordings)
+shopify_connector_map/rec/data19/
+shopify_connector_map/rec/data20/
+shopify_connector_map/rec/addons19/
+shopify_connector_map/rec/addons20/
+shopify_connector_map/rec/*.log
+shopify_connector_map/rec/raw_*/
