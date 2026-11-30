@@ -175,10 +175,12 @@ class TestShopifyAdvanced(TransactionCase):
                                                          'shippingAddress': None}]}}]
         self.store._import_companies()
         company = self.Binding.find(self.store, 'res.partner', 'gid://shopify/Company/1')
-        self.assertTrue(company.is_company)
+        # Odoo 20 computes is_company (it needs a VAT number): check the structure.
+        self.assertFalse(company.parent_id)
         self.assertEqual(company.ref, 'SC-1')
         buyer = self.Binding.find(self.store, 'res.partner', 'gid://shopify/Customer/31')
         self.assertEqual(buyer.parent_id, company)
+        self.assertIn('Snow Corp HQ', company.child_ids.mapped('name'))
         self.store.b2b_mode = True
         order = self._import(self._order(704, customer={'id': 'gid://shopify/Customer/31'}, purchasingEntity={
             'company': {'id': 'gid://shopify/Company/1'}, 'location': {'id': 'gid://shopify/CompanyLocation/5'}}))

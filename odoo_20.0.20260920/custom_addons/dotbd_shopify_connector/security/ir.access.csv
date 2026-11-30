@@ -1,0 +1,27 @@
+id,name,model_id,group_id/id,operation,domain
+access_shopify_store_user,dotbd.shopify.store user,dotbd.shopify.store,dotbd_shopify_connector.group_shopify_user,r,
+access_shopify_store_manager,dotbd.shopify.store manager,dotbd.shopify.store,dotbd_shopify_connector.group_shopify_manager,crud,
+access_shopify_binding_user,dotbd.shopify.binding user,dotbd.shopify.binding,dotbd_shopify_connector.group_shopify_user,r,
+access_shopify_binding_manager,dotbd.shopify.binding manager,dotbd.shopify.binding,dotbd_shopify_connector.group_shopify_manager,crud,
+access_shopify_queue_line_user,dotbd.shopify.queue.line user,dotbd.shopify.queue.line,dotbd_shopify_connector.group_shopify_user,r,
+access_shopify_queue_line_manager,dotbd.shopify.queue.line manager,dotbd.shopify.queue.line,dotbd_shopify_connector.group_shopify_manager,crud,
+access_shopify_log_user,dotbd.shopify.log user,dotbd.shopify.log,dotbd_shopify_connector.group_shopify_user,r,
+access_shopify_log_manager,dotbd.shopify.log manager,dotbd.shopify.log,dotbd_shopify_connector.group_shopify_manager,crud,
+access_shopify_webhook_user,dotbd.shopify.webhook user,dotbd.shopify.webhook,dotbd_shopify_connector.group_shopify_user,r,
+access_shopify_webhook_manager,dotbd.shopify.webhook manager,dotbd.shopify.webhook,dotbd_shopify_connector.group_shopify_manager,crud,
+access_shopify_binding_salesman,dotbd.shopify.binding salesman,dotbd.shopify.binding,sales_team.group_sale_salesman,cru,
+access_shopify_queue_line_salesman,dotbd.shopify.queue.line salesman,dotbd.shopify.queue.line,sales_team.group_sale_salesman,cr,
+access_shopify_store_salesman,dotbd.shopify.store salesman,dotbd.shopify.store,sales_team.group_sale_salesman,r,
+access_shopify_token_system,dotbd.shopify.token system,dotbd.shopify.token,base.group_system,r,
+access_shopify_import_wizard_manager,dotbd.shopify.import.wizard manager,dotbd.shopify.import.wizard,dotbd_shopify_connector.group_shopify_manager,crud,
+access_shopify_market_user,dotbd.shopify.market user,dotbd.shopify.market,dotbd_shopify_connector.group_shopify_user,r,
+access_shopify_market_manager,dotbd.shopify.market manager,dotbd.shopify.market,dotbd_shopify_connector.group_shopify_manager,crud,
+access_shopify_market_salesman,dotbd.shopify.market salesman,dotbd.shopify.market,sales_team.group_sale_salesman,r,
+access_shopify_metafield_map_user,dotbd.shopify.metafield.map user,dotbd.shopify.metafield.map,dotbd_shopify_connector.group_shopify_user,r,
+access_shopify_metafield_map_manager,dotbd.shopify.metafield.map manager,dotbd.shopify.metafield.map,dotbd_shopify_connector.group_shopify_manager,crud,
+access_shopify_metafield_map_salesman,dotbd.shopify.metafield.map salesman,dotbd.shopify.metafield.map,sales_team.group_sale_salesman,r,
+shopify_store_company_rule,Shopify store: multi-company,dotbd.shopify.store,,crud,"[('company_id', 'in', company_ids)]"
+shopify_binding_company_rule,Shopify binding: multi-company,dotbd.shopify.binding,,crud,"[('company_id', 'in', company_ids)]"
+shopify_queue_company_rule,Shopify queue: multi-company,dotbd.shopify.queue.line,,crud,"[('company_id', 'in', company_ids)]"
+shopify_log_company_rule,Shopify log: multi-company,dotbd.shopify.log,,crud,"[('company_id', 'in', company_ids)]"
+shopify_webhook_company_rule,Shopify webhook: multi-company,dotbd.shopify.webhook,,crud,"[('company_id', 'in', company_ids)]"

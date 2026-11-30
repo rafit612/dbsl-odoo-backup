@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_shopify_import_wizard_form" model="ir.ui.view">
+        <field name="name">dotbd.shopify.import.wizard.form</field>
+        <field name="model">dotbd.shopify.import.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Import by Date or ID">
+                <group>
+                    <field name="store_id" invisible="1"/>
+                    <field name="what" widget="radio" options="{'horizontal': true}"/>
+                    <field name="mode" widget="radio" options="{'horizontal': true}"/>
+                    <field name="date_field" invisible="mode != 'date'"/>
+                    <field name="date_from" invisible="mode != 'date'"/>
+                    <field name="date_to" invisible="mode != 'date'"/>
+                    <field name="shopify_ids" invisible="mode != 'ids'" placeholder="e.g. 6312345678901, #1004"/>
+                </group>
+                <footer>
+                    <button name="action_import" type="object" string="Import" class="btn-primary"/>
+                    <button string="Cancel" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="action_shopify_import_wizard" model="ir.actions.act_window">
+        <field name="name">Import by Date or ID</field>
+        <field name="res_model">dotbd.shopify.import.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="context">{'default_store_id': active_id}</field>
+    </record>
+
+    <record id="view_shopify_store_form_advanced" model="ir.ui.view">
+        <field name="name">dotbd.shopify.store.form.advanced</field>
+        <field name="model">dotbd.shopify.store</field>
+        <field name="inherit_id" ref="view_shopify_store_form"/>
+        <field name="arch" type="xml">
+            <button name="action_import_orders" position="after">
+                <button name="%(action_shopify_import_wizard)d" type="action" string="Import by Date / ID"
+                        invisible="state != 'connected'" groups="dotbd_shopify_connector.group_shopify_manager"/>
+            </button>
+            <field name="sync_cancel_to_shopify" position="after">
+                <field name="order_follow_changes"/>
+                <field name="edit_orders_on_shopify"/>
+                <field name="import_pos_orders"/>
+            </field>
+            <field name="customer_match" position="after">
+                <field name="b2b_mode"/>
+                <div colspan="2" invisible="state != 'connected'">
+                    <button name="action_import_companies" type="object" string="Import B2B Companies"
+                            class="btn-link" icon="fa-building"/>
+                    <button name="action_import_segments" type="object" string="Import Customer Segments"
+                            class="btn-link" icon="fa-tags"/>
+                </div>
+            </field>
+        </field>
+    </record>
+
+    <record id="action_shopify_export_customer_server" model="ir.actions.server">
+        <field name="name">Send to Shopify</field>
+        <field name="model_id" ref="base.model_res_partner"/>
+        <field name="binding_model_id" ref="base.model_res_partner"/>
+        <field name="group_ids" eval="[Command.link(ref('group_shopify_manager'))]"/>
+        <field name="state">code</field>
+        <field name="code">action = records.action_shopify_export_customer()</field>
+    </record>
+
+    <record id="view_sale_order_form_shopify_export" model="ir.ui.view">
+        <field name="name">sale.order.form.shopify.export</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="view_sale_order_form_shopify"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_shopify_export_order" type="object" string="Send to Shopify"
+                        groups="dotbd_shopify_connector.group_shopify_manager"
+                        invisible="shopify_store_id or state != 'sale'"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_shopify_store_form_catalog" model="ir.ui.view">
+        <field name="name">dotbd.shopify.store.form.catalog</field>
+        <field name="model">dotbd.shopify.store</field>
+        <field name="inherit_id" ref="view_shopify_store_form"/>
+        <field name="arch" type="xml">
+            <page name="orders" position="before">
+                <page string="Catalog &amp; Markets" name="catalog">
+                    <group>
+                        <group string="Prices">
+                            <field name="sale_pricelist_id"/>
+                            <field name="translate_products"/>
+                        </group>
+                    </group>
+                    <div class="mb-2" invisible="state != 'connected'">
+                        <button name="action_load_markets" type="object" string="Load Markets"
+                                class="btn-secondary" icon="fa-globe"/>
+                        <button name="action_push_market_prices" type="object" string="Send Market Prices"
+                                class="btn-secondary ms-2" icon="fa-money"/>
+                    </div>
+                    <field name="market_ids">
+                        <list editable="bottom" create="0">
+                            <field name="name"/>
+                            <field name="active_on_shopify"/>
+                            <field name="country_ids" widget="many2many_tags"/>
+                            <field name="currency_id"/>
+                            <field name="pricelist_id"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="price_list_gid" optional="hide"/>
+                        </list>
+                    </field>
+                    <separator string="Metafields"/>
+                    <field name="metafield_map_ids">
+                        <list editable="bottom">
+                            <field name="applies_to"/>
+                            <field name="namespace"/>
+                            <field name="key"/>
+                            <field name="metafield_type"/>
+                            <field name="field_id" options="{'no_create': True}"/>
+                            <field name="direction"/>
+                        </list>
+                    </field>
+                </page>
+            </page>
+        </field>
+    </record>
+
+    <record id="view_product_template_form_shopify_catalog" model="ir.ui.view">
+        <field name="name">product.template.form.shopify.catalog</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="view_product_template_form_shopify"/>
+        <field name="arch" type="xml">
+            <field name="shopify_description" position="after">
+                <label for="shopify_metafields_text" invisible="not shopify_metafields_text"/>
+                <field name="shopify_metafields_text" invisible="not shopify_metafields_text" readonly="1"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_partner_form_shopify" model="ir.ui.view">
+        <field name="name">res.partner.form.shopify</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="Shopify" name="shopify" invisible="not shopify_metafields_text"
+                      groups="dotbd_shopify_connector.group_shopify_user">
+                    <field name="shopify_metafields_text" readonly="1"/>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

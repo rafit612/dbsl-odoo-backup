@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_shopify_store_form_stock" model="ir.ui.view">
+        <field name="name">dotbd.shopify.store.form.stock</field>
+        <field name="model">dotbd.shopify.store</field>
+        <field name="inherit_id" ref="dotbd_shopify_connector.view_shopify_store_form"/>
+        <field name="arch" type="xml">
+            <button name="action_register_webhooks" position="after">
+                <button name="action_push_stock" type="object" string="Send Stock Now"
+                        invisible="state != 'connected'" groups="dotbd_shopify_connector.group_shopify_manager"/>
+                <button name="action_import_stock" type="object" string="Import Stock"
+                        invisible="state != 'connected'" groups="dotbd_shopify_connector.group_shopify_manager"
+                        confirm="Set the import warehouses to the quantities Shopify shows?"/>
+            </button>
+            <page name="orders" position="after">
+                <page string="Stock" name="stock">
+                    <div class="mb-2">
+                        <button name="action_load_locations" type="object" string="Load Locations"
+                                class="btn-secondary" icon="fa-download" invisible="state != 'connected'"/>
+                    </div>
+                    <field name="location_ids">
+                        <list editable="bottom" create="0">
+                            <field name="sequence" widget="handle"/>
+                            <field name="name"/>
+                            <field name="sync_stock"/>
+                            <field name="warehouse_ids" widget="many2many_tags"/>
+                            <field name="import_warehouse_id"/>
+                            <field name="fulfills_online" optional="hide"/>
+                        </list>
+                    </field>
+                    <group>
+                        <group string="Stock → Shopify">
+                            <field name="stock_realtime"/>
+                            <field name="stock_quantity"/>
+                            <field name="stock_percentage"/>
+                            <field name="stock_all_companies" groups="base.group_multi_company"/>
+                        </group>
+                        <group string="Fulfilment">
+                            <field name="export_fulfillment"/>
+                            <field name="notify_customer_fulfillment" invisible="not export_fulfillment"/>
+                            <field name="shopify_fulfilled_validates"/>
+                            <field name="import_returns"/>
+                            <field name="export_returns"/>
+                        </group>
+                        <group string="Ship From">
+                            <field name="warehouse_by_stock"/>
+                            <field name="warehouse_rule_ids" nolabel="1" colspan="2">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="country_ids" widget="many2many_tags"/>
+                                    <field name="zip_from"/>
+                                    <field name="zip_to"/>
+                                    <field name="warehouse_id"/>
+                                </list>
+                            </field>
+                        </group>
+                    </group>
+                </page>
+            </page>
+        </field>
+    </record>
+
+    <record id="view_shopify_store_form_stock_market" model="ir.ui.view">
+        <field name="name">dotbd.shopify.store.form.stock.market</field>
+        <field name="model">dotbd.shopify.store</field>
+        <field name="inherit_id" ref="dotbd_shopify_connector.view_shopify_store_form_catalog"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='market_ids']/list/field[@name='pricelist_id']" position="after">
+                <field name="warehouse_id"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_product_template_form_shopify_stock" model="ir.ui.view">
+        <field name="name">product.template.form.shopify.stock</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="dotbd_shopify_connector.view_product_template_form_shopify"/>
+        <field name="arch" type="xml">
+            <field name="shopify_vendor" position="before">
+                <field name="shopify_stock_rule"/>
+                <field name="shopify_stock_value" invisible="shopify_stock_rule == 'stock'"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="action_shopify_push_stock_server" model="ir.actions.server">
+        <field name="name">Send Stock to Shopify</field>
+        <field name="model_id" ref="product.model_product_template"/>
+        <field name="binding_model_id" ref="product.model_product_template"/>
+        <field name="group_ids" eval="[Command.link(ref('dotbd_shopify_connector.group_shopify_manager'))]"/>
+        <field name="state">code</field>
+        <field name="code">action = records.action_shopify_push_stock()</field>
+    </record>
+
+    <record id="view_sale_order_form_shopify_stock" model="ir.ui.view">
+        <field name="name">sale.order.form.shopify.stock</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="dotbd_shopify_connector.view_sale_order_form_shopify"/>
+        <field name="arch" type="xml">
+            <field name="shopify_fulfillment_status" position="after">
+                <field name="shopify_tracking_ref" invisible="not shopify_store_id"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_sales_order_filter_shopify_stock" model="ir.ui.view">
+        <field name="name">sale.order.search.shopify.stock</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="dotbd_shopify_connector.view_sales_order_filter_shopify"/>
+        <field name="arch" type="xml">
+            <filter name="filter_shopify_mismatch" position="after">
+                <filter name="filter_shopify_no_tracking" string="Shipped Without Tracking"
+                        domain="[('shopify_store_id', '!=', False), ('shopify_tracking_ref', '=', False),
+                                 ('picking_ids.state', '=', 'done')]"/>
+            </filter>
+        </field>
+    </record>
+
+    <record id="view_picking_form_shopify" model="ir.ui.view">
+        <field name="name">stock.picking.form.shopify</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="arch" type="xml">
+            <field name="origin" position="after">
+                <field name="shopify_tracking_ref"/>
+            </field>
+        </field>
+    </record>
+</odoo>

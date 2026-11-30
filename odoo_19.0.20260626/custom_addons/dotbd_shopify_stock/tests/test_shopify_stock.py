@@ -216,10 +216,7 @@ class TestShopifyStock(TransactionCase):
     def test_odoo_return_goes_to_shopify(self):
         order = self._delivered_order()
         delivery = order.picking_ids
-        wizard = self.env['stock.return.picking'].with_context(active_id=delivery.id, active_ids=delivery.ids,
-                                                               active_model='stock.picking').create({})
-        wizard.product_return_moves.quantity = 2
-        returned = self.env['stock.picking'].browse(wizard.action_create_returns()['res_id'])
+        returned = self.store._make_return(delivery, {move: 2 for move in delivery.move_ids})
         returned.move_ids.quantity = 2
         returned.move_ids.picked = True
         returned.button_validate()

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="product_shopify_shipping" model="product.product">
+        <field name="name">Shopify Shipping</field>
+        <field name="type">service</field>
+        <field name="list_price">0</field>
+        <field name="sale_ok" eval="False"/>
+        <field name="purchase_ok" eval="False"/>
+        <field name="shopify_exclude" eval="True"/>
+    </record>
+    <record id="product_shopify_discount" model="product.product">
+        <field name="name">Shopify Discount</field>
+        <field name="type">service</field>
+        <field name="list_price">0</field>
+        <field name="sale_ok" eval="False"/>
+        <field name="purchase_ok" eval="False"/>
+        <field name="shopify_exclude" eval="True"/>
+    </record>
+    <record id="product_shopify_custom_item" model="product.product">
+        <field name="name">Shopify Custom Item</field>
+        <field name="type">consu</field>
+        <field name="list_price">0</field>
+        <field name="sale_ok" eval="False"/>
+        <field name="purchase_ok" eval="False"/>
+        <field name="shopify_exclude" eval="True"/>
+    </record>
+</odoo>

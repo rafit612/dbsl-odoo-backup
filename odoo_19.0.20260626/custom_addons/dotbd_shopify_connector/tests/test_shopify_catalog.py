@@ -43,8 +43,11 @@ class TestShopifyCatalog(TransactionCase):
         self.Binding = self.env['dotbd.shopify.binding']
 
     def test_sale_pricelist_and_compare_at(self):
+        Item = self.env['product.pricelist.item']
+        rule = {'compute_price': 'percentage', 'percent_price': 20} if 'percent_price' in Item._fields \
+            else {'compute_price': 'discount', 'price_discount': 20}     # Odoo 20
         pricelist = self.env['product.pricelist'].create({'name': 'Sale', 'item_ids': [
-            (0, 0, {'compute_price': 'percentage', 'percent_price': 20, 'applied_on': '3_global'})]})
+            (0, 0, dict(rule, applied_on='3_global'))]})
         self.store.sale_pricelist_id = pricelist
         template = self.env['product.template'].create({'name': 'Sale Board', 'list_price': 100})
         self.store._export_product(template)

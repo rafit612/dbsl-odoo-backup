@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_product_template_form_shopify" model="ir.ui.view">
+        <field name="name">product.template.form.shopify</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form/sheet" position="before">
+                <header>
+                    <button name="action_shopify_export" type="object" string="Export to Shopify"
+                            groups="dotbd_shopify_connector.group_shopify_manager"
+                            invisible="shopify_store_count or not id or shopify_exclude"/>
+                    <button name="action_shopify_update" type="object" string="Update on Shopify"
+                            groups="dotbd_shopify_connector.group_shopify_manager" invisible="not shopify_store_count"/>
+                    <button name="action_shopify_publish" type="object" string="Make Active on Shopify"
+                            groups="dotbd_shopify_connector.group_shopify_manager"
+                            invisible="not shopify_store_count or shopify_status == 'ACTIVE'"/>
+                    <button name="action_shopify_unpublish" type="object" string="Set to Draft on Shopify"
+                            groups="dotbd_shopify_connector.group_shopify_manager"
+                            invisible="shopify_status != 'ACTIVE'"/>
+                    <button name="action_shopify_delete" type="object" string="Delete from Shopify"
+                            groups="dotbd_shopify_connector.group_shopify_manager" invisible="not shopify_store_count"
+                            confirm="Delete this product on Shopify? It stays in Odoo."/>
+                    <field name="shopify_status" widget="badge" invisible="not shopify_status"
+                           decoration-success="shopify_status == 'ACTIVE'" decoration-warning="shopify_status == 'DRAFT'"
+                           groups="dotbd_shopify_connector.group_shopify_user"/>
+                </header>
+            </xpath>
+            <div name="options" position="inside">
+                <span class="d-inline-flex" groups="dotbd_shopify_connector.group_shopify_manager">
+                    <field name="shopify_exclude"/>
+                    <label for="shopify_exclude"/>
+                </span>
+            </div>
+            <div name="button_box" position="inside">
+                <button name="action_view_shopify_bindings" type="object" class="oe_stat_button" icon="fa-shopping-bag"
+                        groups="dotbd_shopify_connector.group_shopify_user" invisible="not shopify_store_count">
+                    <field name="shopify_store_count" widget="statinfo" string="Shopify"/>
+                </button>
+            </div>
+            <page name="general_information" position="after">
+                <page name="shopify" string="Shopify" groups="dotbd_shopify_connector.group_shopify_user">
+                    <group>
+                        <group>
+                            <field name="shopify_vendor"/>
+                            <field name="shopify_seo_title"/>
+                            <field name="shopify_seo_description"/>
+                        </group>
+                    </group>
+                    <label for="shopify_description"/>
+                    <field name="shopify_description" placeholder="The product page text on Shopify"/>
+                </page>
+            </page>
+        </field>
+    </record>
+</odoo>

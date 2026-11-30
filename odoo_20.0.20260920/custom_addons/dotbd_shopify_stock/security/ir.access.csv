@@ -1,0 +1,8 @@
+id,name,model_id,group_id/id,operation,domain
+access_shopify_location_user,dotbd.shopify.location user,dotbd.shopify.location,dotbd_shopify_connector.group_shopify_user,r,
+access_shopify_location_manager,dotbd.shopify.location manager,dotbd.shopify.location,dotbd_shopify_connector.group_shopify_manager,crud,
+access_shopify_warehouse_rule_user,dotbd.shopify.warehouse.rule user,dotbd.shopify.warehouse.rule,dotbd_shopify_connector.group_shopify_user,r,
+access_shopify_warehouse_rule_manager,dotbd.shopify.warehouse.rule manager,dotbd.shopify.warehouse.rule,dotbd_shopify_connector.group_shopify_manager,crud,
+access_shopify_location_stock,dotbd.shopify.location stock,dotbd.shopify.location,stock.group_stock_user,r,
+shopify_location_company_rule,Shopify location: multi-company,dotbd.shopify.location,,crud,"[('company_id', 'in', company_ids)]"
+shopify_warehouse_rule_company_rule,Shopify warehouse rule: multi-company,dotbd.shopify.warehouse.rule,,crud,"[('company_id', 'in', company_ids)]"

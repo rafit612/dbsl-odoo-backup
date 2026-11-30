@@ -41,20 +41,32 @@ class ShopifyStore(models.Model):
                 if line_gid:
                     quantities[line_gid] = quantities.get(line_gid, 0) + item.get('quantity', 0)
             picking = delivered[-1]
-            wizard = self.env['stock.return.picking'].with_context(active_id=picking.id, active_ids=picking.ids,
-                                                                   active_model='stock.picking').create({})
-            wanted = False
-            for line in wizard.product_return_moves:
-                gid_ = line.move_id.sale_line_id.shopify_line_gid
-                line.quantity = quantities.get(gid_, 0)
-                wanted = wanted or bool(line.quantity)
-            if not wanted:
+            by_move = {move: quantities.get(move.sale_line_id.shopify_line_gid, 0) for move in picking.move_ids}
+            if not any(by_move.values()):
                 continue
-            result = wizard.with_context(shopify_from_store=True).action_create_returns()
-            returned = self.env['stock.picking'].browse(result['res_id'])
+            returned = self.with_context(shopify_from_store=True)._make_return(picking, by_move)
             Binding.bind(self, returned, ret['id'], ref=ret.get('name'))
             order.message_post(body=_('Return %(name)s on Shopify: %(picking)s to receive.', name=ret.get('name'),
                                       picking=returned.name))
+
+    def _make_return(self, picking, quantities):
+        """Return ``quantities`` {delivered move: quantity} of a done
+        delivery. Odoo 19 has the return wizard; Odoo 20 dropped it for
+        stock.picking._create_return() (then the quantities are set on the
+        return's moves)."""
+        if 'stock.return.picking' in self.env:
+            wizard = self.env['stock.return.picking'].with_context(
+                active_id=picking.id, active_ids=picking.ids, active_model='stock.picking').create({})
+            for line in wizard.product_return_moves:
+                line.quantity = quantities.get(line.move_id, 0)
+            return self.env['stock.picking'].browse(wizard.action_create_returns()['res_id'])
+        returned = picking._create_return()
+        for move in returned.move_ids:
+            move.product_uom_qty = quantities.get(move.origin_returned_move_id, 0)
+        returned.move_ids.filtered(lambda m: not m.product_uom_qty).unlink()
+        returned.action_confirm()
+        returned.action_assign()
+        return returned
 
     def _get_job_handlers(self):
         handlers = super()._get_job_handlers()
