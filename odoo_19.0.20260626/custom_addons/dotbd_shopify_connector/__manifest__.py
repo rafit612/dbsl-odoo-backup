@@ -46,6 +46,8 @@ API (2026-10):
         'views/shopify_misc_views.xml',
         'views/product_views.xml',
         'views/sale_order_views.xml',
+        'views/shopify_advanced_views.xml',
+        'views/shopify_catalog_views.xml',
         'views/shopify_menus.xml',
     ],
     'installable': True,

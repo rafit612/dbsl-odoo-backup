@@ -109,30 +109,44 @@ real Shopify store, recorded as a captioned and narrated video, then committed.
 - 2026-10 API note: `refundCreate` needs `@idempotent(key:)`. The key is the
   credit note, so a retried job never refunds twice.
 
-## Phase 4 — advanced orders and customers
+## Phase 4 — advanced orders and customers (built, 45 tests; live checks pending the new scopes)
 
-- [ ] Import by date range or by ID.
-- [ ] Historical orders.
-- [ ] Follow item and shipping-address changes on Shopify.
-- [ ] Edit Shopify orders from Odoo.
-- [ ] Export customers and orders from Odoo to Shopify.
-- [ ] Point of Sale orders, Buy with Prime orders, and post-purchase upsells.
-- [ ] Abandoned checkouts become CRM leads, moved to Won when the customer
-      orders.
-- [ ] Customer segments and B2B companies.
-- [ ] Customer metafields.
+- [x] Import by date range (created / changed) or by ID / order name;
+      historical orders the same way.
+- [x] Items and shipping address changed on Shopify (order edits,
+      post-purchase upsells) are followed in Odoo until something ships.
+- [x] A Shopify order edited in Odoo is edited on Shopify (order edit
+      begin → set quantity / add variant → commit). Needs the
+      `write_order_edits` scope.
+- [x] Customers and orders sent from Odoo to Shopify (`customerSet` +
+      address; `orderCreate` on the linked variants).
+- [x] Point of Sale orders can be left out. App / Buy-with-Prime orders keep
+      their channel.
+- [x] Abandoned checkouts become CRM leads, won when the customer orders
+      (`dotbd_shopify_crm`).
+- [x] Customer segments become contact tags.
+- [x] B2B companies, with their locations and contacts, become company
+      contacts; a B2B order is invoiced to the company (B2B mode).
+- [x] Returns both ways (stock bridge): an open Shopify return becomes an
+      Odoo return; an Odoo return becomes a Shopify return.
+- [x] A page over Shopify's query-cost limit (1000) is fetched again with
+      fewer records per page.
 
-## Phase 5 — catalogue and markets
+## Phase 5 — catalogue and markets (built, unit-tested)
 
-- [ ] Prices:
-  - [ ] regular and sale price from pricelists
-  - [ ] compare-at price
-  - [ ] per-market prices through Shopify Catalogs
-- [ ] Metafields ↔ Odoo fields (import all, map, sync both ways).
-- [ ] Multi-language products (translations).
-- [ ] Bundles and kits.
-- [ ] Shopify Markets: import them and map each to a company / branch,
-      warehouse and pricelist.
+- [x] Sale price from a pricelist, with the list price as the compare-at
+      price; Shopify's compare-at price kept on the variant.
+- [x] Markets:
+  - [x] loaded with their countries, catalog price list and currency
+  - [x] each mapped to an Odoo pricelist (its prices sent to the catalog), a
+        company / branch, and a warehouse
+  - [x] an order matched to its market by shipping country
+- [x] Metafields: all of them kept on the product / contact, and mapped ones
+      synced both ways.
+- [x] Translations both ways: name and description, for the Odoo languages
+      that match a published Shopify locale.
+- [x] Bundles become Odoo kits; a kit's stock is computed from its
+      components (`dotbd_shopify_mrp`).
 
 ## Afterwards
 

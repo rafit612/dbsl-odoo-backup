@@ -49,6 +49,14 @@ class FakeShopify:
             return {'customer': self.customers.get(variables['id'])}
         if 'order(id' in query:
             return {'order': self.orders.get(variables['id'])}
+        if 'shopLocales' in query:
+            return {'shopLocales': getattr(self, 'locales', [{'locale': 'en', 'primary': True, 'published': True}])}
+        if 'translatableContent' in query:
+            return {'translatableResource': {'translatableContent': [
+                {'key': 'title', 'value': 'x', 'digest': 'd-title', 'locale': 'en'},
+                {'key': 'body_html', 'value': '', 'digest': 'd-body', 'locale': 'en'}]}}
+        if 'translations(locale' in query:
+            return {'translatableResource': {'translations': getattr(self, 'translations', {}).get(variables['locale'], [])}}
         if 'publications' in query:
             return {'publications': {'nodes': [{'id': 'gid://shopify/Publication/1', 'name': 'Online Store'}]}}
         raise AssertionError('unexpected query %s' % query[:60])
@@ -268,3 +276,23 @@ class TestShopifySync(TransactionCase):
         self.store.webhook_base_url = 'https://abc.ngrok.app/'
         self.assertEqual(self.store._webhook_address(),
                          'https://abc.ngrok.app/dotbd_shopify/webhook/%s' % self.store.id)
+
+
+class TestShopifyClientPaging(TransactionCase):
+    """A page over Shopify's max query cost is asked for again, smaller."""
+
+    def test_costly_page_is_halved(self):
+        from ..tools.shopify_api import ShopifyAPI, ShopifyError
+        client = ShopifyAPI('x.myshopify.com', lambda: 'token')
+        asked = []
+
+        def fake_query(query, variables=None):
+            asked.append(variables['first'])
+            if variables['first'] > 20:
+                raise ShopifyError('Query cost is 1423, which exceeds the single query max cost limit (1000).')
+            return {'orders': {'nodes': [{'id': i} for i in range(variables['first'])],
+                               'pageInfo': {'hasNextPage': False}}}
+        client.query = fake_query
+        nodes = list(client.paginate('q', ['orders'], page_size=50))
+        self.assertEqual(asked, [50, 25, 12])
+        self.assertEqual(len(nodes), 12)

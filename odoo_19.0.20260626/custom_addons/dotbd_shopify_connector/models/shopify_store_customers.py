@@ -17,6 +17,7 @@ CUSTOMER_FIELDS = """
   id legacyResourceId firstName lastName displayName note tags updatedAt taxExempt
   defaultEmailAddress { emailAddress } defaultPhoneNumber { phoneNumber }
   defaultAddress { %s }
+  metafields(first: 30) { nodes { namespace key type value } }
 """ % ADDRESS_FIELDS
 CUSTOMERS_QUERY = """query($first: Int!, $after: String, $query: String) {
   customers(first: $first, after: $after, query: $query) {
@@ -32,13 +33,13 @@ class ShopifyStore(models.Model):
         store = self.with_company(self.company_id)
         return self._log_notice(store._run('customer', store._import_customers), _('Customers imported'))
 
-    def _import_customers(self, since=None, ids=None):
+    def _import_customers(self, since=None, ids=None, query=None):
         client = self._client()
         counters = {'record_count': 0, 'created_count': 0, 'updated_count': 0, 'skipped_count': 0}
         if ids:
             nodes = (client.query(CUSTOMER_QUERY, {'id': cid})['customer'] for cid in ids)
         else:
-            nodes = client.paginate(CUSTOMERS_QUERY, ['customers'], {'query': self._search_filter(since)})
+            nodes = client.paginate(CUSTOMERS_QUERY, ['customers'], {'query': query or self._search_filter(since)})
         for node in nodes:
             if not node:
                 continue

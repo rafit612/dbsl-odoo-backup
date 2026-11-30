@@ -39,6 +39,8 @@
                             <field name="export_fulfillment"/>
                             <field name="notify_customer_fulfillment" invisible="not export_fulfillment"/>
                             <field name="shopify_fulfilled_validates"/>
+                            <field name="import_returns"/>
+                            <field name="export_returns"/>
                         </group>
                         <group string="Ship From">
                             <field name="warehouse_by_stock"/>
@@ -55,6 +57,17 @@
                     </group>
                 </page>
             </page>
+        </field>
+    </record>
+
+    <record id="view_shopify_store_form_stock_market" model="ir.ui.view">
+        <field name="name">dotbd.shopify.store.form.stock.market</field>
+        <field name="model">dotbd.shopify.store</field>
+        <field name="inherit_id" ref="dotbd_shopify_connector.view_shopify_store_form_catalog"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='market_ids']/list/field[@name='pricelist_id']" position="after">
+                <field name="warehouse_id"/>
+            </xpath>
         </field>
     </record>
 

@@ -27,6 +27,7 @@ ORDER_FIELDS = """
   email phone note tags displayFinancialStatus displayFulfillmentStatus currencyCode presentmentCurrencyCode
   taxesIncluded paymentGatewayNames discountCodes
   customer { id }
+  purchasingEntity { ... on PurchasingCompany { company { id } location { id } } }
   billingAddress { %(addr)s } shippingAddress { %(addr)s }
   totalPriceSet { %(money)s } totalTaxSet { %(money)s } totalReceivedSet { %(money)s }
   refunds(first: 20) { id createdAt note totalRefundedSet { %(money)s }
@@ -38,6 +39,8 @@ ORDER_FIELDS = """
     discountAllocations { allocatedAmountSet { %(money)s } }
     taxLines { title rate priceSet { %(money)s } } } }
   fulfillments(first: 10) { id status createdAt trackingInfo { number company url } }
+  returns(first: 10) { nodes { id name status returnLineItems(first: 50) { nodes {
+    ... on ReturnLineItem { id quantity returnReasonNote fulfillmentLineItem { lineItem { id } } } } } } }
   shippingLines(first: 20) { nodes { id title code isRemoved
     discountedPriceSet { %(money)s }
     taxLines { title rate priceSet { %(money)s } } } }
@@ -69,13 +72,13 @@ class ShopifyStore(models.Model):
             parts.append(self._search_filter(since))
         return ' AND '.join(parts) or None
 
-    def _import_orders(self, since=None, ids=None):
+    def _import_orders(self, since=None, ids=None, query=None):
         client = self._client()
         counters = {'record_count': 0, 'created_count': 0, 'updated_count': 0, 'skipped_count': 0}
         if ids:
             nodes = (client.query(ORDER_QUERY, {'id': oid})['order'] for oid in ids)
         else:
-            nodes = client.paginate(ORDERS_QUERY, ['orders'], {'query': self._order_search(since)}, page_size=50)
+            nodes = client.paginate(ORDERS_QUERY, ['orders'], {'query': query or self._order_search(since)}, page_size=25)
         for node in nodes:
             if not node:
                 continue

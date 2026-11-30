@@ -173,7 +173,17 @@ class ShopifyAPI:
         variables = dict(variables or {}, first=page_size, after=None)
         count = 0
         while True:
-            data = self.query(query, variables)
+            try:
+                data = self.query(query, variables)
+            except ShopifyError as exc:
+                # A page too expensive for one query (max cost 1000): ask for
+                # fewer records per page and go on from the same cursor.
+                if 'max cost' in str(exc) and variables['first'] > 1:
+                    variables['first'] = max(1, variables['first'] // 2)
+                    _logger.info('Shopify %s: page too costly, now %s per page', self.shop_domain,
+                                 variables['first'])
+                    continue
+                raise
             connection = data
             for key in connection_path:
                 connection = (connection or {}).get(key) or {}

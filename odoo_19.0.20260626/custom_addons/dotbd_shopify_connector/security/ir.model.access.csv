@@ -13,3 +13,10 @@ access_shopify_binding_salesman,dotbd.shopify.binding salesman,model_dotbd_shopi
 access_shopify_queue_line_salesman,dotbd.shopify.queue.line salesman,model_dotbd_shopify_queue_line,sales_team.group_sale_salesman,1,0,1,0
 access_shopify_store_salesman,dotbd.shopify.store salesman,model_dotbd_shopify_store,sales_team.group_sale_salesman,1,0,0,0
 access_shopify_token_system,dotbd.shopify.token system,model_dotbd_shopify_token,base.group_system,1,0,0,0
+access_shopify_import_wizard_manager,dotbd.shopify.import.wizard manager,model_dotbd_shopify_import_wizard,group_shopify_manager,1,1,1,1
+access_shopify_market_user,dotbd.shopify.market user,model_dotbd_shopify_market,group_shopify_user,1,0,0,0
+access_shopify_market_manager,dotbd.shopify.market manager,model_dotbd_shopify_market,group_shopify_manager,1,1,1,1
+access_shopify_market_salesman,dotbd.shopify.market salesman,model_dotbd_shopify_market,sales_team.group_sale_salesman,1,0,0,0
+access_shopify_metafield_map_user,dotbd.shopify.metafield.map user,model_dotbd_shopify_metafield_map,group_shopify_user,1,0,0,0
+access_shopify_metafield_map_manager,dotbd.shopify.metafield.map manager,model_dotbd_shopify_metafield_map,group_shopify_manager,1,1,1,1
+access_shopify_metafield_map_salesman,dotbd.shopify.metafield.map salesman,model_dotbd_shopify_metafield_map,sales_team.group_sale_salesman,1,0,0,0

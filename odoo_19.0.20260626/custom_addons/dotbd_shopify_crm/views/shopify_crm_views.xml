@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_shopify_store_form_crm" model="ir.ui.view">
+        <field name="name">dotbd.shopify.store.form.crm</field>
+        <field name="model">dotbd.shopify.store</field>
+        <field name="inherit_id" ref="dotbd_shopify_connector.view_shopify_store_form"/>
+        <field name="arch" type="xml">
+            <group name="customers" position="after">
+                <group string="Abandoned Checkouts">
+                    <field name="checkout_leads"/>
+                    <field name="checkout_team_id" invisible="not checkout_leads"/>
+                    <field name="checkout_user_id" invisible="not checkout_leads"/>
+                    <div colspan="2" invisible="state != 'connected' or not checkout_leads">
+                        <button name="action_import_checkouts" type="object" string="Import Abandoned Checkouts"
+                                class="btn-link" icon="fa-shopping-cart"/>
+                    </div>
+                </group>
+            </group>
+        </field>
+    </record>
+</odoo>

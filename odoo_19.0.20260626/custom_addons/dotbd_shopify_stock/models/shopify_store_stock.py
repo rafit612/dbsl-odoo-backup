@@ -100,6 +100,13 @@ class ShopifyWarehouseRule(models.Model):
         return (not low or code[:len(low)] >= low) and (not high or code[:len(high)] <= high)
 
 
+class ShopifyMarket(models.Model):
+    _inherit = 'dotbd.shopify.market'
+
+    warehouse_id = fields.Many2one('stock.warehouse', string='Ships From',
+                                   help="Orders from this market are delivered from this warehouse.")
+
+
 class ShopifyStore(models.Model):
     _inherit = 'dotbd.shopify.store'
 
@@ -356,6 +363,9 @@ class ShopifyStore(models.Model):
         return values
 
     def _pick_warehouse(self, node, values):
+        market = self._order_market(node)
+        if market.warehouse_id:
+            return market.warehouse_id
         address = node.get('shippingAddress') or node.get('billingAddress') or {}
         country = self.env['res.country'].search([('code', '=', address.get('countryCodeV2'))], limit=1) \
             if address.get('countryCodeV2') else self.env['res.country']

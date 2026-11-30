@@ -32,9 +32,10 @@ _logger = logging.getLogger(__name__)
 
 PRODUCT_FIELDS = """
   id legacyResourceId title handle status descriptionHtml description vendor productType tags updatedAt
-  hasOnlyDefaultVariant seo { title description }
+  hasOnlyDefaultVariant hasVariantsThatRequiresComponents seo { title description }
   featuredMedia { id preview { image { url } } }
   options { name position values }
+  metafields(first: 30) { nodes { namespace key type value } }
   variants(first: 100) { nodes { id sku price compareAtPrice
     barcodes(first: 1) { nodes { value } }
     selectedOptions { name value }
@@ -67,13 +68,13 @@ class ShopifyStore(models.Model):
     def _search_filter(self, since=None):
         return "updated_at:>'%s'" % fields.Datetime.to_string(since).replace(' ', 'T') + 'Z' if since else None
 
-    def _import_products(self, since=None, ids=None):
+    def _import_products(self, since=None, ids=None, query=None):
         client = self._client()
         counters = {'record_count': 0, 'created_count': 0, 'updated_count': 0, 'skipped_count': 0}
         if ids:
             nodes = (client.query(PRODUCT_QUERY, {'id': pid})['product'] for pid in ids)
         else:
-            nodes = client.paginate(PRODUCTS_QUERY, ['products'], {'query': self._search_filter(since)})
+            nodes = client.paginate(PRODUCTS_QUERY, ['products'], {'query': query or self._search_filter(since)})
         for node in nodes:
             if not node:
                 continue

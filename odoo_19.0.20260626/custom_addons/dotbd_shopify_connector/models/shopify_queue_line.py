@@ -42,6 +42,9 @@ class ShopifyQueueLine(models.Model):
         ('product_export', 'Product → Shopify'),
         ('order_cancel', 'Order cancel → Shopify'),
         ('order_fulfill', 'Order fulfilment → Shopify'),
+        ('order_edit', 'Order edit → Shopify'),
+        ('order_export', 'Order → Shopify'),
+        ('customer_export', 'Customer → Shopify'),
     ], required=True, index=True)
     resource_id = fields.Char(string='Record', required=True,
                               help="A Shopify GID, or an Odoo id for an outgoing job.")

@@ -33,7 +33,7 @@ class ProductTemplate(models.Model):
                                       compute='_compute_shopify_status', string='Shopify Status')
     shopify_exclude = fields.Boolean(string='Exclude from Shopify Sync', copy=False,
                                      help="Never sent to Shopify, and its changes on Shopify are ignored.")
-    shopify_description = fields.Html(string='Shopify Description', sanitize_attributes=False,
+    shopify_description = fields.Html(string='Shopify Description', sanitize_attributes=False, translate=True,
                                       help="The product page text on Shopify (HTML).")
     shopify_vendor = fields.Char(string='Vendor')
     shopify_seo_title = fields.Char(string='SEO Title')

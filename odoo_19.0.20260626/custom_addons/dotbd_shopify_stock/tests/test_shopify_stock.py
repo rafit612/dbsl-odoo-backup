@@ -27,6 +27,10 @@ class FakeStockShopify(FakeShopify):
         return super().paginate(query, path, variables, page_size, limit)
 
     def query(self, query, variables=None):
+        if 'fulfillmentLineItems' in query:
+            return {'order': {'fulfillments': [{'fulfillmentLineItems': {'nodes': [
+                {'id': 'gid://shopify/FulfillmentLineItem/1', 'quantity': 2,
+                 'lineItem': {'id': 'gid://shopify/LineItem/9'}}]}}]}}
         if 'fulfillmentOrders' in query:
             return {'order': {'fulfillmentOrders': {'nodes': self.fulfillment_orders.get(variables['id'], [])}}}
         return super().query(query, variables)
@@ -43,6 +47,8 @@ class FakeStockShopify(FakeShopify):
         self.calls.append((key, variables))
         if key in ('inventorySetQuantities', 'inventoryActivate', 'fulfillmentCreate'):
             return {}
+        if key == 'returnCreate':
+            return {'return': {'id': 'gid://shopify/Return/3', 'name': '#R3', 'status': 'OPEN'}}
         return super().mutate(mutation, variables, key)
 
     def sent(self):
@@ -185,3 +191,42 @@ class TestShopifyStock(TransactionCase):
         rule = self.env['dotbd.shopify.warehouse.rule'].new({'zip_from': 'SW1', 'zip_to': 'SW9'})
         self.assertTrue(rule._matches(None, 'SW1A 1AA'))
         self.assertFalse(rule._matches(None, 'W1A 0AX'))
+
+    def _delivered_order(self):
+        self._qty(self.wh, 5)
+        order = self._order()
+        order.action_confirm()
+        picking = order.picking_ids
+        picking.move_ids.quantity = 2
+        picking.move_ids.picked = True
+        picking.with_context(shopify_from_store=True).button_validate()
+        return order
+
+    def test_shopify_return_becomes_odoo_return_once(self):
+        order = self._delivered_order()
+        node = {'returns': {'nodes': [{'id': 'gid://shopify/Return/1', 'name': '#R1', 'status': 'OPEN',
+                                       'returnLineItems': {'nodes': [{'quantity': 1, 'fulfillmentLineItem': {
+                                           'lineItem': {'id': 'gid://shopify/LineItem/9'}}}]}}]}}
+        self.store._import_returns(order, node)
+        self.store._import_returns(order, node)
+        returns = order.picking_ids.filtered(lambda p: p.picking_type_code == 'incoming')
+        self.assertEqual(len(returns), 1)
+        self.assertEqual(returns.move_ids.product_uom_qty, 1)
+
+    def test_odoo_return_goes_to_shopify(self):
+        order = self._delivered_order()
+        delivery = order.picking_ids
+        wizard = self.env['stock.return.picking'].with_context(active_id=delivery.id, active_ids=delivery.ids,
+                                                               active_model='stock.picking').create({})
+        wizard.product_return_moves.quantity = 2
+        returned = self.env['stock.picking'].browse(wizard.action_create_returns()['res_id'])
+        returned.move_ids.quantity = 2
+        returned.move_ids.picked = True
+        returned.button_validate()
+        job = self.env['dotbd.shopify.queue.line'].search([('resource', '=', 'return_export')])
+        job._process_one()
+        key, variables = self.fake.calls[-1]
+        self.assertEqual(key, 'returnCreate')
+        self.assertEqual(variables['input']['returnLineItems'][0]['fulfillmentLineItemId'],
+                         'gid://shopify/FulfillmentLineItem/1')
+        self.assertEqual(variables['input']['returnLineItems'][0]['quantity'], 2)
