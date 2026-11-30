@@ -8,7 +8,7 @@
 ################################################################################
 {
     'name': 'DotBD WordPress Connector (WooCommerce)',
-    'version': '20.0.1.9.0',
+    'version': '20.0.1.10.0',
     'category': 'Sales/Sales',
     'sequence': 12,
     'summary': "Connect Odoo 20 to WordPress / WooCommerce shops — products, "

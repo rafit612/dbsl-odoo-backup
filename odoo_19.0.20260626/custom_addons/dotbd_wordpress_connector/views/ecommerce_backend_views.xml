@@ -128,6 +128,10 @@
                             <field name="order_update_lines"/>
                             <field name="order_update_shipping"/>
                             <field name="responsible_user_id"/>
+                            <div colspan="2" invisible="not id">
+                                <button name="action_view_offer_sales" type="object" string="Upsell &amp; Cross-sell Sales"
+                                        class="btn-link" icon="fa-line-chart"/>
+                            </div>
                         </group>
                         <group string="Customers" invisible="platform != 'woocommerce'">
                             <field name="customer_match"/>

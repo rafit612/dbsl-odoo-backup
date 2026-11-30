@@ -39,6 +39,27 @@
                     <label for="ecommerce_exclude"/>
                 </span>
             </div>
+            <page name="general_information" position="after">
+                <page name="ecommerce_offers" string="Shop Offers"
+                      groups="dotbd_wordpress_connector.group_ecommerce_user">
+                    <group>
+                        <group string="Upsells">
+                            <div class="text-muted" colspan="2">
+                                On this product's page on the shop: "You may also like…"
+                            </div>
+                            <field name="ecommerce_upsell_ids" widget="many2many_tags" nolabel="1" colspan="2"
+                                   options="{'no_create': True}"/>
+                        </group>
+                        <group string="Cross-sells">
+                            <div class="text-muted" colspan="2">
+                                In the cart when this product is in it: "You may be interested in…"
+                            </div>
+                            <field name="ecommerce_cross_sell_ids" widget="many2many_tags" nolabel="1" colspan="2"
+                                   options="{'no_create': True}"/>
+                        </group>
+                    </group>
+                </page>
+            </page>
             <div name="button_box" position="inside">
                 <button name="action_view_ecommerce_bindings" type="object"
                         class="oe_stat_button" icon="shopping_cart"

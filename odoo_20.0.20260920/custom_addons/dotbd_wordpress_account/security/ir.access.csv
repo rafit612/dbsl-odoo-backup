@@ -5,3 +5,9 @@ access_ecommerce_payment_map_user,dotbd.ecommerce.payment.map user,dotbd.ecommer
 access_ecommerce_payment_map_manager,dotbd.ecommerce.payment.map manager,dotbd.ecommerce.payment.map,dotbd_wordpress_connector.group_ecommerce_manager,crud,
 dotbd_ecommerce_tax_map_company_rule,E-commerce tax map: multi-company,dotbd.ecommerce.tax.map,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"
 dotbd_ecommerce_payment_map_company_rule,E-commerce payment map: multi-company,dotbd.ecommerce.payment.map,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"
+access_ecommerce_cost_rule_user,dotbd.ecommerce.cost.rule user,dotbd.ecommerce.cost.rule,dotbd_wordpress_connector.group_ecommerce_user,r,
+access_ecommerce_cost_rule_manager,dotbd.ecommerce.cost.rule manager,dotbd.ecommerce.cost.rule,dotbd_wordpress_connector.group_ecommerce_manager,crud,
+access_ecommerce_profit_report_user,dotbd.ecommerce.profit.report user,dotbd.ecommerce.profit.report,dotbd_wordpress_connector.group_ecommerce_user,r,
+access_ecommerce_profit_report_account,dotbd.ecommerce.profit.report accountant,dotbd.ecommerce.profit.report,account.group_account_readonly,r,
+dotbd_ecommerce_cost_rule_company_rule,E-commerce shop cost: multi-company,dotbd.ecommerce.cost.rule,,crud,"['|', ('company_id', '=', False), ('company_id', 'in', company_ids)]"
+dotbd_ecommerce_profit_report_company_rule,Net profit by shop: multi-company,dotbd.ecommerce.profit.report,,r,"[('company_id', 'in', company_ids)]"

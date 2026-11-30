@@ -19,4 +19,4 @@ PYTHONPATH=$SRC timeout 2400 ./venv/bin/python -m odoo -c odoo.conf -d $DB --db-
   --logfile=$LOG -i $MODS$EXTRA --test-enable --test-tags $TAGS --stop-after-init
 /usr/lib/postgresql/18/bin/dropdb -h /tmp -p 5433 -U odoo --if-exists $DB
 grep -E 'odoo.tests.result' $LOG | tail -1
-grep -E 'FAIL:|ERROR: Test|ERROR .*(odoo.modules|odoo.tools.convert)' $LOG | head -20
+grep -E 'FAIL:|ERROR: Test|ParseError|ERROR .*(odoo.modules|odoo.tools.convert)' $LOG | head -20

@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_ecommerce_profit_report_pivot" model="ir.ui.view">
+        <field name="name">dotbd.ecommerce.profit.report.pivot</field>
+        <field name="model">dotbd.ecommerce.profit.report</field>
+        <field name="arch" type="xml">
+            <pivot string="Net Profit by Shop" sample="1">
+                <field name="category" type="row"/>
+                <field name="backend_id" type="col"/>
+                <field name="amount" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_ecommerce_profit_report_graph" model="ir.ui.view">
+        <field name="name">dotbd.ecommerce.profit.report.graph</field>
+        <field name="model">dotbd.ecommerce.profit.report</field>
+        <field name="arch" type="xml">
+            <graph string="Net Profit by Shop" type="bar" sample="1">
+                <field name="date" interval="month"/>
+                <field name="backend_id"/>
+                <field name="amount" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="view_ecommerce_profit_report_list" model="ir.ui.view">
+        <field name="name">dotbd.ecommerce.profit.report.list</field>
+        <field name="model">dotbd.ecommerce.profit.report</field>
+        <field name="arch" type="xml">
+            <list string="Net Profit by Shop">
+                <field name="date"/>
+                <field name="backend_id"/>
+                <field name="move_id"/>
+                <field name="partner_id" optional="show"/>
+                <field name="account_id"/>
+                <field name="category"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="amount" sum="Net profit"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_ecommerce_profit_report_search" model="ir.ui.view">
+        <field name="name">dotbd.ecommerce.profit.report.search</field>
+        <field name="model">dotbd.ecommerce.profit.report</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="backend_id"/>
+                <field name="account_id"/>
+                <field name="partner_id"/>
+                <filter name="this_year" string="This Year" date="date" default_period="year"/>
+                <separator/>
+                <filter name="revenue" string="Revenue" domain="[('category', '=', '1_revenue')]"/>
+                <filter name="costs" string="Costs" domain="[('category', '!=', '1_revenue')]"/>
+                <group>
+                    <filter name="group_shop" string="Shop" context="{'group_by': 'backend_id'}"/>
+                    <filter name="group_category" string="Kind" context="{'group_by': 'category'}"/>
+                    <filter name="group_account" string="Account" context="{'group_by': 'account_id'}"/>
+                    <filter name="group_month" string="Month" context="{'group_by': 'date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_ecommerce_profit_report" model="ir.actions.act_window">
+        <field name="name">Net Profit by Shop</field>
+        <field name="res_model">dotbd.ecommerce.profit.report</field>
+        <field name="view_mode">pivot,graph,list</field>
+        <field name="context">{'pivot_row_groupby': ['category'], 'pivot_column_groupby': ['backend_id'],
+                               'pivot_measures': ['amount'], 'graph_groupbys': ['date:month', 'backend_id']}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No posted entries on a shop's analytic account yet</p>
+            <p>Set an Analytic Account on the shop: its invoices, cost of goods, costs per order and shop expenses show here.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_ecommerce_profit_report"
+              name="Net Profit by Shop"
+              parent="dotbd_wordpress_connector.menu_ecommerce_reporting"
+              action="action_ecommerce_profit_report"
+              sequence="30"/>
+</odoo>

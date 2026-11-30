@@ -33,6 +33,12 @@
                        invisible="not ecommerce_coupon_codes"/>
                 <field name="ecommerce_total_mismatch" invisible="1"/>
             </field>
+            <xpath expr="//field[@name='order_line']/list/field[@name='analytic_distribution']" position="after">
+                <field name="ecommerce_offer_type" widget="badge" optional="show"
+                       decoration-info="ecommerce_offer_type == 'upsell'"
+                       decoration-success="ecommerce_offer_type == 'cross_sell'"
+                       groups="dotbd_wordpress_connector.group_ecommerce_user"/>
+            </xpath>
         </field>
     </record>
 

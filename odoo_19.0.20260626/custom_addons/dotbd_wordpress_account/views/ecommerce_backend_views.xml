@@ -25,10 +25,51 @@
                     <field name="fiscal_position_id" invisible="fiscal_position_mode != 'fixed'"
                            required="fiscal_position_mode == 'fixed'"/>
                     <field name="analytic_account_id" groups="analytic.group_analytic_accounting"/>
+                    <field name="cost_journal_id" groups="account.group_account_manager" placeholder="Miscellaneous Operations"/>
                     <div colspan="2" invisible="not analytic_account_id">
-                        <button name="action_view_shop_profit" type="object" string="Profit by Shop"
+                        <button name="action_view_net_profit" type="object" string="Net Profit by Shop"
                                 class="btn-link" icon="fa-bar-chart"/>
+                        <button name="action_add_shop_expense" type="object" string="Add Shop Expense"
+                                class="btn-link" icon="fa-plus"/>
                     </div>
+                </group>
+                <group string="Shop Costs per Order" invisible="platform != 'woocommerce'">
+                    <div class="text-muted" colspan="2">
+                        Posted on the shop's analytic account once an order is paid (or on its way, for
+                        cash on delivery): gateway fees, the courier, packaging. Advertising and other
+                        bills: Add Shop Expense.
+                    </div>
+                    <field name="cost_rule_ids" nolabel="1" colspan="2">
+                        <list>
+                            <field name="sequence" widget="handle"/>
+                            <field name="name"/>
+                            <field name="cost_type" optional="hide"/>
+                            <field name="woo_gateway_id" string="Gateway" optional="show"/>
+                            <field name="percent"/>
+                            <field name="fixed_amount" string="Fixed"/>
+                            <field name="account_id" optional="hide"/>
+                        </list>
+                        <form string="Shop Cost per Order">
+                            <group>
+                                <group>
+                                    <field name="name" placeholder="e.g. Stripe fee"/>
+                                    <field name="cost_type"/>
+                                    <field name="woo_gateway_id" placeholder="All orders"/>
+                                </group>
+                                <group>
+                                    <field name="percent"/>
+                                    <field name="base"/>
+                                    <field name="fixed_amount"/>
+                                    <field name="meta_key" placeholder="e.g. _stripe_fee"/>
+                                </group>
+                                <group>
+                                    <field name="account_id"/>
+                                    <field name="counterpart_account_id"
+                                           placeholder="The gateway's journal, for a gateway fee"/>
+                                </group>
+                            </group>
+                        </form>
+                    </field>
                 </group>
                 <group string="Payment Methods" invisible="platform != 'woocommerce'">
                     <div colspan="2">
@@ -47,6 +88,18 @@
                     </field>
                 </group>
             </group>
+        </field>
+    </record>
+
+    <record id="view_sale_order_form_ecommerce_costs" model="ir.ui.view">
+        <field name="name">sale.order.form.ecommerce.costs</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="dotbd_wordpress_connector.view_sale_order_form_ecommerce"/>
+        <field name="arch" type="xml">
+            <field name="ecommerce_total_mismatch" position="before">
+                <field name="ecommerce_cost_move_id" readonly="1" invisible="not ecommerce_cost_move_id"
+                       groups="account.group_account_invoice"/>
+            </field>
         </field>
     </record>
 </odoo>

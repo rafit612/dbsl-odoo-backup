@@ -19,6 +19,7 @@ SHOP_FIELDS = {
     'name', 'list_price', 'default_code', 'description', 'description_sale',
     'categ_id', 'product_tag_ids', 'active', 'sale_ok', 'weight',
     'attribute_line_ids', 'image_1920',
+    'ecommerce_upsell_ids', 'ecommerce_cross_sell_ids',
 }
 
 

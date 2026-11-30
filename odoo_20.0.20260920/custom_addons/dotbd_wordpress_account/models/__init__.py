@@ -6,3 +6,4 @@ from . import ecommerce_backend
 from . import ecommerce_queue_line
 from . import account_move
 from . import ecommerce_backend_fiscal
+from . import ecommerce_shop_cost

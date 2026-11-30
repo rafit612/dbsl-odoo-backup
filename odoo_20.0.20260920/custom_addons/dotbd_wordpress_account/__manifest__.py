@@ -8,7 +8,7 @@
 ################################################################################
 {
     'name': 'DotBD WordPress Connector — Accounting',
-    'version': '20.0.1.5.0',
+    'version': '20.0.1.6.0',
     'category': 'Sales/Sales',
     'sequence': 14,
     'summary': "Tax mapping, automatic invoicing/payment and payment-method "
@@ -33,6 +33,13 @@ An order line whose WooCommerce tax rate has no mapping imports without tax
 rather than aborting the whole order — the existing total-mismatch guard
 then flags it, the same way a missing shipping/fee product does.
 
+* **Net profit by shop** — the shop's analytic account on every order and
+  invoice line; each line keeps the product's cost when the order came in
+  (cost of goods); costs per order (gateway fee, courier,
+  packaging — % / fixed / the actual amount from the shop) posted once the
+  order is paid; Add Shop Expense for advertising and other bills; and the
+  Net Profit by Shop report.
+
 This is a capability bridge: it installs itself automatically once both
 ``dotbd_wordpress_connector`` and Accounting (``account``) are present.
 """,
@@ -45,6 +52,7 @@ This is a capability bridge: it installs itself automatically once both
         'security/ir.access.csv',
         'data/product_data.xml',
         'views/ecommerce_backend_views.xml',
+        'views/ecommerce_profit_report_views.xml',
     ],
     'installable': True,
     'application': False,

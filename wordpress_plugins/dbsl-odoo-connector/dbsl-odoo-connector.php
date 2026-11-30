@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       DBSL Odoo Connector
  * Description:       Companion for the Wordpress Connector DBSL Odoo module: choose how products created by Odoo appear (draft or published), and keep an "odoo-sync" log in WooCommerce of everything Odoo changes on the shop and every webhook the shop sends to Odoo.
- * Version:           1.0.0
+ * Version:           1.1.0
  * Author:            Dot BD Solutions Limited
  * Author URI:        https://dotbdsolutions.com
  * Requires Plugins:  woocommerce
@@ -23,6 +23,7 @@ final class DBSL_Odoo_Connector {
 	const LOG_SOURCE     = 'odoo-sync';
 	const OPTION_STATUS  = 'dbsl_odoo_new_product_status';
 	const OPTION_LOGGING = 'dbsl_odoo_logging';
+	const OPTION_UPSELLS = 'dbsl_odoo_block_upsells';
 
 	public static function init() {
 		add_filter( 'woocommerce_get_sections_products', array( __CLASS__, 'settings_section' ) );
@@ -37,6 +38,30 @@ final class DBSL_Odoo_Connector {
 		add_action( 'woocommerce_webhook_delivery', array( __CLASS__, 'log_webhook' ), 10, 5 );
 
 		add_filter( 'plugin_action_links_' . plugin_basename( __FILE__ ), array( __CLASS__, 'action_links' ) );
+
+		// Upsells set in Odoo: block themes' product page has no upsells section.
+		add_filter( 'render_block_woocommerce/product-details', array( __CLASS__, 'block_upsells' ), 10, 2 );
+	}
+
+	/**
+	 * "You may also like…" after the product details, on a block theme whose
+	 * single-product template has no upsells section of its own. Classic
+	 * themes already show them (woocommerce_after_single_product_summary).
+	 */
+	public static function block_upsells( $content, $block ) {
+		static $done = false;
+		if ( $done || 'yes' !== get_option( self::OPTION_UPSELLS, 'yes' ) || ! wp_is_block_theme() || ! is_product() ) {
+			return $content;
+		}
+		$done    = true;
+		$product = wc_get_product( get_queried_object_id() );
+		if ( ! $product || ! $product->get_upsell_ids() ) {
+			return $content;
+		}
+		ob_start();
+		woocommerce_upsell_display( 4, 4 );
+		$upsells = ob_get_clean();
+		return $content . ( $upsells ? '<div class="dbsl-upsells alignwide">' . $upsells . '</div>' : '' );
 	}
 
 	// ------------------------------------------------------------ settings --
@@ -77,6 +102,13 @@ final class DBSL_Odoo_Connector {
 				'title'   => __( 'Sync log', 'dbsl-odoo-connector' ),
 				'desc'    => __( 'Keep the odoo-sync log', 'dbsl-odoo-connector' ),
 				'id'      => self::OPTION_LOGGING,
+				'type'    => 'checkbox',
+				'default' => 'yes',
+			),
+			array(
+				'title'   => __( 'Upsells', 'dbsl-odoo-connector' ),
+				'desc'    => __( 'Show the upsells set in Odoo on the product page of a block theme ("You may also like…"). Cross-sells show in the cart.', 'dbsl-odoo-connector' ),
+				'id'      => self::OPTION_UPSELLS,
 				'type'    => 'checkbox',
 				'default' => 'yes',
 			),

@@ -102,6 +102,53 @@ the resulting difference.
   status handling covers every standard WooCommerce status via a fixed table)
   are likewise planned for a later release.
 
+## Upsell and cross-sell offers
+
+Made in Odoo, on the product's **Shop Offers** tab:
+
+* **Upsells** — shown on the product's page on the shop ("You may also
+  like…"): a better or bigger product.
+* **Cross-sells** — shown in the cart when the product is in it ("You may be
+  interested in…"): products that go with it.
+
+They are WooCommerce's own `upsell_ids` / `cross_sell_ids`, so no offer
+plugin is needed: sent with the product (a change queues an update), and
+offers set in WordPress come into Odoo with the product import. An offered
+product that is not on the shop yet is left out until it is. Block themes
+have no upsells section on the product page; the DBSL Odoo Connector plugin
+(1.1.0+) adds one (WooCommerce → Settings → Products → Odoo connector →
+Upsells). Classic themes and the classic cart show both already.
+
+A shop order line whose product is an upsell / cross-sell of another product
+in the same order is marked (**Shop Offer** column on the order lines), and
+**Reporting → Upsell & Cross-sell Sales** shows what the offers sold.
+
+## Net profit by shop (with Accounting)
+
+On the shop form (*Fiscal Position & Profit by Shop*, *Shop Costs per Order*),
+with an **Analytic Account** set on the shop:
+
+* **Revenue** — every line of the shop's orders and invoices carries the
+  shop's analytic account.
+* **Cost of goods** — each shop order line keeps the product's cost when the
+  order came in; invoiced quantity × that cost. It does not depend on the
+  inventory valuation (periodic valuation posts no cost of goods), and a
+  later cost change does not rewrite past orders.
+* **Costs per order** — a payment gateway fee, the courier, packaging: a %
+  of the order total or of the shipping charged, a fixed amount, or the
+  actual amount the shop stored on the order (e.g. `_stripe_fee`, PayPal
+  Payments' `_ppcp_paypal_fees`), optionally for one gateway only. Posted
+  once per order as one journal entry (Costs Journal, default Miscellaneous)
+  when the order is paid or, for cash on delivery, processing; reversed if
+  the order is cancelled. A gateway fee is paid from the gateway's journal
+  unless *Paid From* says otherwise.
+* **Shop expenses** — **Add Shop Expense** opens a vendor bill already on the
+  shop's analytic account (advertising, subscriptions…).
+
+**Net Profit by Shop** (on the shop form, and Reporting) adds it up by shop,
+kind, account and month: revenue without taxes, minus cost of goods, minus
+every cost.
+
 ## Real-time sync (WooCommerce webhooks)
 
 On a connected shop, set a **Webhook Base URL** (an address WooCommerce
@@ -225,6 +272,18 @@ exported as a category. Images are not exported yet.
 
 ## Version history
 
+* **20.0.1.10.0** — **Upsell and cross-sell offers made in Odoo**: Shop
+  Offers tab on the product (Upsells shown on the product page, Cross-sells in
+  the cart), sent with the product and brought in from WordPress; order lines
+  bought from an offer are marked, and **Upsell & Cross-sell Sales** reports
+  them (the DBSL Odoo Connector plugin 1.1.0 shows upsells on block themes'
+  product page). **Net profit by shop** (account 20.0.1.6.0): costs per order
+  (gateway fee, courier, packaging — % of the total or shipping, fixed, or
+  the actual amount from the shop's order meta) posted once an order is paid,
+  reversed on cancel; each order line keeps the product's cost as the cost of
+  goods; Add Shop Expense (a vendor bill on the shop's analytic account); and
+  **Net Profit by Shop** (revenue without taxes, cost of goods, every other
+  cost).
 * **20.0.1.9.0** — Renamed to WordPress Connector (`dotbd_wordpress_*`),
   Shopify removed; model names unchanged, so existing data stays
   (`wordpress_connector_map/rec/rename_modules.sql` renames an existing database's

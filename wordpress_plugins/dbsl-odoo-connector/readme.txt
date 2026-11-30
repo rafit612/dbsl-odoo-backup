@@ -4,7 +4,7 @@ Tags: odoo, woocommerce, erp, sync, inventory
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.1.0
 License: LGPLv3 or later
 
 Companion for the "Wordpress Connector DBSL" Odoo module.
@@ -32,6 +32,9 @@ log, and Odoo's scheduled sync fetches everything it missed when it is back.
 3. Choose the status for new products under WooCommerce → Settings → Products → Odoo.
 
 == Changelog ==
+
+= 1.1.0 =
+* Upsells set in Odoo show on the product page of block themes too.
 
 = 1.0.0 =
 * New-product status setting, odoo-sync log.
