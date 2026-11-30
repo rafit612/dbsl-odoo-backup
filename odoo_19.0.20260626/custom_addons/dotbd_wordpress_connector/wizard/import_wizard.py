@@ -46,8 +46,11 @@ class EcommerceImportWizard(models.TransientModel):
 
     def action_import(self):
         self.ensure_one()
-        return self.backend_id.with_context(ecommerce_force_import=True)._woo_import_selected(
+        action = self.backend_id.with_context(ecommerce_force_import=True)._woo_import_selected(
             self.what, self.mode, self.date_from, self.date_to, self._shop_ids())
+        # Close the wizard behind the result notification.
+        action['params']['next'] = {'type': 'ir.actions.act_window_close'}
+        return action
 
 
 class EcommerceBackend(models.Model):
@@ -78,6 +81,8 @@ class EcommerceBackend(models.Model):
                     params['modified_before'] = date_to.strftime('%Y-%m-%dT%H:%M:%S')
             if what in ('product', 'order'):
                 params['status'] = 'any'
+            else:
+                params['role'] = 'all'
             remotes = client.get_all(endpoint, params=params)
             if mode == 'date' and what == 'customer':
                 # The customers endpoint has no date filter: filter here.

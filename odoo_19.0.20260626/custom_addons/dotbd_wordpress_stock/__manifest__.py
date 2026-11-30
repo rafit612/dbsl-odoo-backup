@@ -8,7 +8,7 @@
 ################################################################################
 {
     'name': 'DotBD WordPress Connector — Stock & Price Push',
-    'version': '19.0.1.4.0',
+    'version': '19.0.1.5.0',
     'category': 'Sales/Sales',
     'sequence': 13,
     'summary': "Push Odoo stock levels and prices to WooCommerce.",

@@ -15,11 +15,11 @@ def rpc(url, params):
     r = json.load(_op.open(req, timeout=120))
     if r.get('error'):
         raise RuntimeError(json.dumps(r['error'])[:1500])
-    return r['result']
+    return r.get('result')
 
 
 def kw(model, method, args, **kwargs):
     if not _logged:
-        rpc('/web/session/authenticate', {'db': 'woo_live_test', 'login': 'admin', 'password': 'admin'})
+        rpc('/web/session/authenticate', {'db': __import__('os').environ.get('ODOO_DB', 'woo_live_test'), 'login': 'admin', 'password': 'admin'})
         _logged.append(1)
     return rpc('/web/dataset/call_kw', {'model': model, 'method': method, 'args': args, 'kwargs': kwargs})

@@ -190,4 +190,7 @@ class TestWooAccounting(WooAccountingCommon):
         maps = self.env['dotbd.ecommerce.payment.map'].search([('backend_id', '=', self.backend.id)])
         self.assertIn('stripe', maps.mapped('woo_gateway_id'))
         self.assertNotIn('paypal', maps.mapped('woo_gateway_id'), 'disabled gateways are skipped')
-        self.assertEqual(maps.filtered(lambda m: m.woo_gateway_id == 'stripe').policy, 'confirm_invoice_paid')
+        stripe = maps.filtered(lambda m: m.woo_gateway_id == 'stripe')
+        self.assertEqual(stripe.policy, 'confirm_invoice_paid')
+        self.assertEqual(stripe.journal_id.type, 'bank', 'paid right after setup: the bank journal is set')
+        self.assertFalse(maps.filtered(lambda m: m.woo_gateway_id == 'cod').journal_id)

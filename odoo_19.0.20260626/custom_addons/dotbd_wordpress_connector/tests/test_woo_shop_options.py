@@ -198,8 +198,26 @@ class TestWooShopOptions(TransactionCase):
         self.env['dotbd.ecommerce.import.wizard'].create({
             'backend_id': self.backend.id, 'what': 'customer', 'mode': 'date',
             'date_from': datetime(2026, 11, 1)}).action_import()
+        self.assertIn(('GET_ALL', 'customers', {'modified_after': '2026-11-01T00:00:00', 'role': 'all'}),
+                      self.client.calls,
+                      'every role, not only "customer"')
         self.assertFalse(Binding.find_odoo_record(self.backend, 'res.partner', 61))
         self.assertTrue(Binding.find_odoo_record(self.backend, 'res.partner', 62))
+
+    def test_a_record_lost_to_a_concurrent_import_does_not_stop_the_run(self):
+        self.client.records['orders'] = [self._remote(7070), self._remote(7071)]
+        original = type(self.backend)._woo_import_order_record
+
+        def racing(backend, remote):
+            if remote['id'] == 7070:   # a real duplicate key, as when the queue created it meanwhile
+                backend.env.cr.execute(
+                    "INSERT INTO dotbd_ecommerce_order_status (name, code, sequence) "
+                    "VALUES ('{\"en_US\": \"x\"}', 'processing', 1)")
+            return original(backend, remote)
+        self.patch(type(self.backend), '_woo_import_order_record', racing)
+        counters = self.backend._woo_import_orders()
+        self.assertEqual((counters['created_count'], counters['skipped_count']), (1, 1))
+        self.assertTrue(self.env['dotbd.ecommerce.binding'].find_odoo_record(self.backend, 'sale.order', 7071))
 
     # ---------------------------------------------------- setup / webhooks --
     def test_automatic_setup_runs_every_step_even_when_one_fails(self):

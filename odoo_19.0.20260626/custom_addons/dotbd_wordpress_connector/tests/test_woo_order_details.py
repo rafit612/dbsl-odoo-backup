@@ -127,7 +127,11 @@ class TestWooOrderDetails(TransactionCase):
         order = self._import(self._remote(9004))
         self.assertEqual(order.client_order_ref, 'Happy birthday!')
         template = self.product.product_tmpl_id
+        Queue = self.env['dotbd.ecommerce.queue.line']
+        domain = [('resource', '=', 'product_export'), ('resource_id', '=', str(template.id))]
+        Queue.search(domain).unlink()
         template.barcode = '4006381333931'
+        self.assertTrue(Queue.search(domain), 'a mapped field change is sent to the shop')
         payload = self.backend._woo_export_payload(template)
         self.assertIn({'key': '_gtin', 'value': '4006381333931'}, payload['meta_data'])
         self.backend._woo_import_product_record({

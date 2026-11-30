@@ -95,6 +95,12 @@ class EcommerceQueueLine(models.Model):
         key — the unique constraint is the actual mechanism (a savepoint
         absorbs the race between a webhook and the polling cron landing on
         the same change at the same time), this is just the friendly API."""
+        # The usual duplicate (WooCommerce delivering a webhook twice) is
+        # found here, without a failed INSERT in the server log.
+        existing = self.search([('backend_id', '=', backend.id),
+                                ('idempotency_key', '=', idempotency_key)], limit=1)
+        if existing:
+            return existing
         try:
             # The exception must propagate OUT of the `with` block for the
             # savepoint to roll back correctly (Postgres marks the

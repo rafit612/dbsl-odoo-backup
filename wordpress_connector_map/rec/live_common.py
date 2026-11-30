@@ -18,7 +18,7 @@ import narrate  # noqa: E402
 SHOP = 'http://localhost:8090'
 ODOO = 'http://localhost:8080'
 OUT_DIR = os.path.expanduser('~/Downloads/WooCommerce_Odoo_Live_Test')
-PSQL = ['/usr/lib/postgresql/18/bin/psql', '-h', '/tmp', '-p', '5433', '-U', 'odoo', '-d', 'woo_live_test', '-At', '-c']
+PSQL = ['/usr/lib/postgresql/18/bin/psql', '-h', '/tmp', '-p', '5433', '-U', 'odoo', '-d', os.environ.get('ODOO_DB', 'woo_live_test'), '-At', '-c']
 WP_BASE = '/home/odoo-dbsl/Downloads/odoo'
 WPCLI = ['php', '-d', 'error_reporting=0', WP_BASE + '/wp-data/bin/wp-cli.phar', '--path=' + WP_BASE + '/wordpress']
 os.makedirs(OUT_DIR, exist_ok=True)

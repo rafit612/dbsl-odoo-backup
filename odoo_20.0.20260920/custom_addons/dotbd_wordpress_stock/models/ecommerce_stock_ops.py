@@ -19,10 +19,13 @@
 import logging
 import re
 
+import psycopg2.errors
+
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
 from odoo.addons.dotbd_wordpress_connector.models.ecommerce_backend import in_shop_company
+from odoo.addons.dotbd_wordpress_connector.tools.woocommerce_api import WooCommerceUnavailable
 
 _logger = logging.getLogger(__name__)
 
@@ -102,8 +105,21 @@ class EcommerceBackend(models.Model):
             handlers['stock_push'] = self._woo_job_push_stock
         return handlers
 
+    def _woo_stock_lock(self):
+        """One stock push (or stock import) per shop at a time. They all write
+        the same "last sent" rows: two at once abort each other. A button
+        waits its turn; the scheduled push and the queued job (context
+        ecommerce_stock_try_lock) do not wait — they are retried."""
+        key = 'dotbd_wordpress_stock_%s' % self.id
+        if self.env.context.get('ecommerce_stock_try_lock'):
+            self.env.cr.execute('SELECT pg_try_advisory_xact_lock(hashtext(%s))', [key])
+            if not self.env.cr.fetchone()[0]:
+                raise WooCommerceUnavailable(_('Another stock push for %s is running.', self.name))
+        else:
+            self.env.cr.execute('SELECT pg_advisory_xact_lock(hashtext(%s))', [key])
+
     def _woo_job_push_stock(self, backend_id, queue_line=None):
-        counters = self._woo_push_stock(only_changed=True)
+        counters = self.with_context(ecommerce_stock_try_lock=True)._woo_push_stock(only_changed=True)
         if counters['record_count']:
             self.env['dotbd.ecommerce.log'].start(self, 'stock_export').finish('done', None, counters)
         return counters
@@ -127,6 +143,7 @@ class EcommerceBackend(models.Model):
 
     # --------------------------------------------------------- selected push --
     def _woo_push_stock(self, only_changed=False, templates=None):
+        self._woo_stock_lock()
         if templates is None:
             return super()._woo_push_stock(only_changed=only_changed)
         return super(EcommerceBackend, self.with_context(
@@ -170,10 +187,9 @@ class EcommerceBackend(models.Model):
             raise UserError(_('Choose the warehouse to import the shop stock into first.'))
         return self._notify(self._run('stock_import', self._woo_import_stock))
 
-    def _woo_import_stock(self):
-        client = self._get_woo_client()
-        simple, variations = super()._woo_bound_products()
-        location = self.stock_import_warehouse_id.lot_stock_id
+    def _woo_remote_stock(self, client, simple, variations):
+        """{shop id: stock_quantity} as the shop has it now, for the bound
+        products and variations that manage their stock."""
         remote_qty = {}
         ids = [int(b.external_id) for b, v in simple]
         for start in range(0, len(ids), 100):
@@ -184,6 +200,54 @@ class EcommerceBackend(models.Model):
             for remote in client.get_all('products/%s/variations' % parent):
                 if remote.get('manage_stock') is True and remote.get('stock_quantity') is not None:
                     remote_qty[str(remote['id'])] = remote['stock_quantity']
+        return remote_qty
+
+    # -------------------------------------------------------- reconcile ----
+    @api.model
+    def _cron_reconcile_stock(self):
+        """Nightly: compare the shop's stock with Odoo's and correct only what
+        differs. The every-movement push sends what changed in Odoo; this also
+        catches what changed on the shop's side (an edit in WordPress, a
+        restore), without resending every product."""
+        Log = self.env['dotbd.ecommerce.log']
+        for backend in self.search([('platform', '=', 'woocommerce'), ('state', '=', 'connected')]):
+            try:
+                with self.env.cr.savepoint():
+                    counters = backend.with_company(backend.company_id).with_context(
+                        ecommerce_stock_try_lock=True)._woo_reconcile_stock()
+            except (WooCommerceUnavailable, psycopg2.errors.SerializationFailure,
+                    psycopg2.errors.DeadlockDetected) as exc:
+                _logger.info('Nightly stock check for %s skipped: %s', backend.name, exc)
+                continue
+            except Exception as exc:  # noqa: BLE001 - one bad shop must not stop the rest
+                _logger.exception('Nightly stock check failed for shop %s', backend.name)
+                Log.start(backend, 'stock_export').finish('error', '%s: %s' % (type(exc).__name__, exc))
+                continue
+            Log.start(backend, 'stock_export').finish('done', counters.pop('message', None), counters)
+        return True
+
+    def _woo_reconcile_stock(self):
+        self._woo_stock_lock()
+        client = self._get_woo_client()
+        simple, variations = self._woo_bound_products()
+        remote_qty = self._woo_remote_stock(client, simple, variations)
+        drifted = self.env['dotbd.ecommerce.binding']
+        for binding, variant in simple + [pair for pairs in variations.values() for pair in pairs]:
+            if remote_qty.get(binding.external_id) != self._woo_stock_quantity(variant):
+                drifted |= binding
+        # Forget what was last sent for those: the push then sends them.
+        drifted.write({'last_pushed_qty_set': False})
+        counters = self._woo_push_stock(only_changed=True)
+        counters['message'] = _('%(n)s of %(total)s quantities differed from the shop and were corrected.',
+                                n=len(drifted), total=len(remote_qty))
+        return counters
+
+    def _woo_import_stock(self):
+        self._woo_stock_lock()
+        client = self._get_woo_client()
+        simple, variations = super()._woo_bound_products()
+        location = self.stock_import_warehouse_id.lot_stock_id
+        remote_qty = self._woo_remote_stock(client, simple, variations)
         Quant = self.env['stock.quant'].with_context(inventory_mode=True)
         quants = Quant.browse()
         set_count = same = 0

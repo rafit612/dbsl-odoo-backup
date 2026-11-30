@@ -17,6 +17,8 @@
 """
 import logging
 
+from markupsafe import Markup
+
 from odoo import _, api, fields, models
 
 from .ecommerce_backend import in_shop_company
@@ -114,7 +116,7 @@ class EcommerceBackend(models.Model):
                 _logger.warning('Automatic setup of %s: %s failed: %s', self.name, label, exc)
                 failed.append('%s (%s)' % (label, exc))
         lines = ['✔ %s' % label for label in [_('Connection tested')] + done] + ['✘ %s' % f for f in failed]
-        self.message_post(body=_('Automatic setup:') + '<br/>' + '<br/>'.join(lines))
+        self.message_post(body=Markup('%s<br/>%s') % (_('Automatic setup:'), Markup('<br/>').join(lines)))
         return self._auto_setup_notice('\n'.join(lines), 'warning' if failed else 'success')
 
     def _auto_setup_notice(self, message, kind):

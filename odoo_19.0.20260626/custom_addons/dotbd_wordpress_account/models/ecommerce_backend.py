@@ -137,18 +137,22 @@ class EcommerceBackend(models.Model):
     @in_shop_company
     def action_load_payment_gateways(self):
         """One mapping line per enabled shop gateway. Cash on delivery is
-        set to confirm only; the others to confirm + invoice + payment (pick
-        their bank journal)."""
+        set to confirm only; the others to confirm + invoice + payment, into
+        the company's bank journal (change it per gateway if needed) — so a
+        paid online order is invoiced and paid right after setup."""
         self.ensure_one()
         gateways = [g for g in self._get_woo_client().get('payment_gateways') or [] if g.get('enabled')]
         PM = self.env['dotbd.ecommerce.payment.map']
+        bank = self.env['account.journal'].search(
+            [('type', '=', 'bank'), ('company_id', '=', self.company_id.id)], limit=1)
         added = 0
         for gateway in gateways:
             if PM.search_count([('backend_id', '=', self.id), ('woo_gateway_id', '=', gateway['id'])], limit=1):
                 continue
             PM.create({'backend_id': self.id, 'woo_gateway_id': gateway['id'],
                        'gateway_title': gateway.get('title') or gateway['id'],
-                       'policy': 'confirm' if gateway['id'] == 'cod' else 'confirm_invoice_paid'})
+                       'policy': 'confirm' if gateway['id'] == 'cod' else 'confirm_invoice_paid',
+                       'journal_id': False if gateway['id'] == 'cod' else bank.id})
             added += 1
         return self._loader_notice(_('Payment gateways loaded'),
                                    _('%(n)s gateway(s) added (of %(t)s enabled on the shop).',

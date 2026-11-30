@@ -59,10 +59,18 @@ class ProductTemplate(models.Model):
 
     def write(self, vals):
         result = super().write(vals)
-        if (SHOP_FIELDS | {'ecommerce_exclude'}) & set(vals) and vals.get('ecommerce_exclude') is not True \
+        if (SHOP_FIELDS | {'ecommerce_exclude'} | self._ecommerce_meta_fields()) & set(vals) \
+                and vals.get('ecommerce_exclude') is not True \
                 and not self.env.context.get('ecommerce_from_shop'):
             self._ecommerce_queue_changed()
         return result
+
+    def _ecommerce_meta_fields(self):
+        """Product fields mapped to shop meta (Odoo → shop): a change to them
+        is worth sending too, like the built-in shop fields."""
+        maps = self.env['dotbd.ecommerce.meta.map'].sudo().search([
+            ('applies_to', '=', 'product'), ('direction', 'in', ('export', 'both'))])
+        return set(maps.field_id.mapped('name'))
 
     def _ecommerce_queue_new(self):
         backends = self.env['dotbd.ecommerce.backend']._ecommerce_auto_sync_backends(

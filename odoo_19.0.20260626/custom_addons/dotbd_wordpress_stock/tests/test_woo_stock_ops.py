@@ -102,6 +102,25 @@ class TestWooStockOps(TransactionCase):
         (mug | cup).product_tmpl_id.action_ecommerce_push_stock()
         self.assertEqual([i['id'] for i in self._batch_items()], [811])
 
+    # ------------------------------------------------------ nightly check --
+    def test_nightly_check_corrects_only_what_differs_on_the_shop(self):
+        mug = self._product('Drifted Mug', qty=5, external_id=841)
+        cup = self._product('Steady Cup', qty=4, external_id=842)
+        self.backend._woo_push_stock()
+        self.client.calls.clear()
+        # Someone set the mug to 3 in WordPress; the cup is still right.
+        self.client.records['products'] = [{'id': 841, 'manage_stock': True, 'stock_quantity': 3},
+                                           {'id': 842, 'manage_stock': True, 'stock_quantity': 4}]
+        counters = self.backend._woo_reconcile_stock()
+        self.assertEqual(self._batch_items(), [{'id': 841, 'manage_stock': True, 'stock_quantity': 5}])
+        self.assertIn('1 of 2', counters['message'])
+        self.client.calls.clear()
+        self.client.records['products'][0]['stock_quantity'] = 5
+        self.backend._woo_reconcile_stock()
+        self.assertEqual(self._batch_items(), [], 'nothing to correct, nothing sent')
+        self.assertTrue(self.env.ref('dotbd_wordpress_stock.ir_cron_ecommerce_reconcile_stock')
+                        in self.backend._auto_sync_crons())
+
     # ---------------------------------------------------------- import stock --
     def test_import_stock_from_the_shop_into_a_warehouse(self):
         product = self._product('Imported Stock Mug', qty=2, external_id=821)

@@ -12,10 +12,13 @@ actually changed is a later optimisation, not a correctness requirement.
 import logging
 import math
 
+import psycopg2.errors
+
 from odoo import _, api, fields, models
 
 from odoo.addons.dotbd_wordpress_connector.models.ecommerce_backend import in_shop_company
 from odoo.exceptions import UserError
+from odoo.addons.dotbd_wordpress_connector.tools.woocommerce_api import WooCommerceUnavailable
 
 _logger = logging.getLogger(__name__)
 
@@ -101,7 +104,17 @@ class EcommerceBackend(models.Model):
         Log = self.env['dotbd.ecommerce.log']
         for backend in backends:
             try:
-                counters = backend.with_company(backend.company_id)._woo_push_stock(only_changed=True)
+                # Own savepoint: a write conflict with a concurrent import
+                # (same binding rows) skips this shop this round, not the job.
+                with self.env.cr.savepoint():
+                    counters = backend.with_company(backend.company_id).with_context(
+                        ecommerce_stock_try_lock=True)._woo_push_stock(only_changed=True)
+            except (WooCommerceUnavailable, psycopg2.errors.SerializationFailure,
+                    psycopg2.errors.DeadlockDetected) as exc:
+                # Shop offline, another push of this shop running, or a write
+                # conflict: the next round (or that push) covers it.
+                _logger.info('Scheduled stock push for %s skipped: %s', backend.name, exc)
+                continue
             except Exception as exc:  # noqa: BLE001 - one bad shop must not stop the rest
                 _logger.exception('Scheduled stock push failed for shop %s', backend.name)
                 Log.start(backend, 'stock_export').finish('error', '%s: %s' % (type(exc).__name__, exc))

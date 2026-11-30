@@ -80,7 +80,8 @@ class TestWooRefunds(WooAccountingCommon):
     def test_full_refund_creates_a_posted_credit_note(self):
         order, remote = self._paid_order(8001)
         invoice = order.invoice_ids.filtered(lambda m: m.move_type == 'out_invoice')
-        self.assertEqual(invoice.payment_state, 'paid')  # sanity: workflow ran
+        # 'in_payment' with Enterprise accounting: paid, waiting for the bank statement.
+        self.assertIn(invoice.payment_state, ('paid', 'in_payment'))  # sanity: workflow ran
 
         remote['refunds'] = [{'id': 501, 'total': '-100.00', 'reason': 'Customer request'}]
         self.backend._woo_import_order_record(remote)

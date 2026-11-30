@@ -10,6 +10,8 @@ import re
 import secrets
 from datetime import datetime, timezone
 
+import psycopg2
+import psycopg2.errors
 import requests
 
 from odoo import _, api, fields, models
@@ -299,6 +301,7 @@ class EcommerceBackend(models.Model):
         'dotbd_wordpress_connector.ir_cron_ecommerce_sync',
         'dotbd_wordpress_connector.ir_cron_ecommerce_check_webhooks',
         'dotbd_wordpress_stock.ir_cron_ecommerce_push_stock',
+        'dotbd_wordpress_stock.ir_cron_ecommerce_reconcile_stock',
     )
 
     def _auto_sync_crons(self):
@@ -700,6 +703,21 @@ class EcommerceBackend(models.Model):
         return self._notify(self._run('order', self._woo_import_orders))
 
     # ------------------------------------------------------------ WooCommerce -
+    def _woo_import_safely(self, importer, remote, **kwargs):
+        """One record of a bulk import in its own savepoint. The scheduled
+        sync and the webhook queue can import the same record at the same
+        moment: the loser gets a duplicate key or a deadlock. That record is
+        left to the other one (or the next run) instead of failing the whole
+        run and leaving every later record unimported."""
+        try:
+            with self.env.cr.savepoint():
+                return importer(remote, **kwargs)
+        except (psycopg2.IntegrityError, psycopg2.errors.DeadlockDetected,
+                psycopg2.errors.SerializationFailure) as exc:
+            _logger.info('E-commerce backend %s: %s %s imported concurrently elsewhere, skipped here: %s',
+                         self.name, importer.__name__, remote.get('id'), str(exc).splitlines()[0])
+            return None
+
     def _woo_modified_after_param(self):
         if not self.import_from_date:
             return {}
@@ -714,7 +732,8 @@ class EcommerceBackend(models.Model):
         created = updated = variants_matched = 0
         skipped = 0
         for remote in remote_products:
-            outcome, matched = self._woo_import_product_record(remote, client=client)
+            outcome, matched = self._woo_import_safely(
+                self._woo_import_product_record, remote, client=client) or ('skipped', 0)
             if outcome == 'created':
                 created += 1
             elif outcome == 'updated':
@@ -1092,11 +1111,14 @@ class EcommerceBackend(models.Model):
     def _woo_import_customers(self):
         client = self._get_woo_client()
         params = self._woo_modified_after_param()
+        # Every role: the endpoint lists only role "customer" by default, so
+        # wholesale (or any custom role) customers would be missed.
+        params['role'] = 'all'
         remote_customers = client.get_all('customers', params=params)
 
         created = updated = 0
         for remote in remote_customers:
-            outcome = self._woo_import_customer_record(remote)
+            outcome = self._woo_import_safely(self._woo_import_customer_record, remote) or 'skipped'
             if outcome == 'created':
                 created += 1
             else:
@@ -1173,7 +1195,7 @@ class EcommerceBackend(models.Model):
 
         created = updated = skipped = 0
         for remote in remote_orders:
-            outcome = self._woo_import_order_record(remote)
+            outcome = self._woo_import_safely(self._woo_import_order_record, remote) or 'skipped'
             if outcome == 'created':
                 created += 1
             elif outcome == 'updated':

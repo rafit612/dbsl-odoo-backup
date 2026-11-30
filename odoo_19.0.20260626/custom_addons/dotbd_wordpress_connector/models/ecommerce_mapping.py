@@ -34,7 +34,9 @@ class EcommerceMetaMap(models.Model):
     model_name = fields.Char(compute='_compute_model_name')
     field_id = fields.Many2one(
         'ir.model.fields', string='Odoo Field', required=True, ondelete='cascade',
-        domain="[('model', '=', model_name), ('ttype', 'in', %s), ('store', '=', True), "
+        # Any writable field, stored or not: product.template's Barcode is a
+        # related field (stored on the variant) and must be mappable.
+        domain="[('model', '=', model_name), ('ttype', 'in', %s), "
                "('readonly', '=', False)]" % (list(META_FIELD_TYPES),))
     direction = fields.Selection([
         ('import', 'Shop → Odoo'), ('export', 'Odoo → Shop'), ('both', 'Both ways'),

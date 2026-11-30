@@ -225,6 +225,33 @@ exported as a category. Images are not exported yet.
 
 ## Version history
 
+* **19.0.1.9.0** — Renamed to WordPress Connector (`dotbd_wordpress_*`),
+  Shopify removed; model names unchanged, so existing data stays
+  (`wordpress_connector_map/rec/rename_modules.sql` renames an existing database's
+  module rows, then update the modules). New on the shop form: **Run Automatic
+  Setup** (connection, taxes, gateways, shipping methods, webhooks, automatic
+  sync); **Import by Date / ID**; import only chosen order statuses; item and
+  shipping-address changes on the shop followed until something ships;
+  customers matched by email / phone / name + city, companies as company
+  contacts, VAT from a meta key; a Responsible who gets the mismatch and
+  failed-job activities. Products: **Exclude from Shop Sync**; fields mapped
+  to shop meta are sent when they change. Webhooks: Pause / Activate per
+  topic. Customers import reads every WordPress role. **Sales by Shop** report.
+  Bridges: stock pushed on every movement (one job per shop, retried while
+  another push runs), Push Stock to Shops on selected products, Import Stock
+  from Shop, stock of all companies, warehouse by ZIP range / stock, tracking
+  numbers both ways, Completed on the shop validates the delivery (stock
+  1.4.0); fiscal position on the shop taxes, analytic account per shop →
+  Profit by Shop (account 1.5.0). Then: nightly stock check against the
+  shop, correcting only what differs (stock 1.5.0, switched on with the
+  other automatic jobs); Load Payment Gateways sets the bank journal on
+  online gateways; a record imported concurrently by the queue and the
+  scheduled sync is skipped instead of failing the run. Tested on Odoo 19
+  Enterprise (with `accountant`) and live on Odoo 20 against the shop.
+* **19.0.1.8.0** — Orders with every detail (addresses, note, payment,
+  shop status), Mark as Shipped → Completed, cancel both ways, metadata
+  mapping, customer-role pricelists; tax / gateway loaders (account 1.4.0),
+  shipping methods (`dotbd_wordpress_delivery`), kits (`dotbd_wordpress_mrp`).
 * **19.0.1.7.0** — Multi-company: every shop action, scheduled job and queue
   job runs in the shop's own company (`in_shop_company`); stock counts only the
   shop company's warehouses; new products and promo codes go only to the shops
