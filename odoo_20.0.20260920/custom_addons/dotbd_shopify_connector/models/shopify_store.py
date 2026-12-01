@@ -85,9 +85,12 @@ class ShopifyStore(models.Model):
     shop_currency_id = fields.Many2one('res.currency', readonly=True)
     shop_plan = fields.Char(readonly=True)
     webhook_base_url = fields.Char(
-        string='Odoo Public URL',
-        help="The https address Shopify can reach this Odoo at (webhooks). Empty: the database's "
-             "web.base.url.")
+        string='Public URL Override',
+        help="Leave empty: Odoo's own address (web.base.url) is used. Only for an Odoo that Shopify must "
+             "reach at another address than the one users open, e.g. a tunnel while testing.")
+    public_url = fields.Char(string='Odoo Public URL', compute='_compute_setup_values',
+                             help="Where Shopify sends webhooks: Odoo's own address (web.base.url), or the "
+                                  "override on the Access tab.")
     # What to paste into the app's version in Shopify's Dev Dashboard (copy buttons on the form).
     setup_app_url = fields.Char(string='App URL', compute='_compute_setup_values')
     setup_redirect_url = fields.Char(string='Allowed Redirection URL', compute='_compute_setup_values')
@@ -239,6 +242,7 @@ class ShopifyStore(models.Model):
     def _compute_setup_values(self):
         for store in self:
             base = store._public_base()
+            store.public_url = base
             store.setup_app_url = '%s/odoo' % base
             store.setup_redirect_url = store._oauth_redirect_uri()
             store.setup_scopes = APP_SCOPES
@@ -261,8 +265,9 @@ class ShopifyStore(models.Model):
     def _webhook_address(self):
         base = self._public_base()
         if not base.startswith('https://'):
-            raise UserError(_('Shopify sends webhooks to https addresses only. Set the Odoo Public URL '
-                              '(e.g. your domain, or a tunnel while testing).'))
+            raise UserError(_('Shopify sends webhooks to https addresses only, and this Odoo is at %s. '
+                              'Open Odoo at its https address (its web.base.url follows), or set the '
+                              'Public URL Override on the Access tab.', base))
         return '%s/dotbd_shopify/webhook/%s' % (base, self.id)
 
     # ----------------------------------------------------------------- runs --

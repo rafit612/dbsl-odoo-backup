@@ -12,7 +12,6 @@ with sync_playwright() as p:
     odoo(page, '/odoo/action-dotbd_shopify_connector.action_shopify_store/new', '.o_form_view')
     page.locator('div[name=name] input').fill('My Shopify Store')
     page.locator('div[name=shop_domain] input').fill('dbsl-odoo-connector-test.myshopify.com')
-    page.locator('div[name=webhook_base_url] input').fill('https://05c9-103-187-24-80.ngrok-free.app')
     page.wait_for_timeout(800)
     h.sub("Back in the store form in Odoo. Connection: App in my organization. Paste the Client ID and the Client Secret from the Dev Dashboard.")
     h.box('div[name=auth_mode]', 'App in my organization', 'right')

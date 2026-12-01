@@ -282,6 +282,12 @@ class TestShopifySync(TransactionCase):
         self.assertEqual(self.store._webhook_address(),
                          'https://abc.ngrok.app/dotbd_shopify/webhook/%s' % self.store.id)
 
+    def test_public_url_is_the_base_url(self):
+        self.env['ir.config_parameter'].sudo().set_str('web.base.url', 'https://erp.example.com')
+        self.store.webhook_base_url = False
+        self.assertEqual(self.store.public_url, 'https://erp.example.com')
+        self.assertEqual(self.store.setup_redirect_url, 'https://erp.example.com/dotbd_shopify/oauth/callback')
+
     def test_app_setup_values_to_copy(self):
         self.store.webhook_base_url = 'https://odoo.example.com/'
         self.assertEqual(self.store.setup_app_url, 'https://odoo.example.com/odoo')

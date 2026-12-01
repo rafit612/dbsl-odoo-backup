@@ -2,10 +2,14 @@
 
 ## 1. In Odoo: the values to copy
 
-**Shopify Connector → Stores → New**: a name, the **Store Address** (the `xxx`
-of `xxx.myshopify.com`) and the **Odoo Public URL** (Odoo's https address,
-where Shopify sends webhooks). The **Shopify App Setup** tab then shows, each
-with a copy button:
+**Shopify Connector → Stores → New**: a name and the **Store Address** (the
+`xxx` of `xxx.myshopify.com`). The **Odoo Public URL** fills in by itself: it
+is Odoo's own address (`web.base.url`, which Odoo sets when an administrator
+opens it), the same for every store. It must be https, because Shopify sends
+webhooks there. Only an Odoo that Shopify must reach at another address (a
+tunnel while testing) needs **Access → Public URL Override**.
+
+The **Shopify App Setup** tab then shows, each with a copy button:
 
 - **Scopes**: the permissions the connector needs, as one line.
 - **App URL**: `https://<your-odoo>/odoo`.

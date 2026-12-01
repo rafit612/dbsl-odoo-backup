@@ -67,7 +67,7 @@
                             <field name="client_id" groups="dotbd_shopify_connector.group_shopify_manager"/>
                             <field name="client_secret" password="True"
                                    groups="dotbd_shopify_connector.group_shopify_manager"/>
-                            <field name="webhook_base_url" placeholder="https://odoo.example.com"/>
+                            <field name="public_url"/>
                             <field name="company_id" groups="base.group_multi_company"/>
                         </group>
                         <group string="Store">
@@ -83,7 +83,7 @@
                             <div class="alert alert-info" role="status">
                                 Copy these into the app's version in Shopify's Dev Dashboard
                                 (<b>Apps → your app → Versions → Create version</b>), then <b>Release</b>.
-                                Set the <b>Odoo Public URL</b> above first: the two URLs are built from it.
+                                The two URLs are built from the <b>Odoo Public URL</b> above, which Odoo fills in by itself.
                             </div>
                             <group>
                                 <field name="setup_scopes" widget="CopyClipboardChar"/>
@@ -149,6 +149,9 @@
                             <group>
                                 <field name="granted_scopes"/>
                                 <field name="queue_retention_days"/>
+                            </group>
+                            <group string="Public URL">
+                                <field name="webhook_base_url" placeholder="Empty: Odoo's own address"/>
                             </group>
                         </page>
                     </notebook>
