@@ -8,7 +8,7 @@
 ################################################################################
 {
     'name': 'DotBD Shopify Connector',
-    'version': '20.0.1.1.0',
+    'version': '20.0.1.2.0',
     'category': 'Sales/Sales',
     'sequence': 12,
     'summary': "Shopify ⇄ Odoo: products, customers and orders in real time, over the GraphQL Admin API.",

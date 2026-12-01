@@ -174,4 +174,9 @@ real Shopify store, recorded as a captioned and narrated video, then committed.
 - [x] WordPress + Shopify in one Odoo (`dotbd_ecommerce_hub`): installed in the
       WordPress live DB `woo_live_test`; Odoo → both, WordPress → Odoo → Shopify,
       Shopify → Odoo → WordPress all checked live (video 8).
+- [x] Store form tab *Shopify App Setup*: Scopes, App URL and Allowed Redirection
+      URL with copy buttons (one scope list, `tools/shopify_api.APP_SCOPES`, also
+      used by OAuth installs). Video 1 now starts there, then shows where each
+      value goes in the Dev Dashboard (App URL, Embed unticked, redirect, scopes)
+      and how to release a new version for an existing app.
 - Setup guide: doc/SETUP.md.

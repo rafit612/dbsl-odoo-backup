@@ -22,14 +22,10 @@ from urllib.parse import urlencode
 from odoo import _, fields, http
 from odoo.http import request
 
-from ..tools.shopify_api import ShopifyError, exchange_oauth_code, gid
+from ..tools.shopify_api import APP_SCOPES, ShopifyError, exchange_oauth_code, gid
 
 _logger = logging.getLogger(__name__)
 
-OAUTH_SCOPES = ('write_products,write_inventory,read_locations,write_orders,write_order_edits,write_draft_orders,write_customers,'
-                'write_fulfillments,write_assigned_fulfillment_orders,write_merchant_managed_fulfillment_orders,'
-                'read_shipping,write_returns,read_markets,write_publications,read_discounts,write_translations,'
-                'read_locales,write_companies,read_shopify_payments_payouts,read_shopify_payments_accounts')
 # Webhook topic (header form) → queue resource.
 RESOURCES = {
     'products/create': 'product', 'products/update': 'product', 'products/delete': 'product_delete',
@@ -94,7 +90,7 @@ class ShopifyController(http.Controller):
         store = store.sudo()
         state = secrets.token_urlsafe(24)
         store.oauth_state = state
-        query = urlencode({'client_id': store.client_id, 'scope': OAUTH_SCOPES,
+        query = urlencode({'client_id': store.client_id, 'scope': APP_SCOPES,
                            'redirect_uri': store._oauth_redirect_uri(), 'state': state})
         return request.redirect('https://%s/admin/oauth/authorize?%s' % (store.shop_domain, query), local=False)
 

@@ -12,7 +12,7 @@ from markupsafe import Markup
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
-from ..tools.shopify_api import (DEFAULT_API_VERSION, ShopifyAPI, ShopifyError, ShopifyUnavailable,
+from ..tools.shopify_api import (APP_SCOPES, DEFAULT_API_VERSION, ShopifyAPI, ShopifyError, ShopifyUnavailable,
                                  request_token)
 
 _logger = logging.getLogger(__name__)
@@ -88,6 +88,10 @@ class ShopifyStore(models.Model):
         string='Odoo Public URL',
         help="The https address Shopify can reach this Odoo at (webhooks). Empty: the database's "
              "web.base.url.")
+    # What to paste into the app's version in Shopify's Dev Dashboard (copy buttons on the form).
+    setup_app_url = fields.Char(string='App URL', compute='_compute_setup_values')
+    setup_redirect_url = fields.Char(string='Allowed Redirection URL', compute='_compute_setup_values')
+    setup_scopes = fields.Char(string='Scopes', compute='_compute_setup_values')
 
     # --------------------------------------------------------------- options --
     responsible_user_id = fields.Many2one('res.users', string='Responsible',
@@ -230,6 +234,14 @@ class ShopifyStore(models.Model):
     def _client(self):
         self.ensure_one()
         return ShopifyAPI(self.shop_domain, self._token, api_version=self.api_version)
+
+    @api.depends('webhook_base_url')
+    def _compute_setup_values(self):
+        for store in self:
+            base = store._public_base()
+            store.setup_app_url = '%s/odoo' % base
+            store.setup_redirect_url = store._oauth_redirect_uri()
+            store.setup_scopes = APP_SCOPES
 
     def _public_base(self):
         return (self.webhook_base_url or self.get_base_url()).rstrip('/')

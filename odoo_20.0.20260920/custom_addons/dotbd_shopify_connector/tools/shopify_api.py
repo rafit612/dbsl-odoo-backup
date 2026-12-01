@@ -29,6 +29,12 @@ _logger = logging.getLogger(__name__)
 
 DEFAULT_TIMEOUT = 40
 DEFAULT_API_VERSION = '2026-10'
+# The access the app needs: pasted into the Dev Dashboard's Scopes box, asked for by OAuth installs.
+APP_SCOPES = ('write_products,write_inventory,read_locations,write_orders,write_order_edits,write_draft_orders,'
+              'write_customers,write_fulfillments,write_assigned_fulfillment_orders,'
+              'write_merchant_managed_fulfillment_orders,read_shipping,write_returns,read_markets,write_publications,'
+              'read_discounts,write_translations,read_locales,write_companies,read_shopify_payments_payouts,'
+              'read_shopify_payments_accounts')
 RETRYABLE_STATUS = {408, 429, 500, 502, 503, 504}
 PAGE_SIZE = 100
 

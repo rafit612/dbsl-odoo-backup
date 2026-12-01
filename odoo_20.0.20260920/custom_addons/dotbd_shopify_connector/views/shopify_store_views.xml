@@ -79,6 +79,23 @@
                         </group>
                     </group>
                     <notebook>
+                        <page string="Shopify App Setup" name="app_setup">
+                            <div class="alert alert-info" role="status">
+                                Copy these into the app's version in Shopify's Dev Dashboard
+                                (<b>Apps → your app → Versions → Create version</b>), then <b>Release</b>.
+                                Set the <b>Odoo Public URL</b> above first: the two URLs are built from it.
+                            </div>
+                            <group>
+                                <field name="setup_scopes" widget="CopyClipboardChar"/>
+                                <field name="setup_app_url" widget="CopyClipboardChar"/>
+                                <field name="setup_redirect_url" widget="CopyClipboardChar"/>
+                            </group>
+                            <div class="text-muted">
+                                Untick <b>Embed app in Shopify admin</b>: opening the app from Shopify then opens Odoo.
+                                Webhooks need nothing in Shopify: <b>Run Automatic Setup</b> registers them at the
+                                Odoo Public URL.
+                            </div>
+                        </page>
                         <page string="Products" name="products">
                             <group>
                                 <group string="Shopify → Odoo">

@@ -1,36 +1,41 @@
 # Connecting a Shopify store
 
-## 1. Make the app (Shopify Dev Dashboard)
+## 1. In Odoo: the values to copy
 
-1. In the Shopify admin: **Settings → Apps → Develop apps**. This opens the
+**Shopify Connector → Stores → New**: a name, the **Store Address** (the `xxx`
+of `xxx.myshopify.com`) and the **Odoo Public URL** (Odoo's https address,
+where Shopify sends webhooks). The **Shopify App Setup** tab then shows, each
+with a copy button:
+
+- **Scopes**: the permissions the connector needs, as one line.
+- **App URL**: `https://<your-odoo>/odoo`.
+- **Allowed Redirection URL**: `https://<your-odoo>/dotbd_shopify/oauth/callback`.
+
+## 2. In Shopify: make the app (Dev Dashboard)
+
+1. Shopify admin: **Settings → Apps → Develop apps**. This opens the
    **Dev Dashboard** (dev.shopify.com).
 2. **Apps → Create app → Create app manually**.
 3. **App name**: anything, e.g. *Odoo Connector*.
-4. **App URL**: leave Shopify's placeholder `https://example.com`. The
-   connector never opens the app inside Shopify, so this URL is not used.
-5. **Allowed redirection URL(s)**: only for the *Install the app (OAuth)*
-   mode: `https://<your-odoo>/dotbd_shopify/oauth/callback`.
-6. **Scopes** (paste as one line):
+4. **App URL**: paste it from Odoo. Untick **Embed app in Shopify admin**:
+   opening the app from Shopify then opens Odoo.
+5. **Allowed redirection URL(s)**: paste it from Odoo.
+6. **Scopes**: paste them from Odoo. **Webhooks API version**: 2026-10.
+7. **Create app** (the first version is released), then install the app on the
+   store; **Overview → Credentials** shows the **Client ID** and **Client secret**.
 
-   ```
-   write_products,write_inventory,read_locations,write_orders,write_order_edits,write_draft_orders,write_customers,write_fulfillments,write_assigned_fulfillment_orders,write_merchant_managed_fulfillment_orders,read_shipping,write_returns,read_markets,write_publications,read_discounts,write_translations,read_locales,write_companies,read_shopify_payments_payouts,read_shopify_payments_accounts
-   ```
+An app made earlier, or a changed Odoo address: **Versions → Create version**,
+paste the same values, **Release**.
 
-7. **Webhooks API version**: 2026-10. **Create app**, then release the version.
-8. Install the app on the store; the app's **Overview → Credentials** shows the
-   **Client ID** and **Client secret**.
+Webhooks need nothing in Shopify: **Run Automatic Setup** registers them at the
+Odoo Public URL.
 
-## 2. Connect Odoo
+## 3. Back in Odoo: connect
 
-**Shopify Connector → Stores → New**:
-
-- **Store Address**: the `xxx` of `xxx.myshopify.com`.
 - **Connection**: *App in my organization* (paste Client ID and secret), or
   *Install the app (OAuth)* for a merchant in another organization.
-- **Odoo Public URL**: Odoo's https address, where Shopify sends webhooks.
-
-Then **Test Connection** and **Run Automatic Setup** (locations, markets,
-payment gateways, webhooks, scheduled sync).
+- **Test Connection**, then **Run Automatic Setup** (locations, markets,
+  payment gateways, webhooks, scheduled sync).
 
 ## Notes
 

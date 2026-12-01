@@ -282,6 +282,13 @@ class TestShopifySync(TransactionCase):
         self.assertEqual(self.store._webhook_address(),
                          'https://abc.ngrok.app/dotbd_shopify/webhook/%s' % self.store.id)
 
+    def test_app_setup_values_to_copy(self):
+        self.store.webhook_base_url = 'https://odoo.example.com/'
+        self.assertEqual(self.store.setup_app_url, 'https://odoo.example.com/odoo')
+        self.assertEqual(self.store.setup_redirect_url, 'https://odoo.example.com/dotbd_shopify/oauth/callback')
+        self.assertIn('write_products', self.store.setup_scopes)
+        self.assertNotIn(' ', self.store.setup_scopes)
+
 
 class TestShopifyClientPaging(TransactionCase):
     """A page over Shopify's max query cost is asked for again, smaller."""
