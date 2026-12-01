@@ -9,7 +9,7 @@
 {
     'name': 'Shopify Connector: Shopify Odoo Integration',
     'version': '18.0.1.5.0',
-    'images': ['static/description/banner.png', 'static/description/main_screenshot.jpg'],
+    'images': ['static/description/banner.png', 'static/description/banner_screenshot.png'],
     'currency': 'USD',
     'price': 59.99,
     'support': 'rafit@dotbdsolutions.com',

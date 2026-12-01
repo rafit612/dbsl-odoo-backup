@@ -457,7 +457,7 @@ def set_manifest(path, price):
     data = ast.literal_eval(src)
     keys = {'license': 'OPL-1', 'author': 'Dot BD Solutions Limited', 'maintainer': 'Rafiur Rahman Rafit',
             'website': 'https://dotbdsolutions.com', 'support': MAIL}
-    keys['images'] = ['static/description/banner.png', 'static/description/main_screenshot.jpg']
+    keys['images'] = ['static/description/banner.png', 'static/description/banner_screenshot.png']
     if price:
         keys.update({'price': price, 'currency': 'USD'})
     for key, value in keys.items():
@@ -490,8 +490,10 @@ def main():
             src = os.path.join(images, family)
             shutil.copy(os.path.join(src, 'icon.png'), os.path.join(desc, 'icon.png'))
             shutil.copy(os.path.join(src, 'banner.png'), os.path.join(desc, 'banner.png'))
-            hero = {'hub': '12_hub_settings', 'wordpress': '02_shop_form', 'shopify': '08_orders'}[family]
-            shutil.copy(os.path.join(src, 'screenshots', hero + '.jpg'), os.path.join(desc, 'main_screenshot.jpg'))
+            # the store's card shows the *_screenshot image: make it the banner
+            shutil.copy(os.path.join(src, 'banner.png'), os.path.join(desc, 'banner_screenshot.png'))
+            if os.path.exists(os.path.join(desc, 'main_screenshot.jpg')):
+                os.remove(os.path.join(desc, 'main_screenshot.jpg'))
             shots_dir = os.path.join(desc, 'screenshots')
             if os.path.isdir(shots_dir):
                 shutil.rmtree(shots_dir)
