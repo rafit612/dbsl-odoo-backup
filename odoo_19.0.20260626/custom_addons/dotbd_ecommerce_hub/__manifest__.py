@@ -2,6 +2,7 @@
 {
     'name': 'DotBD Online Shops Hub (WordPress + Shopify)',
     'version': '19.0.1.0.0',
+    'images': ['static/description/banner.png', 'static/description/main_screenshot.jpg'],
     'support': 'rafit@dotbdsolutions.com',
     'category': 'Sales/Sales',
     'summary': "One business, WordPress and Shopify shops: a change on one shop, or in Odoo, reaches the other.",

@@ -9,7 +9,7 @@
 {
     'name': 'WooCommerce Connector: WordPress WooCommerce Odoo Integration',
     'version': '19.0.1.11.0',
-    'images': ['static/description/banner.png'],
+    'images': ['static/description/banner.png', 'static/description/main_screenshot.jpg'],
     'currency': 'USD',
     'price': 39.99,
     'support': 'rafit@dotbdsolutions.com',
