@@ -395,7 +395,9 @@ def main_page(family, v, release):
     a, t = fam['accent'], fam['tint']
     why, setup, groups, shots, faqs = (wordpress_content if family == 'wordpress' else shopify_content)(v)
     price = PRICES[fam['module']]
-    body = eyebrow('Odoo %d &#183; Community and Enterprise' % v, a)
+    body = ('<div style="margin:0 0 22px; border-radius:12px; overflow:hidden;"><img src="banner.png" alt="%s" '
+            'class="img-fluid" style="width:100%%; height:auto; display:block;"></div>' % fam['shop'])
+    body += eyebrow('Odoo %d &#183; Community and Enterprise' % v, a)
     body += ('<h1 style="font-size:36px; line-height:1.2; font-weight:700; letter-spacing:-0.5px; color:%s; margin:0 0 8px;">'
              '%s</h1>' % (INK, fam['title']))
     body += '<p style="font-size:17px; line-height:1.6; color:%s; margin:0 0 18px;">%s</p>' % (MUTED, fam['lead'] % {'v': v})
