@@ -11,3 +11,14 @@ from . import test_woo_multi_company
 from . import test_woo_order_details
 from . import test_woo_shop_options
 from . import test_woo_offers
+from . import test_woo_stock
+from . import test_woo_stock_ops
+from . import common
+from . import test_woo_accounting
+from . import test_woo_refunds
+from . import test_woo_default_tax
+from . import test_woo_fiscal_profit
+from . import test_woo_net_profit
+from . import test_woo_shipping
+from . import test_woo_coupons
+from . import test_woo_kits

@@ -15,7 +15,7 @@ from odoo.tests.common import TransactionCase, tagged
 
 @tagged('post_install', '-at_install')
 class TestWooOrderImport(TransactionCase):
-    """Tax mapping is out of scope here (it ships with dotbd_wordpress_account,
+    """Tax mapping is out of scope here (it ships with dotbd_wordpress_connector,
     a later bridge module — see doc/features/04_orders.md §F-04.2), so every
     product used below is created tax-exempt. Otherwise these totals would
     depend on whatever default sale tax the test company happens to have

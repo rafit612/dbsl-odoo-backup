@@ -27,7 +27,7 @@ FAMILY = {
     'wordpress': {
         'module': 'dotbd_wordpress_connector', 'accent': '#1d5f8a', 'tint': '#e5f0f7',
         'playlist': 'PLcwMcQgA0Y3A', 'shop': 'WooCommerce',
-        'title': 'WordPress WooCommerce Connector: Products, Stock, Orders, Invoices, Refunds &amp; Net Profit',
+        'title': 'WooCommerce Connector for WordPress: Products, Stock, Orders, Invoices, Refunds &amp; Net Profit',
         'lead': 'Connect any number of WooCommerce shops to Odoo %(v)s. Products, prices, stock, customers, orders, '
                 'coupons, taxes, refunds and shipping stay in step both ways, in real time.',
         'bullets': ['Products with variants, images, categories and tags, <strong>both ways</strong>',
@@ -132,9 +132,11 @@ def video(playlist, title):
     return ('<div style="margin:0 0 22px;"><div class="media_iframe_video" data-oe-expression="%s" '
             'style="border-radius:12px; overflow:hidden;"><div class="css_editable_mode_display"></div>'
             '<div class="media_iframe_video_size"></div><iframe src="%s" frameborder="0" allowfullscreen="allowfullscreen" '
-            'title="%s"></iframe></div><p style="font-size:13px; color:%s; text-align:center; margin:8px 0 0;">'
-            'Every feature recorded live, step by step. Full playlist on YouTube: '
-            'youtube.com/playlist?list=%s</p></div>' % (url, url, title, MUTED, playlist))
+            'title="%s"></iframe></div><div style="margin:12px 0 0; padding:12px 16px; background-color:#f8fafc; '
+            'border:1px solid #e2e8f0; border-radius:8px; text-align:center;"><p style="font-size:14px; color:%s; '
+            'margin:0 0 4px;"><i class="fa fa-youtube-play" style="color:#cc0000; margin-right:6px;"></i>Every feature '
+            'recorded live, step by step. Full playlist:</p><p style="font-size:15px; font-weight:700; color:#14233b; '
+            'margin:0;">https://www.youtube.com/playlist?list=%s</p></div></div>' % (url, url, title, MUTED, playlist))
 
 
 def details(rows, accent):
@@ -197,10 +199,10 @@ def wordpress_content(v):
          'carriers, and kit products follow their components.'),
         ('fa-line-chart', 'Upsell and cross-sell', 'Offers set in Odoo appear on the shop, and the sales they bring are '
          'reported per offer.'),
-        ('fa-money', 'One low price', 'Every add-on below is included and installs by itself. One-time payment, no yearly fee.'),
+        ('fa-money', 'One low price', 'Stock, accounting, coupons, shipping and kits in the same module. One-time payment, no yearly fee.'),
     ]
-    setup = [('Install in Odoo', 'Install <strong>WordPress Connector</strong>. Stock, accounting, coupons, shipping and '
-              'kit add-ons install by themselves for the apps you use.'),
+    setup = [('Install in Odoo', 'Install <strong>WooCommerce Connector</strong>: one module with stock, accounting, coupons, '
+              'shipping and kits. Odoo installs the apps it needs.'),
              ('Connect the shop', 'In WooCommerce make a REST API key (Read/Write). In Odoo add the shop: URL, key and '
               'secret. Test Connection.'),
              ('Run Automatic Setup', 'One click: webhooks on the shop, the first import of products, customers and orders, '
@@ -269,7 +271,7 @@ def wordpress_content(v):
         ('Can I connect several shops?', 'Yes, as many as you like, in one company or each in its own company with its '
          'own warehouse, pricelist and journals.'),
         ('Community or Enterprise?', 'Both. Odoo %d Community and Enterprise, on-premise and Odoo.sh.' % v),
-        ('Is there a yearly fee?', 'No. One payment, the add-on modules included, free updates for this Odoo version.'),
+        ('Is there a yearly fee?', 'No. One payment for one module with everything in it, and free updates for this Odoo version.'),
         ('I also sell on Shopify.', 'Add our Shopify Connector and the free Online Shops Hub: a change made on one shop then '
          'reaches the other through Odoo.'),
     ]
@@ -289,8 +291,8 @@ def shopify_content(v):
         ('fa-globe', 'Markets and languages', 'Market catalogs priced from Odoo pricelists; product translations both ways.'),
         ('fa-briefcase', 'B2B and CRM', 'Shopify companies and locations, customer segments, abandoned checkouts as CRM leads.'),
         ('fa-shield', 'Nothing lost', 'Signed webhooks (HMAC), a queue with retries, idempotent mutations, a log for every run.'),
-        ('fa-money', 'One low price', 'Stock, accounting, CRM and kit add-ons included; they install by themselves. '
-         'One-time payment.'),
+        ('fa-money', 'One low price', 'Stock, fulfilment, accounting, CRM and kits in the same module. '
+         'One-time payment, no yearly fee.'),
     ]
     setup = [('Install in Odoo', 'Install <strong>Shopify Connector</strong>, add a store. The <strong>Shopify App '
               'Setup</strong> tab shows the scopes, App URL and redirect URL, each with a copy button.'),
@@ -361,88 +363,31 @@ def shopify_content(v):
         ('What if Odoo is offline?', 'Shopify retries webhook deliveries, and the scheduled sync picks up everything '
          'changed since the last run.'),
         ('Community or Enterprise?', 'Both. Odoo %d Community and Enterprise, on-premise and Odoo.sh.' % v),
-        ('Is there a yearly fee?', 'No. One payment, the add-on modules included, free updates for this Odoo version.'),
+        ('Is there a yearly fee?', 'No. One payment for one module with everything in it, and free updates for this Odoo version.'),
         ('I also sell on WooCommerce.', 'Add our WordPress Connector and the free Online Shops Hub: a change made on one '
          'shop then reaches the other through Odoo.'),
     ]
     return why, setup, groups, shots, faqs
 
 
-ADDONS = {
-    # module: (family, title, lead, bullets, screenshots)
-    'dotbd_wordpress_stock': ('wordpress', 'WordPress Connector: Stock &amp; Price Push',
-                              'Pushes Odoo stock and prices to your WooCommerce shops in real time.',
-                              ['Free, on-hand or forecast quantity, per company warehouses, with a buffer',
-                               'Pushed after every stock move, batched 100 products a call',
-                               'Prices from any Odoo pricelist; ship-from warehouse per country or ZIP',
-                               'Imported products become storable'], []),
-    'dotbd_wordpress_account': ('wordpress', 'WordPress Connector: Accounting',
-                                'Taxes, payments, invoices, refunds and net profit for your WooCommerce orders.',
-                                ['Tax mapping per WooCommerce rate; gateways mapped to journals',
-                                 'Confirm, invoice and register payment by itself',
-                                 'Refunds both ways as credit notes; fiscal positions and analytic accounts',
-                                 'Net profit by shop: revenue, cost of goods and shop expenses'],
-                                [('screenshots/10_profit.jpg', 'Net profit by shop')]),
-    'dotbd_wordpress_delivery': ('wordpress', 'WordPress Connector: Shipping Methods',
-                                 'Maps WooCommerce shipping methods to Odoo carriers and sends tracking back.',
-                                 ['Each shipping method or zone instance to an Odoo carrier',
-                                  'Shipping line on the order with the right carrier',
-                                  'Tracking numbers back to the shop'], []),
-    'dotbd_wordpress_loyalty': ('wordpress', 'WordPress Connector: Coupons',
-                                'WooCommerce coupons and Odoo promotion codes, both ways.',
-                                ['Coupons imported as Odoo promotion programs', 'Odoo promotion codes sent to the shop',
-                                 'Usage limits, minimum amounts and expiry dates'], []),
-    'dotbd_wordpress_mrp': ('wordpress', 'WordPress Connector: Kit Products',
-                            'Kit products (bills of materials) and their stock on your WooCommerce shop.',
-                            ['Kits sold on the shop, exploded in Odoo deliveries',
-                             'Kit stock computed from its components and pushed to the shop'], []),
-    'dotbd_shopify_stock': ('shopify', 'Shopify Connector: Stock, Fulfilment &amp; Returns',
-                            'Stock per Shopify location, fulfilment with tracking and returns, both ways.',
-                            ['Shopify locations linked to Odoo warehouses; stock in real time',
-                             'Deliveries validated in Odoo fulfil the Shopify order, with carrier and tracking',
-                             'Shopify fulfilments validate Odoo deliveries',
-                             'Returns both ways, with the reason'],
-                            [('screenshots/04_store_stock.jpg', 'Locations and stock')]),
-    'dotbd_shopify_account': ('shopify', 'Shopify Connector: Accounting, Refunds &amp; Payouts',
-                              'Taxes, gateways, invoices, refunds, payouts and net profit for your Shopify orders.',
-                              ['Shopify taxes mapped to Odoo taxes, created when missing',
-                               'Gateways mapped to journals; invoices and payments by themselves',
-                               'Credit notes become Shopify refunds; Shopify refunds become credit notes',
-                               'Shopify Payments payouts with fees as bank entries; net profit by store'],
-                              [('screenshots/05_store_accounting.jpg', 'Accounting settings'),
-                               ('screenshots/14_profit.jpg', 'Net profit by store')]),
-    'dotbd_shopify_crm': ('shopify', 'Shopify Connector: CRM',
-                          'Abandoned Shopify checkouts as CRM leads, so your team can win them back.',
-                          ['Each abandoned checkout becomes a lead with its cart and recovery link',
-                           'Sales team and salesperson per store'], []),
-    'dotbd_shopify_mrp': ('shopify', 'Shopify Connector: Bundles as Kits',
-                          'Shopify bundles become Odoo kit products.',
-                          ['Bundle components as a kit bill of materials', 'Kit stock from its components'], []),
+INSIDE = {
+    'wordpress': [('Catalogue &amp; orders', ['Products both ways, variants, images', 'Orders, customers, statuses',
+                                               'Webhooks, queue, sync logs', 'Upsell and cross-sell offers']),
+                  ('Stock &amp; prices', ['Stock push per warehouse', 'Price push from a pricelist',
+                                          'Ship-from rules']),
+                  ('Accounting', ['Tax and gateway mapping', 'Invoices, payments, refunds', 'Net profit by shop']),
+                  ('Shipping', ['Shipping methods to carriers', 'Tracking back to the shop']),
+                  ('Coupons', ['Coupons and promotion codes, both ways']),
+                  ('Kits', ['Kit products and their stock'])],
+    'shopify': [('Catalogue &amp; orders', ['Products, metafields, translations', 'Orders, customers, B2B',
+                                             'Markets and catalogs', 'Webhooks, queue, sync logs']),
+                ('Stock &amp; fulfilment', ['Stock per location', 'Fulfilment with tracking', 'Returns both ways']),
+                ('Accounting', ['Tax and gateway mapping', 'Credit notes as refunds', 'Payouts, net profit by store']),
+                ('CRM', ['Abandoned checkouts as leads']),
+                ('Kits', ['Shopify bundles as Odoo kits'])],
 }
-
-
-def addon_page(module, v, release):
-    family, title, lead, bullets, pics = ADDONS[module]
-    fam = FAMILY[family]
-    a = fam['accent']
-    main_name = 'WordPress Connector' if family == 'wordpress' else 'Shopify Connector'
-    body = eyebrow('Odoo %d &#183; Community and Enterprise &#183; add-on of the %s' % (v, main_name), a)
-    body += '<h1 style="font-size:32px; line-height:1.25; font-weight:700; color:%s; margin:0 0 8px;">%s</h1>' % (INK, title)
-    body += '<p style="font-size:17px; color:%s; margin:0 0 18px;">%s</p>' % (MUTED, lead)
-    body += '<div class="row" style="margin:0 -12px;"><div class="col-12 col-lg-8" style="padding:0 12px; min-width:0;">'
-    body += check_list(bullets, a)
-    body += ('<div style="padding:16px 20px; background-color:%s; border:1px solid %s; border-radius:10px; margin:0 0 20px;">'
-             '<p style="font-size:15px; color:%s; margin:0;"><strong style="color:%s;">Included with the %s.</strong> '
-             'This add-on installs by itself when the connector and the Odoo app it needs are both installed. '
-             'Buy the connector and you have it.</p></div>' % (fam['tint'], LINE, BODY, INK, main_name))
-    body += '</div><div class="col-12 col-lg-4" style="padding:0 12px; min-width:0;">'
-    body += details([('Odoo version', str(v)), ('Edition', 'Community &amp; Enterprise'), ('License', 'OPL-1'),
-                     ('Price', 'Included'), ('Release', release)], a)
-    body += '</div></div>'
-    for src, cap in pics:
-        body += shot(src, cap, '', a)
-    body += support(a, '%s for Odoo %d' % (main_name, v))
-    return wrap(body)
+APPS = {'wordpress': 'Sales, Inventory, Invoicing, Delivery, Promotions and Manufacturing (for kits)',
+        'shopify': 'Sales, Inventory, Invoicing, CRM and Manufacturing (for kits)'}
 
 
 def main_page(family, v, release):
@@ -461,7 +406,7 @@ def main_page(family, v, release):
     body += button('#why', 'See what you get', a) + button('#support', 'Ask a question', a, solid=False)
     body += '</div><div class="col-12 col-lg-4" style="padding:0 12px; margin-bottom:20px; min-width:0;">'
     body += details([('Odoo version', str(v)), ('Edition', 'Community &amp; Enterprise'), ('License', 'OPL-1'),
-                     ('Price', 'USD %.2f, one time' % price), ('Add-ons', 'All included'),
+                     ('Price', 'USD %.2f, one time' % price), ('Package', 'One module, all included'),
                      ('Support', '15 days included'), ('Release', release)], a)
     body += '</div></div>'
     body += heading('why', 'Why teams choose it', 'Everything a shop needs, from the cart to the books', a)
@@ -475,16 +420,10 @@ def main_page(family, v, release):
                     % ('WooCommerce shops' if family == 'wordpress' else 'Shopify store', v))
     for src, title, text in shots:
         body += shot(src, title, text, a)
-    body += heading('included', 'Included', 'Add-on modules, no extra charge', a,
-                    'They install by themselves when the Odoo app they extend is installed.')
-    rows = [(m, ADDONS[m][1]) for m in sorted(ADDONS) if ADDONS[m][0] == family]
-    rows.append(('dotbd_ecommerce_hub', 'Online Shops Hub: WordPress + Shopify in one Odoo (free; needs both connectors)'))
-    body += '<div style="border:1px solid %s; border-radius:10px; overflow:hidden; margin:0 0 10px;">' % LINE
-    for n, (m, title) in enumerate(rows):
-        body += ('<div style="padding:12px 18px; background-color:%s; border-top:%s;"><strong style="color:%s;">%s</strong>'
-                 '<span style="color:%s; font-size:13px; margin-left:10px;">%s</span></div>'
-                 % ('#ffffff' if n % 2 else SOFT, 'none' if not n else '1px solid %s' % LINE, INK, title, MUTED, m))
-    body += '</div>'
+    inside = INSIDE[family]
+    body += heading('included', 'One module', 'Everything inside, nothing else to buy', a,
+                    'Odoo installs the apps it needs: %s.' % APPS[family])
+    body += feature_groups([('fa-check-square-o', title, items) for title, items in inside], a)
     body += heading('faq', 'FAQ', 'Questions buyers ask', a)
     body += faq(faqs, a)
     body += support(a, '%s Connector for Odoo %d' % ('WordPress' if family == 'wordpress' else 'Shopify', v))
@@ -547,14 +486,10 @@ def main():
             if module == 'dotbd_ecommerce_hub':
                 family, page = 'wordpress', hub_page(v, release)
                 pics = ['12_hub_settings.jpg']
-            elif module in PRICES:
+            else:
                 family = 'wordpress' if 'wordpress' in module else 'shopify'
                 page = main_page(family, v, release)
                 pics = None
-            else:
-                family = ADDONS[module][0]
-                page = addon_page(module, v, release)
-                pics = [os.path.basename(p) for p, _c in ADDONS[module][4]]
             src = os.path.join(images, family)
             shutil.copy(os.path.join(src, 'icon.png'), os.path.join(desc, 'icon.png'))
             if module in PRICES:

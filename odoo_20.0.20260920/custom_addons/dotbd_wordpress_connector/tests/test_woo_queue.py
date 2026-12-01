@@ -76,7 +76,7 @@ class TestEcommerceQueue(TransactionCase):
     # ----------------------------------------------------------- handlers ---
     def test_job_handlers_registered_for_woocommerce(self):
         handlers = self.backend._get_job_handlers()
-        # Bridge modules add their own (e.g. dotbd_wordpress_account's
+        # Bridge modules add their own (e.g. dotbd_wordpress_connector's
         # 'credit_note'), so check core's are there rather than an exact set.
         self.assertLessEqual({'order', 'product', 'customer'}, set(handlers))
 

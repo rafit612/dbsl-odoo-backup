@@ -116,25 +116,25 @@ def port_file(path):
 # taxes through account.fiscal.position.tax (19: the tax's fiscal_position_ids); HttpCase.url_open
 # has no `method` (data= makes it a POST).
 EDITS = {
-    'dotbd_wordpress_account/models/ecommerce_backend.py': [("values['tax_ids']", "values['tax_id']")],
-    'dotbd_wordpress_account/models/ecommerce_backend_fiscal.py': [("filtered('tax_ids')", "filtered('tax_id')"),
+    'dotbd_wordpress_connector/models/account_ecommerce_backend.py': [("values['tax_ids']", "values['tax_id']")],
+    'dotbd_wordpress_connector/models/ecommerce_backend_fiscal.py': [("filtered('tax_ids')", "filtered('tax_id')"),
                                                                   ('line.tax_ids', 'line.tax_id')],
     'dotbd_shopify_connector/models/shopify_store_orders.py': [("'tax_ids': [Command.clear()]", "'tax_id': [Command.clear()]")],
     'dotbd_shopify_connector/models/shopify_store_advanced.py': [('in line.tax_ids]', 'in line.tax_id]')],
-    'dotbd_shopify_account/models/shopify_store_account.py': [
+    'dotbd_shopify_connector/models/shopify_store_account.py': [
         ("values['tax_ids'] = [Command.set(taxes.ids)]", "values['tax_id'] = [Command.set(taxes.ids)]"),
         ("filtered('tax_ids')", "filtered('tax_id')"), ('fpos.map_tax(line.tax_ids)', 'fpos.map_tax(line.tax_id)'),
         ('mapped != line.tax_ids', 'mapped != line.tax_id'), ('line.tax_ids = mapped', 'line.tax_id = mapped'),
         ('sale_line.tax_ids.ids', 'sale_line.tax_id.ids')],
-    'dotbd_wordpress_account/tests/test_woo_fiscal_profit.py': [
+    'dotbd_wordpress_connector/tests/test_woo_fiscal_profit.py': [
         ("""cls.export_tax.write({'fiscal_position_ids': [Command.link(cls.fpos.id)],
                               'original_tax_ids': [Command.link(cls.vat.id)]})""",
          """cls.fpos.write({'tax_ids': [Command.create({'tax_src_id': cls.vat.id,
                                                      'tax_dest_id': cls.export_tax.id})]})"""),
         ('order_line.tax_ids', 'order_line.tax_id')],
-    'dotbd_wordpress_account/tests/test_woo_accounting.py': [('line.tax_ids', 'line.tax_id')],
-    'dotbd_wordpress_account/tests/test_woo_default_tax.py': [('assertFalse(line.tax_ids', 'assertFalse(line.tax_id')],
-    'dotbd_shopify_account/tests/test_shopify_account.py': [('order_line.tax_ids', 'order_line.tax_id')],
+    'dotbd_wordpress_connector/tests/test_woo_accounting.py': [('line.tax_ids', 'line.tax_id')],
+    'dotbd_wordpress_connector/tests/test_woo_default_tax.py': [('assertFalse(line.tax_ids', 'assertFalse(line.tax_id')],
+    'dotbd_shopify_connector/tests/test_shopify_account.py': [('order_line.tax_ids', 'order_line.tax_id')],
     'dotbd_wordpress_connector/tests/test_woo_webhook.py': [(", method='POST'", '')],
 }
 
@@ -155,6 +155,11 @@ def apply_edits(dst_root):
 
 
 def main():
+    for name in os.listdir(DST):
+        if (name.startswith(('dotbd_shopify_', 'dotbd_wordpress_')) or name == 'dotbd_ecommerce_hub') \
+                and name not in MODULES:
+            shutil.rmtree(os.path.join(DST, name))
+            print('removed', name)
     for module in MODULES:
         dst = os.path.join(DST, module)
         if os.path.exists(dst):

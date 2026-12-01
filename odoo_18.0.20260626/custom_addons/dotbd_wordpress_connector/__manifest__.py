@@ -7,15 +7,15 @@
 #
 ################################################################################
 {
-    'name': 'DotBD WordPress Connector (WooCommerce)',
-    'version': '18.0.1.10.0',
+    'name': 'WooCommerce Connector: WordPress WooCommerce Odoo Integration',
+    'version': '18.0.1.11.0',
     'images': ['static/description/banner.png'],
     'currency': 'USD',
     'price': 39.99,
     'support': 'rafit@dotbdsolutions.com',
     'category': 'Sales/Sales',
     'sequence': 12,
-    'summary': "Connect Odoo 19 to WordPress / WooCommerce shops — products, "
+    'summary': 'WooCommerce and Odoo both ways in real time: products, stock, prices, orders, customers, coupons, shipping, kits, invoices, refunds and net profit. One module, everything included.'
                "customers and orders both ways, real time, with a sync queue and log.",
     'description': """
 DotBD WordPress Connector
@@ -42,10 +42,7 @@ The generated shop credentials are written to ``wp-data/woocommerce-api-keys.txt
     'company': "Dot BD Solutions Limited",
     'maintainer': 'Rafiur Rahman Rafit',
     'website': 'https://dotbdsolutions.com',
-    'depends': [
-        'base', 'mail', 'product', 'sale_management', 'contacts',
-        'phone_validation',
-    ],
+    'depends': ['base', 'mail', 'product', 'sale_management', 'contacts', 'phone_validation', 'sale_stock', 'account', 'delivery', 'sale_loyalty', 'mrp'],
     'external_dependencies': {'python': ['requests']},
     'data': [
         'security/ecommerce_security.xml',
@@ -64,6 +61,20 @@ The generated shop credentials are written to ``wp-data/woocommerce-api-keys.txt
         'views/ecommerce_menus.xml',
         'wizard/product_export_wizard_views.xml',
         'views/import_wizard_views.xml',
+        'security/stock/ir.model.access.csv',
+        'security/stock_ecommerce_stock_security.xml',
+        'data/stock_ir_cron_data.xml',
+        'views/stock_ecommerce_backend_views.xml',
+        'views/stock_stock_ops_views.xml',
+        'security/account/ir.model.access.csv',
+        'security/account_ecommerce_account_security.xml',
+        'data/account_product_data.xml',
+        'views/account_ecommerce_backend_views.xml',
+        'views/account_ecommerce_profit_report_views.xml',
+        'security/delivery/ir.model.access.csv',
+        'security/delivery_ecommerce_delivery_security.xml',
+        'views/delivery_ecommerce_backend_views.xml',
+        'views/loyalty_ecommerce_backend_views.xml',
     ],
     'installable': True,
     'application': True,

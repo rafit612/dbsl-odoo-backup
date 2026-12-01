@@ -180,3 +180,11 @@ real Shopify store, recorded as a captioned and narrated video, then committed.
       value goes in the Dev Dashboard (App URL, Embed unticked, redirect, scopes)
       and how to release a new version for an existing app.
 - Setup guide: doc/SETUP.md.
+
+## 2026-12-01: one module
+
+The add-on modules (stock, account, crm, mrp) were folded into this module by
+`shopify_connector_map/merge_addons.py`: their code sits in models/tests under the same or a
+`<part>_` file name, their XML as `<part>_<file>.xml`, their access CSV in `security/<part>/`. A
+database that had the add-ons is moved over by `migrations/<version>/pre-migrate.py`. Mentions of
+the add-on module names in the older notes above now mean the matching part of this module.

@@ -2,7 +2,7 @@
 """Product export Odoo -> WooCommerce: create vs update, the payload sent,
 refusing a variable product, and the binding-level publish/unpublish/
 re-export actions. A fake WooCommerce client records calls instead of
-making an HTTP request, same approach as dotbd_wordpress_stock's tests.
+making an HTTP request, same approach as dotbd_wordpress_connector's tests.
 """
 from odoo.exceptions import UserError
 from odoo.tests.common import TransactionCase, tagged

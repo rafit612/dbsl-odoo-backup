@@ -7,15 +7,15 @@
 #
 ################################################################################
 {
-    'name': 'DotBD Shopify Connector',
-    'version': '20.0.1.3.0',
+    'name': 'Shopify Connector: Shopify Odoo Integration',
+    'version': '20.0.1.4.0',
     'images': ['static/description/banner.png'],
     'currency': 'USD',
     'price': 59.99,
     'support': 'rafit@dotbdsolutions.com',
     'category': 'Sales/Sales',
     'sequence': 12,
-    'summary': "Shopify ⇄ Odoo: products, customers and orders in real time, over the GraphQL Admin API.",
+    'summary': 'Shopify and Odoo both ways in real time: products, stock, orders, customers, fulfilment, returns, refunds, payouts, markets, translations and B2B. One module, everything included.',
     'description': """
 DotBD Shopify Connector
 =======================
@@ -39,7 +39,7 @@ API (2026-10):
     'company': "Dot BD Solutions Limited",
     'maintainer': 'Rafiur Rahman Rafit',
     'website': 'https://dotbdsolutions.com',
-    'depends': ['base', 'mail', 'product', 'sale_management', 'contacts'],
+    'depends': ['base', 'mail', 'product', 'sale_management', 'contacts', 'sale_stock', 'account', 'crm', 'mrp'],
     'external_dependencies': {'python': ['requests']},
     'data': [
         'security/shopify_security.xml',
@@ -53,6 +53,14 @@ API (2026-10):
         'views/shopify_advanced_views.xml',
         'views/shopify_catalog_views.xml',
         'views/shopify_menus.xml',
+        'security/stock/ir.access.csv',
+        'data/stock_ir_cron_data.xml',
+        'views/stock_shopify_stock_views.xml',
+        'security/account/ir.access.csv',
+        'data/account_product_data.xml',
+        'views/account_shopify_account_views.xml',
+        'data/crm_ir_cron_data.xml',
+        'views/crm_shopify_crm_views.xml',
     ],
     'installable': True,
     'application': True,

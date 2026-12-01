@@ -506,3 +506,11 @@ fix is checked against real payloads (shipping/fee/tax lines).
 - roboes/odoo-woocommerce-sync (GitHub, AGPL-3.0) — https://github.com/roboes/odoo-woocommerce-sync
 - Webhook headers/signature/failure limit — woocommerce/woocommerce `plugins/woocommerce/includes/class-wc-webhook.php` (trunk)
 - Batch limit 100 — WooCommerce code reference, `WC_REST_Controller::check_batch_limit()`
+
+## 2026-12-01: one module
+
+The add-on modules (stock, account, delivery, loyalty, mrp) were folded into this module by
+`shopify_connector_map/merge_addons.py`: their code sits in models/tests under the same or a
+`<part>_` file name, their XML as `<part>_<file>.xml`, their access CSV in `security/<part>/`. A
+database that had the add-ons is moved over by `migrations/<version>/pre-migrate.py`. Mentions of
+the add-on module names in the older notes above now mean the matching part of this module.

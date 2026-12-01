@@ -5,8 +5,9 @@
 set -e
 cd /home/odoo-dbsl/Downloads/odoo
 A=odoo_19.0.20260626/custom_addons; B=odoo_20.0.20260920/custom_addons
-for m in dotbd_wordpress_connector dotbd_wordpress_stock dotbd_wordpress_account dotbd_wordpress_loyalty \
-         dotbd_wordpress_delivery dotbd_wordpress_mrp; do
+# Since 2026-12-01 the stock / account / loyalty / delivery / mrp add-ons live inside the connector
+# (shopify_connector_map/merge_addons.py); its access CSVs sit in security/<part>/ in both trees.
+for m in dotbd_wordpress_connector; do
   if [ ! -d $B/$m ]; then          # a module new in 19: take it whole, fix below
     rsync -a --exclude __pycache__ $A/$m/ $B/$m/
     sed -i -E "s/'version': '19\.0\./'version': '20.0./" $B/$m/__manifest__.py

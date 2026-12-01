@@ -301,8 +301,8 @@ class EcommerceBackend(models.Model):
         'dotbd_wordpress_connector.ir_cron_ecommerce_process_queue',
         'dotbd_wordpress_connector.ir_cron_ecommerce_sync',
         'dotbd_wordpress_connector.ir_cron_ecommerce_check_webhooks',
-        'dotbd_wordpress_stock.ir_cron_ecommerce_push_stock',
-        'dotbd_wordpress_stock.ir_cron_ecommerce_reconcile_stock',
+        'dotbd_wordpress_connector.ir_cron_ecommerce_push_stock',
+        'dotbd_wordpress_connector.ir_cron_ecommerce_reconcile_stock',
     )
 
     def _auto_sync_crons(self):
@@ -1305,7 +1305,7 @@ class EcommerceBackend(models.Model):
 
         Split into three overridable sub-methods (rather than one loop) so a
         bridge module needing per-line data it doesn't have here — tax
-        mapping needs each line's own `taxes` array, in `dotbd_wordpress_account`
+        mapping needs each line's own `taxes` array, in `dotbd_wordpress_connector`
         — can override just the one it needs and call `super()` for the
         rest, instead of re-deriving line commands from an already-built
         list by fragile position-matching.
@@ -1327,7 +1327,7 @@ class EcommerceBackend(models.Model):
         """One product order line's own values, split out from
         `_woo_product_order_lines` so a bridge module needing per-line data
         the core loop doesn't have — tax mapping needs each line's own
-        `taxes` array, in `dotbd_wordpress_account` — can override just this
+        `taxes` array, in `dotbd_wordpress_connector` — can override just this
         and call `super()`, instead of duplicating the whole loop to reach
         one line's data."""
         return {
@@ -1388,7 +1388,7 @@ class EcommerceBackend(models.Model):
         """Flag orders whose Odoo total drifted from what WooCommerce reports,
         instead of shipping a wrong invoice amount silently. Common causes:
         an unconfigured shipping/fee product, or a tax not yet mapped
-        (tax mapping ships with dotbd_wordpress_account, not in this module)."""
+        (tax mapping ships with dotbd_wordpress_connector, not in this module)."""
         remote_total = self._to_float(remote.get('total'))
         if not remote_total:
             return

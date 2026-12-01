@@ -12,3 +12,9 @@ from . import shopify_log
 from . import shopify_webhook
 from . import product_template
 from . import sale_order
+from . import shopify_store_stock
+from . import stock
+from . import shopify_returns
+from . import shopify_store_account
+from . import shopify_crm
+from . import shopify_bundle
