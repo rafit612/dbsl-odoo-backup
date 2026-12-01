@@ -8,7 +8,7 @@
 ################################################################################
 {
     'name': 'Shopify Connector: Shopify Odoo Integration',
-    'version': '18.0.1.4.0',
+    'version': '18.0.1.5.0',
     'images': ['static/description/banner.png', 'static/description/main_screenshot.jpg'],
     'currency': 'USD',
     'price': 59.99,
@@ -42,6 +42,7 @@ API (2026-10):
     'depends': ['base', 'mail', 'product', 'sale_management', 'contacts', 'sale_stock', 'account', 'crm', 'mrp'],
     'external_dependencies': {'python': ['requests']},
     'data': [
+        'views/shop_relay_settings_views.xml',
         'security/shopify_security.xml',
         'security/ir.model.access.csv',
         'data/ir_cron_data.xml',

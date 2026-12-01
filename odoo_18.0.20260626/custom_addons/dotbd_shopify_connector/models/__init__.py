@@ -18,3 +18,4 @@ from . import shopify_returns
 from . import shopify_store_account
 from . import shopify_crm
 from . import shopify_bundle
+from . import shop_relay

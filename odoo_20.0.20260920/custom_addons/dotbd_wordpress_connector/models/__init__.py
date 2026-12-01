@@ -34,3 +34,4 @@ from . import loyalty_ecommerce_backend
 from . import loyalty_program
 from . import loyalty_ecommerce_log
 from . import mrp_ecommerce_backend
+from . import shop_relay

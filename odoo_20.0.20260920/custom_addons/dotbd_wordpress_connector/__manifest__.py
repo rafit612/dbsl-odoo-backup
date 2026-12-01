@@ -8,7 +8,7 @@
 ################################################################################
 {
     'name': 'WooCommerce Connector: WordPress WooCommerce Odoo Integration',
-    'version': '20.0.1.11.0',
+    'version': '20.0.1.12.0',
     'images': ['static/description/banner.png', 'static/description/main_screenshot.jpg'],
     'currency': 'USD',
     'price': 39.99,
@@ -45,6 +45,7 @@ The generated shop credentials are written to ``wp-data/woocommerce-api-keys.txt
     'depends': ['base', 'mail', 'product', 'sale_management', 'contacts', 'phone_validation', 'sale_stock', 'account', 'delivery', 'sale_loyalty', 'mrp'],
     'external_dependencies': {'python': ['requests']},
     'data': [
+        'views/shop_relay_settings_views.xml',
         'security/ecommerce_security.xml',
         'security/ir.access.csv',
         'data/ir_cron_data.xml',

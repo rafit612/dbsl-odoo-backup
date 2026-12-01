@@ -22,3 +22,4 @@ from . import test_woo_net_profit
 from . import test_woo_shipping
 from . import test_woo_coupons
 from . import test_woo_kits
+from . import test_shop_relay

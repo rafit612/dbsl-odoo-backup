@@ -272,8 +272,8 @@ def wordpress_content(v):
          'own warehouse, pricelist and journals.'),
         ('Community or Enterprise?', 'Both. Odoo %d Community and Enterprise, on-premise and Odoo.sh.' % v),
         ('Is there a yearly fee?', 'No. One payment for one module with everything in it, and free updates for this Odoo version.'),
-        ('I also sell on Shopify.', 'Add our Shopify Connector and the free Online Shops Hub: a change made on one shop then '
-         'reaches the other through Odoo.'),
+        ('I also sell on Shopify.', 'Add our Shopify Connector: with both installed, a product changed on one shop reaches '
+         'the other through Odoo. Each direction has its own switch in Settings.'),
     ]
     return why, setup, groups, shots, faqs
 
@@ -364,8 +364,8 @@ def shopify_content(v):
          'changed since the last run.'),
         ('Community or Enterprise?', 'Both. Odoo %d Community and Enterprise, on-premise and Odoo.sh.' % v),
         ('Is there a yearly fee?', 'No. One payment for one module with everything in it, and free updates for this Odoo version.'),
-        ('I also sell on WooCommerce.', 'Add our WordPress Connector and the free Online Shops Hub: a change made on one '
-         'shop then reaches the other through Odoo.'),
+        ('I also sell on WooCommerce.', 'Add our WooCommerce Connector: with both installed, a product changed on one shop '
+         'reaches the other through Odoo. Each direction has its own switch in Settings.'),
     ]
     return why, setup, groups, shots, faqs
 
@@ -476,7 +476,7 @@ def main():
     images = sys.argv[1]
     for v, tree in TREES.items():
         for module in sorted(os.listdir(tree)):
-            if not (module.startswith(('dotbd_wordpress_', 'dotbd_shopify_')) or module == 'dotbd_ecommerce_hub'):
+            if module not in PRICES:
                 continue
             mod = os.path.join(tree, module)
             price = PRICES.get(module)
@@ -484,13 +484,9 @@ def main():
             desc = os.path.join(mod, 'static', 'description')
             os.makedirs(desc, exist_ok=True)
             shutil.copy(LOGO, os.path.join(desc, 'dotbd_solutions_logo.png'))
-            if module == 'dotbd_ecommerce_hub':
-                family, page = 'hub', hub_page(v, release)
-                pics = ['12_hub_settings.jpg']
-            else:
-                family = 'wordpress' if 'wordpress' in module else 'shopify'
-                page = main_page(family, v, release)
-                pics = None
+            family = 'wordpress' if 'wordpress' in module else 'shopify'
+            page = main_page(family, v, release)
+            pics = None
             src = os.path.join(images, family)
             shutil.copy(os.path.join(src, 'icon.png'), os.path.join(desc, 'icon.png'))
             shutil.copy(os.path.join(src, 'banner.png'), os.path.join(desc, 'banner.png'))

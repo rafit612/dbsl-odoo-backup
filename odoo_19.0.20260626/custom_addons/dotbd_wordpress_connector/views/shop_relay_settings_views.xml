@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_shop_relay" model="ir.ui.view">
+        <field name="name">res.config.settings.form.wordpress.relay</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="sale.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <block name="catalog_setting_container" position="before">
+                <block title='WooCommerce + Shopify' name="wordpress_relay_setting_container">
+                    <setting string='Apply changes made on Shopify' help='With the Shopify Connector also installed: a product changed on Shopify is updated on your WooCommerce shops too, through Odoo.'>
+                        <field name="relay_shopify_to_wordpress"/>
+                    </setting>
+                </block>
+            </block>
+        </field>
+    </record>
+</odoo>
