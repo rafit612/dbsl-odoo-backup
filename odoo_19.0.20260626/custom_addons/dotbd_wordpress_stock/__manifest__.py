@@ -9,6 +9,7 @@
 {
     'name': 'DotBD WordPress Connector — Stock & Price Push',
     'version': '19.0.1.5.0',
+    'support': 'rafit@dotbdsolutions.com',
     'category': 'Sales/Sales',
     'sequence': 13,
     'summary': "Push Odoo stock levels and prices to WooCommerce.",
@@ -32,10 +33,10 @@ This is a capability bridge: it installs itself automatically once both
 ``dotbd_wordpress_connector`` and Odoo's Inventory (``stock``, via
 ``sale_stock``) are present, and does nothing shop- or country-specific.
 """,
-    'author': "Rafiur Rahman Rafit",
+    'author': 'Dot BD Solutions Limited',
     'company': "Dot BD Solutions Limited",
-    'maintainer': "Dot BD Solutions Limited",
-    'website': "https://dotbdsolutions.com",
+    'maintainer': 'Rafiur Rahman Rafit',
+    'website': 'https://dotbdsolutions.com',
     'depends': ['dotbd_wordpress_connector', 'sale_stock'],
     'data': [
         'security/ir.model.access.csv',
@@ -47,5 +48,5 @@ This is a capability bridge: it installs itself automatically once both
     'installable': True,
     'application': False,
     'auto_install': True,
-    'license': 'LGPL-3',
+    'license': 'OPL-1',
 }

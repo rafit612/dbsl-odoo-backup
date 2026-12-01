@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_shopify_store_list" model="ir.ui.view">
+        <field name="name">dotbd.shopify.store.list</field>
+        <field name="model">dotbd.shopify.store</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="shop_domain"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="shop_plan" optional="show"/>
+                <field name="state" widget="badge" decoration-success="state == 'connected'"
+                       decoration-danger="state == 'error'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_shopify_store_form" model="ir.ui.view">
+        <field name="name">dotbd.shopify.store.form</field>
+        <field name="model">dotbd.shopify.store</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_test_connection" type="object" string="Test Connection"
+                            class="btn-primary" invisible="state == 'connected' or auth_mode == 'oauth'"/>
+                    <button name="action_install_app" type="object" string="Install App"
+                            class="btn-primary" invisible="auth_mode != 'oauth' or state == 'connected'"
+                            groups="dotbd_shopify_connector.group_shopify_manager"/>
+                    <button name="action_auto_setup" type="object" string="Run Automatic Setup"
+                            class="btn-primary" invisible="state != 'connected'"
+                            groups="dotbd_shopify_connector.group_shopify_manager"/>
+                    <button name="action_import_products" type="object" string="Import Products"
+                            invisible="state != 'connected'" groups="dotbd_shopify_connector.group_shopify_manager"/>
+                    <button name="action_import_customers" type="object" string="Import Customers"
+                            invisible="state != 'connected'" groups="dotbd_shopify_connector.group_shopify_manager"/>
+                    <button name="action_import_orders" type="object" string="Import Orders"
+                            invisible="state != 'connected'" groups="dotbd_shopify_connector.group_shopify_manager"/>
+                    <button name="action_register_webhooks" type="object" string="Register Webhooks"
+                            invisible="state != 'connected'" groups="dotbd_shopify_connector.group_shopify_manager"/>
+                    <button name="action_test_connection" type="object" string="Test Connection"
+                            invisible="state != 'connected'"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_bindings" type="object" class="oe_stat_button" icon="fa-exchange">
+                            <field name="binding_count" widget="statinfo" string="Shopify IDs"/>
+                        </button>
+                        <button name="action_view_queue" type="object" class="oe_stat_button" icon="fa-list-alt">
+                            <field name="queue_count" widget="statinfo" string="Waiting / Failed"/>
+                        </button>
+                        <button name="action_view_logs" type="object" class="oe_stat_button" icon="fa-history">
+                            <field name="log_count" widget="statinfo" string="Sync Logs"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. My Shopify Store"/></h1>
+                    </div>
+                    <group>
+                        <group string="Connection">
+                            <field name="shop_domain" placeholder="your-store.myshopify.com"/>
+                            <field name="auth_mode" widget="radio"/>
+                            <field name="client_id" groups="dotbd_shopify_connector.group_shopify_manager"/>
+                            <field name="client_secret" password="True"
+                                   groups="dotbd_shopify_connector.group_shopify_manager"/>
+                            <field name="public_url"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                        <group string="Store">
+                            <field name="shop_plan"/>
+                            <field name="shop_currency_id"/>
+                            <field name="api_version"/>
+                            <field name="responsible_user_id"/>
+                            <field name="import_from_date"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Shopify App Setup" name="app_setup">
+                            <div class="alert alert-info" role="status">
+                                Copy these into the app's version in Shopify's Dev Dashboard
+                                (<b>Apps → your app → Versions → Create version</b>), then <b>Release</b>.
+                                The two URLs are built from the <b>Odoo Public URL</b> above, which Odoo fills in by itself.
+                            </div>
+                            <group>
+                                <field name="setup_scopes" widget="CopyClipboardChar"/>
+                                <field name="setup_app_url" widget="CopyClipboardChar"/>
+                                <field name="setup_redirect_url" widget="CopyClipboardChar"/>
+                            </group>
+                            <div class="text-muted">
+                                Untick <b>Embed app in Shopify admin</b>: opening the app from Shopify then opens Odoo.
+                                Webhooks need nothing in Shopify: <b>Run Automatic Setup</b> registers them at the
+                                Odoo Public URL.
+                            </div>
+                        </page>
+                        <page string="Products" name="products">
+                            <group>
+                                <group string="Shopify → Odoo">
+                                    <field name="product_sync"/>
+                                    <field name="product_categ_id"/>
+                                </group>
+                                <group string="Odoo → Shopify">
+                                    <field name="auto_export_products"/>
+                                    <field name="export_new_products"/>
+                                    <field name="export_status"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Orders" name="orders">
+                            <group>
+                                <group string="Which orders">
+                                    <field name="order_financial_status" placeholder="All, or e.g. PAID,PENDING"/>
+                                    <field name="order_fulfillment_status" placeholder="All, or e.g. UNFULFILLED"/>
+                                    <field name="import_test_orders"/>
+                                </group>
+                                <group string="How">
+                                    <field name="order_currency"/>
+                                    <field name="pricelist_id"/>
+                                    <field name="shipping_product_id"/>
+                                    <field name="discount_product_id"/>
+                                    <field name="sync_cancel_to_shopify"/>
+                                    <field name="cancel_refunds_payment" invisible="not sync_cancel_to_shopify"/>
+                                </group>
+                                <group string="Customers" name="customers">
+                                    <field name="customer_match"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Webhooks" name="webhooks">
+                            <field name="webhook_ids">
+                                <list create="0" editable="bottom">
+                                    <field name="name"/>
+                                    <field name="topic" optional="hide"/>
+                                    <field name="state" widget="badge" decoration-success="state == 'active'"
+                                           decoration-warning="state == 'paused'"/>
+                                    <field name="last_received"/>
+                                    <field name="address" optional="hide"/>
+                                    <button name="action_pause" type="object" string="Pause" icon="fa-pause"
+                                            invisible="state != 'active'"/>
+                                    <button name="action_activate" type="object" string="Activate" icon="fa-play"
+                                            invisible="state != 'paused'"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Access" name="access" groups="base.group_system">
+                            <group>
+                                <field name="granted_scopes"/>
+                                <field name="queue_retention_days"/>
+                            </group>
+                            <group string="Public URL">
+                                <field name="webhook_base_url" placeholder="Empty: Odoo's own address"/>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_shopify_store" model="ir.actions.act_window">
+        <field name="name">Shopify Stores</field>
+        <field name="res_model">dotbd.shopify.store</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Connect a Shopify store</p>
+            <p>Make an app in the Shopify Dev Dashboard, install it on the store, then enter the store
+               address and the app's Client ID and Secret here.</p>
+        </field>
+    </record>
+</odoo>

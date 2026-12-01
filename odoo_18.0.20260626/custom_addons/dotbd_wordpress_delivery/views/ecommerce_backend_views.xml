@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_ecommerce_backend_form_delivery" model="ir.ui.view">
+        <field name="name">dotbd.ecommerce.backend.form.delivery</field>
+        <field name="model">dotbd.ecommerce.backend</field>
+        <field name="inherit_id" ref="dotbd_wordpress_connector.view_ecommerce_backend_form"/>
+        <field name="arch" type="xml">
+            <group name="ecommerce_order_totals" position="after">
+                <group string="Shipping Methods" colspan="2" invisible="platform != 'woocommerce'">
+                    <div colspan="2">
+                        <button name="action_load_shipping_methods" type="object" string="Load Shipping Methods"
+                                class="btn-secondary" icon="fa-download" invisible="state != 'connected'"/>
+                    </div>
+                    <field name="shipping_map_ids" nolabel="1" colspan="2">
+                        <list editable="bottom" create="0">
+                            <field name="zone_name"/>
+                            <field name="title"/>
+                            <field name="woo_method_id"/>
+                            <field name="carrier_id"/>
+                        </list>
+                    </field>
+                </group>
+            </group>
+        </field>
+    </record>
+</odoo>

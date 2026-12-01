@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_ecommerce_root"
+              name="WordPress Connector"
+              web_icon="dotbd_wordpress_connector,static/description/icon.png"
+              groups="group_ecommerce_user"
+              sequence="55"/>
+
+    <menuitem id="menu_ecommerce_backend"
+              name="Shops"
+              parent="menu_ecommerce_root"
+              action="action_ecommerce_backend"
+              sequence="10"/>
+
+    <menuitem id="menu_ecommerce_binding"
+              name="External IDs"
+              parent="menu_ecommerce_root"
+              action="action_ecommerce_binding"
+              sequence="20"/>
+
+    <menuitem id="menu_ecommerce_log"
+              name="Sync Logs"
+              parent="menu_ecommerce_root"
+              action="action_ecommerce_log"
+              sequence="30"/>
+
+    <menuitem id="menu_ecommerce_queue_line"
+              name="Sync Queue"
+              parent="menu_ecommerce_root"
+              action="action_ecommerce_queue_line"
+              sequence="40"/>
+
+    <menuitem id="menu_ecommerce_webhook"
+              name="Webhooks"
+              parent="menu_ecommerce_root"
+              action="action_ecommerce_webhook"
+              sequence="50"/>
+
+    <record id="action_ecommerce_sale_report" model="ir.actions.act_window">
+        <field name="name">Sales by Shop</field>
+        <field name="res_model">sale.report</field>
+        <field name="view_mode">pivot,graph,list</field>
+        <field name="domain">[('ecommerce_backend_id', '!=', False), ('state', '=', 'sale')]</field>
+        <field name="context">{'pivot_row_groupby': ['ecommerce_backend_id'], 'pivot_column_groupby': ['date:month'],
+                               'pivot_measures': ['price_subtotal', 'product_uom_qty'],
+                               'graph_groupbys': ['date:month', 'ecommerce_backend_id']}</field>
+    </record>
+
+    <record id="action_ecommerce_offer_report" model="ir.actions.act_window">
+        <field name="name">Upsell &amp; Cross-sell Sales</field>
+        <field name="res_model">sale.report</field>
+        <field name="view_mode">pivot,graph,list</field>
+        <field name="domain">[('ecommerce_backend_id', '!=', False), ('ecommerce_offer_type', '!=', False), ('state', '=', 'sale')]</field>
+        <field name="context">{'pivot_row_groupby': ['ecommerce_offer_type', 'product_id'], 'pivot_column_groupby': ['ecommerce_backend_id'],
+                               'pivot_measures': ['price_subtotal', 'product_uom_qty'],
+                               'graph_groupbys': ['date:month', 'ecommerce_offer_type']}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No offer sales yet</p>
+            <p>Set Upsells and Cross-sells on a product (Shop Offers tab): what customers buy from them shows here.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_ecommerce_reporting"
+              name="Reporting"
+              parent="menu_ecommerce_root"
+              sequence="60"/>
+
+    <menuitem id="menu_ecommerce_sale_report"
+              name="Sales by Shop"
+              parent="menu_ecommerce_reporting"
+              action="action_ecommerce_sale_report"
+              sequence="10"/>
+
+    <menuitem id="menu_ecommerce_offer_report"
+              name="Upsell &amp; Cross-sell Sales"
+              parent="menu_ecommerce_reporting"
+              action="action_ecommerce_offer_report"
+              sequence="20"/>
+</odoo>

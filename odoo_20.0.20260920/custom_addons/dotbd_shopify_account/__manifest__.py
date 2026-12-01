@@ -2,6 +2,7 @@
 {
     'name': 'DotBD Shopify Connector — Accounting',
     'version': '20.0.1.0.0',
+    'support': 'rafit@dotbdsolutions.com',
     'category': 'Sales/Sales',
     'summary': "Shopify taxes, fiscal positions, invoice/payment workflow, refunds both ways, payouts, net profit.",
     'description': """
@@ -17,10 +18,10 @@ DotBD Shopify Connector — Accounting
 
 Installs itself when the Shopify connector and Accounting are both present.
 """,
-    'author': "Rafiur Rahman Rafit",
+    'author': 'Dot BD Solutions Limited',
     'company': "Dot BD Solutions Limited",
-    'maintainer': "Dot BD Solutions Limited",
-    'website': "https://dotbdsolutions.com",
+    'maintainer': 'Rafiur Rahman Rafit',
+    'website': 'https://dotbdsolutions.com',
     'depends': ['dotbd_shopify_connector', 'account'],
     'data': [
         'security/ir.access.csv',
@@ -29,5 +30,5 @@ Installs itself when the Shopify connector and Accounting are both present.
     ],
     'installable': True,
     'auto_install': True,
-    'license': 'LGPL-3',
+    'license': 'OPL-1',
 }

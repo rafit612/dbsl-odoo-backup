@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_sale_order_form_shopify" model="ir.ui.view">
+        <field name="name">sale.order.form.shopify</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <div class="oe_button_box" name="button_box" position="after">
+                <widget name="web_ribbon" title="Shopify total mismatch" bg_color="text-bg-danger"
+                        invisible="not shopify_total_mismatch"/>
+            </div>
+            <field name="client_order_ref" position="after">
+                <field name="shopify_store_id" invisible="not shopify_store_id"/>
+                <field name="shopify_financial_status" invisible="not shopify_store_id"/>
+                <field name="shopify_fulfillment_status" invisible="not shopify_store_id"/>
+                <field name="shopify_gateway" invisible="not shopify_gateway"/>
+                <field name="shopify_source" invisible="not shopify_source"/>
+                <field name="shopify_discount_codes" invisible="not shopify_discount_codes"/>
+                <field name="shopify_total_mismatch" invisible="1"/>
+            </field>
+        </field>
+    </record>
+    <record id="view_sales_order_filter_shopify" model="ir.ui.view">
+        <field name="name">sale.order.search.shopify</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_sales_order_filter"/>
+        <field name="arch" type="xml">
+            <filter name="my_sale_orders_filter" position="after">
+                <filter name="filter_shopify" string="Shopify Orders" domain="[('shopify_store_id', '!=', False)]"/>
+                <filter name="filter_shopify_mismatch" string="Shopify Total Mismatch"
+                        domain="[('shopify_total_mismatch', '=', True)]"/>
+            </filter>
+        </field>
+    </record>
+    <record id="action_shopify_orders" model="ir.actions.act_window">
+        <field name="name">Shopify Orders</field>
+        <field name="res_model">sale.order</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('shopify_store_id', '!=', False)]</field>
+    </record>
+</odoo>

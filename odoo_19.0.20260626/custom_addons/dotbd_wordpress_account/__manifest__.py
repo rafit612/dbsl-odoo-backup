@@ -9,6 +9,7 @@
 {
     'name': 'DotBD WordPress Connector — Accounting',
     'version': '19.0.1.6.0',
+    'support': 'rafit@dotbdsolutions.com',
     'category': 'Sales/Sales',
     'sequence': 14,
     'summary': "Tax mapping, automatic invoicing/payment and payment-method "
@@ -43,10 +44,10 @@ then flags it, the same way a missing shipping/fee product does.
 This is a capability bridge: it installs itself automatically once both
 ``dotbd_wordpress_connector`` and Accounting (``account``) are present.
 """,
-    'author': "Rafiur Rahman Rafit",
+    'author': 'Dot BD Solutions Limited',
     'company': "Dot BD Solutions Limited",
-    'maintainer': "Dot BD Solutions Limited",
-    'website': "https://dotbdsolutions.com",
+    'maintainer': 'Rafiur Rahman Rafit',
+    'website': 'https://dotbdsolutions.com',
     'depends': ['dotbd_wordpress_connector', 'account'],
     'data': [
         'security/ir.model.access.csv',
@@ -58,5 +59,5 @@ This is a capability bridge: it installs itself automatically once both
     'installable': True,
     'application': False,
     'auto_install': True,
-    'license': 'LGPL-3',
+    'license': 'OPL-1',
 }

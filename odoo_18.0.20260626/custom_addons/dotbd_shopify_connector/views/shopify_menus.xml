@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_shopify_root" name="Shopify Connector" sequence="46"
+              groups="dotbd_shopify_connector.group_shopify_user"/>
+    <menuitem id="menu_shopify_stores" name="Stores" parent="menu_shopify_root" action="action_shopify_store" sequence="10"/>
+    <menuitem id="menu_shopify_orders" name="Orders" parent="menu_shopify_root" action="action_shopify_orders" sequence="20"/>
+    <menuitem id="menu_shopify_sync" name="Sync" parent="menu_shopify_root" sequence="50"/>
+    <menuitem id="menu_shopify_queue" name="Sync Queue" parent="menu_shopify_sync" action="action_shopify_queue" sequence="10"/>
+    <menuitem id="menu_shopify_logs" name="Sync Logs" parent="menu_shopify_sync" action="action_shopify_log" sequence="20"/>
+    <menuitem id="menu_shopify_webhooks" name="Webhooks" parent="menu_shopify_sync" action="action_shopify_webhook" sequence="30"/>
+    <menuitem id="menu_shopify_bindings" name="Shopify IDs" parent="menu_shopify_sync" action="action_shopify_binding" sequence="40"/>
+</odoo>

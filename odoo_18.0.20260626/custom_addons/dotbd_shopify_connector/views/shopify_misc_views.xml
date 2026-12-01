@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_shopify_binding_list" model="ir.ui.view">
+        <field name="name">dotbd.shopify.binding.list</field>
+        <field name="model">dotbd.shopify.binding</field>
+        <field name="arch" type="xml">
+            <list create="0">
+                <field name="store_id"/>
+                <field name="model_name"/>
+                <field name="res_id" widget="many2one_reference"/>
+                <field name="shopify_id"/>
+                <field name="shopify_ref"/>
+                <field name="remote_status" optional="show"/>
+                <field name="sync_direction" optional="hide"/>
+                <field name="last_sync_date"/>
+                <button name="action_open_record" type="object" icon="fa-external-link" string="Open"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_shopify_binding_search" model="ir.ui.view">
+        <field name="name">dotbd.shopify.binding.search</field>
+        <field name="model">dotbd.shopify.binding</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="shopify_ref"/>
+                <field name="shopify_id"/>
+                <field name="store_id"/>
+                <group>
+                    <filter name="group_model" string="Kind" context="{'group_by': 'model_name'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_shopify_binding" model="ir.actions.act_window">
+        <field name="name">Shopify IDs</field>
+        <field name="res_model">dotbd.shopify.binding</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <record id="view_shopify_queue_list" model="ir.ui.view">
+        <field name="name">dotbd.shopify.queue.line.list</field>
+        <field name="model">dotbd.shopify.queue.line</field>
+        <field name="arch" type="xml">
+            <list create="0" decoration-danger="state == 'failed'" decoration-muted="state in ('done', 'skipped')">
+                <field name="create_date" string="Received"/>
+                <field name="store_id"/>
+                <field name="topic"/>
+                <field name="resource"/>
+                <field name="resource_id"/>
+                <field name="state" widget="badge" decoration-success="state == 'done'"
+                       decoration-danger="state == 'failed'" decoration-info="state == 'pending'"/>
+                <field name="attempts" optional="hide"/>
+                <field name="error" optional="show"/>
+                <button name="action_retry" type="object" string="Retry" icon="fa-repeat"
+                        invisible="state not in ('failed', 'skipped')"/>
+                <button name="action_skip" type="object" string="Skip" icon="fa-ban" invisible="state != 'failed'"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_shopify_queue_form" model="ir.ui.view">
+        <field name="name">dotbd.shopify.queue.line.form</field>
+        <field name="model">dotbd.shopify.queue.line</field>
+        <field name="arch" type="xml">
+            <form create="0">
+                <header>
+                    <button name="action_retry" type="object" string="Retry" invisible="state not in ('failed', 'skipped')"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="store_id"/>
+                            <field name="topic"/>
+                            <field name="resource"/>
+                            <field name="resource_id"/>
+                        </group>
+                        <group>
+                            <field name="attempts"/>
+                            <field name="waits"/>
+                            <field name="next_attempt_at"/>
+                            <field name="date_done"/>
+                        </group>
+                    </group>
+                    <field name="error"/>
+                    <field name="payload" widget="json" readonly="1"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="view_shopify_queue_search" model="ir.ui.view">
+        <field name="name">dotbd.shopify.queue.line.search</field>
+        <field name="model">dotbd.shopify.queue.line</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="resource_id"/>
+                <field name="topic"/>
+                <filter name="todo" string="Waiting or Failed" domain="[('state', 'in', ('pending', 'failed'))]"/>
+                <filter name="failed" string="Failed" domain="[('state', '=', 'failed')]"/>
+            </search>
+        </field>
+    </record>
+    <record id="action_shopify_queue" model="ir.actions.act_window">
+        <field name="name">Sync Queue</field>
+        <field name="res_model">dotbd.shopify.queue.line</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="view_shopify_log_list" model="ir.ui.view">
+        <field name="name">dotbd.shopify.log.list</field>
+        <field name="model">dotbd.shopify.log</field>
+        <field name="arch" type="xml">
+            <list create="0" decoration-danger="state == 'failed'">
+                <field name="date_start"/>
+                <field name="store_id"/>
+                <field name="operation"/>
+                <field name="state" widget="badge" decoration-success="state == 'done'" decoration-danger="state == 'failed'"/>
+                <field name="record_count"/>
+                <field name="created_count"/>
+                <field name="updated_count"/>
+                <field name="skipped_count"/>
+                <field name="message"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_shopify_log" model="ir.actions.act_window">
+        <field name="name">Sync Logs</field>
+        <field name="res_model">dotbd.shopify.log</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <record id="view_shopify_webhook_list" model="ir.ui.view">
+        <field name="name">dotbd.shopify.webhook.list</field>
+        <field name="model">dotbd.shopify.webhook</field>
+        <field name="arch" type="xml">
+            <list create="0">
+                <field name="store_id"/>
+                <field name="name"/>
+                <field name="state" widget="badge" decoration-success="state == 'active'" decoration-warning="state == 'paused'"/>
+                <field name="last_received"/>
+                <field name="address" optional="hide"/>
+                <button name="action_pause" type="object" string="Pause" icon="fa-pause" invisible="state != 'active'"/>
+                <button name="action_activate" type="object" string="Activate" icon="fa-play" invisible="state != 'paused'"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_shopify_webhook" model="ir.actions.act_window">
+        <field name="name">Webhooks</field>
+        <field name="res_model">dotbd.shopify.webhook</field>
+        <field name="view_mode">list</field>
+    </record>
+</odoo>

@@ -62,7 +62,7 @@ class TestWooCatalogueImport(TransactionCase):
     def test_second_import_adds_missing_value_without_removing_existing(self):
         template = self.env['product.template'].create(
             self.backend._woo_product_values(self._remote_variable_product(), template=None))
-        size_attr = self.env['product.attribute'].search([('name', '=', 'Size')])
+        size_attr = template.attribute_line_ids.attribute_id
         large_value = self.env['product.attribute.value'].search(
             [('attribute_id', '=', size_attr.id), ('name', '=', 'Large')])
 

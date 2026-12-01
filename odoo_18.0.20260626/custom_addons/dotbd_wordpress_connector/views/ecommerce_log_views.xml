@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_ecommerce_log_list" model="ir.ui.view">
+        <field name="name">dotbd.ecommerce.log.list</field>
+        <field name="model">dotbd.ecommerce.log</field>
+        <field name="arch" type="xml">
+            <list string="Sync Logs" create="0"
+                  decoration-danger="state == 'error'"
+                  decoration-warning="state == 'warning'"
+                  decoration-muted="state == 'running'">
+                <field name="create_date" string="Run At"/>
+                <field name="backend_id"/>
+                <field name="operation"/>
+                <field name="record_count"/>
+                <field name="created_count"/>
+                <field name="updated_count"/>
+                <field name="skipped_count"/>
+                <field name="duration" widget="float_time" optional="show"/>
+                <field name="state" widget="badge"
+                       decoration-success="state == 'done'"
+                       decoration-danger="state == 'error'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_ecommerce_log_form" model="ir.ui.view">
+        <field name="name">dotbd.ecommerce.log.form</field>
+        <field name="model">dotbd.ecommerce.log</field>
+        <field name="arch" type="xml">
+            <form string="Sync Log" create="0" edit="0">
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="backend_id"/>
+                            <field name="operation"/>
+                            <field name="state"/>
+                        </group>
+                        <group>
+                            <field name="started_at"/>
+                            <field name="finished_at"/>
+                            <field name="duration"/>
+                        </group>
+                        <group string="Counters">
+                            <field name="record_count"/>
+                            <field name="created_count"/>
+                            <field name="updated_count"/>
+                            <field name="skipped_count"/>
+                        </group>
+                    </group>
+                    <separator string="Message"/>
+                    <field name="message" nolabel="1"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_ecommerce_log" model="ir.actions.act_window">
+        <field name="name">Sync Logs</field>
+        <field name="res_model">dotbd.ecommerce.log</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

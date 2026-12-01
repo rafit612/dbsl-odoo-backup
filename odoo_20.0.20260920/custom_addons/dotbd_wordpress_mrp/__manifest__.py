@@ -1,6 +1,7 @@
 {
     'name': 'DotBD WordPress Connector — Kit Products',
     'version': '20.0.1.0.0',
+    'support': 'rafit@dotbdsolutions.com',
     'category': 'Sales/Sales',
     'sequence': 17,
     'summary': "Kit (BoM) products: the shop shows how many kits the components make.",
@@ -15,14 +16,14 @@ selling a component on its own lowers the kit's stock on the shop too.
 Capability bridge: installs itself once ``dotbd_wordpress_stock`` and ``mrp``
 are present.
 """,
-    'author': "Rafiur Rahman Rafit",
+    'author': 'Dot BD Solutions Limited',
     'company': "Dot BD Solutions Limited",
-    'maintainer': "Dot BD Solutions Limited",
-    'website': "https://dotbdsolutions.com",
+    'maintainer': 'Rafiur Rahman Rafit',
+    'website': 'https://dotbdsolutions.com',
     'depends': ['dotbd_wordpress_stock', 'mrp'],
     'data': [],
     'installable': True,
     'application': False,
     'auto_install': True,
-    'license': 'LGPL-3',
+    'license': 'OPL-1',
 }

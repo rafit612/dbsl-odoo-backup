@@ -2,6 +2,7 @@
 {
     'name': 'DotBD Shopify Connector — Stock',
     'version': '20.0.1.0.0',
+    'support': 'rafit@dotbdsolutions.com',
     'category': 'Sales/Sales',
     'summary': "Shopify locations ↔ Odoo warehouses: stock in real time, kits, fulfilment and tracking.",
     'description': """
@@ -19,10 +20,10 @@ DotBD Shopify Connector — Stock
 
 Installs itself when the Shopify connector and Inventory are both present.
 """,
-    'author': "Rafiur Rahman Rafit",
+    'author': 'Dot BD Solutions Limited',
     'company': "Dot BD Solutions Limited",
-    'maintainer': "Dot BD Solutions Limited",
-    'website': "https://dotbdsolutions.com",
+    'maintainer': 'Rafiur Rahman Rafit',
+    'website': 'https://dotbdsolutions.com',
     'depends': ['dotbd_shopify_connector', 'sale_stock'],
     'data': [
         'security/ir.access.csv',
@@ -32,5 +33,5 @@ Installs itself when the Shopify connector and Inventory are both present.
     'installable': True,
     'auto_install': True,
     'post_init_hook': 'post_init_hook',
-    'license': 'LGPL-3',
+    'license': 'OPL-1',
 }

@@ -1,6 +1,7 @@
 {
     'name': 'DotBD WordPress Connector — Coupons',
     'version': '20.0.1.0.0',
+    'support': 'rafit@dotbdsolutions.com',
     'category': 'Sales/Sales',
     'sequence': 15,
     'summary': "WooCommerce coupons ⇄ Odoo promo codes, both ways.",
@@ -20,14 +21,14 @@ DotBD WordPress Connector — Coupons
 Capability bridge: installs itself once both ``dotbd_wordpress_connector`` and
 ``sale_loyalty`` are present.
 """,
-    'author': "Rafiur Rahman Rafit",
+    'author': 'Dot BD Solutions Limited',
     'company': "Dot BD Solutions Limited",
-    'maintainer': "Dot BD Solutions Limited",
-    'website': "https://dotbdsolutions.com",
+    'maintainer': 'Rafiur Rahman Rafit',
+    'website': 'https://dotbdsolutions.com',
     'depends': ['dotbd_wordpress_connector', 'sale_loyalty'],
     'data': ['views/ecommerce_backend_views.xml'],
     'installable': True,
     'application': False,
     'auto_install': True,
-    'license': 'LGPL-3',
+    'license': 'OPL-1',
 }

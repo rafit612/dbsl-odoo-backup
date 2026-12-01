@@ -105,6 +105,7 @@ class TestShopifyCatalog(TransactionCase):
 
     def test_translations_both_ways(self):
         self.env['res.lang']._activate_lang('fr_FR')
+        self.env.cr.cache.pop('dotbd_shopify_locales', None)   # an earlier test may have cached "no locales"
         self.fake.locales = [{'locale': 'en', 'primary': True, 'published': True},
                              {'locale': 'fr', 'primary': False, 'published': True}]
         template = self.env['product.template'].create({'name': 'Snow Board'})

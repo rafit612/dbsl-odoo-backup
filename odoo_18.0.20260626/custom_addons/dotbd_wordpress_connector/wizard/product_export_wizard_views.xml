@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_product_export_wizard_form" model="ir.ui.view">
+        <field name="name">dotbd.ecommerce.product.export.wizard.form</field>
+        <field name="model">dotbd.ecommerce.product.export.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Export to Shop">
+                <field name="variant_product_count" invisible="1"/>
+                <group>
+                    <field name="backend_id"/>
+                    <field name="status" widget="radio"/>
+                    <field name="product_ids" widget="many2many_tags" readonly="1"/>
+                </group>
+                <div class="alert alert-info" role="alert"
+                     invisible="variant_product_count == 0">
+                    Products with variants are sent with their attributes and every variant.
+                </div>
+                <footer>
+                    <button name="action_export" type="object"
+                            string="Export" class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_product_export_wizard" model="ir.actions.act_window">
+        <field name="name">Export to Shop</field>
+        <field name="res_model">dotbd.ecommerce.product.export.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <!-- binding_model_id makes this appear in product.template's own
+             Action menu (list multi-select AND form), so no custom button
+             needs to be added to the product views themselves. -->
+        <field name="binding_model_id" ref="product.model_product_template"/>
+        <field name="binding_view_types">list,form</field>
+    </record>
+</odoo>

@@ -1,0 +1,6 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_shopify_location_user,dotbd.shopify.location user,model_dotbd_shopify_location,dotbd_shopify_connector.group_shopify_user,1,0,0,0
+access_shopify_location_manager,dotbd.shopify.location manager,model_dotbd_shopify_location,dotbd_shopify_connector.group_shopify_manager,1,1,1,1
+access_shopify_warehouse_rule_user,dotbd.shopify.warehouse.rule user,model_dotbd_shopify_warehouse_rule,dotbd_shopify_connector.group_shopify_user,1,0,0,0
+access_shopify_warehouse_rule_manager,dotbd.shopify.warehouse.rule manager,model_dotbd_shopify_warehouse_rule,dotbd_shopify_connector.group_shopify_manager,1,1,1,1
+access_shopify_location_stock,dotbd.shopify.location stock,model_dotbd_shopify_location,stock.group_stock_user,1,0,0,0

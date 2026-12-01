@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="shopify_tax_map_company_rule" model="ir.rule">
+        <field name="name">Shopify tax map: multi-company</field>
+        <field name="model_id" ref="model_dotbd_shopify_tax_map"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        <field name="global" eval="True"/>
+    </record>
+    <record id="shopify_payment_map_company_rule" model="ir.rule">
+        <field name="name">Shopify payment map: multi-company</field>
+        <field name="model_id" ref="model_dotbd_shopify_payment_map"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        <field name="global" eval="True"/>
+    </record>
+    <record id="shopify_profit_report_company_rule" model="ir.rule">
+        <field name="name">Shopify profit: multi-company</field>
+        <field name="model_id" ref="model_dotbd_shopify_profit_report"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        <field name="global" eval="True"/>
+    </record>
+</odoo>

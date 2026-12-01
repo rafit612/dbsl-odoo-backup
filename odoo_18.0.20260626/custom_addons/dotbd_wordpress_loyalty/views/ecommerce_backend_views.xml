@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_ecommerce_backend_form_loyalty" model="ir.ui.view">
+        <field name="name">dotbd.ecommerce.backend.form.loyalty</field>
+        <field name="model">dotbd.ecommerce.backend</field>
+        <field name="inherit_id" ref="dotbd_wordpress_connector.view_ecommerce_backend_form"/>
+        <field name="arch" type="xml">
+            <button name="action_sync_all" position="after">
+                <button name="action_import_coupons" type="object" string="Import Coupons"
+                        invisible="state != 'connected' or platform != 'woocommerce'"/>
+            </button>
+            <group name="ecommerce_order_totals" position="after">
+                <group string="Coupons" invisible="platform != 'woocommerce'">
+                    <field name="sync_coupons"/>
+                </group>
+            </group>
+        </field>
+    </record>
+</odoo>

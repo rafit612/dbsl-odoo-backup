@@ -44,8 +44,15 @@ class EcommerceBackend(models.Model):
         before this bridge was installed is corrected on its next sync too.
         """
         values = super()._woo_product_values(remote, template=template)
-        if self.platform == 'woocommerce':
-            values['is_storable'] = True
+        if self.platform == 'woocommerce' and not (template and template.is_storable):
+            # A product already moved in stock keeps its tracking: Odoo 18
+            # refuses the change once it is reserved or used, and changing it
+            # then would rewrite history anyway.
+            used = template and self.env['stock.move.line'].sudo().search_count([
+                ('product_id', 'in', template.with_context(active_test=False).product_variant_ids.ids),
+                ('state', 'not in', ('draft', 'cancel'))], limit=1)
+            if not used:
+                values['is_storable'] = True
         return values
 
     stock_sync_mode = fields.Selection([

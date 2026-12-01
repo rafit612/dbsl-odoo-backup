@@ -1,0 +1,19 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_ecommerce_backend_user,dotbd.ecommerce.backend user,model_dotbd_ecommerce_backend,group_ecommerce_user,1,0,0,0
+access_ecommerce_backend_manager,dotbd.ecommerce.backend manager,model_dotbd_ecommerce_backend,group_ecommerce_manager,1,1,1,1
+access_ecommerce_binding_user,dotbd.ecommerce.binding user,model_dotbd_ecommerce_binding,group_ecommerce_user,1,0,0,0
+access_ecommerce_binding_manager,dotbd.ecommerce.binding manager,model_dotbd_ecommerce_binding,group_ecommerce_manager,1,1,1,1
+access_ecommerce_log_user,dotbd.ecommerce.log user,model_dotbd_ecommerce_log,group_ecommerce_user,1,0,0,0
+access_ecommerce_log_manager,dotbd.ecommerce.log manager,model_dotbd_ecommerce_log,group_ecommerce_manager,1,1,1,1
+access_ecommerce_product_export_wizard,dotbd.ecommerce.product.export.wizard,model_dotbd_ecommerce_product_export_wizard,group_ecommerce_manager,1,1,1,1
+access_ecommerce_queue_line_user,dotbd.ecommerce.queue.line user,model_dotbd_ecommerce_queue_line,group_ecommerce_user,1,0,0,0
+access_ecommerce_queue_line_manager,dotbd.ecommerce.queue.line manager,model_dotbd_ecommerce_queue_line,group_ecommerce_manager,1,1,1,1
+access_ecommerce_webhook_user,dotbd.ecommerce.webhook user,model_dotbd_ecommerce_webhook,group_ecommerce_user,1,0,0,0
+access_ecommerce_webhook_manager,dotbd.ecommerce.webhook manager,model_dotbd_ecommerce_webhook,group_ecommerce_manager,1,1,1,1
+access_ecommerce_meta_map_user,dotbd.ecommerce.meta.map user,model_dotbd_ecommerce_meta_map,group_ecommerce_user,1,0,0,0
+access_ecommerce_meta_map_manager,dotbd.ecommerce.meta.map manager,model_dotbd_ecommerce_meta_map,group_ecommerce_manager,1,1,1,1
+access_ecommerce_role_pricelist_user,dotbd.ecommerce.role.pricelist user,model_dotbd_ecommerce_role_pricelist,group_ecommerce_user,1,0,0,0
+access_ecommerce_role_pricelist_manager,dotbd.ecommerce.role.pricelist manager,model_dotbd_ecommerce_role_pricelist,group_ecommerce_manager,1,1,1,1
+access_ecommerce_order_status_user,dotbd.ecommerce.order.status user,model_dotbd_ecommerce_order_status,group_ecommerce_user,1,0,0,0
+access_ecommerce_order_status_manager,dotbd.ecommerce.order.status manager,model_dotbd_ecommerce_order_status,group_ecommerce_manager,1,1,1,1
+access_ecommerce_import_wizard,dotbd.ecommerce.import.wizard,model_dotbd_ecommerce_import_wizard,group_ecommerce_manager,1,1,1,1

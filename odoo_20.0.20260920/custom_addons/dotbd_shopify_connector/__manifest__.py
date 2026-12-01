@@ -9,6 +9,10 @@
 {
     'name': 'DotBD Shopify Connector',
     'version': '20.0.1.3.0',
+    'images': ['static/description/banner.png'],
+    'currency': 'USD',
+    'price': 59.99,
+    'support': 'rafit@dotbdsolutions.com',
     'category': 'Sales/Sales',
     'sequence': 12,
     'summary': "Shopify ⇄ Odoo: products, customers and orders in real time, over the GraphQL Admin API.",
@@ -31,10 +35,10 @@ API (2026-10):
 * **Webhooks** — signed (HMAC-SHA256), queued with retry, pause / activate per
   topic; a scheduled sync as safety net; Run Automatic Setup.
 """,
-    'author': "Rafiur Rahman Rafit",
+    'author': 'Dot BD Solutions Limited',
     'company': "Dot BD Solutions Limited",
-    'maintainer': "Dot BD Solutions Limited",
-    'website': "https://dotbdsolutions.com",
+    'maintainer': 'Rafiur Rahman Rafit',
+    'website': 'https://dotbdsolutions.com',
     'depends': ['base', 'mail', 'product', 'sale_management', 'contacts'],
     'external_dependencies': {'python': ['requests']},
     'data': [
@@ -52,5 +56,5 @@ API (2026-10):
     ],
     'installable': True,
     'application': True,
-    'license': 'LGPL-3',
+    'license': 'OPL-1',
 }

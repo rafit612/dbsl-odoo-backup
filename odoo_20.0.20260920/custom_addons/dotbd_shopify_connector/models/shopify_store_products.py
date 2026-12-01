@@ -194,7 +194,9 @@ class ShopifyStore(models.Model):
             return
         Attribute = self.env['product.attribute']
         for option in sorted(node.get('options') or [], key=lambda o: o.get('position') or 0):
-            attribute = Attribute.search([('name', '=ilike', option['name'])], limit=1) \
+            # never a "never create variants" attribute (Odoo 18 ships Size / Fabric so)
+            attribute = Attribute.search([('name', '=ilike', option['name']),
+                                          ('create_variant', '!=', 'no_variant')], limit=1) \
                 or Attribute.create({'name': option['name'], 'create_variant': 'always'})
             values = self.env['product.attribute.value']
             for value_name in option.get('values') or []:

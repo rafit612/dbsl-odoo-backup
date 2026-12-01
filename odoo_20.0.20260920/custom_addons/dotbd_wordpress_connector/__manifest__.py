@@ -9,6 +9,10 @@
 {
     'name': 'DotBD WordPress Connector (WooCommerce)',
     'version': '20.0.1.10.0',
+    'images': ['static/description/banner.png'],
+    'currency': 'USD',
+    'price': 39.99,
+    'support': 'rafit@dotbdsolutions.com',
     'category': 'Sales/Sales',
     'sequence': 12,
     'summary': "Connect Odoo 20 to WordPress / WooCommerce shops — products, "
@@ -34,10 +38,10 @@ Aimed at the local WordPress/WooCommerce stack in this workspace
 (``./wp-bootstrap.sh`` then ``./wp-start.sh``, or just ``./run-odoo.sh``).
 The generated shop credentials are written to ``wp-data/woocommerce-api-keys.txt``.
 """,
-    'author': "Rafiur Rahman Rafit",
+    'author': 'Dot BD Solutions Limited',
     'company': "Dot BD Solutions Limited",
-    'maintainer': "Dot BD Solutions Limited",
-    'website': "https://dotbdsolutions.com",
+    'maintainer': 'Rafiur Rahman Rafit',
+    'website': 'https://dotbdsolutions.com',
     'depends': [
         'base', 'mail', 'product', 'sale_management', 'contacts',
         'phone_validation',
@@ -64,5 +68,5 @@ The generated shop credentials are written to ``wp-data/woocommerce-api-keys.txt
     'installable': True,
     'application': True,
     'auto_install': False,
-    'license': 'LGPL-3',
+    'license': 'OPL-1',
 }

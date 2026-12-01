@@ -950,7 +950,10 @@ class EcommerceBackend(models.Model):
         """Find or create a product.attribute by name. An attribute that
         already exists is never modified — `create_variant` only matters at
         creation and Odoo forbids changing it once the attribute is in use."""
-        attribute = self.env['product.attribute'].search([('name', '=', name)], limit=1)
+        # A variation attribute must make variants: Odoo 18 ships "Size" and
+        # "Fabric" as never-variant attributes, reusing them gave one variant.
+        attribute = self.env['product.attribute'].search(
+            [('name', '=', name), ('create_variant', '!=', 'no_variant')], limit=1)
         if not attribute:
             attribute = self.env['product.attribute'].create({
                 'name': name, 'create_variant': 'always',

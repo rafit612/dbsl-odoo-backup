@@ -1,6 +1,7 @@
 {
     'name': 'DotBD WordPress Connector — Shipping Methods',
     'version': '19.0.1.0.0',
+    'support': 'rafit@dotbdsolutions.com',
     'category': 'Sales/Sales',
     'sequence': 16,
     'summary': "WooCommerce shipping methods → Odoo delivery carriers.",
@@ -16,10 +17,10 @@ DotBD WordPress Connector — Shipping Methods
 Capability bridge: installs itself once ``dotbd_wordpress_connector`` and
 ``delivery`` are present.
 """,
-    'author': "Rafiur Rahman Rafit",
+    'author': 'Dot BD Solutions Limited',
     'company': "Dot BD Solutions Limited",
-    'maintainer': "Dot BD Solutions Limited",
-    'website': "https://dotbdsolutions.com",
+    'maintainer': 'Rafiur Rahman Rafit',
+    'website': 'https://dotbdsolutions.com',
     'depends': ['dotbd_wordpress_connector', 'delivery'],
     'data': [
         'security/ir.model.access.csv',
@@ -29,5 +30,5 @@ Capability bridge: installs itself once ``dotbd_wordpress_connector`` and
     'installable': True,
     'application': False,
     'auto_install': True,
-    'license': 'LGPL-3',
+    'license': 'OPL-1',
 }
